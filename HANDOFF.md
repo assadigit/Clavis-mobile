@@ -23,6 +23,11 @@ tells you where everything is and what the next (implementation) session should 
   locally; the owner creates `assadigit/clavis-mobile` (private) on github.com, and the
   push runs as the very next session action. Rule sharpened: the push is the FIRST
   wrap-up step, executed the moment the last file is committed — before any reporting.
+- **Fourth pass (same day): owner tried to authorize repo creation — still 403.** The
+  plugin's scope set does not include repository creation; its own error says reconnecting
+  will not fix it. Do NOT retry `create_repository`; probe the repo instead (was 404 —
+  not created). Manual creation on github.com is the only path; everything stays staged
+  locally (HEAD `052c173`, all seven blob SHAs re-verified this pass).
 - **Nothing is implemented yet.** The repo currently contains the spec set only
   (`docs/SPEC.md`, `docs/01-ANALYSIS.md`, `docs/02-ARCHITECTURE.md`, `DECISIONS.md`,
   `CHANGELOG.md`, `HANDOFF.md`, `README.md`). The Phase 1 build starts from the kick-off
