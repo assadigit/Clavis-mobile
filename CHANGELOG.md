@@ -47,6 +47,14 @@ environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primar
   create `assadigit/clavis-mobile` (private) on github.com; the push then runs as the
   next session action. Rule sharpened (D48): push the moment the last file is
   committed — before the wrap-up prose, not after.
+- **Continuation note 2 (same day, resolution — the push happened):** the owner created
+  `assadigit/Clavis-mobile` (private, empty) on github.com and provided a PAT for the
+  push. The full history (`30cbaaa` → `052c173` → `98ef6c5`) was pushed to `main` over
+  git HTTPS and verified: `ls-remote` HEAD == local HEAD, fetch-back `diff --stat`
+  empty, and a plugin read-back (commit + blob SHAs match) over an independent auth
+  path. The PAT was used ephemerally (temporary askpass, never written to any file or
+  config); the owner may revoke it. **Spec set v1.0.0 now lives on GitHub — the
+  four-session spec arc is fully closed.**
 
 ## Session 3 — *(rc2 reconstruction; originally ~2026-11-29)* — Envelope, monorepo & toolchain; first recovery
 

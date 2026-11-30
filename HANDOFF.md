@@ -8,26 +8,33 @@ tells you where everything is and what the next (implementation) session should 
 - **Spec of record: COMPLETE.** SPEC v1.0.0, all 12 sections + authoring plan ✅, final
   assembly pass executed and passed (SPEC §12.4). DECISIONS §1–§59. The four-session
   spec arc is closed.
+- **On GitHub and verified (the D48 rule is satisfied).** The owner created
+  `assadigit/Clavis-mobile` (private, empty) on github.com; the full local history was
+  pushed to `main` and verified three ways: `ls-remote` HEAD == local HEAD, a fetch-back
+  with `git diff --stat` empty (every byte read back from GitHub), and a plugin
+  read-back over an independent auth path (commit SHA and blob SHAs match). The spec
+  set no longer exists only in a sandbox.
 - **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
   Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
   v1.16.0 sources and the surviving session prompts). Rule going forward (D48 note):
   **push at the end of every session**; a spec set that exists only in a sandbox does not
   exist.
-- **Third incident (context only, same day) — the push has NOT happened yet.** The
+- **Third incident (context only, same day; historical — resolved the same day).** The
   Session-4 conversation context was lost a third time after every file and the local
   commit (`30cbaaa`) were complete but before the end-of-session push executed; an
   earlier draft of this file claimed the push had happened — it had not, and is
   corrected here. A continuation pass re-verified all seven files intact (git blob SHAs
   against `git ls-tree -r HEAD`), then hit a new blocker: **the GitHub plugin token
   cannot create repositories** (403 on `POST /user/repos`). The set is fully staged
-  locally; the owner creates `assadigit/clavis-mobile` (private) on github.com, and the
-  push runs as the very next session action. Rule sharpened: the push is the FIRST
+  locally pending the repo's creation — the owner created it later the same day and the
+  push ran (see the first bullets). Rule sharpened: the push is the FIRST
   wrap-up step, executed the moment the last file is committed — before any reporting.
-- **Fourth pass (same day): owner tried to authorize repo creation — still 403.** The
-  plugin's scope set does not include repository creation; its own error says reconnecting
-  will not fix it. Do NOT retry `create_repository`; probe the repo instead (was 404 —
-  not created). Manual creation on github.com is the only path; everything stays staged
-  locally (HEAD `052c173`, all seven blob SHAs re-verified this pass).
+- **Fourth pass (same day; historical — resolved): owner tried to authorize repo
+  creation — still 403.** The plugin's scope set does not include repository creation;
+  its own error says reconnecting will not fix it. Do NOT retry `create_repository`;
+  probe the repo instead (was 404 — not created at that point). Manual creation on
+  github.com proved to be the only path; everything stayed staged locally (HEAD
+  `052c173`, all seven blob SHAs re-verified that pass) until the resolution above.
 - **Nothing is implemented yet.** The repo currently contains the spec set only
   (`docs/SPEC.md`, `docs/01-ANALYSIS.md`, `docs/02-ARCHITECTURE.md`, `DECISIONS.md`,
   `CHANGELOG.md`, `HANDOFF.md`, `README.md`). The Phase 1 build starts from the kick-off
@@ -43,9 +50,9 @@ tells you where everything is and what the next (implementation) session should 
 3. SPEC §11 (four-layer testing & acceptance incl. the 18-row parity checklist and the
    proxy-capture no-network proof).
 4. SPEC §12 (phase board, deferred features, non-goals) + the final assembly pass.
-5. DECISIONS §49–§59; CHANGELOG Session-4 entry; this HANDOFF; GitHub push — staged,
-   not executed (see Status: third incident + token blocker; the continuation pass
-   added the correction notes).
+5. DECISIONS §49–§59; CHANGELOG Session-4 entry; this HANDOFF; GitHub push — executed
+   and verified in the continuation passes (owner created the repo; the full history
+   was pushed to `main` and byte-verified — see Status and Repo state).
 
 ## Verification (what was checked, and how)
 
@@ -64,15 +71,24 @@ tells you where everything is and what the next (implementation) session should 
 
 ## Repo state
 
-- GitHub: `assadigit/clavis-mobile` (private) — **not yet created**. The plugin token
-  cannot create repos (403); the owner creates it once on github.com (Private, no
-  auto-init needed), after which this spec set lands at the repo root on `main` as the
-  next session action. The desktop parity baseline lives at `assadigit/Clavis`, tag
-  `v1.16.0` — never modify it; clone it read-only when you need to check parity (the
-  reconstruction did exactly that).
+- GitHub: `assadigit/Clavis-mobile` (private; canonical name as the owner created it) —
+  **live, holding the full spec-set history on `main`**: `30cbaaa` (spec set v1.0.0) →
+  `052c173` (honest correction) → `98ef6c5` (continuation pass 2) plus the final
+  wrap-up record commit. Verified at `98ef6c5`: remote HEAD == local HEAD, fetch-back
+  `diff --stat` empty, root tree `99e7050e`, all seven blob SHAs match
+  `git ls-tree -r HEAD`; plugin read-back (get_commit + get_file_contents) confirms
+  the same SHAs over the plugin's own auth path. The plugin CAN read and push this
+  repo (empty `list_branches` probe succeeded) but still CANNOT create repos (403).
+  The first push ran over git HTTPS with an owner-provided PAT, used ephemerally via a
+  temporary askpass helper — never stored in any file or config; the owner may revoke
+  it. The desktop parity baseline lives at `assadigit/Clavis`, tag `v1.16.0` — never
+  modify it; clone it read-only when you need to check parity (the reconstruction did
+  exactly that).
 - Local (this sandbox): spec set at `/home/z/my-project/download/clavis-mobile-spec/`
-  (git repo, `main`, HEAD = the spec-set commit + the continuation correction commit);
-  desktop clone at `/home/z/my-project/Clavis` (detached at `194648b`).
+  (git repo, `main`, HEAD = the spec-set commit + the continuation corrections + the
+  final wrap-up record; remote `origin` configured with the clean https URL — no
+  credentials stored); desktop clone at `/home/z/my-project/Clavis` (detached at
+  `194648b`).
 
 ## What implementation sessions should read first (onboarding order)
 
