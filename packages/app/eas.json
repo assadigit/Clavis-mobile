@@ -1,0 +1,39 @@
+/**
+ * EAS build profiles — SPEC §10.1 verbatim (D49).
+ *
+ * Committed even though v1 builds locally (§73: no Expo/EAS account exists
+ * for this environment; the release channel is a GitHub Release with the
+ * locally-built APK attached). The profiles define CLAVIS_ENV, which
+ * app.config.ts reads to strip the INTERNET permission from production
+ * builds (§10.2's D9 mechanism) and Settings→About reads for the build
+ * badge (§10.1) when that screen lands.
+ *
+ * `autoIncrement: false` deliberately: version bumps are repo-owned by the
+ * D52 five-place guard, mirroring the desktop's release guard.
+ */
+{
+  "cli": { "version": ">= 13.0.0", "appVersionSource": "local" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development",
+      "android": { "buildType": "apk" },
+      "ios": { "buildConfiguration": "Debug" },
+      "env": { "CLAVIS_ENV": "development" }
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "android": { "buildType": "apk" },
+      "env": { "CLAVIS_ENV": "preview" }
+    },
+    "production": {
+      "distribution": "store",
+      "channel": "production",
+      "autoIncrement": false,
+      "env": { "CLAVIS_ENV": "production" }
+    }
+  },
+  "submit": { "production": {} }
+}

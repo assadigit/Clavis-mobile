@@ -3,6 +3,29 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 2 — 2026-12-01 — core complete, app shell, release v0.1.0
+
+- **Release v0.1.0** — the first GitHub Release with the APK (§73): arm64-v8a,
+  ~28 MB, signed (V2), minSdk 33/targetSdk 36/versionCode 1; **permissions are
+  exactly biometric + vibrate — no INTERNET: D9 enforced at the OS level.**
+  Built locally in the sandbox (JDK 21 + Android SDK; §73's protocol, §78's
+  constraints and fixes).
+- **Core parity complete (§9.4 map):** service.ts (39-action dispatch, D12
+  redaction, stateMap memo; 17/17 mirrors) + types.ts; search (Go engine +
+  frontend folders/Recent folded; 6 Go + 16 frontend mirrors + 5 mobile pins).
+  **Suite 165/165.**
+- **Support packages:** tokens.ts (124 tokens, desktop palette verbatim) and
+  strings (63/65 §8.2 keys) — both style gates REAL and self-tested (30/30 AA).
+- **The app shell:** Expo SDK 58 / React 19.3 / RN 0.88.1 / NativeWind 4.2.7 —
+  lock screen (biometric-gated key unwrap, D17/D20), starter vault home (D22),
+  key-loss + load-failed screens (D21/§5.11), background mask + session dispose
+  (D18), envelope-sealing PersistPort adapter (ARCH §2/D35), dark mode follows OS.
+- **Build track:** app.config.ts (D60 floors), eas.json (D49, dormant per D62),
+  withAndroidSigning plugin (§73), tools/check-version.mjs (D52 five-place guard).
+  DECISIONS §73–§78.
+- Not verified (honest): no device run yet — the owner's v0.1.0 install from the
+  Release is the first device test; §3.5 gates unmeasured; iOS NOT VERIFIED.
+
 ## Pre-build Q&A + Build Session 1 — 2026-11-30 — owner answers; implementation begins
 
 - The owner answered the six pre-build questions (DECISIONS §60–§66): Android 13 floor,

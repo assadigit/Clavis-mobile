@@ -62,3 +62,78 @@ move to Build Session 2 — see "Not done" below.
 envelope) → the app shell (lock screen D17/D18, starter vault, NativeWind D61,
 tokens D26/D27) → `eas.json` + `app.config.ts` (D60 floors, D62 APK) →
 development-build APK installed on the POCO → the first device entry in this log.
+
+## Build Session 2 — 2026-12-01 — core complete, the app shell, and release v0.1.0
+
+**Scope state:** the §9.4 core map is COMPLETE (service + types + search landed); the app
+shell exists (lock screen → starter vault vertical slice, kick-off item 4); **release
+v0.1.0 built, signed, and published as the repo's first GitHub Release (§73)** —
+`app-release.apk`, arm64-v8a, ~28 MB.
+
+### Built
+
+- **Core (parity, mirrored):** `service/service.ts` (the 39-action dispatch, D12
+  redaction envelope, stateMap memo; 17/17 Go test mirrors) + `types.ts`; `search/`
+  (Go tiers/filters/ranking + the frontend's folders/Recent folded in; 6 Go + 16
+  frontend mirrors + 5 mobile pins). Suite: **165/165** (was 121).
+- **Support packages:** `tokens.ts` (124 tokens, the desktop palette verbatim, dark
+  standalone-complete) + `strings` (63/65 §8.2 keys); both style gates are REAL now
+  (self-tested: a planted hex literal fails lint:tokens; a bad token fails
+  check:contrast; 30/30 WCAG AA pairs).
+- **The app shell** (packages/app, Expo SDK 58 / React 19.3 / RN 0.88.1 / NativeWind
+  4.2.7): the LOCKED → READY state machine with KEY_LOSS, LOAD_FAILED and the D18
+  background MASK; biometric unlock gating the expo-secure-store key unwrap (D20);
+  the envelope-sealing PersistPort adapter over expo-file-system/next (ARCH §2,
+  D35); the starter vault Library home (D22) via the §9.2 getState seam; dark mode
+  follows the OS.
+- **Build track:** `app.config.ts` (CNG, D60 floors: minSdk 33 / iOS 17 nominal) +
+  `eas.json` (D49 profiles, dormant per D62) + the `withAndroidSigning` config
+  plugin (§73: repo-root keys/, outside android/) + `tools/check-version.mjs`
+  (D52 five-place guard). Release keystore generated once, committed to this
+  private repo (§73 rationale).
+- DECISIONS §73–§78; template artifacts (packages/app AGENTS.md/LICENSE) removed.
+
+### The release (v0.1.0)
+
+- `CLAVIS_ENV=production expo prebuild` + `gradlew assembleRelease`, arm64-v8a only
+  (the POCO M2012K11AG is the fleet, §63; one ABI = less RAM, smaller APK).
+- **Signed** (V2; cert SHA-256 `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`).
+- **Permissions: exactly `USE_BIOMETRIC` (+ its legacy alias `USE_FINGERPRINT`) and
+  `VIBRATE` (D11's copy haptic). NO INTERNET — D9 enforced at the OS level: the
+  app cannot make a network request even if code tried. No storage, no overlay.**
+- minSdk 33 / targetSdk 36 / versionCode 1 / versionName 0.1.0 (five-place guard OK).
+- Published: git tag `v0.1.0` + GitHub Release with the APK attached (§73).
+
+### The build saga (constraints + fixes — for the next session)
+
+The sandbox (3.9 GB RAM, 9.9 GB disk) fought an RN release build the whole way.
+The durable protocol (§78): foreground gradle with `--max-workers=1`,
+`-Xmx768m`, kotlin in-process, arm64-only, UTF-8 locale (`MalformedInputException`
+in C locale), `-x lintVitalRelease` (lint tooling not needed for the artifact),
+`CLAVIS_ENV=production` at prebuild. Disk hygiene: transforms cache corrupts if a
+run dies disk-full (wipe `~/.gradle/caches/9.4.1/transforms` and rebuild); orphaned
+bun store copies (version swaps) purge in GBs; build intermediates + `.cxx` caches
+are deletable AFTER the APK exists. Bun's isolated linker doesn't expose transitive
+build tools to Metro/Babel — `babel-preset-expo`, `@babel/plugin-transform-react-jsx`,
+`react-native-css-interop` became direct devDeps; reanimated 4.7.1 pairs with
+worklets 0.13.2 (the assert task enforces it).
+
+### Not done / not verified (honest)
+
+- **No device run yet.** The APK has never been installed on the POCO — the owner
+  installs v0.1.0 from the GitHub Release (that install IS the first device test:
+  cold start locked → biometric unlock → starter vault). §3.5 performance gates:
+  unmeasured (no device session yet). iOS: NOT VERIFIED (no iOS device, §63).
+- Not in this slice: the Quick sheet, editors, search UI, import/export UI,
+  copy actions (the ClipboardPort is fail-closed until modules/clipboard-html
+  lands), settings, the D54 generated icon set (template placeholder icons ship
+  in v0.1.0), the 39-action dispatch matrix walk (§11.1), the D46 fixture.
+- Lint-vital skipped in the local pipeline (CI gates still cover code quality);
+  re-enable if store builds ever resume (D62 dormant).
+
+### Build Session 3 scope
+
+Owner device feedback from v0.1.0 → then: the copy path end-to-end
+(modules/clipboard-html D31/D41 + ClipboardPort wiring + the Quick sheet D10/D11)
+→ editors (§5.4/§5.5) → search UI (§5.1) → import/export (§5.8, needs
+expo-document-picker + SharePort) → the §11 device protocol with the §3.5 gates.

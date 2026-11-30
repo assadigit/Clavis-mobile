@@ -7,11 +7,15 @@
     "modules/*"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/strings && tsc --noEmit -p packages/tokens",
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/strings && tsc --noEmit -p packages/tokens && tsc --noEmit -p packages/app",
     "test:core": "vitest run",
-    "lint": "eslint packages/core/src packages/strings/src packages/tokens/src",
+    "lint": "eslint packages/core/src packages/strings/src packages/tokens/src packages/app/src",
+    "app": "bun --cwd packages/app run start",
+    "app:typecheck": "tsc --noEmit -p packages/app",
+    "app:prebuild": "cd packages/app && bunx expo prebuild -p android --no-install",
     "lint:tokens": "node tools/check-tokens.mjs",
-    "check:contrast": "node tools/check-contrast.mjs"
+    "check:contrast": "node tools/check-contrast.mjs",
+    "check:version": "node tools/check-version.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

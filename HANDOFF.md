@@ -27,6 +27,14 @@ tells you where everything is and what the next (implementation) session should 
   mirrored verbatim, zero skipped, zero parity bugs.** Items 4–5 (lock screen on
   device, EAS) are Build Session 2's scope — BUILD_LOG.md records exactly what is
   and is not verified. Core port conventions: DECISIONS §67–§72.
+- **Build Session 2 (2026-12-01): the core is COMPLETE, the app shell exists,
+  and release v0.1.0 is published.** The §9.4 parity map is finished
+  (service + types + search; suite **165/165**), tokens/strings are landed with
+  REAL style gates, and packages/app ships the lock-screen vertical slice
+  (Expo SDK 58 / NativeWind). **v0.1.0: the repo's first GitHub Release with
+  the APK (§73)** — arm64, signed, NO INTERNET permission (D9 at the OS level).
+  Not yet verified on the owner's device — the v0.1.0 install IS the first
+  device test. DECISIONS §73–§78; BUILD_LOG has the full story.
 - **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
   Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
   v1.16.0 sources and the surviving session prompts). Rule going forward (D48 note):
@@ -48,11 +56,15 @@ tells you where everything is and what the next (implementation) session should 
   probe the repo instead (was 404 — not created at that point). Manual creation on
   github.com proved to be the only path; everything stayed staged locally (HEAD
   `052c173`, all seven blob SHAs re-verified that pass) until the resolution above.
-- **The core is implemented; the app is not.** The repo holds the spec set plus the
-  Build Session 1 core parity suite (packages/core: the store package + exchange +
-  envelope, 121/121 tests — BUILD_LOG.md). packages/app, the strings/tokens
-  population, service/search/types, the clipboard-html module, and EAS are Build
-  Session 2+.
+- **The core is implemented; the app is pre-device.** The repo holds the spec
+  set + the complete core parity suite (165/165) + the app shell (lock screen,
+  starter vault, key-loss, mask) + the release tooling (signing plugin, version
+  guard). Build Session 3: the copy path (clipboard-html + Quick sheet),
+  editors, search UI, import/export — BUILD_LOG's "Build Session 3 scope".
+- GitHub releases: **https://github.com/assadigit/Clavis-mobile/releases** —
+  every release carries the APK (§73); v0.1.0 is live. The signing keystore
+  lives in `keys/` (committed, private repo, §73 rationale — never lose it:
+  a lost key means the next APK cannot install over the old one).
 
 ## What shipped this session
 
@@ -107,8 +119,9 @@ tells you where everything is and what the next (implementation) session should 
 
 ## What implementation sessions should read first (onboarding order)
 
-1. `DECISIONS.md` — the whole arc, §1–§72 (note the *(rc)/(rc2)* header).
-2. `BUILD_LOG.md` — what exists, what is verified, what is next.
+1. `DECISIONS.md` — the whole arc, §1–§78 (note the *(rc)/(rc2)* header).
+2. `BUILD_LOG.md` — what exists, what is verified, what is next (incl. §78's
+   build protocol — the sandbox fights the build; the protocol wins).
 3. `docs/SPEC.md` §0 (rules + the four constraints) → §1–§3 (product, stack, budgets) →
    §9 (monorepo & CI) — the shape of the build.
 4. `docs/01-ANALYSIS.md` — the parity baseline: what ports, what constants, the 39-action
@@ -124,10 +137,11 @@ tells you where everything is and what the next (implementation) session should 
 
 ## Implementation kick-off prompt (Phase 1, first build session)
 
-**Execution state (after Build Session 1):** items 1–3 below are DONE and green
-(BUILD_LOG.md — 121/121 tests, five gates pass). Item 4 (lock screen on device) and
-item 5 (EAS) are the Build Session 2 scope; start from BUILD_LOG.md's "Build
-Session 2 scope" section, then continue with items 4–5 below.
+**Execution state (after Build Session 2):** items 1–4 below are DONE (core
+165/165, app shell, release v0.1.0 published as a GitHub Release — §73's local
+pipeline superseded the EAS step per D62/D73). The device-verification bullet
+inside item 4 is the owner's v0.1.0 install. Item 5's push discipline is the
+standing D48 rule. Build Session 3 starts from BUILD_LOG's scope section.
 
 ```
 Clavis Mobile — Build Session 1 (Phase 1, first vertical slice)

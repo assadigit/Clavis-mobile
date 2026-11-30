@@ -373,3 +373,69 @@ tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
   the only durable store. Revisit if the repo ever goes public. Releases are
   created via the GitHub REST API (the plugin has no release tool) with the
   owner's PAT used ephemerally; release notes point at BUILD_LOG/CHANGELOG.
+- **§74** — Service seams (task 6-a): `osTransparency` = a mobile-constant
+  `false` (D27 — glass does not port) behind a swap-and-restore seam so the
+  stateMap cache-key logic stays ported and test-pinned; `openURL` = an
+  optional synchronous hook on ServiceOptions (unset = no-op success — the
+  "nil = missing runtime" convention; a failure string surfaces verbatim
+  through FailErr, matching Go's contract); ClipboardPort is synchronous and
+  **fail-closed** (unwired ⇒ `copied: false`, never a phantom success).
+  updateSettings mobile filtering (01-ANALYSIS row 26) happens at the APP
+  layer, not the core — the service ports Go verbatim (full patch + hooks +
+  rollback), and the mirrored reset test proves round-trip tolerance. The
+  app slice carries two lock-screen "no biometrics enrolled" sentences in
+  `packages/app/src/strings.ts` pending an §8.2 upstream key — the only
+  strings outside @clavis/strings, visibly marked for the move.
+- **§75** — Search fold (task 6-b): one `SearchEntry` type (frontend
+  superset; the Go surface never emits folder rows), `Search ≡ searchEntries`
+  and `ParseQuery ≡ parseQuery` as alias exports, Go semantics win every
+  reconciliation (byte-order name tiebreak via a `compareStrings` fidelity
+  shim, code-point subsequence, `strings.Fields` splitting, the RFC3339
+  epoch gate); frontend-only behavior kept verbatim (`homeEntries`,
+  `compareRecent`, `RECENT_LIMIT = 10` per D14, `buildTopEntries` from the
+  popup's rows.tsx). Two test files (search.test.ts + search-frontend.test.ts)
+  preserve the §72 Go-mirror auditability and the desktop's two-file split.
+- **§76** — Tokens & strings landed (task 6-c): `tokens.ts` = 124 tokens
+  (palette 22, light 37, dark 37 — cascade-inherited values inlined with
+  provenance so dark is standalone-complete, typography 15, spacing 6, shape
+  4, motion 3); px/ms are unitless dp/ms numbers for RN. Strings: 63 of 65
+  §8.2 keys (the 2 unsourced are by design — core constants, §8.1/D38). Both
+  gates are REAL now and self-tested (a planted hex/px literal fails
+  lint:tokens; a low-contrast token fails 30/30 check:contrast). Where §8.2's
+  table and desktop messages.ts conflict on function-shaped strings, the
+  desktop verbatim wins (the table's function cells are provably lossy);
+  where §5.6 acceptance rows pin exact sheet strings, the spec wins.
+- **§77** — App shell slice (task 6-d + integration): Expo SDK 58 (D65's
+  current stable — pinned), React 19.3 / RN 0.88.1, NativeWind 4.2.7 +
+  tailwindcss 3.4.17. No navigation library in this slice — the
+  lock→home/key-loss/mask state machine is the degenerate single-screen
+  case; React Navigation (D40) arrives with the editors/Quick-sheet slice.
+  The crypto polyfill: `import "expo-crypto"` (via src/core/cryptoPolyfill.ts)
+  installs getRandomValues/randomUUID on globalThis for @noble/ciphers and
+  the core's NewUUID. The tailwind theme maps 12 semantic slots to real
+  token paths (light.* + dark.* via `dark:`). withAndroidSigning: a CNG
+  config plugin (dangerous mod) reading repo-root keys/keystore.properties
+  — the keystore lives outside android/ (D51) and its storeFile resolves
+  against the REPO ROOT. `newArchEnabled` no longer exists in SDK 58 (New
+  Architecture is the only mode — D66 by default).
+- **§78** — The local release-build protocol (the sandbox fought the build; this
+  is what works, in order): foreground `gradlew assembleRelease -x
+  lintVitalRelease --no-daemon --max-workers=1 -Dorg.gradle.parallel=false
+  -Dorg.gradle.jvmargs="-Xmx768m -Dfile.encoding=UTF-8"
+  -Dkotlin.compiler.execution.strategy=in-process
+  -PreactNativeArchitectures=arm64-v8a` with `LANG=C.UTF-8 LC_ALL=C.UTF-8` and
+  `CLAVIS_ENV=production` exported, prebuild first (`expo prebuild -p android
+  --no-install --clean`). Constraints and fixes: detached/background processes
+  are reaped between tool calls (foreground windows only); the daemon dies above
+  ~1 GB heap (OOM-capped container); a disk-full run corrupts the transforms
+  cache (wipe `~/.gradle/caches/9.4.1/transforms`, rebuild); the C locale breaks
+  CMake configure (MalformedInputException — UTF-8 locale mandatory); bun's
+  isolated linker hides transitive build tools from Metro/Babel
+  (babel-preset-expo, @babel/plugin-transform-react-jsx,
+  react-native-css-interop are direct devDeps of packages/app; reanimated 4.7.1
+  pairs with worklets 0.13.2 — the assert task enforces the matrix); orphaned
+  .bun store copies from version swaps purge in GBs; the host Next.js
+  node_modules (1.2 GB) must be deleted during the build and restored after.
+  arm64-v8a only: the fleet is one arm64 device (§63) — also RAM, time, and APK
+  size. lintVitalRelease is skipped locally (the artifact doesn't need lint
+  tooling; the CI gates own code quality).

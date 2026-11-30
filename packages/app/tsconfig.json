@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "nativewind",
+    "types": ["nativewind/types", "node"],
+    "lib": ["ES2022", "DOM"],
+    "customConditions": ["react-native"],
+    "resolveJsonModule": true
+  },
+  "exclude": [
+    "node_modules",
+    "android",
+    "ios",
+    "expo-env.d.ts"
+  ]
+}

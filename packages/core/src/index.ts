@@ -8,6 +8,19 @@ export * from "./store/import";
 export * from "./store/fragment";
 export * from "./store/shared";
 export * from "./store/richdoc";
+export * from "./search/search";
+export * from "./service/service";
+// types.ts mirrors the desktop frontend's consumer shapes; its Item/Group/
+// VaultData/BackupPreview aliases collide with the store's canonical exports
+// in a star-export, so only its unique members cross the barrel (the full
+// surface stays importable from "./types" directly).
+export {
+  CURRENT_SCHEMA_VERSION,
+  type ClavisState,
+  isDocumentGroup,
+  type ApiResult,
+  type AnyEntry,
+} from "./types";
 export * from "./envelope/envelope";
 export * from "./envelope/ports";
 // exchange keeps its Go package identity in the barrel: Go's exchange package

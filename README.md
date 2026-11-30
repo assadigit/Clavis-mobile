@@ -8,20 +8,25 @@ one-to-one mirrored test suite; the vault is AES-256-GCM at rest in a
 — the same file the desktop reads and writes, so vaults move between phone and desktop by
 plain export/import. No network at runtime. No accounts. No cloud.
 
-**Status: Phase 1 in progress.** The core parity suite is complete and green (121/121
-tests — 97 Go test functions mirrored verbatim); the app shell is next. See
+**Status: Phase 1 in progress — release v0.1.0 is live.** The core parity suite is
+complete and green (165/165 tests — 97+23 Go test functions mirrored verbatim across
+seven files); the app shell (lock screen → starter vault) is built and shipped as
+**[release v0.1.0](../../releases)** — an arm64 APK, signed, requesting **no INTERNET
+permission** (the no-network rule enforced by the OS itself). Install it by downloading
+`app-release.apk` from the release page and sideloading it (Android 13+, arm64). See
 `BUILD_LOG.md` for exactly what is built and verified, and `HANDOFF.md` for the
 onboarding order.
 
 ```
-packages/core     the ported desktop core (pure TS) + parity tests — DONE for slice 1
-packages/app      the Expo shell — placeholder, Build Session 2
-packages/strings  every UI string (SPEC §8.2) — placeholder
-packages/tokens   design tokens + the token/contrast gates — placeholder
+packages/core     the ported desktop core (pure TS) + parity tests — the §9.4 map complete
+packages/app      the Expo shell (SDK 58, NativeWind) — lock screen + starter vault slice
+packages/strings  every UI string (SPEC §8.2) — landed
+packages/tokens   design tokens + the real token/contrast gates — landed
 modules/          clipboard-html: the ONE local native module (reserved, D41)
-tools/            check-tokens / check-contrast (stubs until tokens land, D26)
+tools/            check-tokens / check-contrast / check-version
+keys/             the release keystore (private repo, §73 — never lose it)
 docs/             the spec of record: SPEC.md (§0–§12), 01-ANALYSIS, 02-ARCHITECTURE
-DECISIONS.md      the decision log (§1–§72)
+DECISIONS.md      the decision log (§1–§78)
 BUILD_LOG.md      what was built, what was verified where, what could not be tested
 HANDOFF.md        repo state + onboarding order + the build-session prompt
 ```
