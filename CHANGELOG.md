@@ -11,8 +11,18 @@ environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primar
   owner's single device (§62); fleet = one POCO M2012K11AG, personal use (§63);
   baseline stays desktop v1.16.0, co-development comes after mobile v1 (§64); Expo SDK
   pinned between phases (§65); defaults confirmed (§66).
-- Build Session 1 (the Phase 1 vertical slice) kicked off per the HANDOFF prompt.
-  Progress is recorded in BUILD_LOG.md as it lands.
+- **Build Session 1 result (core parity suite — kick-off items 1–3; items 4–5
+  deferred to Build Session 2):** the §9.1 skeleton with all five gates green;
+  packages/core complete for this slice — model, normalize, store, tombstones,
+  import, fragment, shared, richdoc, exchange (dotenv/markdown/safe), the envelope
+  (D32–D35, concretized as §69), and the marshal shim with its own pins.
+  **121/121 tests: 97 Go test functions mirrored verbatim across five files
+  (store 51, fragment 12, shared 13, richdoc 4, exchange 17), zero skipped, zero
+  parity bugs; plus 19 envelope pins and 5 marshal pins.** Core port conventions
+  recorded as DECISIONS §67–§72 (sync store/port, cross-file method mapping,
+  envelope format, Go↔JS fidelity shims, port economy + dead-code policy,
+  test-mirror conventions). Not done (honest): the app shell, EAS, any device
+  run — Build Session 2 starts there. Full detail in BUILD_LOG.md.
 
 ## Session 4 — 2026-11-30 — Build, packaging, testing & the final assembly
 

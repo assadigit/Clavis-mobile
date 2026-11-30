@@ -305,3 +305,54 @@ tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
   with the D48 end-of-session push; implementation monorepo at the repo root (`docs/`
   stays); EAS free tier; English strings only in v1. The store-name fallback question is
   moot while §62 parks listings.
+
+## Build Session 1 (§67–§72) — 2026-11-30/12-01 — core port conventions
+
+- **§67** — D36's PersistPort sketch resolved: the store and port are **synchronous**
+  end-to-end. 02-ARCHITECTURE §4 lists PersistPort's methods without Promise types
+  while KeyPort is explicitly Promise-typed, and the mirrored Go tests are
+  synchronous. The app implements the 6-method port over expo-file-system/next's
+  synchronous File/Directory API. Go's sync.Mutex is a no-op in single-threaded JS
+  (the `*Locked` method naming is kept for Go↔TS greppability).
+- **§68** — Cross-file `*Store` methods (tombstones/import/fragment — Go's single
+  package spans files; TS classes cannot) → standalone functions taking the store.
+  Go-exported names stay PascalCase; unexported → camelCase; back-imports are
+  types-only (no runtime cycles). Established by shared.ts, applied everywhere.
+- **§69** — Envelope concretized (fills D32's blanks): nonce/ciphertext = RFC 4648 §4
+  standard padded base64, strict decoder (hand-rolled — no new deps); the envelope
+  file serializes via marshalJSON (2-space, no trailing newline, human-inspectable
+  for the §11.3 4-D1 row); AAD = `clavis-mobile-envelope|1|` + schemaVersion
+  (`clavis-mobile-envelope|1|1` at schemaVersion 1); schemaVersion is a seal/open
+  parameter (default CurrentSchemaVersion), not a header field; appVersion is
+  informational, not AAD-bound; `EnvelopeFormatError` (foreign/corrupt) vs
+  `EnvelopeKeyError` (auth failure → the D21 key-loss screen, never the corruption
+  banner). Toolchain pin: @noble/ciphers v2.4.0 requires `.js`-suffixed subpath
+  imports (`@noble/ciphers/aes.js`).
+- **§70** — Go↔JS fidelity shims (each cited in-code; the marshal pins live in
+  json.test.ts): marshalJSON re-escapes U+2028/U+2029 (Go's encoder always does;
+  JSON.stringify doesn't) — the subtlest D3 hazard; `trimSpace` replicates Go's
+  unicode.IsSpace set exactly (U+0085 in, U+FEFF out — JS trim differs both ways);
+  `goToUpper` simple case mapping in AutoKey (`Paßwort` → `PA_WORT`, not
+  `PASSWORT`); Go map-key-sorted marshal for index.json/deletions.json (sorted key
+  rebuild — JSON.stringify keeps insertion order); int(float64) saturation per the
+  Windows/amd64 baseline; RE2→JS regex translations documented per site; dotenv
+  unescaping single-pass ordering; pointer/omitempty contract (Go `*T` without
+  omitempty → `T | null`; omitempty → optional; never assign explicit `false`/`""`)
+  documented in model.ts's header.
+- **§71** — Port-surface economy + dead-code policy: PersistPort stays at 6 methods
+  (write creates parent dirs — subsumes MkdirAll; existence probes via listing;
+  backup sizes via read); statically-unreachable error arms dropped (ReadVaultBytes
+  and the Export* payload returns carry no error unions); dead code at v1.16.0
+  (`itemMd`, `sanitizeImportPath`) omitted with citations; error-string collapse only
+  where the port makes the branch unreachable ("cannot open/flush temp file" →
+  "cannot write temp file"); the barrel aliases exchange's own KindItem/KindGroup/
+  Member as Exchange* (Go's exchange package cannot import store — same values,
+  distinct declarations).
+- **§72** — Test-mirror conventions (D43 in practice): Go test names verbatim
+  including the Test prefix; `t.Run` sub-tests → `TestXxx/subcase`; `t.Fatalf` →
+  throw, `t.Errorf` → expect with the Go message; fixtures/literals verbatim;
+  per-suite harnesses (shared.test.ts self-contained; test-utils.ts serves
+  store.test.ts + fragment.test.ts); TestDataFolderLockExclusive mirrors as
+  lock-absence assertions (deviation 4-D5); `newWithClock` reconstructs New's
+  clock-first ordering for the two tests needing load-time clock control; Go's
+  ignored errors (`x, _ :=`) → thrown (identical abort semantics).

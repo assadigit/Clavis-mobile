@@ -20,6 +20,13 @@ tells you where everything is and what the next (implementation) session should 
   personal use, §63); baseline stays desktop v1.16.0, co-development after mobile v1
   (§64); Expo SDK pinned between phases (§65); defaults confirmed (§66). Build
   Session 1 (the kick-off prompt below) is running; BUILD_LOG.md records its state.
+- **Build Session 1 (continuation): the core parity suite is COMPLETE and green.**
+  Kick-off items 1–3 done — the §9.1 skeleton (five gates pass) and packages/core
+  for this slice (model, normalize, store, tombstones, import, fragment, shared,
+  richdoc, exchange, envelope, marshal shim): **121/121 tests, 97 Go test functions
+  mirrored verbatim, zero skipped, zero parity bugs.** Items 4–5 (lock screen on
+  device, EAS) are Build Session 2's scope — BUILD_LOG.md records exactly what is
+  and is not verified. Core port conventions: DECISIONS §67–§72.
 - **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
   Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
   v1.16.0 sources and the surviving session prompts). Rule going forward (D48 note):
@@ -41,10 +48,11 @@ tells you where everything is and what the next (implementation) session should 
   probe the repo instead (was 404 — not created at that point). Manual creation on
   github.com proved to be the only path; everything stayed staged locally (HEAD
   `052c173`, all seven blob SHAs re-verified that pass) until the resolution above.
-- **Nothing is implemented yet.** The repo currently contains the spec set only
-  (`docs/SPEC.md`, `docs/01-ANALYSIS.md`, `docs/02-ARCHITECTURE.md`, `DECISIONS.md`,
-  `CHANGELOG.md`, `HANDOFF.md`, `README.md`). The Phase 1 build starts from the kick-off
-  prompt at the bottom of this file.
+- **The core is implemented; the app is not.** The repo holds the spec set plus the
+  Build Session 1 core parity suite (packages/core: the store package + exchange +
+  envelope, 121/121 tests — BUILD_LOG.md). packages/app, the strings/tokens
+  population, service/search/types, the clipboard-html module, and EAS are Build
+  Session 2+.
 
 ## What shipped this session
 
@@ -78,9 +86,10 @@ tells you where everything is and what the next (implementation) session should 
 ## Repo state
 
 - GitHub: `assadigit/Clavis-mobile` (private; canonical name as the owner created it) —
-  **live, holding the full spec-set history on `main`**: `30cbaaa` (spec set v1.0.0) →
-  `052c173` (honest correction) → `98ef6c5` (continuation pass 2) plus the final
-  wrap-up record commit. Verified at `98ef6c5`: remote HEAD == local HEAD, fetch-back
+  **live; `main` holds the spec set plus the build**: `30cbaaa` (spec set v1.0.0) →
+  `052c173` (honest correction) → `98ef6c5` (continuation pass 2), the wrap-up record,
+  the pre-build Q&A (`30e857e`), and the Build Session 1 core-port commits (see
+  `git log`). Verified at `98ef6c5`: remote HEAD == local HEAD, fetch-back
   `diff --stat` empty, root tree `99e7050e`, all seven blob SHAs match
   `git ls-tree -r HEAD`; plugin read-back (get_commit + get_file_contents) confirms
   the same SHAs over the plugin's own auth path. The plugin CAN read and push this
@@ -90,28 +99,35 @@ tells you where everything is and what the next (implementation) session should 
   it. The desktop parity baseline lives at `assadigit/Clavis`, tag `v1.16.0` — never
   modify it; clone it read-only when you need to check parity (the reconstruction did
   exactly that).
-- Local (this sandbox): spec set at `/home/z/my-project/download/clavis-mobile-spec/`
-  (git repo, `main`, HEAD = the spec-set commit + the continuation corrections + the
-  final wrap-up record; remote `origin` configured with the clean https URL — no
-  credentials stored); desktop clone at `/home/z/my-project/Clavis` (detached at
-  `194648b`).
+- Local (this sandbox): spec set + implementation at
+  `/home/z/my-project/download/clavis-mobile-spec/` (git repo, `main`, HEAD = the spec
+  set + pre-build Q&A + Build Session 1 core; remote `origin` configured with the clean
+  https URL — no credentials stored); desktop clone at `/home/z/my-project/Clavis`
+  (detached at `194648b`).
 
 ## What implementation sessions should read first (onboarding order)
 
-1. `DECISIONS.md` — the whole arc, §1–§66 (note the *(rc)/(rc2)* header).
-2. `docs/SPEC.md` §0 (rules + the four constraints) → §1–§3 (product, stack, budgets) →
+1. `DECISIONS.md` — the whole arc, §1–§72 (note the *(rc)/(rc2)* header).
+2. `BUILD_LOG.md` — what exists, what is verified, what is next.
+3. `docs/SPEC.md` §0 (rules + the four constraints) → §1–§3 (product, stack, budgets) →
    §9 (monorepo & CI) — the shape of the build.
-3. `docs/01-ANALYSIS.md` — the parity baseline: what ports, what constants, the 39-action
+4. `docs/01-ANALYSIS.md` — the parity baseline: what ports, what constants, the 39-action
    surface with exact error strings, redaction invariants, the Go→TS map.
-4. `docs/02-ARCHITECTURE.md` — layers, the two envelopes (redaction + lock/key), ports,
+5. `docs/02-ARCHITECTURE.md` — layers, the two envelopes (redaction + lock/key), ports,
    lifecycle, trust boundaries.
-5. `docs/SPEC.md` §4–§8 (feature body, strings) — then §10–§12 when you reach the build
-   track.
-6. The desktop repo (read-only, tag v1.16.0): `internal/store/*_test.go` and
-   `internal/service/service_test.go` are the tests you mirror one-to-one;
-   `frontend/scripts/check-{tokens,contrast}.mjs` are the gates you port.
+6. The landed code: `packages/core/src` — the established conventions (DECISIONS
+   §67–§72) and the test-mirror pattern to continue.
+7. The desktop repo (read-only, tag v1.16.0): `internal/service/service_test.go` and
+   `internal/search/search_test.go` are the next tests to mirror one-to-one;
+   `frontend/scripts/check-{tokens,contrast}.mjs` are the gates to port when tokens
+   land.
 
 ## Implementation kick-off prompt (Phase 1, first build session)
+
+**Execution state (after Build Session 1):** items 1–3 below are DONE and green
+(BUILD_LOG.md — 121/121 tests, five gates pass). Item 4 (lock screen on device) and
+item 5 (EAS) are the Build Session 2 scope; start from BUILD_LOG.md's "Build
+Session 2 scope" section, then continue with items 4–5 below.
 
 ```
 Clavis Mobile — Build Session 1 (Phase 1, first vertical slice)

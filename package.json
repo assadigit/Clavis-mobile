@@ -1,0 +1,23 @@
+{
+  "name": "clavis-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "modules/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/strings && tsc --noEmit -p packages/tokens",
+    "test:core": "vitest run",
+    "lint": "eslint packages/core/src packages/strings/src packages/tokens/src",
+    "lint:tokens": "node tools/check-tokens.mjs",
+    "check:contrast": "node tools/check-contrast.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "typescript": "^5",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

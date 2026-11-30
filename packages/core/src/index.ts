@@ -1,0 +1,50 @@
+export { APP_VERSION } from "./version";
+export * from "./store/json";
+export * from "./store/model";
+export * from "./store/normalize";
+export * from "./store/store";
+export * from "./store/tombstones";
+export * from "./store/import";
+export * from "./store/fragment";
+export * from "./store/shared";
+export * from "./store/richdoc";
+export * from "./envelope/envelope";
+export * from "./envelope/ports";
+// exchange keeps its Go package identity in the barrel: Go's exchange package
+// cannot import the store package, so it declares its own KindItem/KindGroup
+// (same values, distinct declarations) and its own Member — mirrored here as
+// aliased re-exports (exchange.X) so the store's names stay unqualified.
+export {
+  AutoKey,
+  DedupeKeys,
+  DotenvEscape,
+  type DotenvLine,
+  FormatDotenvLine,
+  FormatGroupBlock,
+  IsSkippablePasteLine,
+  LooksLikeDotenv,
+  type Member as ExchangeMember,
+  NeedsDotenvQuoting,
+  type ParsedCredential,
+  ParseCredentialBlock,
+  ParseCredentialLine,
+  ParseDotenvLine,
+  ParseDotenvValue,
+} from "./exchange/dotenv";
+export {
+  ErrNotClavisMarkdown,
+  ExportGroupMarkdown,
+  ExportGroupText,
+  ExportItemMarkdown,
+  ExportItemText,
+  type Imported,
+  KindGroup as ExchangeKindGroup,
+  KindItem as ExchangeKindItem,
+  type MdGroup,
+  type MdItem,
+  ModeDocument,
+  ParseMarkdown,
+  type ParseMarkdownResult,
+  ParseText,
+} from "./exchange/markdown";
+export * from "./exchange/safe";
