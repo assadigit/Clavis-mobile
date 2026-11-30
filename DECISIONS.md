@@ -356,3 +356,20 @@ tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
   lock-absence assertions (deviation 4-D5); `newWithClock` reconstructs New's
   clock-first ordering for the two tests needing load-time clock control; Go's
   ignored errors (`x, _ :=`) → thrown (identical abort semantics).
+
+## Build Session 2 (§73–…) — 2026-12-01 — release channel, app shell
+
+- **§73** — Owner instruction (2026-12-01): **every release ships as a GitHub Release
+  with the APK attached** — tagged `vX.Y.Z` per the D52 ritual — so the owner
+  downloads and sideloads directly from this private repo. Concretizes D62: the
+  build runs **locally in the sandbox** (JDK 21 + Android SDK cmdline-tools;
+  `expo prebuild` + `gradle assembleRelease` — no Expo/EAS account exists for this
+  environment; `eas.json` stays committed per D49 for the day one exists). The
+  release keystore is generated once into a repo-root `keys/` directory (outside
+  `android/`, which CNG regenerates — D51) and **committed to this private repo**:
+  the sandbox is ephemeral (three wipes so far), a keystore that exists only in a
+  sandbox is lost, and a lost signing key means the next APK cannot install over
+  the old app → forced uninstall → **vault loss**; the private single-owner repo is
+  the only durable store. Revisit if the repo ever goes public. Releases are
+  created via the GitHub REST API (the plugin has no release tool) with the
+  owner's PAT used ephemerally; release notes point at BUILD_LOG/CHANGELOG.
