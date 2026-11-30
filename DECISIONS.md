@@ -261,3 +261,47 @@ tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
   routed through mitmproxy/Charles on a physical device; the capture must show zero
   requests after the (store-delivered) app has launched. This is the mobile analog of the
   desktop's "no secret value appears in any log" checklist row.
+
+## Pre-build Q&A (§60–§66) — 2026-11-30, owner decisions before Build Session 1
+
+- **§60** — Owner answer (OS floors): **Android 13 (API 33) minimum** — the owner's
+  device is the floor device; bonus: D41's clipboard `EXTRA_IS_SENSITIVE` flag is
+  API 33+, so no legacy sensitivity fallback branches exist. **iOS deploymentTarget
+  17.0** ("current iOS" per owner — every current-iOS device qualifies; nominal until
+  an iOS device joins the fleet, §63). Both set via `expo-build-properties` when
+  `packages/app` is scaffolded.
+- **§61** — Owner answer (styling, choice delegated; stated objective: ease of
+  development/maintenance/fixing + acceptable UI/UX above all): **NativeWind v4**
+  (Tailwind utility classes in RN). `packages/tokens` stays the single source of truth;
+  `tailwind.config` derives from it; dark mode via `dark:` following the system theme;
+  the token/contrast gates (D26) port to linting class strings + token values.
+  Alternative (plain StyleSheet — smaller dependency surface) noted and rejected:
+  slower iteration, no parity with the desktop's Tailwind idiom.
+- **§62** — Owner answer (distribution): **no store release in v1.** Channel = EAS
+  cloud builds (free tier, D49's profiles stand) producing **release APK artifacts,
+  sideloaded** on the owner's device. D55 store listings and store tracks are **dormant**
+  (parked, not dead — revisit if the app ever goes public). No Apple Developer or Play
+  requirements now; iOS builds parked until an iOS device + dev account exist. Bundle
+  id stays `app.clavis.mobile` (on-device keychain/sandbox is per-package-id —
+  permanent; also keeps the store door open). SPEC §10's store deliverables are
+  superseded for v1 by this entry; store-track steps drop out of Phase-1 DONE.
+- **§63** — Owner answer (fleet): **exactly one device** — POCO M2012K11AG (Xiaomi
+  Mi 11 Lite 5G class, Snapdragon 780G, Android 13). The app is personal-use, designed
+  for this device. Every device gate (§3.5/D53 protocol: 5-run median + worst) runs on
+  it; the iOS tier reads **NOT VERIFIED** in BUILD_LOG until an iPhone joins; emulator
+  numbers never count as gate measurements.
+- **§64** — Owner answer (baseline, chose B): mobile v1 is built against desktop
+  **v1.16.0 exactly** (the freeze holds); desktop and mobile co-develop only after
+  mobile v1 is running on the owner's device. No pre-v1 absorbing of desktop changes.
+- **§65** — Owner answer (SDK policy, chose A): pin the current stable Expo SDK at
+  app-scaffold kickoff; upgrade only **between phases**, re-running the perf gate after
+  each upgrade. No mid-phase SDK churn.
+- **§66** — Defaults confirmed without objection (presented in the Q&A, no dissent):
+  New Architecture on; Quick sheet via @gorhom/bottom-sheet over Reanimated + Gesture
+  Handler; FlashList for virtualized lists (D29's implementation); system fonts with a
+  token type scale, OS dynamic type respected; theme follows system light/dark; no
+  crash/analytics SDKs ever (Android production stays INTERNET-less, D59); no automated
+  on-device E2E in v1 (§11's manual protocol + BUILD_LOG); trunk-based single `main`
+  with the D48 end-of-session push; implementation monorepo at the repo root (`docs/`
+  stays); EAS free tier; English strings only in v1. The store-name fallback question is
+  moot while §62 parks listings.

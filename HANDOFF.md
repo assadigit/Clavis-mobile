@@ -14,6 +14,12 @@ tells you where everything is and what the next (implementation) session should 
   with `git diff --stat` empty (every byte read back from GitHub), and a plugin
   read-back over an independent auth path (commit SHA and blob SHAs match). The spec
   set no longer exists only in a sandbox.
+- **Pre-build Q&A answered (same day; DECISIONS §60–§66).** OS floors Android 13 /
+  iOS 17 (§60); NativeWind chosen for ease of maintenance (§61); **v1 ships as a
+  sideloaded APK — no store** (§62, D55 parked); fleet = one device (POCO M2012K11AG,
+  personal use, §63); baseline stays desktop v1.16.0, co-development after mobile v1
+  (§64); Expo SDK pinned between phases (§65); defaults confirmed (§66). Build
+  Session 1 (the kick-off prompt below) is running; BUILD_LOG.md records its state.
 - **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
   Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
   v1.16.0 sources and the surviving session prompts). Rule going forward (D48 note):
@@ -92,7 +98,7 @@ tells you where everything is and what the next (implementation) session should 
 
 ## What implementation sessions should read first (onboarding order)
 
-1. `DECISIONS.md` — the whole arc in 59 lines (note the *(rc)/(rc2)* header).
+1. `DECISIONS.md` — the whole arc, §1–§66 (note the *(rc)/(rc2)* header).
 2. `docs/SPEC.md` §0 (rules + the four constraints) → §1–§3 (product, stack, budgets) →
    §9 (monorepo & CI) — the shape of the build.
 3. `docs/01-ANALYSIS.md` — the parity baseline: what ports, what constants, the 39-action
@@ -115,7 +121,7 @@ CONTEXT
 Clavis is a Windows tray app (Wails + Go + React/TypeScript) for storing and fast-copying
 credentials, prompts and notes. Its mobile port is fully specified: the spec set lives in
 the repo you are working in (docs/SPEC.md, docs/01-ANALYSIS.md, docs/02-ARCHITECTURE.md,
-DECISIONS.md §1–§59, CHANGELOG.md, HANDOFF.md) and is COMPLETE (spec of record v1.0.0).
+DECISIONS.md §1–§66, CHANGELOG.md, HANDOFF.md) and is COMPLETE (spec of record v1.0.0).
 The desktop repo is cloned READ-ONLY at /home/z/my-project/Clavis, detached at tag
 v1.16.0 (commit 194648bec8eb023ba5c6aa613f63a72cd11bc99d). Never modify it; treat it as
 the parity baseline and the source of the tests you mirror.

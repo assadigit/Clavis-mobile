@@ -3,6 +3,17 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Pre-build Q&A + Build Session 1 — 2026-11-30 — owner answers; implementation begins
+
+- The owner answered the six pre-build questions (DECISIONS §60–§66): Android 13 floor,
+  iOS 17 nominal (§60); styling delegated — NativeWind, optimizing for maintenance and
+  iteration (§61); **no store release in v1** — EAS-built release APK sideloaded on the
+  owner's single device (§62); fleet = one POCO M2012K11AG, personal use (§63);
+  baseline stays desktop v1.16.0, co-development comes after mobile v1 (§64); Expo SDK
+  pinned between phases (§65); defaults confirmed (§66).
+- Build Session 1 (the Phase 1 vertical slice) kicked off per the HANDOFF prompt.
+  Progress is recorded in BUILD_LOG.md as it lands.
+
 ## Session 4 — 2026-11-30 — Build, packaging, testing & the final assembly
 
 - **Recovery #2:** the local spec set (Sessions 1–3) was lost again — the environment was
