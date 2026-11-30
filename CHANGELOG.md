@@ -1,0 +1,77 @@
+# Changelog — Clavis Mobile spec set
+
+Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
+environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
+
+## Session 4 — 2026-11-30 — Build, packaging, testing & the final assembly
+
+- **Recovery #2:** the local spec set (Sessions 1–3) was lost again — the environment was
+  wiped and nothing had ever been pushed to GitHub. Reconstructed the full set from the
+  v1.16.0 sources (re-verified against the desktop repo, not from memory) and the
+  citations embedded in the surviving session prompts; all prior DECISIONS entries now
+  carry *(rc2)*. **From this session on, the spec set lives on GitHub
+  (`assadigit/clavis-mobile`) and must be pushed at the end of every session** (D48 note).
+- **SPEC §10 (build, packaging, deliverables):** EAS as the fixed channel — exact
+  `eas.json` profiles (development/preview/production with `autoIncrement: false` and a
+  repo-owned five-place version guard), `app.config.ts` (scheme `clavis://`, Face ID usage
+  string, `USE_BIOMETRIC`, the no-clipboard-permission statement, production Android
+  builds **without INTERNET**), CNG/prebuild policy (no committed `ios/`/`android/`),
+  clipboard-html autolinking, generated icons/splash, the versioning lineage and what a
+  schema break would mean, **no OTA in v1** (D50), store listings + owner README as
+  deliverables, and the concrete definition of done.
+- **SPEC §11 (testing & acceptance):** the four layers — the mirrored core parity suite
+  (all files, all pins, the 39-action matrix, envelope tests), the §3.5 performance-gate
+  protocol (device tiers, timestamp instrumentation D53, 5-run median+worst, results in
+  BUILD_LOG), the parity checklist (all 18 deviation rows mirrored + the desktop §10
+  checklist adapted with the desktop v1.16.0 export fixture), and the a11y + security
+  audit (VoiceOver/TalkBack golden paths, 44 dp, contrast, on-device security checks,
+  key-loss simulation, the proxy-capture proof of no-network D59). Ends with the
+  all-must-be-true release gate and the kill criteria (D57).
+- **SPEC §12 (out of scope & roadmap):** the Phase 1/Phase 2 board (D8 row one; zip
+  import/export, screenshot-block toggle, per-locale chunks, RTL mirroring, tablet polish,
+  widget/tile as candidates or study candidates), deferred desktop features with one-line
+  reasons, permanent non-goals (cloud sync, accounts, autofill, extension, wearables,
+  multi-vault, format change), and the **final assembly pass — executed and passed**
+  (result recorded in SPEC §12.4).
+- **DECISIONS §49–§59:** EAS channel; no-OTA; CNG; versioning ritual; perf tool; generated
+  assets; store metadata; owner README; kill criteria; Phase 2 board; the proxy-proof
+  protocol.
+- **Spec of record:** SPEC v1.0.0, status **Complete** — all authoring-plan rows ✅. This
+  closes the four-session spec arc; implementation begins with the Phase 1 kick-off
+  prompt (HANDOFF.md carries it).
+
+## Session 3 — *(rc2 reconstruction; originally ~2026-11-29)* — Envelope, monorepo & toolchain; first recovery
+
+- **Environment loss #1** occurred late in or after Session 2; Session 3 reconstructed
+  Sessions 1–2 grounded in the v1.16.0 sources, marked the entries *(rc)* (D48), and
+  recounted the dispatch surface to **39 actions** (D45; the "38" shorthand was wrong).
+- Fixed the data architecture: the `clavis-mobile-envelope` (AES-256-GCM via
+  `@noble/ciphers`, byte-exact `clavis-data.json` payload, AAD, nonce freshness — D32/D33),
+  the wrapped-key hierarchy (D34), the sandbox layout with sealed backups (D35), and the
+  key-loss screen semantics (D21).
+- Defined the monorepo: Bun workspaces, `tsconfig.base` strict, Vitest, the ports (D36),
+  `packages/{core,app,strings,tokens}` + `modules/clipboard-html` (D37), the parity test
+  naming (D43), the CI gates (D42), `clavis/no-literal-strings` (D47), and the strings
+  policy + §8.2 key table (D38).
+- Expanded 02-ARCHITECTURE's trust boundaries to T1–T8 (SPEC §6.5) and wrote SPEC §9.
+
+## Session 2 — *(rc2 reconstruction; originally ~2026-11-28)* — Data & security architecture
+
+- The lock & key model: biometric unlock at cold start (D17), re-lock on background with
+  app-switcher mask and state clearing (D18), `requireAuthentication` key wrapping (D20),
+  the dedicated key-loss path (D21).
+- The mobile clipboard contract: the local `modules/clipboard-html` module concept (D31),
+  per-OS sensitivity equivalents, fail-closed, and the mobile-only 60-second auto-clear
+  (D19).
+- Import/export as the only sync (D7/D23/D24) with SPEC §5.8 and the vault-move flow
+  (§5.8.3); performance budgets (D25); token/contrast gate ports (D26); a11y baseline
+  (D28); virtualization (D29); the snapshot store (D30).
+
+## Session 1 — *(rc2 reconstruction; originally ~2026-11-27)* — Product & UX body
+
+- Mission, stack (Expo + RN + TS; the Go core ported to TypeScript — D1/D2), the four
+  fixed constraints (D3/D6/D7/D9 + the redaction envelope D12), the 41-row inventory
+  scope split (D4), the app shape: Library home + Quick sheet (D5), the interaction map
+  (D10/D11), editors (D13), search parity (D14), settings adaptation (D15), empty/error
+  states (D16), and the Phase 1/2 shared-feature split (D8).
+- Wrote SPEC §0–§3 and the §5 body against the desktop's SPEC/DECISIONS.

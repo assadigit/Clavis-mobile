@@ -1,0 +1,263 @@
+# Clavis Mobile — Decision Log
+
+One line per decision: what was unclear, what was chosen, why. Entries are append-only;
+existing entries are never rewritten. Cited from the spec as "mobile D§N" (or plain "D§N");
+desktop decisions are cited as "desktop D§N" and live in the read-only desktop repo's
+`docs/DECISIONS.md` (§1–§58 at tag v1.16.0).
+
+**Recovery markers.** *(rc)* = the entry was reconstructed in Session 3 after the first
+environment loss, grounded in the v1.16.0 sources. *(rc2)* = the entry was reconstructed
+**again in Session 4** after a **second** environment loss destroyed the local spec set
+(neither incident ever reached GitHub; both reconstructions are grounded in the v1.16.0
+sources plus the citations embedded in the surviving session prompts). Where both markers
+appear, Session 3's reconstruction was itself the source being reconstructed. If any
+original transcript ever resurfaces, contradictions are flagged in HANDOFF.md, not
+silently merged. The parity baseline is unchanged by both incidents: desktop repo,
+tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
+
+---
+
+## Sessions 1–2 (§1–§31) — product, UX, data & security architecture
+
+- **§1** *(rc, rc2)* — What is the mission? Port the desktop's *ported core* to a phone-first
+  Clavis: Expo + React Native + TypeScript, the Go core re-implemented as `packages/core`
+  (TypeScript), parity with desktop v1.16.0 as the default and every deviation logged.
+- **§2** *(rc, rc2)* — WebView-wrapped Go (go-mobile) or native rewrite? Neither: the core is
+  a **TS port** (`packages/core`) mirroring the Go packages one-to-one, because the value is
+  the *semantics* (byte-exact vault, exact error strings), not the Go runtime; a port runs
+  under Vitest in CI on every platform.
+- **§3** *(rc, rc2)* — **[fixed constraint]** Vault format compatibility: strict
+  `clavis-data.json` compatibility at every crossing — byte-exact serialization (2-space
+  indent, `SetEscapeHTML(false)` equivalent, no trailing newline), `schemaVersion` stays `1`,
+  `omitempty` discipline preserved; a vault moves desktop↔phone with no conversion step.
+- **§4** *(rc, rc2)* — What ports? The 41-row inventory (01-ANALYSIS §1): rows 1–15 are the
+  Windows shell and do not port; rows 16–41 are the ported core and port completely,
+  semantics unchanged, including exact error strings.
+- **§5** *(rc, rc2)* — The desktop's two-window model (popup + manager) maps to: **Library
+  home** (the manager) + **Quick sheet** (the popup), a bottom sheet summoned from the home
+  screen; the tray has no mobile equivalent — the app icon is the tray.
+- **§6** *(rc, rc2)* — **[fixed constraint]** At-rest security: AES-256-GCM at rest, key
+  wrapped by the OS keystore/keychain; see D20 for the biometric gate. The desktop's unused
+  `encryption` hook (desktop SPEC §4) is what mobile finally makes real.
+- **§7** *(rc, rc2)* — **[fixed constraint]** Sync: manual export/import is the **only**
+  transfer mechanism — no cloud, no accounts, no background sync, ever (mobile D7 = desktop
+  SPEC §11 "any sync or cloud" refusal, kept absolute).
+- **§8** *(rc, rc2)* — Shared-credential UX scope split: the §5.6 shared-item edit/delete
+  modals ship in **Phase 1**; the scan/merge home (desktop §5.6b / mobile §5.10 UI) is
+  **Phase 2**. The detection engine itself is core-side and lands with Phase 1 regardless.
+- **§9** *(rc, rc2)* — **[fixed constraint]** No network at runtime: zero requests from app
+  start to quit — no analytics, no crash reporter, no update checks (desktop D§34's
+  self-update exception is **not** carried; app stores own updates). Verified by proxy
+  capture in the §11 audit.
+- **§10** *(rc, rc2)* — Quick-sheet interaction map: tap = the desktop popup's Enter (copy
+  or drill), chevron = drill (→), system back = pop one level (←/Esc), long-press = row
+  actions; empty-query sheet = Recent 10 + pinned top-up, same as the popup.
+- **§11** *(rc, rc2)* — Copy feedback beats ported verbatim: in-row ✓ for ~1.4 s, sheet
+  auto-close 500 ms after a successful copy, secret note toast when `containsSecret`; plus
+  one mobile addition — a subtle success haptic (the desktop has none).
+- **§12** *(rc, rc2)* — **[fixed constraint]** The redaction envelope at the core boundary:
+  state snapshots never contain item values or group documents (`value` always `""`,
+  `document` always `""`, only `valueLast4`/`docChars`/`docLines`/`docRich` hints cross);
+  full values cross only via the three on-demand reads (`getValue`, `getGroupDocument`,
+  `getGroupCopyText`); copy writes the clipboard behind the port and returns metadata only.
+- **§13** *(rc, rc2)* — Editors: item/group editors are stacked screens and bottom sheets;
+  the desktop full-modal editor's semantics (desktop D§53/D§56: manager-owned open state,
+  dirty-close guard "Discard changes?", draft carry) port; create stays inline-only.
+- **§14** *(rc, rc2)* — Search is ported unchanged: same tiers (exact name → prefix →
+  subsequence over name/key/note/category/tags), `#tag`/`@category` filters, ranking
+  (pinned → useCount → lastUsedAt → name), folders in the index, values never matched;
+  the empty-query "Recent" limit is **10** (`RECENT_LIMIT` — the Go header comment's "8
+  rows" is doc drift; code wins, desktop precedent).
+- **§15** *(rc, rc2)* — Settings adaptation: drop shortcut capture and Start-with-Windows
+  (no global hotkeys / autostart on mobile); keep dark mode, show-last-4, data tools,
+  backups, reset; About shows version + where data lives, no update card.
+- **§16** *(rc, rc2)* — Empty/error states port with the same strings: "Welcome to Clavis"
+  first-run, calm "Nothing selected" later, "Nothing found. Press Enter to create …"
+  adapted to "Nothing found. Tap Add to create …" (touch wording, same voice).
+- **§17** *(rc, rc2)* — The lock: every cold start opens **locked** (lock screen first);
+  unlock = biometric (Face ID / fingerprint) with device-passcode fallback; the wrapped key
+  is the gate — no unlock, no key, no open.
+- **§18** *(rc, rc2)* — Re-lock: immediately on background (AppState → background), no
+  grace; the app-switcher snapshot shows the mask screen (logo + nothing else); lock clears
+  reveal state, editor drafts, and the undo toast. Alternative (60 s background grace)
+  rejected: a pocketed phone must never show secrets on re-open.
+- **§19** *(rc, rc2)* — 60-second clipboard auto-clear: a mobile-only addition (the desktop
+  has none and keeps none) — every copy scheduled to clear 60 s later, implemented on the
+  native side of the clipboard module (JS timers die with backgrounding; the clear must not).
+- **§20** *(rc, rc2)* — Key wrapping uses the OS keystore/keychain with
+  `requireAuthentication` (expo-secure-store; iOS `kSecAccessControlBiometryCurrentSet`,
+  Android Keystore `setUserAuthenticationRequired(true)`, biometric-strong): the data key
+  cannot be exercised without a fresh biometric event.
+- **§21** *(rc, rc2)* — Key-loss path: if the wrapped key cannot be retrieved (keystore
+  invalidated by OS update / biometric re-enrollment / vault restored to a new device), the
+  app shows the dedicated **key-loss screen** ("start a new vault or import a backup"),
+  never the corruption banner — key loss is not corruption; the envelope file remains on
+  disk for later recovery attempts.
+- **§22** *(rc, rc2)* — Starter vault identical to desktop: categories Credentials /
+  Prompts / Notes, no items/groups, same defaults; `appVersion` stamped by the mobile app.
+- **§23** *(rc, rc2)* — Import/export surface: OS share sheet for exports, document picker
+  for imports (multi-select allowed); the bytes produced and consumed are identical to the
+  desktop's (backup JSON, fragments, `.md`, `.txt`) — see D24 and SPEC §5.8.
+- **§24** *(rc, rc2)* — Moving a vault (SPEC §5.8.3): export from one device → import to
+  the other, both directions; a desktop v1.16.0 backup imports into mobile (it **is**
+  `clavis-data.json`), seals into the envelope on import; a mobile export imports into
+  desktop v1.16.0 unchanged (desktop normalize accepts any `appVersion` string).
+- **§25** *(rc, rc2)* — Performance budgets (SPEC §3.5): cold start ≤ 800 ms to the lock
+  screen; unlock → interactive list ≤ 350 ms; Quick sheet first frame ≤ 350 ms; measured on
+  a mid-range Android and a recent iPhone (tier, not model); budget changes are spec
+  changes, never silent.
+- **§26** *(rc, rc2)* — The desktop's quality gates port: `check-tokens.mjs` (no hex/px/ms
+  literals outside the token file) and `check-contrast.mjs` (WCAG AA, the same 15 pairs ×
+  2 themes) run against the mobile token set as CI gates `lint:tokens` and `check:contrast`.
+- **§27** *(rc, rc2)* — Design tokens reused verbatim from desktop (Bitwarden palette,
+  desktop D§35): same color/typography/spacing values, `--font-mono` for all secrets;
+  dark mode follows the OS with an in-app override; the desktop's glass/solid window modes
+  do not port (no translucent windows on phones).
+- **§28** *(rc, rc2)* — Touch targets ≥ 44 dp on every tappable element; a11y gate = the
+  desktop axe pattern ported (every major screen rendered, no violations outside documented
+  disabled rules) plus manual VoiceOver + TalkBack passes over the golden paths (§11).
+- **§29** *(rc, rc2)* — Long lists are virtualized (windowed rendering) so 1,000-item vaults
+  stay inside the §3.5 budgets; the desktop's flat lists stay flat on desktop.
+- **§30** *(rc, rc2)* — App state mirrors the desktop's snapshot model: every successful
+  mutation response replaces the whole redacted state wholesale (no incremental patching),
+  in a single Zustand store; cross-"window" sync is trivial (one window).
+- **§31** *(rc, rc2)* — Clipboard writes need a local native module (`modules/clipboard-html`):
+  React Native's `expo-clipboard` cannot set the sensitivity/privacy flags nor write an
+  HTML flavor; the module is the **only** local module in the repo (SDK packages aside).
+
+## Session 3 (§32–§48) — recovery, envelope, monorepo, toolchain
+
+- **§32** *(rc2)* — **[envelope of record]** The vault at rest is
+  `vault/clavis-mobile-envelope`: a JSON header `{format:"clavis-mobile-envelope",
+  envelopeVersion:1, appVersion, nonce, ciphertext}` — AES-256-GCM over the **byte-exact
+  `clavis-data.json`** payload (the store marshals exactly the bytes the desktop writes);
+  AAD = `format|envelopeVersion|schemaVersion` (tamper with any → open fails); fresh random
+  96-bit nonce per seal, never reused (pinned by test).
+- **§33** *(rc2)* — AES-256-GCM in pure TypeScript via `@noble/ciphers` (audited,
+  Uint8Array, runs under Vitest/Node); alternative: a JSI crypto library — rejected, it
+  would add native code beyond the one allowed local module and the Expo SDK.
+- **§34** *(rc2)* — Key hierarchy: a random 32-byte data key (envelope key) is wrapped by
+  the OS (expo-secure-store item `clavis.envelope.key`, `requireAuthentication` per D20);
+  nonce+ciphertext live in the envelope file; the data key never touches disk unwrapped.
+- **§35** *(rc2)* — Sandbox data layout: `vault/clavis-mobile-envelope` (current),
+  `vault/deletions.json` (tombstones — ids + timestamps only, no values, same shape as
+  desktop), `vault/backups/` (sealed envelope snapshots `clavis-mobile-envelope-
+  YYYYMMDD-HHMMSS` + `index.json`, same kinds daily/pre-migration/pre-import/pre-restore,
+  same retention: 10 daily, 30-day pre-*). Backups are **sealed** — a plaintext backup
+  would defeat D6. No lock file: the OS app model is single-instance.
+- **§36** *(rc2)* — Ports (02-ARCHITECTURE §4): `PersistPort` (write/read bytes + backup
+  file ops), `ClipboardPort` (write + clear), `KeyPort` (wrap/unwrap/requires-auth),
+  `PickerPort` (import files), `SharePort` (export bytes), `LogPort` (value-free logging) —
+  `packages/core` stays pure TS with zero React Native imports and is testable in Node.
+- **§37** *(rc2)* — Monorepo layout: Bun workspaces `packages/core`, `packages/app`,
+  `packages/strings`, `packages/tokens`, the local module `modules/clipboard-html`, and
+  `tools/` (lint rule, token/contrast checks, version guard); root `package.json` +
+  `tsconfig.base.json`.
+- **§38** *(rc2)* — `packages/strings` is the single source of UI strings; every key is
+  listed in SPEC §8.2; the desktop's inline literals are harvested there; core error
+  strings are **not** UI strings — they are parity-pinned constants in `packages/core`
+  (01-ANALYSIS §3) and must never be reworded.
+- **§39** *(rc2)* — TypeScript: one `tsconfig.base.json` (strict, noUnusedLocals,
+  noUnusedParameters, noFallthroughCasesInSwitch, isolatedModules, ES2022) extended by
+  every workspace — the desktop frontend's compiler flags, applied monorepo-wide.
+- **§40** *(rc2)* — `packages/app` uses Expo Router? No: a single-stack React Navigation
+  setup — Expo Router's file conventions buy nothing at this app's size and complicate the
+  one-screen-plus-sheets model; revisit only if deep links beyond `clavis://import` appear.
+- **§41** *(rc2)* — `modules/clipboard-html` exact scope (refines D31): **write-only**
+  `write({text, html?, sensitive?, autoClearMs?})` + `clear()`; sensitive → Android
+  `EXTRA_IS_SENSITIVE` (hides the Android 13+ clipboard preview, excludes from history
+  where honored) and iOS local-only pasteboard + expiration; `html` is the rich-text
+  formatted-copy flavor (desktop D§57's `text/html + text/plain` path); the 60 s auto-clear
+  (D19) is scheduled natively by `write`. No reads, no paste observation, nothing else.
+- **§42** *(rc2)* — CI gates (all must pass before merge): `typecheck`, `test:core` (the
+  parity suite), `lint` (including the custom rule, D47), `lint:tokens`, `check:contrast`.
+- **§43** *(rc2)* — The core parity suite mirrors the Go test files one-to-one with the
+  naming fixed in SPEC §9.4 (`store_test.go` → `store.test.ts`, etc.); every Go test name
+  has a same-named Vitest case (snake_case kept verbatim) pinning the same behavior.
+- **§44** *(rc2)* — Toolchain of record: **Bun** workspaces + scripts, `tsconfig.base`
+  strict (D39), **Vitest** for all packages; Bun chosen over npm/pnpm to match the desktop
+  frontend's tooling and for native workspace handling.
+- **§45** *(rc2)* — The dispatch surface recount: the Session-1 shorthand said "38 actions";
+  a direct count of the `switch action` case labels in `internal/service/service.go`
+  (v1.16.0, lines 314–815) is **39**. The count 39 is used everywhere from Session 3 on.
+- **§46** *(rc2)* — Parity fixtures: a real desktop v1.16.0 full-backup export is committed
+  as `packages/core/tests/fixtures/desktop-v1.16.0-export.json` (values masked to
+  placeholders, structure byte-real) and drives the desktop↔phone round-trip tests.
+- **§47** *(rc2)* — Custom ESLint rule `clavis/no-literal-strings`: UI code under
+  `packages/app` may not contain literal user-facing strings (allowlist: aria keys, test
+  ids, regexes, core error constants imported from `packages/core`); every string comes
+  from `packages/strings` — the desktop polices colors/sizes with scripts, mobile polices
+  words too.
+- **§48** *(rc2)* — The Session-3 environment incident and recovery protocol: local spec
+  set lost; Sessions 1–2 reconstructed from the v1.16.0 sources, entries marked *(rc)*;
+  contradictions with any surviving transcript to be flagged, not merged. (Session 4 note:
+  the protocol was invoked a second time — see the header; from Session 4 on, the spec set
+  lives on GitHub and must be pushed at the end of every session.)
+
+## Session 4 (§49–…) — build, packaging, testing, final assembly
+
+- **§49** — Build channel: EAS Build is the fixed channel; three `eas.json` profiles —
+  `development` (dev client, `developmentClient: true`, `distribution: "internal"`,
+  `channel: "development"`, env `CLAVIS_ENV=development`), `preview` (`distribution:
+  "internal"`, `channel: "preview"`, env `CLAVIS_ENV=preview`, apk for Android), and
+  `production` (`distribution: "store"`, `channel: "production"`, env
+  `CLAVIS_ENV=production`, `autoIncrement: false` — the version guard owns bumps, D52);
+  dev-client-first workflow: every device build in v1 is either a dev client or an internal
+  preview until the store tracks open.
+- **§50** — OTA (EAS Update): **not used in v1** — the app updates only through the App
+  Store / Play Store. Reason: D7/D9 (no network at runtime) — an OTA channel is a runtime
+  network feature that bypasses store review and reintroduces the exact surface the spec
+  refuses; alternative (EAS Update restricted to non-core-shell code) noted and rejected —
+  "just a little OTA" is not a thing you can un-ship.
+- **§51** — Prebuild/CNG policy: **no `ios/` or `android/` directories are committed**;
+  `app.config.ts` + config plugins are the single source of native configuration, `expo
+  prebuild` runs inside EAS Build (and locally with `--clean` for the dev loop);
+  `modules/clipboard-html` is autolinked by expo-modules-core during prebuild (local module
+  autolinking) so the dev client carries it; hand-edits to native projects are forbidden
+  (they would be silently regenerated away).
+- **§52** — Versioning: the mobile lineage is its own `1.x` series, correlated with desktop
+  releases via release notes, not a shared counter; `appVersion` in the vault records the
+  mobile app's version verbatim (desktop gates on `schemaVersion`, never `appVersion`, so
+  any string is safe). Bump ritual — **five places, one guard**: `version` and
+  `android.versionCode`/`ios.buildNumber` in `app.config.ts`, `version` in root
+  `package.json`, `APP_VERSION` in `packages/core/src/version.ts`, and the `vX.Y.Z` git
+  tag; `tools/check-version.mjs` (mirroring the desktop release guard) refuses to build on
+  mismatch. `versionCode` starts at `1`, +1 per release, never reset; `buildNumber`
+  mirrors it. A format-compat break (`schemaVersion` 2) would be a **major** version event
+  (2.0.0) with an import-only migration path and coordinated desktop handling — it is
+  explicitly not on any roadmap (D3 keeps `schemaVersion` at 1).
+- **§53** — Performance measurement tool (for §3.5/§11): **simple timestamp
+  instrumentation** — debug-only `perf.mark()` calls at `app-entry`, `lock-visible`,
+  `unlock-tap`, `list-interactive`, `quick-sheet-open`, `quick-first-frame`, printed as a
+  table by a debug build flag; platform profilers (Xcode Instruments, Android Studio
+  profiler / Perfetto) are the secondary tool for *diagnosis*. Flipper's perf monitor
+  rejected as primary — it measures the metro bridge, not first-frame reality.
+- **§54** — App icons and splash are generated from the token palette, not hand-drawn: the
+  desktop's blue key SVG (`build/appicon.svg`, `--color-primary #175DDC`) is the source;
+  a `tools/gen-assets.mjs` script renders the full icon set (iOS 1024 + required sizes,
+  Android adaptive foreground/background) and the splash (canvas `--backdrop-base`
+  `#F3F6F9`, key glyph, no text) — committed as generated artifacts under `assets/`.
+- **§55** — Store metadata is a first-class deliverable (`docs/store-listings.md`):
+  identical App Store + Play Store listings — name "Clavis", subtitle "Your keys, one tap
+  away.", plain-word descriptions, privacy labels **"no data collected, no tracking"**
+  (truthful because of D9: there is no code that could collect), screenshot matrix per
+  device class (two phone tiers at launch; tablet is Phase 2, D58).
+- **§56** — Owner-facing README (`docs/owner-README.txt`, the desktop `dist/README.txt`
+  pattern): what the app is, how to install the dev client from the build QR/link, how to
+  move a vault (points at SPEC §5.8.3), where data lives (the app sandbox — **deleting the
+  app deletes the vault; keep an export**), and how to report a problem without leaking
+  values (describe the screen and the action, send masked screenshots, never paste a value).
+- **§57** — Kill criteria (the desktop two-week rule adapted to the 3-tap success metric):
+  if after two weeks the owner still reaches for the desktop (or the old notes app) for a
+  copy the phone could have made, or a top-result copy takes more than 3 taps, the mobile
+  app has failed its own success metric and gets re-scoped before it gets features.
+- **§58** — Phase 2 board (SPEC §12): zip import (folder-import successor), the optional
+  "block screenshots" toggle (Android `FLAG_SECURE`; iOS cannot — noted honestly), per-locale
+  lazy string chunks, full RTL mirroring beyond `dir="auto"`, tablet polish, home-screen
+  widgets / quick-settings tile — all **candidates** (genuinely considered, not committed);
+  non-goals stay non-goals regardless (§12.3).
+- **§59** — "No network at runtime" is proven, not asserted: the §11 audit includes a
+  scripted session (unlock → browse → search → copy → edit shared item → import → export)
+  routed through mitmproxy/Charles on a physical device; the capture must show zero
+  requests after the (store-delivered) app has launched. This is the mobile analog of the
+  desktop's "no secret value appears in any log" checklist row.

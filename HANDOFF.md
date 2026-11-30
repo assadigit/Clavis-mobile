@@ -1,0 +1,155 @@
+# Handoff — Clavis Mobile spec set (Session 4, 2026-11-30)
+
+Read this first, then DECISIONS.md, then SPEC.md. The spec set is **complete**; this file
+tells you where everything is and what the next (implementation) session should read.
+
+## Status
+
+- **Spec of record: COMPLETE.** SPEC v1.0.0, all 12 sections + authoring plan ✅, final
+  assembly pass executed and passed (SPEC §12.4). DECISIONS §1–§59. The four-session
+  spec arc is closed.
+- **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
+  Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
+  v1.16.0 sources and the surviving session prompts, then **pushed to GitHub
+  `assadigit/clavis-mobile`**). Rule going forward (D48 note): **push at the end of every
+  session**; a spec set that exists only in a sandbox does not exist.
+- **Nothing is implemented yet.** The repo currently contains the spec set only
+  (`docs/SPEC.md`, `docs/01-ANALYSIS.md`, `docs/02-ARCHITECTURE.md`, `DECISIONS.md`,
+  `CHANGELOG.md`, `HANDOFF.md`, `README.md`). The Phase 1 build starts from the kick-off
+  prompt at the bottom of this file.
+
+## What shipped this session
+
+1. Recovery: full reconstruction of Sessions 1–3 (SPEC §0–§9, 01-ANALYSIS, 02-ARCHITECTURE,
+   DECISIONS §1–§48) with *(rc2)* markers, grounded in the desktop repo at tag v1.16.0
+   (commit `194648b`, cloned read-only at `/home/z/my-project/Clavis`).
+2. SPEC §10 (EAS end-to-end: profiles, app.config.ts, CNG, autolinking, versioning,
+   no-OTA, store listings, owner README, definition of done).
+3. SPEC §11 (four-layer testing & acceptance incl. the 18-row parity checklist and the
+   proxy-capture no-network proof).
+4. SPEC §12 (phase board, deferred features, non-goals) + the final assembly pass.
+5. DECISIONS §49–§59; CHANGELOG Session-4 entry; this HANDOFF; GitHub repo created and
+   pushed.
+
+## Verification (what was checked, and how)
+
+- The 39-action dispatch table, all pinned error strings, constants, test inventories,
+  and desktop decisions D§1–§58 in the reconstructed documents were re-extracted from the
+  v1.16.0 sources this session (four parallel research passes over the clone) — not from
+  memory.
+- The assembly pass (SPEC §12.4) was executed as a real check: cross-references resolve;
+  18 deviation rows = 18 mirrored acceptance rows; D-numbers used in prose exist; the
+  39-count is consistent; the §8.2 key table covers every canonical UI string quoted in
+  the spec.
+- **Not verified (nothing is built):** all §10/§11 items are specifications for the
+  implementation sessions; no EAS build, no device run, no performance measurement has
+  happened yet. Honesty rule (desktop AGENTS.md §1) applies to the whole set: the spec is
+  done; the app is not started.
+
+## Repo state
+
+- GitHub: `assadigit/clavis-mobile` (private) — this spec set at the root, `main` branch.
+  The desktop parity baseline lives at `assadigit/Clavis`, tag `v1.16.0` — never modify
+  it; clone it read-only when you need to check parity (the reconstruction did exactly
+  that).
+- Local (this sandbox): spec set at `/home/z/my-project/download/clavis-mobile-spec/`;
+  desktop clone at `/home/z/my-project/Clavis` (detached at `194648b`).
+
+## What implementation sessions should read first (onboarding order)
+
+1. `DECISIONS.md` — the whole arc in 59 lines (note the *(rc)/(rc2)* header).
+2. `docs/SPEC.md` §0 (rules + the four constraints) → §1–§3 (product, stack, budgets) →
+   §9 (monorepo & CI) — the shape of the build.
+3. `docs/01-ANALYSIS.md` — the parity baseline: what ports, what constants, the 39-action
+   surface with exact error strings, redaction invariants, the Go→TS map.
+4. `docs/02-ARCHITECTURE.md` — layers, the two envelopes (redaction + lock/key), ports,
+   lifecycle, trust boundaries.
+5. `docs/SPEC.md` §4–§8 (feature body, strings) — then §10–§12 when you reach the build
+   track.
+6. The desktop repo (read-only, tag v1.16.0): `internal/store/*_test.go` and
+   `internal/service/service_test.go` are the tests you mirror one-to-one;
+   `frontend/scripts/check-{tokens,contrast}.mjs` are the gates you port.
+
+## Implementation kick-off prompt (Phase 1, first build session)
+
+```
+Clavis Mobile — Build Session 1 (Phase 1, first vertical slice)
+
+CONTEXT
+
+Clavis is a Windows tray app (Wails + Go + React/TypeScript) for storing and fast-copying
+credentials, prompts and notes. Its mobile port is fully specified: the spec set lives in
+the repo you are working in (docs/SPEC.md, docs/01-ANALYSIS.md, docs/02-ARCHITECTURE.md,
+DECISIONS.md §1–§59, CHANGELOG.md, HANDOFF.md) and is COMPLETE (spec of record v1.0.0).
+The desktop repo is cloned READ-ONLY at /home/z/my-project/Clavis, detached at tag
+v1.16.0 (commit 194648bec8eb023ba5c6aa613f63a72cd11bc99d). Never modify it; treat it as
+the parity baseline and the source of the tests you mirror.
+
+READ, IN THIS ORDER, BEFORE WRITING ANYTHING
+
+1. HANDOFF.md (onboarding order + repo state).
+2. DECISIONS.md §1–§59 (note the recovery header).
+3. docs/SPEC.md §0 (rules, the four constraints, the deviation protocol), §1–§3
+   (product, stack, performance budgets), §9 (monorepo, ports, CI gates, §9.4 naming).
+4. docs/01-ANALYSIS.md — §1 (what ports), §2 (constants), §5 (the Go→TS map). You will
+   implement from this.
+5. docs/02-ARCHITECTURE.md §1–§4 (layers, data flow, the lock & key envelope, ports).
+6. The Go sources you are porting (read them; do not reimplement from memory):
+   Clavis/internal/store/model.go, normalize.go, store.go, store_test.go,
+   fragment.go + fragment_test.go, shared.go + shared_test.go, richdoc.go +
+   richdoc_test.go; Clavis/internal/service/service.go + service_test.go.
+
+SCOPE — THE FIRST VERTICAL SLICE ONLY (everything else stays unbuilt)
+
+1. Monorepo skeleton exactly per SPEC §9.1: Bun workspaces (packages/core, packages/app,
+   packages/strings, packages/tokens, modules/clipboard-html, tools/), tsconfig.base
+   strict, Vitest wired, the CI gates runnable locally (typecheck, test:core, lint,
+   lint:tokens, check:contrast — stubs allowed where the phase hasn't reached them, but
+   the commands must exist and pass).
+2. packages/core store + model + normalize (01-ANALYSIS §5 map): VaultData shapes with
+   exact JSON keys, NowISO, StarterVault, DefaultSettings, the lenient normalize rules
+   (isSecret default true, category tree sanitize, depth 8), atomic write through the
+   PersistPort (tmp-<pid>-<seq> → rename, sweep at open), backups (daily/pre-*, index,
+   retention), migration/read-only/corrupt-recovery paths with the EXACT error and
+   banner strings, tombstones, trash, undo ring. Mirror store_test.go one-to-one as
+   store.test.ts (Go test names verbatim; TestDataFolderLockExclusive becomes
+   lock-absence assertions per deviation 4-D5).
+3. The envelope (SPEC §4, D32–D35): AES-256-GCM via @noble/ciphers, byte-exact
+   clavis-data.json payload, AAD, nonce freshness; envelope.test.ts (seal/open round-trip,
+   AAD tamper, nonce freshness, key-loss path) with an in-memory KeyPort fake.
+4. The lock screen + starter vault on a device: packages/app opens to the lock screen
+   (biometric via expo-local-authentication + expo-secure-store requireAuthentication,
+   D20), unlocks the envelope, loads the store, and shows the (redacted) starter vault
+   list — enough to unlock a starter vault on a physical device via the development
+   EAS profile (SPEC §10.1) with modules/clipboard-html autolinked. The Quick sheet,
+   editors, search UI, import/export UI are NOT in this slice.
+5. Push to GitHub at the end of the session (D48 rule): the spec repo gains the
+   implementation monorepo at its root.
+
+DONE MEANS
+
+- bun run typecheck, test:core, lint, lint:tokens, check:contrast all green.
+- store.test.ts mirrors store_test.go case-for-case (list any deliberately deferred case
+  in the session report — do not silently skip).
+- envelope.test.ts green (all four Session-3 pins).
+- The development EAS profile (or a local prebuild dev client) installs on at least one
+  physical/emulated device, opens locked, unlocks with biometry, and shows the starter
+  vault (Credentials / Prompts / Notes, empty).
+- BUILD_LOG.md started: what was built, what was verified on which device, what could
+  not be tested and why.
+
+RULES (carried forward verbatim from the spec sessions)
+
+- Desktop parity is the default. Call out every deviation with a one-line reason, inline
+  plus the section's deviations list (SPEC §0.3 protocol). Keep the mobile numbering.
+- No secret values in examples, ever — placeholders (<value>, …) and masked strings only.
+- When choosing between options, pick one and note the alternative in one line.
+- New decisions go into DECISIONS.md as one line each (what was unclear, what you chose,
+  why), numbered continuously from §60. Never rewrite existing entries.
+- Concrete, buildable language: exact file names, exact constants, exact strings, exact
+  profile fields.
+- Do not modify /home/z/my-project/Clavis. Read-only reference.
+- The four fixed constraints you must not violate: strict clavis-data.json compatibility
+  at every crossing (D3); AES-256-GCM at rest with OS-wrapped key (D6); manual
+  import/export as the only sync (D7); the redaction envelope at the core boundary (D12).
+```
