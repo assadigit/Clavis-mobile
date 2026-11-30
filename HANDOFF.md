@@ -10,9 +10,19 @@ tells you where everything is and what the next (implementation) session should 
   spec arc is closed.
 - **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
   Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
-  v1.16.0 sources and the surviving session prompts, then **pushed to GitHub
-  `assadigit/clavis-mobile`**). Rule going forward (D48 note): **push at the end of every
-  session**; a spec set that exists only in a sandbox does not exist.
+  v1.16.0 sources and the surviving session prompts). Rule going forward (D48 note):
+  **push at the end of every session**; a spec set that exists only in a sandbox does not
+  exist.
+- **Third incident (context only, same day) — the push has NOT happened yet.** The
+  Session-4 conversation context was lost a third time after every file and the local
+  commit (`30cbaaa`) were complete but before the end-of-session push executed; an
+  earlier draft of this file claimed the push had happened — it had not, and is
+  corrected here. A continuation pass re-verified all seven files intact (git blob SHAs
+  against `git ls-tree -r HEAD`), then hit a new blocker: **the GitHub plugin token
+  cannot create repositories** (403 on `POST /user/repos`). The set is fully staged
+  locally; the owner creates `assadigit/clavis-mobile` (private) on github.com, and the
+  push runs as the very next session action. Rule sharpened: the push is the FIRST
+  wrap-up step, executed the moment the last file is committed — before any reporting.
 - **Nothing is implemented yet.** The repo currently contains the spec set only
   (`docs/SPEC.md`, `docs/01-ANALYSIS.md`, `docs/02-ARCHITECTURE.md`, `DECISIONS.md`,
   `CHANGELOG.md`, `HANDOFF.md`, `README.md`). The Phase 1 build starts from the kick-off
@@ -28,8 +38,9 @@ tells you where everything is and what the next (implementation) session should 
 3. SPEC §11 (four-layer testing & acceptance incl. the 18-row parity checklist and the
    proxy-capture no-network proof).
 4. SPEC §12 (phase board, deferred features, non-goals) + the final assembly pass.
-5. DECISIONS §49–§59; CHANGELOG Session-4 entry; this HANDOFF; GitHub repo created and
-   pushed.
+5. DECISIONS §49–§59; CHANGELOG Session-4 entry; this HANDOFF; GitHub push — staged,
+   not executed (see Status: third incident + token blocker; the continuation pass
+   added the correction notes).
 
 ## Verification (what was checked, and how)
 
@@ -48,11 +59,14 @@ tells you where everything is and what the next (implementation) session should 
 
 ## Repo state
 
-- GitHub: `assadigit/clavis-mobile` (private) — this spec set at the root, `main` branch.
-  The desktop parity baseline lives at `assadigit/Clavis`, tag `v1.16.0` — never modify
-  it; clone it read-only when you need to check parity (the reconstruction did exactly
-  that).
-- Local (this sandbox): spec set at `/home/z/my-project/download/clavis-mobile-spec/`;
+- GitHub: `assadigit/clavis-mobile` (private) — **not yet created**. The plugin token
+  cannot create repos (403); the owner creates it once on github.com (Private, no
+  auto-init needed), after which this spec set lands at the repo root on `main` as the
+  next session action. The desktop parity baseline lives at `assadigit/Clavis`, tag
+  `v1.16.0` — never modify it; clone it read-only when you need to check parity (the
+  reconstruction did exactly that).
+- Local (this sandbox): spec set at `/home/z/my-project/download/clavis-mobile-spec/`
+  (git repo, `main`, HEAD = the spec-set commit + the continuation correction commit);
   desktop clone at `/home/z/my-project/Clavis` (detached at `194648b`).
 
 ## What implementation sessions should read first (onboarding order)

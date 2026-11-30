@@ -39,6 +39,14 @@ environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primar
 - **Spec of record:** SPEC v1.0.0, status **Complete** — all authoring-plan rows ✅. This
   closes the four-session spec arc; implementation begins with the Phase 1 kick-off
   prompt (HANDOFF.md carries it).
+- **Continuation note (same day, honest correction):** the Session-4 context was lost a
+  third time — after every file and the local commit (`30cbaaa`) were complete but
+  before the end-of-session push ran. The continuation pass re-verified all files
+  intact (git blob SHAs), corrected HANDOFF.md's premature "pushed" claim, and hit a
+  new blocker: the GitHub plugin token cannot create repositories (403). Owner action:
+  create `assadigit/clavis-mobile` (private) on github.com; the push then runs as the
+  next session action. Rule sharpened (D48): push the moment the last file is
+  committed — before the wrap-up prose, not after.
 
 ## Session 3 — *(rc2 reconstruction; originally ~2026-11-29)* — Envelope, monorepo & toolchain; first recovery
 
