@@ -698,3 +698,63 @@ cmake;3.22.1, platform-tools). The §78 host sacrifice ran before the build
 restored after (bun install, dev server restarted, HTTP 200 verified);
 `~/.gradle` and build intermediates cleaned post-APK. The SDK directory
 survives in this sandbox for now (6.6 GB used of 9.9).
+
+## Build Session 10 (§86) — 2026-12-01 — the write surface, release v0.9.0
+
+**The owner's v0.8.0 device report:** the data shows and works (§85 held),
+but the chips "become over-sized and messed up" when switching tabs (the
+screenshot: four tall portrait blocks), Settings is empty, there is no +
+button, and the app "hasn't the dna of clavis desktop" — plus the ask to
+build on top of an import (new folders, new items).
+
+**What shipped:** §86 (DECISIONS has the full entry) — the chip-glitch
+root fix (fixed-height pills in a height-bounded scroller), the + button
++ NewSheet + EditorSheet (the desktop's field set over six dispatch
+targets, inline folder creation in the category picker, edit/delete with
+the 8-second Undo toast, group quick-add "Add member"), the real Settings
+(Appearance System/Light/Dark over `darkMode: "class"` + the
+carrier-wrapper invariant, the vault's showLast4 through updateSettings,
+Export backup through expo-sharing, About), and the desktop DNA pass
+(pill chips with the BW tinted selected state, EntryTile icons drawn in
+Views, the member well, radius-8 controls, the pin mark). expo-sharing
+added (the only new dependency; aapt-verified it adds NO permission).
+
+**Gates:** typecheck (4 workspaces), ESLint, `test:core` **202/202**
+(190 + 8 theme + 4 backupExport — the round-trip test re-validates the
+shared file through ImportBackupPreview over a real store),
+`lint:tokens`, `check:contrast` (30/30 AA) — all green before the build.
+
+**The APK:** **BUILD SUCCESSFUL in 7m 36s** over two §78 rounds (round 1,
+590 s, reaped at the timeout with the native builds already done — cxx
+151M + merged/stripped native libs persisted; round 2 resumed and
+converged clean). 414 actionable tasks (300 executed, 114 up-to-date) —
+`:clavis-clipboard-html` built as before; expo-sharing autolinked clean.
+
+**Disk, the hard constraint this session:** the sandbox arrived with
+~2.3 GB free and NO gradle caches (the previous session's post-APK
+cleanup). Freed before the build: the web project's node_modules (1.2 GB,
+the §78 host sacrifice) + .next (91 MB) + bun's install cache (1.2 GB) +
+the six superseded APKs v0.2.0–v0.7.0 (162 MB — every one lives on its
+GitHub Release) + tectonic's cache (55 MB). Round 1's dependency fetch
+(3.1 GB into ~/.gradle) still pushed the disk to 96% mid-build; the build
+converged at 98% with 220 MB to spare, and the post-APK sweep (app/build,
+android/build, .cxx, module builds, all of ~/.gradle) recovered to 2.9 GB
+free. A third round would have needed generated-gradle-jars (180 MB)
+sacrificed — noted for the next session if the disk shrinks further.
+
+**aapt-verified:** `versionCode='9' versionName='0.9.0'`, minSdk 33 /
+targetSdk 36, **permissions exactly `VIBRATE`** (plus the app's own
+DYNAMIC_RECEIVER_NOT_EXPORTED) — **still NO INTERNET** (D9 held through
+expo-sharing's addition), the biometric family still blocked (§80).
+arm64-v8a only (28,225,636 bytes).
+
+**apksigner-verified:** V2 signer cert SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+the same cert as v0.1.0–v0.8.0 (installs over them).
+
+**NOT VERIFIED:** the device run — the owner's v0.9.0 install is it.
+Expected: the chips stay pills through tab switches; + opens the New
+menu; creates/edits/deletes round-trip with the toast + Undo; Settings'
+four sections render and the theme switch re-skins live; Export backup
+hands the share sheet a clavis-backup-*.json the desktop accepts. §3.5
+unmeasured; iOS NOT VERIFIED (§63).

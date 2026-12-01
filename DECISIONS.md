@@ -843,3 +843,112 @@ the All list with live counts on the chips; tapping a row opens its detail;
 Copy works (the native module) with the toast's voice; search ranks
 instantly; the Uncategorized chip appears when the desktop data carried
 uncategorized entries. §3.5 gates remain unmeasured. iOS NOT VERIFIED (§63).
+
+## §86 — Build Session 10 (2026-12-01): the chip glitch, the + button, the editor suite, real Settings, the desktop DNA — release v0.9.0
+
+**The owner's v0.8.0 device report:** "the data is showing and working"
+(the §85 fix held — every entry visible, everything tappable) "but there
+are UI/UX glitches. For example when switching between tabs they become
+over-sized and messed up. Also settings options is empty. Also there is no
++ button to add new items. … make option to build on top of an import, for
+example creating new folders, new items, etc. … also it hasn't the dna of
+clavis desktop, try to make them look consistent." (with a screenshot:
+the four chips as tall portrait blocks eating a third of the screen.)
+
+**The chip glitch, fixed at the root (not papered over).** The v0.8.0
+chips carried `min-h-11` — a floor, not a size — inside a horizontal
+ScrollView whose content container stretches children cross-axis; when a
+filter switch re-laid the column out (the FlatList's new content
+re-measures everything), the unbounded chips ballooned into the ~450 px
+blocks the screenshot shows. The §86 chips are FIXED-HEIGHT pills (`h-11`
+— an explicit height defeats the stretch) in a height-bounded scroller
+(`className="h-11"` + a 44-content container): the row cannot blow up,
+whatever measures it and whenever.
+
+**The vault can now GAIN content on-device (the editor suite).** Until
+§86 an imported vault could only be read and copied. The + button (next to
+the search, the desktop's middle-column toolbar) opens the NewSheet —
+New item / New group / New folder — and the EditorSheet carries the
+desktop editor's full field set: Name, Key (with the NAME=value hint,
+mono), Value (mono, multiline), Note, Category (picker with INLINE folder
+creation — createCategory then select, mid-edit), Tags
+(comma-separated), Secret (default on), Pinned. Six targets:
+createItem / updateItem / createGroup / updateGroup / createCategory /
+createItemInGroup (the group view's "Add member" — the desktop
+quick-add's mobile shape; ONE atomic action, membership can never
+dangle). Editing an item fetches its value on demand (getValue — T3
+holds: the value crosses only into the dying sheet, like ItemDetail's
+reveal). Every detail screen gains Edit (header) and Delete (a two-step
+inline confirm — the desktop's destructive-menu pattern); deletes return
+the core's undoToken and the toast carries §5.7's 8-second Undo.
+Read-only vaults hide every write affordance (fail-closed on top of the
+core's own refusal).
+
+**Settings is real (Phase-1-safe: §80 holds — no lock surface).**
+- Appearance: System / Light / Dark — tailwind `darkMode: "class"` + a
+  carrier wrapper (see the invariant below); the choice persists
+  app-locally (secure-store item `clavis.mobile.theme`, never the
+  keyPort's KEY_ITEM), default "system" (the pre-§86 behavior).
+- Vault: "Show last 4 characters" — the DESKTOP's own setting (§5.9),
+  toggled through updateSettings into the vault's Settings object (it
+  rides every export; the rows' masked hints follow on refresh).
+- Data tools: **Export backup** — the D7 mobile→desktop half: the core's
+  byte-exact ExportBackupString written to the cache and handed to the OS
+  share sheet (expo-sharing, added this session — aapt-verified it adds
+  NO permission; still exactly VIBRATE, still NO INTERNET). The filename
+  is the desktop's pattern (clavis-backup-YYYYMMDD-HHmm.json). With the
+  editor suite this closes the round trip: a vault that grew on the
+  phone goes back to the desktop as a first-class backup.
+- About: honest counts (entries · groups · folders) + the D52 version
+  stamp.
+
+**The desktop DNA pass (Bitwarden recipe set, D26/D27 values).** Pills
+(radius 999) with the BW primary-100 TINTED selected state (brandSoft +
+brand border + brand text — the desktop sidebar's selected category
+recipe), not solid fills; the EntryTile on every row (key for secrets /
+text lines for plain items / stacked layers for groups / folder for
+categories — drawn in Views, the KeyGlyph precedent, no icon font); the
+recessed well for a group's member list; radius 8 (rounded-lg,
+--radius-row) on rows/buttons/inputs, 12 (rounded-xl, --radius-panel) on
+cards and sheets; the brand pin mark; the drawn search glyph; new tailwind
+slots (brandSoft, well, wellLine, success, danger, dangerText, scrim) all
+resolved from the existing tokens.ts — no new colors invented.
+
+**A §86 invariant (NativeWind class dark mode): `dark:` variants are
+DESCENDANT-scoped.** react-native-css-interop compiles `dark:x` to
+`.x:is(.dark *)` — an element carrying the `dark` class does NOT match
+its OWN dark: classes. The app therefore renders a carrier View that
+holds ONLY the class (`className={dark ? "dark" : ""}`) above the themed
+tree; every RN Modal (its own native root — the app's carrier does not
+reach it) carries its own carrier inside the Modal. Getting this wrong
+fails silently (a themed root whose own background stays light).
+
+**Deviations (inline):** the member-management beyond "Add member"
+(remove/reorder — the desktop's manage-items modal) is NOT in this slice;
+document groups edit metadata only (the §40 document text editing is its
+own surface, later); the Quick sheet (§3.3) remains unbuilt (row-copy +
+detail-copy still the MVP path); library.noResultsPlain retires from the
+search-empty state in favor of the canonical §8.2 search.noResults ("Tap
+Add to create …" — Add exists now; the §85 deviation resolved), but stays
+for a filter view with no entries ("Nothing here yet." + a New item
+button) and the empty group.
+
+**Gates:** typecheck (4 workspaces), ESLint, `test:core` **202/202**
+(190 + 8 theme + 4 backupExport), `lint:tokens`, `check:contrast`
+(30/30 AA) — all green before the build. The backupExport round-trip
+test: the shared file re-validates through ImportBackupPreview over a
+real store — the share sheet's payload IS a desktop backup, by the
+core's own word.
+
+Release v0.9.0: versionCode 9, same signing cert (installs over
+v0.1.0–v0.8.0), permissions exactly VIBRATE (+ the app's own
+DYNAMIC_RECEIVER), still NO INTERNET (D9), arm64-v8a only, minSdk 33 /
+targetSdk 36.
+
+NOT VERIFIED until the owner installs v0.9.0 — expected on the reporting
+device: the chips stay pills through any tab switch; + opens the New
+menu and every create/edit/delete round-trips (toast + refresh); the
+delete toast's Undo restores; Settings shows the four sections and the
+theme switch re-skins live; Export backup opens the share sheet with a
+clavis-backup-*.json the desktop accepts. §3.5 gates remain unmeasured.
+iOS NOT VERIFIED (§63).

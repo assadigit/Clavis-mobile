@@ -3,6 +3,48 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 10 — 2026-12-01 — the write surface, release v0.9.0
+
+- **The owner's v0.8.0 device report:** the data shows and works (the §85
+  fix held) — but switching tabs makes the chips "over-sized and messed
+  up", Settings is empty, there is no + button, and the app "hasn't the
+  dna of clavis desktop". Plus the ask: "make option to build on top of an
+  import, for example creating new folders, new items, etc."
+- **The chip glitch, fixed at the root (§86):** the v0.8.0 chips carried
+  only a min-height inside a cross-axis-stretching horizontal ScrollView —
+  any re-layout after a filter switch could balloon them into the
+  screenshot's tall blocks. Fixed-height pills (`h-11`) in a
+  height-bounded scroller cannot blow up, by construction.
+- **The editor suite (§86):** the + button (search-row, the desktop's
+  toolbar) opens the NewSheet (New item / New group / New folder); the
+  EditorSheet carries the desktop's field set (Name, Key + hint, Value
+  (mono), Note, Category picker with INLINE folder creation, Tags, Secret,
+  Pinned) over six dispatch targets — createItem, updateItem, createGroup,
+  updateGroup, createCategory, createItemInGroup (the group view's "Add
+  member"). Every detail gains Edit and Delete (two-step confirm); deletes
+  carry the core's undoToken with §5.7's 8-second Undo toast. T3 holds:
+  the only value in a sheet is the edited item's, fetched on demand.
+- **Settings, filled (§86, §80-safe):** Appearance (System / Light / Dark
+  over `darkMode: "class"` + the carrier-wrapper invariant — dark:
+  variants are descendant-scoped; the choice persists app-locally), Vault
+  (the desktop's own "Show last 4 characters", through updateSettings),
+  Data tools (**Export backup** — ExportBackupString to the OS share
+  sheet via expo-sharing; D7's mobile→desktop half, closing the round
+  trip), About (counts + version).
+- **The desktop DNA pass (§86):** pill chips with the BW primary-100
+  tinted selected state, EntryTile row icons drawn in Views (key / text
+  lines / layers / folder), the recessed member well, radius 8 rows and
+  controls, the brand pin mark, the drawn search glyph — every value from
+  the existing tokens (new tailwind slots only).
+- **Verification:** typecheck, ESLint, `test:core` **202/202** (12 new:
+  theme + backupExport over faithful native mocks; the round-trip test
+  re-validates the shared file through ImportBackupPreview),
+  `lint:tokens`, `check:contrast` (30/30). The APK (7m36s over two §78
+  rounds): versionCode 9 / 0.9.0, arm64-v8a, minSdk 33, permissions
+  exactly VIBRATE (+ DYNAMIC_RECEIVER) — NO INTERNET (expo-sharing adds
+  none), same signing cert as v0.1.0–v0.8.0.
+
+
 ## Build Session 9 — 2026-12-01 — the library becomes real, release v0.8.0
 
 - **The owner's v0.7.0 device report: the import was accepted, "but nothing
