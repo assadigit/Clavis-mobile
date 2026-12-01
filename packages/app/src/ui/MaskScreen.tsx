@@ -1,8 +1,9 @@
 /**
  * The app-switcher mask (D18, SPEC §6.1/§6.4): logo, nothing else. Rendered
  * the moment AppState goes to background; the OS switcher snapshot then
- * shows this instead of vault content. Returning to the foreground lands on
- * the LOCKED screen — no grace period.
+ * shows this instead of vault content. Returning to the foreground re-runs
+ * the boot decision (§79): lock on ⇒ LOCKED, lock off ⇒ the silent reopen
+ * (this mask stays up until it finishes), no vault ⇒ the Welcome landing.
  */
 
 import { View } from "react-native";

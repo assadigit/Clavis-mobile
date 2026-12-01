@@ -1,77 +1,68 @@
 /**
  * KeyPort — the app-side implementation over expo-secure-store
- * (02-ARCHITECTURE §4, D20/D34; the interface lives in the core at
+ * (02-ARCHITECTURE §4, D34; the interface lives in the core at
  * packages/core/src/envelope/ports.ts and stays RN-free).
  *
- * The 32-byte envelope key is wrapped by the OS keystore/keychain under the
- * item name `clavis.envelope.key` (ARCH §3) with `requireAuthentication:
- * true` — there is no non-authenticated variant (D20: the read itself gates
- * on a fresh biometric event; on Android the Keystore key is
- * user-authentication-required for ALL operations, on iOS the item is
- * `biometryCurrentSet` + `WHEN_UNLOCKED_THIS_DEVICE_ONLY`).
+ * §79 (owner override of D20's mandatory auth binding): the 32-byte envelope
+ * key is wrapped by the OS keystore/keychain under the item name
+ * `clavis.envelope.key` WITHOUT `requireAuthentication` — a plain item,
+ * readable whenever the device is unlocked. The lock is OPT-IN: when the
+ * user enables "Lock with fingerprint" in Settings, the app gates the whole
+ * open flow with an expo-local-authentication prompt BEFORE unwrapping
+ * (single system prompt, no keystore user-auth binding — the exotic native
+ * path that crashed the owner's POCO in v0.1.0 is gone entirely).
  *
- * Failure routing, per the expo-secure-store contract:
+ * Failure routing:
  * - `unwrapKey()` resolving `null` ⇔ no entry OR the key was invalidated
- *   (biometric re-enrollment, keystore invalidation, restore to a new
- *   device) ⇒ the port's KEY_LOSS value ⇒ the D21 key-loss screen. The
- *   envelope file stays on disk untouched.
- * - `unwrapKey()`/`wrapKey()` REJECTING ⇔ the authentication prompt itself
- *   failed (user cancelled, no biometrics enrolled, hardware unavailable,
- *   lockout, timeout). That is an auth-flow outcome — retryable, NOT key
- *   loss — so this adapter rethrows it as `UnlockCancelledError` and the
- *   session wiring keeps the app LOCKED. The KeyPort interface's two happy
- *   arms (bytes | KEY_LOSS) stay exactly as the core defines them; the
- *   thrown type is app-internal.
+ *   (keystore wiped by the OS, restore to a new device) ⇒ the port's
+ *   KEY_LOSS value ⇒ the D21 key-loss screen. The envelope file stays on
+ *   disk untouched.
+ * - `unwrapKey()` REJECTING ⇔ a v0.1.0 artifact (the item was written with
+ *   `requireAuthentication: true` — the v0.1.0 install crashed at its
+ *   second prompt, potentially leaving that item behind; a plain read of an
+ *   auth-bound item cannot be authorized without the very prompt class that
+ *   crashed) or a hard keystore failure. No user data can live behind such
+ *   an item (v0.1.0 never reached a state where the owner entered any), so
+ *   the session wiring routes a rejection to KEY_LOSS too — the key-loss
+ *   screen's "Import a backup" / "Start a new vault" exits are exactly the
+ *   right recoveries.
  */
 
 import type { KeyLoss, KeyPort } from "@clavis/core";
 import { KEY_LOSS } from "@clavis/core";
 import * as SecureStore from "expo-secure-store";
-import { strings } from "@clavis/strings";
 
 /** ARCH §3: the secure-store item that wraps the envelope key. */
 const KEY_ITEM = "clavis.envelope.key";
 
-/** The OS-auth prompt failed (cancel / not enrolled / lockout / timeout). */
-export class UnlockCancelledError extends Error {
-  constructor(cause: unknown) {
-    super("the device authentication prompt did not complete", { cause });
-    this.name = "UnlockCancelledError";
-  }
-}
-
-/** The secure-store options every access uses — D20, no un-gated variant. */
-function gatedOptions(): SecureStore.SecureStoreOptions {
+/** The secure-store options every access uses — §79: no auth binding. */
+function itemOptions(): SecureStore.SecureStoreOptions {
   return {
-    requireAuthentication: true,
     // The wrapped key must never migrate off this device with a backup —
-    // the keychain copy would be unreadable where the keystore/keychain
-    // biometric binding does not exist (D21's restore case).
+    // the keychain copy would be unreadable where this device's keystore/
+    // keychain does not exist (D21's restore case).
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    authenticationPrompt: strings.lock.title,
   };
 }
 
 export const secureKeyPort: KeyPort = {
-  requiresAuth: true,
+  requiresAuth: false, // §79 — the opt-in lock gates app-side, before unwrap
 
   async wrapKey(bytes: Uint8Array): Promise<void> {
-    try {
-      await SecureStore.setItemAsync(KEY_ITEM, base64Encode(bytes), gatedOptions());
-    } catch (e) {
-      throw new UnlockCancelledError(e);
-    }
+    await SecureStore.setItemAsync(KEY_ITEM, base64Encode(bytes), itemOptions());
   },
 
   async unwrapKey(): Promise<Uint8Array | KeyLoss> {
     let stored: string | null;
     try {
-      stored = await SecureStore.getItemAsync(KEY_ITEM, gatedOptions());
-    } catch (e) {
-      throw new UnlockCancelledError(e);
+      stored = await SecureStore.getItemAsync(KEY_ITEM, itemOptions());
+    } catch {
+      // A v0.1.0 auth-bound item or a hard keystore failure — see the
+      // module header; D21's key-loss route, never the corruption banner.
+      return KEY_LOSS;
     }
     if (stored === null) {
-      // No entry, or the OS invalidated the key (biometrics changed):
+      // No entry, or the OS dropped it (keystore wipe, OS repair):
       // D21 — the key-loss route, never the corruption banner.
       return KEY_LOSS;
     }
@@ -80,8 +71,9 @@ export const secureKeyPort: KeyPort = {
 };
 
 /**
- * Drops the wrapped-key item (the key-loss "start fresh" path, D21): an
- * invalidated entry must not collide with the re-key's write. Best-effort —
+ * Drops the wrapped-key item (the key-loss "start fresh" path and every
+ * re-key — create/import — D21): a leftover entry (including a dead v0.1.0
+ * auth-bound one) must not collide with the re-key's write. Best-effort —
  * a missing item is fine; the subsequent wrapKey overwrites either way.
  */
 export async function deleteWrappedKey(): Promise<void> {

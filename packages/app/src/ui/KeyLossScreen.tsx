@@ -1,34 +1,35 @@
 /**
- * The key-loss screen (D21, SPEC §6.2/§5.11) — reached when the wrapped key
- * cannot be retrieved (keystore/keychain invalidated, biometric
- * re-enrollment, vault restored to a new device) or when the key does not
- * open the envelope. NEVER the corruption banner.
+ * The key-loss screen (D21, SPEC §6.2/§5.11, §79) — reached when the wrapped
+ * key cannot be retrieved (keystore/keychain invalidated, vault restored to
+ * a new device, or a dead v0.1.0 auth-bound artifact) or when the key does
+ * not open the envelope. NEVER the corruption banner.
  *
  * The encrypted vault stays on disk: the screen says so, and nothing is
- * wiped until the user explicitly acts. This slice wires "Start a new
- * vault" (re-key + starter vault + wipe of the old-key artifacts); "Import
- * a backup" is the second exit and arrives with the import-UI phase — the
- * `keyloss.import` string exists in the table for it, and the button is
- * deliberately NOT rendered dead.
+ * wiped until the user explicitly acts. Both exits are wired (§79): "Import
+ * a backup" (pick a desktop clavis-backup .json — validated before anything
+ * on disk changes; an invalid pick leaves this screen, and the old vault,
+ * exactly as they were) and "Start a new vault" (re-key + starter vault +
+ * wipe of the old-key artifacts).
+ *
+ * Busy and error live in App (the file picker backgrounds the app and
+ * unmounts this screen — local state would drop the in-flight result).
  */
 
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { strings } from "../strings";
 
-export function KeyLossScreen({ onStartFresh }: { onStartFresh: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-
-  const handleStartFresh = async () => {
-    setBusy(true);
-    try {
-      await onStartFresh();
-    } finally {
-      setBusy(false);
-    }
-  };
-
+export function KeyLossScreen({
+  busy,
+  error,
+  onStartFresh,
+  onImportBackup,
+}: {
+  busy: boolean;
+  error: string | null;
+  onStartFresh: () => void;
+  onImportBackup: () => void;
+}) {
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
       <View className="flex-1 items-center justify-center gap-6 px-6">
@@ -43,18 +44,38 @@ export function KeyLossScreen({ onStartFresh }: { onStartFresh: () => Promise<vo
             {strings.keyloss.body}
           </Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={strings.keyloss.newVault}
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
-          onPress={handleStartFresh}
-          className="min-h-12 min-w-11 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
-        >
-          <Text className="text-base font-medium text-on-brand">
-            {strings.keyloss.newVault}
-          </Text>
-        </Pressable>
+        <View className="w-full max-w-sm gap-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={strings.keyloss.import}
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={onImportBackup}
+            className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
+          >
+            <Text className="text-base font-medium text-on-brand">{strings.keyloss.import}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={strings.keyloss.newVault}
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={onStartFresh}
+            className="min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          >
+            <Text className="text-base font-medium text-ink dark:text-ink-night">
+              {strings.keyloss.newVault}
+            </Text>
+          </Pressable>
+        </View>
+        {error !== null ? (
+          <View
+            accessibilityRole="alert"
+            className="w-full max-w-sm rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+          >
+            <Text className="text-sm text-center text-ink dark:text-ink-night">{error}</Text>
+          </View>
+        ) : null}
       </View>
     </SafeAreaView>
   );

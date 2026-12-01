@@ -1,47 +1,54 @@
 /**
- * The vault session wiring — the app-side lifecycle glue for the lock
- * (SPEC §6.1/§6.2, ARCH §3/§6, D17/D18/D20/D21/D22).
+ * The vault session wiring — the app-side lifecycle glue for the §79 flows
+ * (SPEC §6.1/§6.2, ARCH §3/§6, D21/D22; D17/D18/D20 as amended by §79).
  *
- * This module owns the four flows; components only render and call:
+ * §79 (owner instruction, on the v0.1.0 device report): the app opens
+ * NORMALLY by default — no PIN, no fingerprint. The lock is an opt-in
+ * Settings toggle; when on, ONE expo-local-authentication prompt (with the
+ * device-passcode fallback) gates the open. The vault key itself is stored
+ * as a plain secure-store item (keyPort.ts, §79) — v0.1.0's
+ * `requireAuthentication` keystore binding (the double-prompt exotic native
+ * path that crashed the owner's POCO after the fingerprint dialog) is gone.
  *
- * ── First run (no envelope file) — unlockVault() → openOrCreateVault ──────
- *   authenticateAsync gate → generate a 32-byte key (expo-crypto CSPRNG) →
- *   KeyPort.wrapKey (expo-secure-store, requireAuthentication — on Android
- *   the OS gates the WRITE too) → `New(vault, …)` over the sealed port: the
- *   store's initLocked finds no data file and writes the StarterVault
- *   (D22), which this port seals into `vault/clavis-mobile-envelope`. The
- *   envelope file's existence is the first-run probe (ARCH §3).
+ * This module owns the five flows; components only render and call:
  *
- * ── Unlock (envelope exists) — unlockVault() → openOrCreateVault ──────────
- *   authenticateAsync gate → KeyPort.unwrapKey (requireAuthentication read —
- *   D20: the read itself gates on the fresh biometric event) →
- *   KEY_LOSS ⇒ key-loss screen; prompt failure ⇒ stay LOCKED →
- *   envelope PRE-FLIGHT OPEN (ARCH §6's "envelope open" step — before the
- *   store load, so the envelope's error classes route to their dedicated
- *   surfaces: EnvelopeKeyError ⇒ key-loss (D21), EnvelopeFormatError ⇒ the
- *   §5.11 load-failure panel; New() would otherwise collapse them into
- *   "cannot read data file") → New(vault, …) → the redacted snapshot via
- *   the service seam (SPEC §9.2).
+ * ── Cold start / return — openVault({ gate }) ─────────────────────────────
+ *   The caller (App.tsx) probes the envelope file + the settings file:
+ *   no vault ⇒ the Welcome landing (below); vault + lock OFF ⇒ openVault
+ *   with gate:false — straight in, no prompt; vault + lock ON ⇒ gate:true —
+ *   the single biometric/passcode prompt first. The gate failing or being
+ *   cancelled is the retryable "auth" outcome; the vault never opens behind
+ *   a cancelled prompt.
  *
- * ── Key loss, start fresh — restartAfterKeyLoss() (D21) ───────────────────
- *   The old envelope stays on disk until the user EXPLICITLY starts fresh;
- *   then: wipe the vault folder (the old backups/tombstones are sealed with
- *   the lost key — unreadable forever), drop any dead wrapped-key item,
- *   re-key + bootstrap exactly like first run. Importing an exported backup
- *   instead is the other key-loss exit — it arrives with the import-UI
- *   phase (the keyloss.import string is already in the table for it).
+ * ── First run — the Welcome landing (owner's exact shape) ────────────────
+ *   "Import from Backup" | "Create new Clavis". Create: re-key + the sealed
+ *   StarterVault (D22). Import: pick a desktop clavis-backup .json (or a
+ *   clavis-fragment), VALIDATE it over an in-memory store first — an
+ *   invalid pick touches nothing on disk — then re-key + starter +
+ *   ImportBackup(replace): the imported world becomes the vault in one
+ *   action.
+ *
+ * ── Key loss (D21) ────────────────────────────────────────────────────────
+ *   The wrapped key is gone/invalidated (or is a dead v0.1.0 auth-bound
+ *   artifact — keyPort.ts's header). The key-loss screen keeps both exits:
+ *   "Start a new vault" (createNewVault — the old-key artifacts are wiped
+ *   only by that explicit action) and "Import a backup" (the same
+ *   importFromBackup as the landing; the old vault is replaced).
  *
  * ── Re-lock (D18) — the session's dispose() ───────────────────────────────
  *   AppState → background: the caller disposes the session (zeroes the
- *   in-memory key, drops the store) and renders the MASK; active again →
- *   LOCKED with no grace. Lock clears every in-memory secret — for this
- *   slice that is the unwrapped key and the store instance.
+ *   in-memory key, drops the store) and renders the MASK; on return, lock
+ *   ON ⇒ LOCKED again, lock OFF ⇒ openVault({ gate: false }) — the mask
+ *   stays up until the silent reopen finishes. Lock clears every in-memory
+ *   secret in both modes; only the PROMPT is optional now.
  */
 
 import {
   APP_VERSION,
   ENVELOPE_KEY_BYTES,
   EnvelopeKeyError,
+  ImportBackup,
+  ImportBackupPreview,
   type KeyLoss,
   New,
   isKeyLoss,
@@ -51,9 +58,9 @@ import { strings } from "@clavis/strings";
 import * as LocalAuthentication from "expo-local-authentication";
 import { getRandomValues } from "expo-crypto";
 import { deleteWrappedKey, secureKeyPort } from "./keyPort";
+import { createMemPort } from "./memPort";
 import {
   createSealedPersistPort,
-  envelopeFileExists,
   type SealedPersistPort,
   LOGICAL_ROOT,
   VAULT_DATA_PATH,
@@ -101,7 +108,7 @@ function toLibraryView(state: StateEnvelope): LibraryView {
 
 /* ── the session ────────────────────────────────────────────────────────── */
 
-/** An unlocked vault: the service (GetState/Dispatch — §9.2) + re-lock hygiene. */
+/** An open vault: the service (GetState/Dispatch — §9.2) + re-lock hygiene. */
 export interface VaultSession {
   readonly store: Store;
   /** The redacted snapshot rendered by the Library home (§9.2 seam). */
@@ -119,70 +126,130 @@ export type VaultOpenOutcome =
   /** §5.11 load-failure panel — corrupt envelope / unreadable data. */
   | { readonly ok: false; readonly kind: "loadfailed" };
 
-/** The unlock gate (§6.1): biometric via expo-local-authentication, with the device-passcode fallback per its API (D17). */
+/** The landing/key-loss exits: create + import (§79). */
+export type VaultBootstrapOutcome =
+  | { readonly ok: true; readonly session: VaultSession }
+  /** The store could not be opened/bootstrapped (rare, catastrophic). */
+  | { readonly ok: false; readonly kind: "loadfailed" }
+  /** The backup was rejected — the core's error string, verbatim (§8.1). */
+  | { readonly ok: false; readonly kind: "import"; readonly error: string };
+
+/**
+ * The opt-in gate (§6.1 as amended by §79): biometric via
+ * expo-local-authentication, with the device-passcode fallback per its API.
+ */
 async function authenticateGate(): Promise<boolean> {
-  const result = await LocalAuthentication.authenticateAsync({
-    promptMessage: strings.lock.unlock,
-    disableDeviceFallback: false, // D17: device-passcode fallback per the API
-  });
-  return result.success;
+  try {
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: strings.lock.unlock,
+      disableDeviceFallback: false, // the device passcode/pattern remains a valid unlock
+    });
+    return result.success;
+  } catch {
+    // A throwing prompt (OEM quirks) is a failed gate, not a crash loop:
+    // the user stays on the lock screen and can try again.
+    return false;
+  }
 }
 
 /**
- * Unlock: the user-facing gate first, then first-run bootstrap or the
- * unlock/open path (see the module header for both flows).
+ * Opens the existing vault. `gate: true` (the lock setting is on) runs the
+ * single biometric/passcode prompt FIRST — a cancelled prompt never touches
+ * the key. `gate: false` opens silently (§79 default).
  */
-export async function unlockVault(): Promise<VaultOpenOutcome> {
-  const authenticated = await authenticateGate();
-  if (!authenticated) {
-    return { ok: false, kind: "auth" };
+export async function openVault(options: { gate: boolean }): Promise<VaultOpenOutcome> {
+  if (options.gate) {
+    const authenticated = await authenticateGate();
+    if (!authenticated) {
+      return { ok: false, kind: "auth" };
+    }
   }
-  return openOrCreateVault();
+  return openExistingVault();
 }
 
 /**
- * Key-loss "Start a new vault" (D21). The gate runs again because the
- * destructive action deserves a fresh auth event (and on Android the wrap
- * write prompts anyway; on iOS a fresh item creation otherwise would not).
+ * "Create new Clavis" (the Welcome landing) and the key-loss "Start a new
+ * vault" (D21) — one flow: wipe any old-key artifacts, re-key, seal the
+ * StarterVault (D22). No gate: with the lock off there is nothing to prompt
+ * with, and with it on the caller already sat behind one.
  */
-export async function restartAfterKeyLoss(): Promise<VaultOpenOutcome> {
-  const authenticated = await authenticateGate();
-  if (!authenticated) {
-    return { ok: false, kind: "auth" };
+export async function createNewVault(): Promise<VaultBootstrapOutcome> {
+  const port = await rekeyFreshPort();
+  if ("fail" in port) {
+    return { ok: false, kind: "loadfailed" };
   }
-  wipeVaultData();
-  // A wrapped-key item left by the lost key may itself be dead (invalidated
-  // keystore entry) — remove it so the re-key cannot collide with it.
-  await deleteWrappedKey();
-  return bootstrapFreshVault();
+  const outcome = openStoreWith(port.port);
+  return outcome.ok
+    ? { ok: true, session: outcome.session }
+    : { ok: false, kind: "loadfailed" };
 }
 
-async function openOrCreateVault(): Promise<VaultOpenOutcome> {
-  if (!envelopeFileExists()) {
-    return bootstrapFreshVault();
+/**
+ * "Import from Backup" (the Welcome landing) and the key-loss "Import a
+ * backup" (D21's second exit) — validate over an in-memory store first
+ * (an invalid pick changes nothing on disk), then re-key + starter vault +
+ * ImportBackup(replace): the backup's world becomes the vault in one
+ * action. The pre-import backup the core takes lands in the NEW vault's
+ * backups/ (sealed), exactly like the desktop's import.
+ */
+export async function importFromBackup(jsonText: string): Promise<VaultBootstrapOutcome> {
+  // 1. Validate — in memory only; the key-loss screen's old vault must
+  //    survive an invalid pick byte-identical.
+  const probe = New(LOGICAL_ROOT, APP_VERSION, createMemPort());
+  if (!probe.ok) {
+    return { ok: false, kind: "loadfailed" };
+  }
+  const preview = ImportBackupPreview(probe.store, jsonText);
+  if (!preview.valid) {
+    // The core always sets its pinned error on invalid (§8.1 constant); the
+    // fallback keeps the type honest without inventing new copy.
+    return { ok: false, kind: "import", error: preview.error ?? "Not a valid Clavis backup file." };
   }
 
+  // 2. Commit — re-key (wipes the old-key artifacts: an import IS a start-
+  //    fresh for the key) + starter vault, then replace with the backup.
+  const port = await rekeyFreshPort();
+  if ("fail" in port) {
+    return { ok: false, kind: "loadfailed" };
+  }
+  const outcome = openStoreWith(port.port);
+  if (!outcome.ok) {
+    return { ok: false, kind: "loadfailed" };
+  }
+  const applied = ImportBackup(outcome.session.store, "replace", jsonText);
+  if (!applied.ok) {
+    // Near-impossible after a passed preview (only the read-only refusal
+    // reaches here) — surface the core's error verbatim (§8.1). The disk
+    // then holds the fresh starter vault, which opens normally next time.
+    outcome.session.dispose();
+    return { ok: false, kind: "import", error: applied.error };
+  }
+  return { ok: true, session: outcome.session };
+}
+
+/* ── internals ──────────────────────────────────────────────────────────── */
+
+/** Opens the existing vault: plain key unwrap → envelope pre-flight → New. */
+async function openExistingVault(): Promise<VaultOpenOutcome> {
   let unwrapped: Uint8Array | KeyLoss;
   try {
     unwrapped = await secureKeyPort.unwrapKey();
   } catch {
-    // The secure-store biometric prompt failed (cancel / lockout / timeout):
-    // an auth-flow outcome, not key loss — the user can simply try again.
-    return { ok: false, kind: "auth" };
+    // keyPort returns KEY_LOSS for the recoverable classes; a throw here is
+    // a corrupted item (invalid base64) — the same D21 route.
+    return { ok: false, kind: "keyloss" };
   }
   if (isKeyLoss(unwrapped)) {
-    // D21: the wrapped key is gone or invalidated. The envelope file stays
-    // on disk for later attempts (e.g. an imported backup).
+    // D21: the wrapped key is gone or invalidated (including a dead v0.1.0
+    // auth-bound artifact — keyPort.ts). The envelope file stays on disk
+    // for the import exit.
     return { ok: false, kind: "keyloss" };
   }
 
   const port = createSealedPersistPort({ key: unwrapped, appVersion: APP_VERSION });
   try {
     // ARCH §6: envelope open BEFORE the store load, so the envelope's own
-    // error classes route to their dedicated surfaces (D21 / §5.11) — `New`
-    // collapses port read errors into "cannot read data file". The store
-    // re-reads the file inside initLocked; the double open is the accepted
-    // cost of clean routing (a millisecond-scale GCM run on this file).
+    // error classes route to their dedicated surfaces (D21 / §5.11).
     port.read(VAULT_DATA_PATH);
   } catch (e) {
     port.dispose();
@@ -194,19 +261,30 @@ async function openOrCreateVault(): Promise<VaultOpenOutcome> {
   return openStoreWith(port);
 }
 
-/** First-run bootstrap: generate + wrap the key, then let `New` write the sealed StarterVault (D22). */
-async function bootstrapFreshVault(): Promise<VaultOpenOutcome> {
+/**
+ * Wipes the old-key artifacts (no-op on a fresh install), deletes any dead
+ * wrapped-key item, and wraps a fresh 32-byte key (expo-crypto CSPRNG).
+ * The starter vault is NOT written here — the caller's `New` (inside
+ * openStoreWith) writes it through the returned sealed port.
+ */
+async function rekeyFreshPort(): Promise<
+  { readonly port: SealedPersistPort } | { readonly fail: "loadfailed" }
+> {
+  wipeVaultData();
+  await deleteWrappedKey();
   const key = new Uint8Array(ENVELOPE_KEY_BYTES);
   getRandomValues(key);
   try {
     await secureKeyPort.wrapKey(key);
   } catch {
-    return { ok: false, kind: "auth" };
+    // A keystore write failure is catastrophic-but-retryable: nothing was
+    // half-created (the wipe already ran; the vault folder is gone).
+    return { fail: "loadfailed" };
   }
-  return openStoreWith(createSealedPersistPort({ key, appVersion: APP_VERSION }));
+  return { port: createSealedPersistPort({ key, appVersion: APP_VERSION }) };
 }
 
-/** Opens the store over an existing sealed port (the single `New` call site). */
+/** Opens the store over a sealed port (the single `New` call site). */
 function openStoreWith(port: SealedPersistPort): VaultOpenOutcome {
   const opened = New(LOGICAL_ROOT, APP_VERSION, port);
   if (!opened.ok) {

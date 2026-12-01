@@ -27,14 +27,17 @@ tells you where everything is and what the next (implementation) session should 
   mirrored verbatim, zero skipped, zero parity bugs.** Items 4–5 (lock screen on
   device, EAS) are Build Session 2's scope — BUILD_LOG.md records exactly what is
   and is not verified. Core port conventions: DECISIONS §67–§72.
-- **Build Session 2 (2026-12-01): the core is COMPLETE, the app shell exists,
-  and release v0.1.0 is published.** The §9.4 parity map is finished
-  (service + types + search; suite **165/165**), tokens/strings are landed with
-  REAL style gates, and packages/app ships the lock-screen vertical slice
-  (Expo SDK 58 / NativeWind). **v0.1.0: the repo's first GitHub Release with
-  the APK (§73)** — arm64, signed, NO INTERNET permission (D9 at the OS level).
-  Not yet verified on the owner's device — the v0.1.0 install IS the first
-  device test. DECISIONS §73–§78; BUILD_LOG has the full story.
+- **Build Session 3 (2026-12-01): the v0.1.0 device report answered — the
+  §79 lock inversion + the first-run landing; release v0.2.0 published.**
+  The owner's install of v0.1.0 crashed at the fingerprint prompt (the
+  double-gated unlock's exotic keystore-auth path); **v0.2.0 opens normally
+  by default (no PIN, no fingerprint), the fingerprint lock is an opt-in
+  Settings toggle, and the first landing is exactly "Import from Backup" /
+  "Create new Clavis"** — the backup import (desktop clavis-backup .json,
+  §5.8A) is wired end-to-end: picked via SAF, validated in memory, applied
+  with ImportBackup(replace). Same signing cert as v0.1.0 (installs over
+  it); permissions identical (aapt-verified, still NO INTERNET). DECISIONS
+  §79; BUILD_LOG has the diagnosis + the second build saga.
 - **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
   Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
   v1.16.0 sources and the surviving session prompts). Rule going forward (D48 note):
@@ -56,15 +59,25 @@ tells you where everything is and what the next (implementation) session should 
   probe the repo instead (was 404 — not created at that point). Manual creation on
   github.com proved to be the only path; everything stayed staged locally (HEAD
   `052c173`, all seven blob SHAs re-verified that pass) until the resolution above.
-- **The core is implemented; the app is pre-device.** The repo holds the spec
-  set + the complete core parity suite (165/165) + the app shell (lock screen,
-  starter vault, key-loss, mask) + the release tooling (signing plugin, version
-  guard). Build Session 3: the copy path (clipboard-html + Quick sheet),
-  editors, search UI, import/export — BUILD_LOG's "Build Session 3 scope".
+- **Fifth environment incident (sandbox rollback, 2026-12-01; recovered).**
+  Between Build Session 2 and 3 the whole sandbox was rolled back to a stale
+  pre-monorepo snapshot (no gradle caches, no Android SDK, a stale spec-only
+  repo at the old path). D48 proved its worth: everything through `415298a`
+  lived on GitHub; the workspace was restored by a fresh clone (the stale dir
+  was diffed, archived to /tmp, and removed), the SDK reinstalled from
+  Google's cmdline-tools, and the release rebuilt from scratch. Working
+  local path is now `/home/z/my-project/download/clavis-mobile/`.
+- **The core is implemented; the app is at its second device gate.** The repo
+  holds the spec set + the complete core parity suite (165/165) + the app
+  shell (§79 flows: optional lock, landing, import, settings, key-loss exits)
+  + the release tooling. Build Session 4: the copy path (clipboard-html +
+  Quick sheet), editors, search UI, export/share — BUILD_LOG's next-slice
+  note; the owner's v0.2.0 report steers.
 - GitHub releases: **https://github.com/assadigit/Clavis-mobile/releases** —
-  every release carries the APK (§73); v0.1.0 is live. The signing keystore
-  lives in `keys/` (committed, private repo, §73 rationale — never lose it:
-  a lost key means the next APK cannot install over the old one).
+  every release carries the APK (§73); v0.1.0 and v0.2.0 are live (v0.2.0
+  installs over v0.1.0 — same cert). The signing keystore lives in `keys/`
+  (committed, §73 rationale — never lose it: a lost key means the next APK
+  cannot install over the old one).
 
 ## What shipped this session
 
@@ -112,14 +125,14 @@ tells you where everything is and what the next (implementation) session should 
   modify it; clone it read-only when you need to check parity (the reconstruction did
   exactly that).
 - Local (this sandbox): spec set + implementation at
-  `/home/z/my-project/download/clavis-mobile-spec/` (git repo, `main`, HEAD = the spec
-  set + pre-build Q&A + Build Session 1 core; remote `origin` configured with the clean
-  https URL — no credentials stored); desktop clone at `/home/z/my-project/Clavis`
-  (detached at `194648b`).
+  `/home/z/my-project/download/clavis-mobile/` (fresh clone from GitHub main
+  after the sandbox rollback — see the incident bullet; remote `origin` is the
+  clean https URL, no credentials stored); desktop clone at
+  `/home/z/my-project/Clavis` (detached at `194648b`).
 
 ## What implementation sessions should read first (onboarding order)
 
-1. `DECISIONS.md` — the whole arc, §1–§78 (note the *(rc)/(rc2)* header).
+1. `DECISIONS.md` — the whole arc, §1–§79 (note the *(rc)/(rc2)* header).
 2. `BUILD_LOG.md` — what exists, what is verified, what is next (incl. §78's
    build protocol — the sandbox fights the build; the protocol wins).
 3. `docs/SPEC.md` §0 (rules + the four constraints) → §1–§3 (product, stack, budgets) →

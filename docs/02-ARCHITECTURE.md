@@ -84,7 +84,7 @@ vault/clavis-mobile-envelope  {format, envelopeVersion:1, appVersion, nonce, cip
 |---|---|---|
 | `PersistPort` | `write(path, bytes)`, `read(path)`, `rename`, `listBackups`, `remove`, `tmpPath(base)` | expo-file-system in `packages/app` |
 | `ClipboardPort` | `write({text, html?, sensitive?, autoClearMs?})` → `boolean`, `clear()` | `modules/clipboard-html` |
-| `KeyPort` | `wrapKey(bytes)`, `unwrapKey()` → `bytes \| KeyLoss`, `requiresAuth: true` | expo-secure-store + expo-local-authentication |
+| `KeyPort` | `wrapKey(bytes)`, `unwrapKey()` → `bytes \| KeyLoss`, `requiresAuth: boolean` (§79: `false` — the opt-in lock gates app-side, before unwrap) | expo-secure-store (+ expo-local-authentication for the opt-in gate) |
 | `PickerPort` | `pickImportFiles()` → `[{name, content}]` | OS document picker (multi-select) |
 | `SharePort` | `share({bytes, fileName, mime})` | OS share sheet |
 | `LogPort` | `log(…)` — value-free by contract (01-ANALYSIS §4.10) | debug console / no-op in production |

@@ -439,3 +439,66 @@ tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
   arm64-v8a only: the fleet is one arm64 device (§63) — also RAM, time, and APK
   size. lintVitalRelease is skipped locally (the artifact doesn't need lint
   tooling; the CI gates own code quality).
+
+- **§79** — The v0.1.0 device report, and the lock inversion it forced
+  (owner instruction: fingerprint becomes "an additional option in the
+  settings", the app opens "normal (without pin or fingerprint)" by
+  default, and the first landing is exactly "Import from Backup" /
+  "Create new Clavis"). The owner installed v0.1.0 on the POCO
+  M2012K11AG — the project's first device run — and it crashed at the
+  fingerprint prompt. v0.1.0's unlock was DOUBLE-gated: a JS-level
+  `authenticateAsync` AND a `requireAuthentication` secure-store item
+  (on Android the OS gates the keystore WRITE too — two prompts on first
+  run), the second being the exotic keystore user-auth binding most
+  likely to die on MIUI-class Android 13. v0.2.0 removes the entire
+  class and inverts the lock:
+  1. **Open is normal by default** — no PIN, no fingerprint: cold start
+     probes the envelope file and opens straight into the vault.
+  2. **The lock is opt-in** — a Settings toggle ("Lock with fingerprint",
+     default off), persisted in `settings.json` in the sandbox root (a
+     deliberate SIBLING of `vault/`: key-loss start-fresh and every
+     import wipe `vault/` only — the preference survives re-keys). When
+     on: ONE `authenticateAsync` prompt (device-passcode fallback per its
+     API) gates the open, as a UX gate BEFORE unwrap — never a keystore
+     binding. Enabling requires enrolled biometrics (the toggle's label
+     stays honest); the lock screen carries a "Turn off the lock" escape
+     in its no-biometrics state so nobody is ever locked out of the
+     settings that could disable the lock (the reinstall dead end).
+  3. **The key item is stored plainly** (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`,
+     no `requireAuthentication`): `KeyPort.requiresAuth` relaxes from the
+     literal `true` to `boolean` — the field keeps implementations honest
+     about which mode they run; the app-side port is `false`. A read
+     rejection maps to KEY_LOSS (D21): that is both the v0.1.0-artifact
+     class (an auth-bound item a plain read cannot authorize — the owner's
+     crashed install may have left one) and the keystore-wipe class; no
+     user data can exist behind either on this fleet (v0.1.0 crashed
+     before any was entered), and the key-loss screen's two exits are the
+     right recoveries.
+  4. **First run is a landing, not an auto-create**: "Create new Clavis"
+     (re-key + the starter vault) | "Import from Backup" (pick a desktop
+     clavis-backup .json — §5.8A full-backup or fragment via
+     `ImportBackupPreview` — validated over an IN-MEMORY store before any
+     disk change, then re-key + `ImportBackup(replace)`: the backup
+     becomes the vault in one action). The key-loss screen gains the same
+     import exit (its `keyloss.import` string, reserved since the spec,
+     is finally wired). New deps: expo-document-picker (SAF — no storage
+     permission; the §10.2 permission statement re-verified against the
+     merged manifest post-build) + expo-file-system/legacy's
+     `readAsStringAsync` (the one reader accepting `content://` URIs).
+  5. **D18 semantics unchanged, the prompt optional**: backgrounding still
+     drops the session (key zeroed) and masks; return re-runs boot —
+     lock on ⇒ LOCKED, lock off ⇒ the silent reopen (the mask stays up
+     until the vault is back). Busy/error state moved from the screens to
+     App: the document picker and MIUI-class fingerprint overlays
+     background the app (mask ⇒ unmount), which would silently drop
+     screen-local in-flight state.
+  D17/D20/D22's mandatory-lock reading is superseded (append-only: D17's
+  "every cold start opens LOCKED" now reads "every cold start with the
+  lock ON opens LOCKED"); D21's key-loss surface and D18's mask survive
+  as-is. Tests: the envelope fake flips `requiresAuth` to `false` with
+  the §79 note (pin 4's port-surface assertion updated); the import path
+  rides the 165/165 mirrored suite's existing `ImportBackup`/
+  `ImportBackupPreview` coverage. NOT VERIFIED until the owner installs
+  v0.2.0 (§3.5 gates still unmeasured). The §5.8B per-file imports
+  (.md/.txt with conflict handling) are NOT in the landing — only §5.8A
+  backups and fragments; the full import UI stays a later slice.

@@ -96,9 +96,10 @@ function captureError(failing: () => unknown): unknown {
   throw new Error("expected the call to throw");
 }
 
-/** In-memory KeyPort fake (D36): the app's expo-secure-store implementation in miniature. */
+/** In-memory KeyPort fake (D36): the app's expo-secure-store implementation
+ *  in miniature — §79 mode: no auth binding on the stored item. */
 class MemoryKeyPort implements KeyPort {
-  readonly requiresAuth = true as const;
+  readonly requiresAuth = false;
   private wrapped: Uint8Array | undefined;
   refuseUnwrap = false;
 
@@ -345,10 +346,11 @@ describe("envelope", () => {
   });
 
   it("pin 4 — key-loss path: unwrap refusal and wrong key are the distinct key-loss failure, never corruption; the envelope file is untouched", async () => {
-    // The app-level flow (ARCH §3/§6.2): wrap once at first run, unwrap after
-    // an auth event, open the envelope with the raw key.
+    // The app-level flow (ARCH §3/§6.2, §79): wrap once at first run, unwrap
+    // (no auth binding — the opt-in lock gates BEFORE unwrap, app-side), open
+    // the envelope with the raw key.
     const port = new MemoryKeyPort();
-    expect(port.requiresAuth).toBe(true);
+    expect(port.requiresAuth).toBe(false);
     const deviceKey = makeKey();
     await port.wrapKey(deviceKey);
 

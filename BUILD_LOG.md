@@ -137,3 +137,100 @@ Owner device feedback from v0.1.0 → then: the copy path end-to-end
 (modules/clipboard-html D31/D41 + ClipboardPort wiring + the Quick sheet D10/D11)
 → editors (§5.4/§5.5) → search UI (§5.1) → import/export (§5.8, needs
 expo-document-picker + SharePort) → the §11 device protocol with the §3.5 gates.
+
+## Build Session 3 — 2026-12-01 — the v0.1.0 device report, the §79 lock inversion, release v0.2.0
+
+**Scope state:** the owner installed v0.1.0 on the POCO M2012K11AG (the project's
+first device run) — the fingerprint prompt appeared and the app crashed at
+unlock. This session is the report's fix, shipped as **release v0.2.0**:
+the app opens normally by default (no PIN, no fingerprint), the fingerprint
+lock is an opt-in Settings toggle, and the first landing is exactly the
+owner's shape — "Import from Backup" / "Create new Clavis". DECISIONS §79.
+
+### The diagnosis (from the report alone — no logcat; honest)
+
+The crash sat at v0.1.0's FIRST unlock, which is the first-run bootstrap:
+`authenticateAsync` gate (prompt 1) → `SecureStore.setItemAsync` with
+`requireAuthentication` (the OS gates the keystore WRITE — a second system
+prompt) → starter vault. The design put TWO biometric subsystems in the
+critical path; the second (expo-secure-store's keystore user-auth binding)
+is the exotic native path most likely to die on MIUI-class Android 13.
+v0.2.0 removes the entire class — the key item is stored plainly, the only
+prompt left anywhere is the opt-in gate's plain `authenticateAsync`, and
+the DEFAULT path touches no biometric API at all (robust even if this
+diagnosis is wrong). The owner's device may hold a v0.1.0 artifact (a
+half-written auth-bound key item, with or without an envelope file); both
+states are handled: no envelope ⇒ the Welcome landing; envelope + dead key
+item ⇒ the key-loss screen, whose two exits (import / start fresh) re-key
+and delete the dead item on the way.
+
+### Built
+
+- **§79 flows (packages/app):** `settings.json` (sandbox root, survives
+  `vault/` wipes) with the `biometricLock` default-OFF toggle; the boot
+  decision tree (no vault ⇒ Welcome; vault + lock off ⇒ silent open; lock
+  on ⇒ LOCKED); `keyPort` rewritten to a plain
+  `WHEN_UNLOCKED_THIS_DEVICE_ONLY` item (`KeyPort.requiresAuth` relaxed to
+  `boolean` in the core — §79); `createNewVault()` + `importFromBackup()`
+  (validate over an in-memory `memPort` store FIRST — an invalid pick
+  touches nothing on disk — then re-key + starter + `ImportBackup(replace)`).
+- **UI:** WelcomeScreen (the landing), SettingsScreen (the toggle — enabling
+  requires enrolled biometrics; the no-biometrics state shows the §74 copy),
+  LibraryHome header + Settings entry, KeyLossScreen gains the import exit
+  (`keyloss.import` finally wired), LockScreen gains the "Turn off the lock"
+  escape (no reinstall dead end), MaskScreen semantics note. Busy/error
+  state lifted from screens to App: the picker and MIUI-class fingerprint
+  overlays background the app (mask ⇒ unmount) and would drop screen-local
+  in-flight state.
+- **Deps:** + expo-document-picker 58.0.5 (SAF; the legacy
+  `expo-file-system` reader is the one that accepts `content://` URIs).
+- Version 0.2.0 / versionCode 2 / buildNumber 2 (D52 five-place guard).
+
+### The release (v0.2.0) — verified in this sandbox
+
+- Built by §78's protocol (four rounds — see the saga below);
+  `BUILD SUCCESSFUL`, arm64-v8a only, ~28 MB.
+- **Permissions (aapt dump permissions):** `USE_BIOMETRIC` (+ legacy alias
+  `USE_FINGERPRINT`) and `VIBRATE` — IDENTICAL to v0.1.0. expo-document-
+  picker added NO permission (SAF needs none); the aapt dump also lists the
+  app-defined `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (the standard API
+  33+ dynamic-receiver declaration — self-defined, not a request, present
+  on every target-33 app). **Still NO INTERNET — D9 holds.**
+- **Signature (apksigner):** same keystore as v0.1.0 — cert SHA-256
+  `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` ⇒
+  installs over v0.1.0 without uninstalling.
+- versionCode 2 / versionName 0.2.0 / minSdk 33 / targetSdk 36 / arm64-v8a
+  (aapt dump badging).
+- Gates: typecheck, lint, lint:tokens, check:contrast green; **test:core
+  165/165**; check:version green at tag v0.2.0.
+
+### The build saga round two (sandbox rebuilt from scratch — gradle caches were gone)
+
+The §78 protocol held, with two NEW findings for the next session:
+1. **Kotlin compile daemons are the OOM source.** Even with
+   `-Dkotlin.compiler.execution.strategy=in-process`, plugin builds spawn
+   `KotlinCompileDaemon` processes (768m heap each) that LINGER
+   (`autoshutdownIdleSeconds=7200`) — three of them held ~2 GB and the
+   container OOM-killed the gradle daemon mid-build. Fix:
+   `pkill -9 -f KotlinCompileDaemon` before every round (kotlin compiles
+   are UP-TO-DATE after round 2, so nothing respawns them).
+2. **Disk, again:** a from-scratch build needs ~9 GB with the SDK+NDK
+   (~2.8 GB), gradle caches (~3.2 GB), bun's isolated node_modules (1.3 GB)
+   and build intermediates. The host Next.js node_modules went first
+   (§78); the NEW find: `~/.gradle/jdks` (503 MB) — a toolchain
+   auto-download NOTHING used (all processes run the system JDK 21);
+   deleting it freed exactly the margin the packaging phase needed.
+   `CMAKE_BUILD_PARALLEL_LEVEL=1` also caps ninja's native memory on the
+   2-core/4 GB box. Rounds: 1 (killed in reanimated CMake), 2 (killed at
+   packaging after bundling 1052 modules), 3 (disk-full at
+   mergeReleaseResources — 657 MB free), 4 (**BUILD SUCCESSFUL** in 54 s
+   over 341 up-to-date tasks).
+
+### Not done / not verified (honest)
+
+- **No device run of v0.2.0 yet** — the owner's install IS the device test.
+  If anything misbehaves: report the screen + the action, never secret
+  values. §3.5 performance gates: still unmeasured. iOS: NOT VERIFIED (§63).
+- §5.8B per-file imports (.md/.txt, conflict handling) are NOT in the
+  landing — only §5.8A full backups and fragments. Export/share, the copy
+  path, editors and search UI remain later slices (see §79's closing note).

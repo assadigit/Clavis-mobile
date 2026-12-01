@@ -1,8 +1,10 @@
 /**
  * The Library home — this slice's READY surface (SPEC §3.4/§5.11).
  *
- * Settings-free, copy-free, editor-free, search-free: those are later
- * slices (the §3.1 shape grows around this screen). What renders:
+ * Copy-free, editor-free, search-free: those are later slices (the §3.1
+ * shape grows around this screen). What renders:
+ * - the header: the app name + the Settings entry (§79's lock toggle lives
+ *   there) — added in v0.2.0;
  * - the read-only banner (§5.11) when the store is read-only — the store's
  *   `readOnlyReason` is a CORE parity constant, passed through unwrapped
  *   (SPEC §8.2 `banner.readOnly` row: never reworded, never localized);
@@ -17,15 +19,38 @@
  * never cross the core boundary, T3).
  */
 
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { LibraryView } from "../core/session";
-import { strings } from "../strings";
+import { appName, settingsLock, strings } from "../strings";
 
-export function LibraryHome({ view }: { view: LibraryView }) {
+export function LibraryHome({
+  view,
+  onOpenSettings,
+}: {
+  view: LibraryView;
+  onOpenSettings: () => void;
+}) {
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
       <View className="flex-1 gap-4 px-4 py-4">
+        <View className="flex-row items-center justify-between">
+          <Text
+            accessibilityRole="header"
+            className="text-xl font-semibold text-ink dark:text-ink-night"
+          >
+            {appName}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={settingsLock.title}
+            onPress={onOpenSettings}
+            className="min-h-11 items-center justify-center rounded-xl px-3 active:opacity-80"
+          >
+            <Text className="text-base font-medium text-brand">{settingsLock.title}</Text>
+          </Pressable>
+        </View>
+
         {view.readOnly && view.readOnlyReason !== null ? (
           <View
             accessibilityRole="alert"

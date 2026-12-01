@@ -3,6 +3,32 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 3 — 2026-12-01 — the lock inversion (§79), first-run landing, release v0.2.0
+
+- **The owner's v0.1.0 device report drove a redesign (DECISIONS §79):** the
+  app crashed at the fingerprint prompt on the POCO — v0.1.0's double-gated
+  unlock (authenticateAsync + a requireAuthentication keystore item) is gone.
+  **v0.2.0 opens normally by default: no PIN, no fingerprint.**
+- **The lock is opt-in:** Settings → "Lock with fingerprint" (default off,
+  `settings.json`); when on, ONE prompt with device-passcode fallback gates
+  the open; the lock screen carries a "Turn off the lock" escape so nobody
+  is locked out of the settings. The key item is stored plainly
+  (`KeyPort.requiresAuth` relaxed to `boolean`).
+- **First run is the owner's exact landing:** "Import from Backup" (desktop
+  clavis-backup .json or fragment — validated in memory before any disk
+  change, then `ImportBackup(replace)`) | "Create new Clavis" (starter
+  vault). The key-loss screen gains the same import exit.
+- **Release v0.2.0:** versionCode 2, same signing cert as v0.1.0 (installs
+  over it), permissions identical (biometric + vibrate, NO INTERNET —
+  aapt-verified; document-picker added none), arm64-v8a, built by §78's
+  protocol in the rebuilt sandbox (two new findings recorded in BUILD_LOG:
+  lingering Kotlin compile daemons are the OOM source; `~/.gradle/jdks` is
+  a 503 MB unused auto-download).
+- Gates: typecheck/lint/lint:tokens/check:contrast green, **test:core
+  165/165**, check:version green at tag v0.2.0. NOT VERIFIED: the device
+  run itself — the owner's v0.2.0 install is it; §3.5 unmeasured; iOS
+  NOT VERIFIED (§63).
+
 ## Build Session 2 — 2026-12-01 — core complete, app shell, release v0.1.0
 
 - **Release v0.1.0** — the first GitHub Release with the APK (§73): arm64-v8a,

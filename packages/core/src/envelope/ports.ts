@@ -30,14 +30,19 @@ export function isKeyLoss(value: unknown): value is KeyLoss {
 /**
  * The OS-wrapping of the random 32-byte envelope key (D34). The core's
  * envelope functions take the raw unwrapped key; this port is how the app
- * obtains it after an auth event.
+ * obtains it.
  *
- * `requiresAuth: true` is part of the contract: every implementation must gate
- * unwrapping behind a fresh biometric/passcode event (D20) — there is no
- * non-authenticated variant, which is why the type is the literal `true`.
+ * `requiresAuth` records whether `unwrapKey()` itself needs a fresh OS auth
+ * event (biometric/passcode). v0.1.0 pinned the literal `true` (D20: the
+ * secure-store read itself was auth-gated). §79 relaxes it to `boolean`:
+ * the lock is now OPT-IN, so the app-side implementation stores the key
+ * without an auth binding (`false`) and — when the user turns the lock on —
+ * gates the app with a plain expo-local-authentication prompt BEFORE
+ * unwrapping. The field keeps the contract honest: an implementation cannot
+ * silently claim one mode while implementing the other.
  */
 export interface KeyPort {
-  readonly requiresAuth: true;
+  readonly requiresAuth: boolean;
 
   /** Stores the raw 32-byte envelope key under OS protection (first run). */
   wrapKey(bytes: Uint8Array): Promise<void>;

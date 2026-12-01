@@ -1,33 +1,49 @@
 /**
- * The lock screen (SPEC §6.1, D17/D18/D20) — every cold start opens here.
+ * The lock screen (SPEC §6.1 as amended by §79, D18) — shown ONLY when the
+ * "Lock with fingerprint" setting is on (default off: the app opens
+ * straight in, and this screen does not exist in that mode).
  *
- * The gate probe (expo-local-authentication) decides what renders:
+ * The gate probe (expo-local-authentication) decides what renders beside
+ * the Unlock button:
  * - "ok": hardware present + biometrics enrolled → the Unlock button. The
- *   tap runs the session's unlock flow (authenticateAsync with the
- *   device-passcode fallback, then the requireAuthentication key read — the
- *   D20 gate is the read itself).
- * - "unavailable": no biometric hardware, or nothing enrolled. The app is
- *   honest about it (D17/D20: without the gate the vault cannot be opened —
- *   or even created, since the first-run key wrap is gated too). Rendered
- *   with the §74-candidate strings from src/strings.ts.
+ *   tap runs the session's open flow: ONE authenticateAsync prompt (with
+ *   the device-passcode fallback) — the vault key itself is a plain
+ *   secure-store item (§79); the exotic requireAuthentication keystore
+ *   path that crashed the owner's POCO in v0.1.0 is gone.
+ * - "unavailable": no biometric hardware, or nothing enrolled → the button
+ *   stays (the device-passcode fallback may still pass the gate), the §74
+ *   honest message renders, AND a "Turn off the lock" escape is offered —
+ *   a user whose device lost its biometrics (unenrolled, hardware failure)
+ *   must never be locked out of the Settings that could disable the lock:
+ *   that would be a reinstall-and-lose-the-vault dead end.
  *
  * A failed/cancelled prompt keeps the app LOCKED (the session returns the
  * "auth" outcome and the button re-enables) — never key loss, never the
  * corruption banner.
+ *
+ * Busy lives in App: MIUI-class fingerprint overlays can background the app
+ * mid-prompt (mask → unmount), which would drop screen-local state.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as LocalAuthentication from "expo-local-authentication";
-import { lockNoBiometrics, strings } from "../strings";
+import { lockNoBiometrics, settingsLock, strings } from "../strings";
 import { KeyGlyph } from "./KeyGlyph";
 
 type Gate = "checking" | "ok" | "unavailable";
 
-export function LockScreen({ onUnlock }: { onUnlock: () => Promise<void> }) {
+export function LockScreen({
+  busy,
+  onUnlock,
+  onDisableLock,
+}: {
+  busy: boolean;
+  onUnlock: () => void;
+  onDisableLock: () => void;
+}) {
   const [gate, setGate] = useState<Gate>("checking");
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,15 +64,6 @@ export function LockScreen({ onUnlock }: { onUnlock: () => Promise<void> }) {
     };
   }, []);
 
-  const handleUnlock = useCallback(async () => {
-    setBusy(true);
-    try {
-      await onUnlock();
-    } finally {
-      setBusy(false);
-    }
-  }, [onUnlock]);
-
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
       <View className="flex-1 items-center justify-center gap-6 px-6">
@@ -67,27 +74,36 @@ export function LockScreen({ onUnlock }: { onUnlock: () => Promise<void> }) {
         >
           {strings.lock.title}
         </Text>
-        {gate === "ok" ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={strings.lock.unlock}
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
-            onPress={handleUnlock}
-            className="min-h-12 min-w-11 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
-          >
-            <Text className="text-base font-medium text-on-brand">
-              {strings.lock.unlock}
-            </Text>
-          </Pressable>
-        ) : gate === "unavailable" ? (
-          <View className="max-w-sm gap-1">
-            <Text className="text-center text-base font-medium text-ink dark:text-ink-night">
-              {lockNoBiometrics.title}
-            </Text>
-            <Text className="text-center text-sm text-ink-muted dark:text-ink-muted-night">
-              {lockNoBiometrics.body}
-            </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={strings.lock.unlock}
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          onPress={onUnlock}
+          className="min-h-12 min-w-11 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
+        >
+          <Text className="text-base font-medium text-on-brand">{strings.lock.unlock}</Text>
+        </Pressable>
+        {gate === "unavailable" ? (
+          <View className="max-w-sm gap-3">
+            <View className="gap-1">
+              <Text className="text-center text-base font-medium text-ink dark:text-ink-night">
+                {lockNoBiometrics.title}
+              </Text>
+              <Text className="text-center text-sm text-ink-muted dark:text-ink-muted-night">
+                {lockNoBiometrics.body}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={settingsLock.turnOffLock}
+              onPress={onDisableLock}
+              className="min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-6 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            >
+              <Text className="text-sm font-medium text-ink dark:text-ink-night">
+                {settingsLock.turnOffLock}
+              </Text>
+            </Pressable>
           </View>
         ) : null}
       </View>

@@ -1,0 +1,87 @@
+/**
+ * The Welcome landing (§79) — what a fresh install opens on: no vault yet,
+ * so nothing is auto-created (v0.1.0's silent starter vault is gone). The
+ * owner's exact shape — two choices:
+ *
+ *   Create new Clavis        → a fresh vault with the starter categories
+ *   Import from Backup       → pick a desktop clavis-backup .json; it is
+ *                              validated (core's ImportBackupPreview) and
+ *                              becomes the vault in one action
+ *
+ * Busy and error live in App, not here: the OS file picker backgrounds the
+ * app (mask), which unmounts this screen — local state would silently drop
+ * the in-flight import's error. The error text is either the picker/read
+ * failure or the core's verbatim validation constant ("Not a valid Clavis
+ * backup file." — §8.1); a cancelled pick shows nothing.
+ */
+
+import { Pressable, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { appName, landing, strings } from "../strings";
+import { KeyGlyph } from "./KeyGlyph";
+
+export function WelcomeScreen({
+  busy,
+  error,
+  onCreate,
+  onImportBackup,
+}: {
+  busy: boolean;
+  error: string | null;
+  onCreate: () => void;
+  onImportBackup: () => void;
+}) {
+  return (
+    <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
+      <View className="flex-1 items-center justify-center gap-6 px-6">
+        <KeyGlyph />
+        <Text
+          accessibilityRole="header"
+          className="text-2xl font-semibold text-ink dark:text-ink-night"
+        >
+          {strings.welcome.title}
+        </Text>
+
+        <View className="w-full max-w-sm gap-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={landing.createNew}
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={onCreate}
+            className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
+          >
+            <Text className="text-base font-medium text-on-brand">{landing.createNew}</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={landing.importBackup}
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={onImportBackup}
+            className="min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          >
+            <Text className="text-base font-medium text-ink dark:text-ink-night">
+              {landing.importBackup}
+            </Text>
+          </Pressable>
+          <Text className="text-center text-xs text-ink-muted dark:text-ink-muted-night">
+            {landing.importHint}
+          </Text>
+        </View>
+
+        {error !== null ? (
+          <View
+            accessibilityRole="alert"
+            className="w-full max-w-sm rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+          >
+            <Text className="text-sm text-center text-ink dark:text-ink-night">{error}</Text>
+          </View>
+        ) : null}
+
+        <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{appName}</Text>
+      </View>
+    </SafeAreaView>
+  );
+}
