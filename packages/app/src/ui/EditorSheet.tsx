@@ -222,8 +222,10 @@ export function EditorSheet({
     <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       {/* §86: the carrier holds the dark class (dark: variants are
        *  descendant-scoped under the class strategy, and an RN Modal is
-       *  its own native root — the app's carrier does not reach it). */}
-      <View className={dark ? "dark" : ""}>
+       *  its own native root — the app's carrier does not reach it).
+       *  §87: the carrier must also fill the Modal's root (flex-1) — a
+       *  content-sized carrier collapses the full-screen sheet below it. */}
+      <View className={dark ? "dark flex-1" : "flex-1"}>
         <View className="flex-1 bg-canvas dark:bg-canvas-night">
         {/* header: Cancel | title | Save */}
         <View className="flex-row items-center justify-between gap-2 border-b border-line px-4 pb-3 pt-12 dark:border-line-night">

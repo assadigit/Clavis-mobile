@@ -33,8 +33,10 @@ export function NewSheet({
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
       {/* §86: the carrier holds the dark class (descendant-scoped dark:
-       *  variants; an RN Modal is its own native root). */}
-      <View className={dark ? "dark" : ""}>
+       *  variants; an RN Modal is its own native root). §87: the carrier
+       *  must also fill that root (flex-1) — a content-sized carrier
+       *  collapses the scrim and the centering below it. */}
+      <View className={dark ? "dark flex-1" : "flex-1"}>
         <View className="flex-1 items-center justify-center bg-scrim px-8 dark:bg-scrim-night">
           <View className="w-full max-w-sm overflow-hidden rounded-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
             {rows.map((row, index) => (

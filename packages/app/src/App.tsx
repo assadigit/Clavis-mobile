@@ -327,9 +327,20 @@ export default function App() {
    *  themed element itself). Everything resolves from the EFFECTIVE theme:
    *  the manual choice, or the OS scheme under "system". The canvas
    *  background keeps theme switches flash-free; the status bar follows
-   *  the same flag. */
+   *  the same flag.
+   *
+   * §87 (the v0.9.0 device report — "a blank dark page with offsetted
+   *  chips and no data showing"): the carrier MUST carry flex-1. A
+   *  registered component's root element without flex:1 is measured at
+   *  CONTENT height by the app's root host — every flex-1 below it
+   *  (the screens' SafeAreaViews, the Library's FlatList) resolves
+   *  against an unbounded chain and collapses: the FlatList took zero
+   *  height (the blank body), the header column slid up under the status
+   *  bar (the offsetted chips and search bar the report screenshotted).
+   *  v0.8.0's root was a Fragment whose children were each flex-1 — the
+   *  §86 carrier broke that geometry; flex-1 restores it. */
   return (
-    <View className={dark ? "dark" : ""}>
+    <View className={dark ? "dark flex-1" : "flex-1"}>
       <View className="flex-1 bg-canvas dark:bg-canvas-night">
         <StatusBar style={dark ? "light" : "dark"} />
         {phase.kind === "boot" || phase.kind === "mask" ? (
