@@ -525,3 +525,80 @@ cmake;3.22.1, platform-tools). Disk peaked at 98% (254 MB free) during the
 build; the §78 cleanup (app/build, .cxx, ~/.gradle) brought the box back to
 3.7 GB free. Host web-project node_modules were deleted for the build and
 restored after (§78); the dev server was restarted and verified (200 on /).
+
+## Build Session 8 — 2026-12-01 — the v0.6.0 device report: moveSync rewrites the moved handle, release v0.7.0
+
+**The owner's v0.6.0 report (read from the screenshots by OCR/VLM):** importing a
+desktop backup died on the LANDING with the store's pinned "cannot replace data
+file: Call to function 'FileSystemFile.moveSync' has been rejected. → Caused by:
+Destination already exists" — and a second screenshot of the §81-era
+`accessibilityRole` crash (pre-v0.4.0 APK; §81's whitelist stands, RN 0.88.1
+ships ALERT, nothing to do). DECISIONS §84.
+
+**The diagnosis (source-verified, not guessed):** expo-file-system's move
+REWRITES THE MOVED OBJECT'S URI to the destination — `FileSystemPath.move:
+uri = finalUri` (FileSystemPath.kt; the JS File IS that native shared object,
+and uri/name/exists/parentDirectory all read the mutated uri afterwards; the
+.d.ts documents it: "Updates the `uri` property that now points to the new
+location"). The port's park-and-swap parked the envelope with
+`toFile.moveSync(keep)` — rewriting `toFile` to the KEEP path — and the swap
+then reused that mutated handle as the destination, moving the temp ONTO the
+parked keep. `CopyMoveStrategy.LocalFile.prepareAsDestination` refuses an
+existing destination under `overwrite: false` → "Destination already exists".
+Consequence: EVERY replace rename (every data-file write after the first)
+failed. The import flow was simply the first place a second write happens
+(the pre-import save inside ImportBackup); even a successful import would
+have died on the first item edit the same way. The failed park also left the
+envelope MISSING on disk (parked away, swap failed) — which is why the device
+boots to the landing after the failure: `envelopeFileExists()` is false, and
+the next import's re-key wipe discards the leftovers. Self-healing, by
+accident.
+
+**The fix (persistPort.ts):** rename re-resolves EVERY handle per step
+(fileAt()/new File — a File handle is only valid until its file moves); the
+park is idempotent (a keep left by a replace that died after this port's
+one-shot recovery pass is stale by the parked-with-dest rule — dropped, then
+parked fresh); the rollback uses fresh handles too.
+
+**The regression suite (packages/app/src/core/persistPort.test.ts, 6 tests):**
+a FAITHFUL in-memory mock of expo-file-system/next — uri mutation, the
+"Destination already exists" refusal, throwing deletes, recursive
+Directory.delete() — running the REAL port + REAL core: the §84 replace, the
+full import flow (New → ImportBackup(replace) → reopen), crash recovery both
+ways (parked-without-dest restores, parked-with-dest drops), the idempotent
+park, and the rollback. Verified BOTH directions: against the pre-fix port
+the suite reproduces the device's exact error string and the import failure;
+against the fix, 171/171 green. vitest's include now carries the app-side
+node-pure suite (D36 discipline — native seams tested through mocks).
+
+**What was verified, and how:**
+- Gates before the build: typecheck (4 workspaces), ESLint, `test:core`
+  **171/171**, `lint:tokens`, `check:contrast` (30/30 AA) — all green.
+- The APK: **BUILD SUCCESSFUL in 4m 52s** (§78 protocol — round 1 died to
+  the daemon-reaper during dependency setup, round 2 ran 336 tasks into
+  R8 before the 600 s foreground timeout, round 3 converged over 254
+  up-to-date tasks). 382 actionable tasks, the same count as v0.5.0/v0.6.0.
+- aapt-verified: `versionCode='7' versionName='0.7.0'`, minSdk 33 /
+  targetSdk 36, **permissions exactly `VIBRATE`** (plus the app's own
+  DYNAMIC_RECEIVER_NOT_EXPORTED) — **still NO INTERNET** (D9), the
+  biometric family still blocked in the manifest (§80). arm64-v8a only
+  (28,137,348 bytes, same size class as v0.5.0/v0.6.0).
+- apksigner-verified: V2 signer cert SHA-256
+  `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+  the same cert as v0.1.0–v0.6.0 (installs over them).
+- NOT VERIFIED: the device run itself — the owner's v0.7.0 install is it.
+  Expected on the reporting device: importing a desktop backup lands in the
+  library with the imported entries, and every subsequent edit saves (the
+  §84 bug broke every write-after-first, not just the import). §3.5 gates
+  remain unmeasured. iOS: NOT VERIFIED (§63).
+
+**Build environment note (seventh sandbox generation):** the Android SDK was
+gone again — rebuilt from zero (cmdline-tools → licenses →
+platforms;android-37.0, build-tools;37.0.0 + 36.0.0, ndk;27.1.12297006,
+cmake;3.22.1, platform-tools). Disk: the §78 host sacrifice (host web-project
+node_modules + .next stopped/deleted for the build, browser caches purged —
+restored after) + `~/.gradle/jdks` (503 MB, the Session-3 find, nothing uses
+it — system JDK 21) + a stale Session-7 clone under /tmp. Peak disk during
+the build: 95% (478 MB free) at R8; the post-APK §78 cleanup (app/build,
+.cxx, ~/.gradle) brought the box back. Host web project restored + dev
+server restarted and verified after the build (§78).
