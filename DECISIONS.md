@@ -703,3 +703,50 @@ entries; a cancelled pick returns to the landing; a rejected file shows the
 core's pinned error on the landing (no crash, no load-failed panel). If the
 v0.5.0 import actually completed on the device, v0.6.0 opens straight into
 the imported library on first launch. iOS NOT VERIFIED (§63).
+
+## Build Session 8 (§84) — 2026-12-01 — the v0.6.0 device report: moveSync rewrites the moved handle, release v0.7.0
+
+**§84 — a File handle is only valid until its file moves.** The owner's
+v0.6.0 report: the import died on the LANDING with the store's pinned
+"cannot replace data file:" wrapping "Call to function
+'FileSystemFile.moveSync' has been rejected. → Caused by: Destination
+already exists" (read from the screenshot by OCR/VLM; the second
+screenshot was the §81-era accessibilityRole crash, pre-v0.4.0 — §81's
+whitelist stands, nothing to do). The backup format was STILL not the
+problem; the crasher was the port's own park-and-swap: expo-file-system's
+move REWRITES THE MOVED OBJECT'S URI to the destination
+(FileSystemPath.move: `uri = finalUri` — the JS File IS the native shared
+object; uri, name, exists, parentDirectory all read the mutated uri
+afterwards; the .d.ts documents it). The park step (envelope → keep) rewrote
+`toFile` to the KEEP path; the swap step then reused that mutated handle and
+moved the temp ONTO the parked keep — "Destination already exists"
+(CopyMoveStrategy.LocalFile.prepareAsDestination refuses an existing
+destination under overwrite:false). Consequence: EVERY replace rename —
+every data-file write after the first — failed; the import flow was simply
+the first place a second write happens (the pre-import save inside
+ImportBackup). Even a successful import would have crashed the first item
+edit the same way.
+
+**The fix (persistPort.ts rename):** every step re-resolves its handles
+(fileAt()/new File) so a mutated one is never reused; the park is
+idempotent (a keep left by a replace that died after this port's one-shot
+recovery pass is stale by the parked-with-dest rule — dropped, then parked
+fresh); the rollback uses fresh handles too. **The regression suite**
+(packages/app/src/core/persistPort.test.ts, 6 tests): a FAITHFUL in-memory
+mock of expo-file-system/next — uri mutation, the "Destination already
+exists" refusal, throwing deletes, recursive dir delete — running the REAL
+port + REAL core (New → ImportBackup(replace) → reopen end-to-end, crash
+recovery both ways, idempotent park, rollback). Verified both directions:
+against the pre-fix port the suite reproduces the device's exact error and
+the import failure; against the fix, 171/171 green (165 core + 6 new).
+vitest's include grows the app-side node-pure suite (same D36 discipline —
+the RN-facing modules are tested through mocks of the native seams).
+
+Release v0.7.0: versionCode 7, same signing cert (installs over
+v0.1.0–v0.6.0), permissions still exactly VIBRATE, still NO INTERNET (D9).
+NOT VERIFIED until the owner installs v0.7.0 — expected on the reporting
+device: importing a desktop backup lands in the library with the imported
+entries (and every subsequent edit saves). A v0.6.0 device whose import
+failed mid-flow self-heals: the failed park left the envelope missing, so
+v0.7.0 boots to the landing and the next import's re-key wipe discards the
+leftovers. iOS NOT VERIFIED (§63).

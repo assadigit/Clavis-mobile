@@ -56,6 +56,24 @@
  *   2. moveSync(tmp  → dest,              overwrite: false)   (atomic)
  *   3. remove(dest.rename-keep)
  *
+ * §84 (the v0.6.0 device report): moveSync REWRITES THE MOVED OBJECT'S URI
+ * to the destination (FileSystemPath.move: `uri = finalUri` — the JS File
+ * IS the native shared object; uri, name, exists and parentDirectory all
+ * read the mutated uri afterwards; the .d.ts says so: "Updates the `uri`
+ * property that now points to the new location"). A File handle is only
+ * valid until its file moves. The original swap step reused the park's
+ * `toFile` handle — which the park had just rewritten to the KEEP path —
+ * and so moved the temp ONTO the parked keep: "Destination already exists"
+ * (CopyMoveStrategy.LocalFile.prepareAsDestination) on EVERY replace
+ * rename, i.e. every write of the data file after the first. The import
+ * flow was simply the first place a second write happens (its pre-import
+ * save); the store wrapped it into the pinned "cannot replace data file:
+ * …" and the landing showed it. Every step below re-resolves its handles
+ * (fileAt()/new File) so a mutated one is never reused, and the park is
+ * idempotent: a keep left by a replace that died AFTER this port's
+ * recovery pass already ran (recovery runs once, at ensureReady) is stale
+ * by the parked-with-dest rule — dropped, then parked fresh.
+ *
  * Every crash point is recoverable: parked-without-dest ⇒ a crash between
  * (1) and (2) ⇒ restore the parked pre-image (the store's tmp sweep then
  * discards the orphaned temp); parked-with-dest ⇒ (2) committed ⇒ the
@@ -204,35 +222,45 @@ export function createSealedPersistPort(options: SealedPersistOptions): SealedPe
 
     rename(from: string, to: string): void {
       ensureReady();
-      const fromFile = fileAt(from);
+      // §84: a File handle is only valid until its file moves — moveSync
+      // rewrites the moved object's uri to the destination. Every step
+      // below re-resolves its handles (fileAt()/new File) so a mutated one
+      // is never reused; the probe objects are never moved through.
       const toFile = fileAt(to);
       if (!toFile.exists) {
         // First write of this target — a plain atomic rename.
-        fromFile.moveSync(toFile, { overwrite: false });
+        fileAt(from).moveSync(fileAt(to), { overwrite: false });
         return;
       }
       // Replace: park the current target, move the new file in, drop the
       // parked copy. Every step is an atomic same-directory rename(2).
       const parent = toFile.parentDirectory;
-      if (parent === undefined) {
-        throw new Error(`persistPort: rename target has no parent directory: ${to}`);
+      const keepName = `${toFile.name}${RENAME_KEEP_SUFFIX}`;
+      const staleKeep = new File(parent, keepName);
+      if (staleKeep.exists) {
+        // A previous replace in this port instance's lifetime died between
+        // the swap and the keep-drop (recovery runs once, at ensureReady,
+        // so it can no longer clean this up). The target exists, so by the
+        // parked-with-dest rule the parked copy is stale — drop it and
+        // park fresh.
+        staleKeep.delete();
       }
-      const keep = new File(parent, `${toFile.name}${RENAME_KEEP_SUFFIX}`);
-      toFile.moveSync(keep, { overwrite: false });
+      toFile.moveSync(new File(parent, keepName), { overwrite: false }); // toFile's uri now names the keep copy
       try {
-        fromFile.moveSync(toFile, { overwrite: false });
+        fileAt(from).moveSync(fileAt(to), { overwrite: false });
       } catch (e) {
         // Best-effort rollback so a clean throw leaves the pre-rename
         // state; if this also fails, the lazy recovery heals on next open.
         try {
-          if (!toFile.exists) {
-            keep.moveSync(toFile, { overwrite: false });
+          if (!fileAt(to).exists) {
+            new File(parent, keepName).moveSync(fileAt(to), { overwrite: false });
           }
         } catch {
           /* recovery will handle it */
         }
         throw e;
       }
+      const keep = new File(parent, keepName);
       if (keep.exists) {
         keep.delete();
       }

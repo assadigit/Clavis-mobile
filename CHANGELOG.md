@@ -3,6 +3,40 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 8 — 2026-12-01 — the moveSync handle mutation fixed, release v0.7.0
+
+- **The owner's v0.6.0 device report: the import died on the landing with
+  "cannot replace data file: Call to function 'FileSystemFile.moveSync' has
+  been rejected. → Caused by: Destination already exists"** (read from the
+  screenshot by OCR/VLM; the report's second screenshot was the §81-era
+  `listitem` crash, pre-v0.4.0 — §81's whitelist stands). The backup format
+  was still never the problem: expo-file-system's move REWRITES THE MOVED
+  OBJECT'S URI to the destination (FileSystemPath.move: `uri = finalUri` —
+  the JS File IS the native shared object). The port's park-and-swap parked
+  the envelope under `toFile`, which the park itself had just rewritten to
+  the KEEP path, and the swap then moved the temp ONTO the parked keep —
+  "Destination already exists". Every replace rename (every data-file write
+  after the first) failed; the import's pre-import save was simply the first
+  second-write (DECISIONS §84).
+- **The fix:** persistPort's rename re-resolves every handle per step
+  (fileAt()/new File — a mutated handle is never reused), the park is
+  idempotent (a post-recovery stale keep is dropped before parking), and the
+  rollback uses fresh handles. A v0.6.0 device whose import failed mid-flow
+  self-heals — the failed park left the envelope missing, so v0.7.0 boots to
+  the landing and the next import's re-key wipe discards the leftovers.
+- **A 6-test regression suite** (packages/app/src/core/persistPort.test.ts)
+  runs the real port + real core over a faithful in-memory mock of
+  expo-file-system/next — uri mutation and the "Destination already exists"
+  refusal included: the §84 replace, the full import flow (New →
+  ImportBackup(replace) → reopen), crash recovery both ways, the idempotent
+  park, and the rollback. Verified both directions: the suite reproduces the
+  device's exact error against the pre-fix port; 171/171 green against the
+  fix. vitest now includes the app-side node-pure suite (D36 discipline —
+  native seams tested through mocks).
+- Gates: typecheck (4 workspaces), ESLint, `test:core` 171/171,
+  `lint:tokens`, `check:contrast` (30/30 AA) green before the build.
+- Version 0.7.0 / versionCode 7 (D52 five-place guard).
+
 ## Build Session 7 — 2026-12-01 — the import race fixed, release v0.6.0
 
 - **The owner's v0.5.0 device report: importing a desktop export ended on

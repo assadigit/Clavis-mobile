@@ -6,7 +6,7 @@
  * forbidden (they are silently regenerated away).
  *
  * Follows SPEC §10.2's config with the Build-Session-2/4/5 amendments:
- * - version `0.6.0` + versionCode/buildNumber `6` (D52 five-place guard:
+ * - version `0.7.0` + versionCode/buildNumber `7` (D52 five-place guard:
  *   root package.json, packages/core/src/version.ts APP_VERSION, this file,
  *   the git tag — the guard is tools/check-version.mjs);
  * - expo-build-properties carries the D60 OS floors: Android 13 (API 33,
@@ -56,7 +56,7 @@ const config: ExpoConfig = {
   name: "Clavis",
   slug: "clavis-mobile",
   scheme: "clavis", // clavis:// deep link (import flow, §3.2)
-  version: "0.6.0", // guarded, §10.5 (D52)
+  version: "0.7.0", // guarded, §10.5 (D52)
   orientation: "portrait",
   userInterfaceStyle: "automatic", // dark mode follows OS (D27)
   // New Architecture is the only architecture in Expo SDK 58 — D66 holds by
@@ -66,12 +66,12 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   ios: {
     bundleIdentifier: "app.clavis.mobile",
-    buildNumber: "6", // guarded, §10.5 (D52)
+    buildNumber: "7", // guarded, §10.5 (D52)
     // §80: NSFaceIDUsageDescription removed — no biometric surface in Phase 1.
   },
   android: {
     package: "app.clavis.mobile",
-    versionCode: 6, // guarded, §10.5 (D52)
+    versionCode: 7, // guarded, §10.5 (D52)
     // §80: no `permissions` — Phase 1 requests nothing of its own.
     allowBackup: false, // no adb backup of the sandbox — secrets app rule
     ...(isProductionBuild
