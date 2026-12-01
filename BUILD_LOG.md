@@ -395,3 +395,55 @@ notes for the next session:
   values. §3.5 performance gates: still unmeasured. iOS: NOT VERIFIED (§63).
 - The later security phase (§80.4) is unchanged — a fresh design decision
   against a working MVP.
+
+## Build Session 6 — 2026-12-01 — the v0.4.0 device report: the landing is the home, release v0.5.0
+
+**The owner's v0.4.0 report:** the app opens, no crash — but it opens on the
+empty Library home (header, a Settings label, "Welcome to Clavis", the
+starter category rows) instead of the landing. The device holds the
+untouched starter vault the v0.2.0 tap-then-crash wrote, so §80's
+straight-in rule opened it. The owner's instruction: "the landing should be
+'create a new vault' 'import from backup'". DECISIONS §82.
+
+**What shipped:** boot treats an EMPTY vault (no items, no groups —
+`libraryView().firstRun`) like no vault at all: silent open → probe →
+dispose → the Welcome landing. `explicitSetupRef` (process-lifetime) keeps a
+just-created/imported vault open across background→return cycles — never
+re-ask the user who just answered; a cold start with a still-empty vault
+lands on the Welcome screen again. Landing labels reworded to the owner's
+exact new words: "Create a new vault" / "Import from backup". Key-loss and
+load-failure routes unchanged. No other behavior moved (§81.3 discipline).
+
+**What was verified, and how:**
+- Gates before the build: typecheck (4 workspaces), ESLint, `test:core`
+  **165/165**, `lint:tokens`, `check:contrast` (30/30 AA pairs) — all green.
+  `check:version` green at tag `v0.5.0` after the release commit.
+- The APK: **BUILD SUCCESSFUL in 5m 57s** (two §78 foreground rounds — round
+  1 re-downloaded the Gradle 9.4.1 dist + dependency caches and was killed
+  by the 600 s tool timeout mid-download; round 2 resumed from persisted
+  task outputs and converged). 382 actionable tasks.
+- aapt-verified: `versionCode='5' versionName='0.5.0'`, minSdk 33 /
+  targetSdk 36, **permissions exactly `VIBRATE`** (plus the app's own
+  DYNAMIC_RECEIVER_NOT_EXPORTED) — **still NO INTERNET** (D9), the
+  biometric family still blocked in the manifest (§80). arm64-v8a only
+  (28,137,180 bytes, same size class as v0.4.0).
+- apksigner-verified: V2 signer cert SHA-256
+  `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+  the same cert as v0.1.0–v0.4.0 (installs over them).
+- NOT VERIFIED: the device run itself — the owner's v0.5.0 install is it.
+  Expected on the reporting device: the app opens on the landing ("Create a
+  new vault" / "Import from backup"); Create shows the empty library
+  (starter categories + Settings); a successful import shows the imported
+  entries; backgrounding and returning does not re-ask after create/import.
+  §3.5 gates remain unmeasured. iOS: NOT VERIFIED (§63).
+
+**Build environment note (fifth sandbox generation):** the Android SDK at
+`/home/z/android-sdk` SURVIVED this time (platforms;android-37.0,
+build-tools;37.0.0 + 36.0.0, ndk;27.1.12297006, cmake;3.22.1,
+cmdline-tools, licenses — all intact); only `~/.gradle` was gone. Disk
+headroom was reclaimed the §78 way (host web-project `node_modules` +
+`.next` and the browser caches deleted for the build, web project restored
+— dev server restarted and verified — after; `~/.bun/install` purged and
+re-fetched by the post-build `bun install`). Peak disk during the build:
+98% (241 MB free) — the §78 cleanup (app/build, .cxx, ~/.gradle) brought
+the box back to 2.9 GB free.

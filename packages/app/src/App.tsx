@@ -1,8 +1,10 @@
 /**
  * The app state machine (§79, then §80; the v0.2.0 device report's answer).
  *
- *   BOOT ──probe──┬─ no vault ───▶ WELCOME ──create/import──▶ READY
- *                 └─ vault ─────▶ READY (silent open, no prompt)
+ *   BOOT ──probe──┬─ no vault ──────────▶ WELCOME ──create/import──▶ READY
+ *                 └─ vault ──┬─ content ▶ READY (silent open, no prompt)
+ *                            └─ empty ──▶ WELCOME (§82) unless this
+ *                               process already created/imported it
  *   KEY_LOSS ──start fresh / import──▶ READY      (D21)
  *   LOAD_FAILED ──retry──▶ BOOT
  *   any state, AppState → background ──▶ MASK (D18: session dropped,
@@ -12,8 +14,15 @@
  *   fingerprint, no lock screen, no Settings toggle. The app opens
  *   straight in, always; the security options return in a later phase,
  *   designed against a working MVP.
- * - First run is the Welcome landing: "Import from Backup" / "Create new
- *   Clavis" (the owner's exact shape) — nothing is auto-created.
+ * - First run is the Welcome landing: "Create a new vault" / "Import from
+ *   backup" (the owner's exact shape) — nothing is auto-created.
+ * - §82 (owner instruction on the v0.4.0 device report): an EMPTY vault is
+ *   still pre-setup. The owner's device holds the untouched starter vault
+ *   the v0.2.0 tap-then-crash wrote, and v0.4.0 opened it into a dead
+ *   library page instead of the landing. The landing is therefore the home
+ *   screen whenever the vault has no items and no groups — cold start OR
+ *   return — EXCEPT within a process that just created/imported the vault
+ *   (explicitSetupRef: never re-ask the user who just answered).
  * - Backgrounding disposes the session (zeroing the in-memory key) before
  *   the mask renders (D18); returning reopens silently.
  * - Busy/error state lives HERE, not in the screens: the file picker
@@ -55,6 +64,10 @@ export default function App() {
   const sessionRef = useRef<VaultSession | null>(null);
   const phaseRef = useRef<Phase>({ kind: "boot" });
   const bootstrapBusyRef = useRef(false);
+  /** §82: this process already created/imported a vault — a background→
+   *  return cycle re-opens an empty vault straight in (never re-asks the
+   *  user who just answered). A cold start resets it with the process. */
+  const explicitSetupRef = useRef(false);
 
   /** The single phase setter — keeps the ref mirror honest for listeners. */
   const goPhase = useCallback((next: Phase) => {
@@ -91,6 +104,14 @@ export default function App() {
     }
     const outcome = await openVault(); // §80: straight in, no prompt
     if (outcome.ok) {
+      // §82: an empty vault (no items, no groups) is pre-setup — the
+      // landing shows instead of the dead library page, unless this
+      // process already created/imported it (no re-asking mid-session).
+      if (outcome.session.libraryView().firstRun && !explicitSetupRef.current) {
+        outcome.session.dispose();
+        goPhase({ kind: "welcome" });
+        return;
+      }
       adoptSession(outcome.session);
     } else if (outcome.kind === "keyloss") {
       goPhase({ kind: "keyloss" });
@@ -137,6 +158,7 @@ export default function App() {
       try {
         const outcome = await createNewVault();
         if (outcome.ok) {
+          explicitSetupRef.current = true; // §82: answered in this process
           adoptSession(outcome.session);
           return;
         }
@@ -172,6 +194,7 @@ export default function App() {
         }
         const outcome = await importFromBackup(picked.text);
         if (outcome.ok) {
+          explicitSetupRef.current = true; // §82: answered in this process
           adoptSession(outcome.session);
           return;
         }

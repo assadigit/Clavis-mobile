@@ -18,7 +18,8 @@
  *   landing (below); vault ⇒ openVault() — straight in, no prompt.
  *
  * ── First run — the Welcome landing (owner's exact shape) ────────────────
- *   "Import from Backup" | "Create new Clavis". Create: re-key + the sealed
+ *   "Import from backup" | "Create a new vault" (labels reworded by the
+ *   owner on the v0.4.0 report, §82). Create: re-key + the sealed
  *   StarterVault (D22). Import: pick a desktop clavis-backup .json (or a
  *   clavis-fragment), VALIDATE it over an in-memory store first — an
  *   invalid pick touches nothing on disk — then re-key + starter +

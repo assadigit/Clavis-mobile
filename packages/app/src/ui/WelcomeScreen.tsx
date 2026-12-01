@@ -1,10 +1,12 @@
 /**
- * The Welcome landing (§79) — what a fresh install opens on: no vault yet,
- * so nothing is auto-created (v0.1.0's silent starter vault is gone). The
- * owner's exact shape — two choices:
+ * The Welcome landing (§79; labels reworded by the owner on the v0.4.0
+ * report, §82) — what a fresh install opens on, and since §82 also what a
+ * device with an EMPTY vault opens on (the untouched starter vault the
+ * v0.2.0 tap-then-crash wrote is pre-setup, not a vault worth showing).
+ * Nothing is auto-created. The owner's exact shape — two choices:
  *
- *   Create new Clavis        → a fresh vault with the starter categories
- *   Import from Backup       → pick a desktop clavis-backup .json; it is
+ *   Create a new vault       → a fresh vault with the starter categories
+ *   Import from backup       → pick a desktop clavis-backup .json; it is
  *                              validated (core's ImportBackupPreview) and
  *                              becomes the vault in one action
  *

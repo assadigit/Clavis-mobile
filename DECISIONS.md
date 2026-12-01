@@ -601,3 +601,53 @@ Release v0.4.0: versionCode 4, same signing cert (installs over v0.3.0).
 NOT VERIFIED until the owner installs v0.4.0 — expected: the app opens
 straight into the vault list (or the Welcome landing on a fresh install),
 no prompt, no crash. §3.5 gates remain unmeasured; iOS NOT VERIFIED (§63).
+
+## Build Session 6 (§82–…) — 2026-12-01 — the v0.4.0 device report: the landing is the home until the vault has content
+
+**§82 — an EMPTY vault is pre-setup: the Welcome landing is the home screen
+until the vault holds real content; the landing labels are the owner's exact
+words "Create a new vault" / "Import from backup" (the v0.4.0 device
+report's answer).** What was unclear: what the app should open on. The
+owner's v0.4.0 report: the app finally opens with no crash — but it opens on
+the empty Library home ("Clavis" header, a Settings label, "Welcome to
+Clavis", the starter category rows — nothing on that page leads anywhere in
+this slice), because the device holds the untouched starter vault that the
+v0.2.0 tap-then-crash had already written: `envelopeFileExists()` returned
+true, so §80's straight-in rule opened it. The owner's instruction: "the
+landing should be 'create a new vault' 'import from backup'".
+
+Choice: boot treats "vault open and EMPTY" (no items and no groups —
+`libraryView().firstRun`) exactly like "no envelope": the vault is opened
+silently, probed, disposed, and the WELCOME landing shows. Considered and
+rejected: (a) a one-time migration flag — it would return the owner to the
+dead library page on the very next cold start, which is the thing being
+reported; (b) keeping the empty library and only relabeling — this slice
+has no editors (the next slice's scope), so an empty vault can gain content
+ONLY by importing from the landing; the landing is the one meaningful home
+for an empty vault in Phase 1.
+
+1. **No re-asking within a process (`explicitSetupRef`):** after an explicit
+   "Create a new vault" / "Import from backup" the app stays on the library
+   for the rest of the process — including across background→return cycles
+   (D18 drops the session; boot re-opens silently because the ref remembers
+   the user just answered). A COLD start with a still-empty vault lands on
+   the Welcome screen again: an empty vault is pre-setup, not a vault. Once
+   the editors land (next slice) and content exists, boot goes straight in
+   and the landing never shows again.
+2. **Labels reworded once, by the owner:** v0.2.0's "Create new Clavis" /
+   "Import from Backup" (also the owner's words at the time) are retired
+   for "Create a new vault" / "Import from backup" (the v0.4.0 report).
+3. **Key loss and load failure are unchanged:** a vault whose key is lost
+   still routes to the key-loss screen (D21 — the data behind a lost key
+   may be real and irreplaceable; emptiness cannot be probed without the
+   key); a corrupt envelope still routes to load-failed (§5.11).
+4. **Scope discipline held (§81.3):** no other behavior moved in v0.5.0 —
+   the boot probe, the ref, the labels, the version stamp.
+
+Release v0.5.0: versionCode 5, same signing cert (installs over
+v0.1.0–v0.4.0), permissions still exactly VIBRATE, still NO INTERNET (D9).
+NOT VERIFIED until the owner installs v0.5.0 — expected on the reporting
+device: the app opens on the landing ("Create a new vault" / "Import from
+backup"); Create shows the empty library (starter categories, Settings);
+a successful import shows the imported entries. §3.5 gates remain
+unmeasured; iOS NOT VERIFIED (§63).

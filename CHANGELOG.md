@@ -3,6 +3,32 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 6 — 2026-12-01 — the landing is the home until the vault has content, release v0.5.0
+
+- **The owner's v0.4.0 device report: the app opens, no crash — but it opens
+  on the empty Library home instead of the landing.** The device holds the
+  untouched starter vault the v0.2.0 tap-then-crash wrote, so §80's
+  straight-in rule opened it. DECISIONS §82: an EMPTY vault (no items, no
+  groups) is pre-setup — boot now opens silently, probes, and shows the
+  Welcome landing for it, exactly like no vault at all.
+- **The landing labels are the owner's exact new words:** "Create a new
+  vault" / "Import from backup" (v0.2.0's "Create new Clavis" / "Import
+  from Backup" retired).
+- **No re-asking within a process:** after an explicit create/import the app
+  stays in the library across background→return cycles (explicitSetupRef);
+  a cold start with a still-empty vault lands on the Welcome screen again
+  (this slice's only path to content is the landing's import).
+- Key-loss and load-failure routes unchanged (D21 / §5.11); no other
+  behavior moved (§81.3 scope discipline).
+- **Release v0.5.0:** versionCode 5, same signing cert (installs over
+  v0.1.0–v0.4.0), permissions still exactly VIBRATE (aapt-verified), still
+  NO INTERNET (D9). Built by §78's protocol on a from-zero SDK rebuild
+  (see BUILD_LOG saga round five).
+- Gates: typecheck/lint/lint:tokens/check:contrast green, test:core
+  165/165, check:version green at tag v0.5.0. NOT VERIFIED: the device run
+  itself — the owner's v0.5.0 install is it. §3.5 unmeasured; iOS NOT
+  VERIFIED (§63).
+
 ## Build Session 5 — 2026-12-01 — the real crash found and fixed, release v0.4.0
 
 - **The owner's v0.3.0 report carried the project's first stack trace

@@ -3,7 +3,7 @@
  * `@clavis/strings` — components import from here, never from literals.
  *
  * §79 CANDIDATES — the owner's v0.1.0 device report redefined the first-run
- * UX (landing: "Import from Backup" / "Create new Clavis"). §8.2 predates
+ * UX (the landing; labels reworded by the owner on the v0.4.0 report, §82). §8.2 predates
  * all of it, so the new copy lives here under the same rule, with the
  * upstream keys named for the move: `landing.*`, `settings.title`,
  * `importFlow.*`. The two landing button labels are the owner's exact
@@ -24,13 +24,16 @@ export { strings };
 export const appName = "Clavis";
 
 /**
- * The first-run landing (§79 candidate). Proposed §8.2 keys:
+ * The first-run landing (§79 candidate; §82 rewording). Proposed §8.2 keys:
  * `landing.createNew` / `landing.importBackup` / `landing.importHint`.
- * The two button labels are the owner's exact instruction words.
+ * The two button labels are the owner's exact instruction words — reworded
+ * once, by the owner, on the v0.4.0 device report ("the landing should be
+ * 'create a new vault' 'import from backup'"): the v0.2.0 labels ("Create
+ * new Clavis" / "Import from Backup") are retired.
  */
 export const landing = {
-  createNew: "Create new Clavis",
-  importBackup: "Import from Backup",
+  createNew: "Create a new vault",
+  importBackup: "Import from backup",
   importHint: "From a backup file exported from Clavis on your computer.",
 } as const;
 
