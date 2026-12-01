@@ -1,0 +1,313 @@
+/**
+ * The Library view model v2 (Build Session 9, DECISIONS §85 — the v0.7.0
+ * device report: "it only imported 10% of my data" + "no option is
+ * clickable").
+ *
+ * The report's arithmetic, reproduced exactly by the §85 probe: the v0.2.0
+ * slice's toLibraryView() counted ONLY live items whose categoryId points at
+ * a category — uncategorized items and EVERY group (including all §40
+ * document groups) were invisible, so a vault of 48 live entries rendered
+ * "Credentials 1 · Prompts 4 · Notes 0 · Projects 0" (10%). Nothing was
+ * lost: the core imports the whole desktop world (replace-mode keeps every
+ * item, group and category); the screen just never showed them.
+ *
+ * v2 mirrors the desktop manager's list pipeline (entry-list.tsx): every
+ * live entry — item OR group, categorized OR NOT — becomes a row; category
+ * views include descendant categories' entries (desktop §41: "Projects"
+ * shows the subtree's entries too); the default list is search-ranked
+ * (pinned first, then most-used — the core's Search with an empty query),
+ * exactly like the desktop's All view.
+ *
+ * Pure module — no React Native imports (the D36 boundary): tested
+ * node-pure beside its source, consumed by session.ts's libraryView().
+ */
+
+import {
+  BuildEntries,
+  Search,
+  type SearchEntry,
+  type StateEnvelope,
+  type UIGroup,
+  type UIItem,
+} from "@clavis/core";
+
+/* ── the row: one live entry, redacted (values never cross — T3) ────────── */
+
+/** What one Library row needs — items and groups in one shape. */
+export interface LibraryRow {
+  readonly kind: "item" | "group";
+  readonly id: string;
+  readonly name: string;
+  /** The item's key label ("" for groups). */
+  readonly key: string;
+  readonly categoryId: string | null;
+  /** "" when the entry has no category (or a dangling reference). */
+  readonly categoryName: string;
+  readonly tags: ReadonlyArray<string>;
+  readonly pinned: boolean;
+  /** Item-only (groups cannot be shared, DECISIONS desktop §44). */
+  readonly shared: boolean;
+  readonly isSecret: boolean;
+  /** §5.2 masked hint ("" when showLast4 is off or the value is short). */
+  readonly valueLast4: string;
+  /** The item's note ("" for groups — groups have none). */
+  readonly note: string;
+  /** Copy/use counter (ranking + the detail's stats line). */
+  readonly useCount: number;
+  /* Group-only fields (undefined/absent on items). */
+  /** §40 document group (whole file, not members). */
+  readonly isDocument: boolean;
+  /** Live member count — classic groups only. */
+  readonly memberCount: number | undefined;
+  readonly docChars: number | undefined;
+  readonly docLines: number | undefined;
+  /** v1.15.0 §57: sentinel-prefixed rich text. */
+  readonly docRich: boolean;
+  /** Group-only: the member item ids, in group order (document groups: []). */
+  readonly itemIds: ReadonlyArray<string>;
+}
+
+/** A category chip: desktop-parity subtree counts (§41), items AND groups. */
+export interface LibraryCategory {
+  readonly id: string;
+  readonly name: string;
+  /** Live entries in this category's whole subtree (items + groups). */
+  readonly entryCount: number;
+}
+
+/** The full model the Library home renders (session.libraryView()'s v2). */
+export interface LibraryModel {
+  readonly rows: ReadonlyArray<LibraryRow>;
+  readonly rowById: ReadonlyMap<string, LibraryRow>;
+  /** The core's search index over the same live world (1:1 with rows). */
+  readonly entries: ReadonlyArray<SearchEntry>;
+  readonly categories: ReadonlyArray<LibraryCategory>;
+  /** categoryId → its subtree's ids (itself + descendants) — the §41 test. */
+  readonly subtreeByCategory: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Live entries with no category (or a dangling one) — items AND groups. */
+  readonly uncategorizedCount: number;
+  /** All live entries (items + groups) — the desktop sidebar's "All" count. */
+  readonly totalLive: number;
+  readonly trashCount: number;
+  /** §5.11 first-run voice: no items and no groups yet. */
+  readonly firstRun: boolean;
+  readonly readOnly: boolean;
+  readonly readOnlyReason: string | null;
+  readonly recoveredNotice: string | null;
+}
+
+/* ── the filter (the desktop's view selector, mobile-shaped) ────────────── */
+
+export type LibraryFilter =
+  | { readonly view: "all" }
+  | { readonly view: "category"; readonly categoryId: string }
+  /** §85 mobile-only (D-entry): the honest home for uncategorized entries —
+   *  the desktop has no such view (its All view is the only uncategorized
+   *  surface); mobile's smaller screen benefits from the explicit chip. */
+  | { readonly view: "uncategorized" };
+
+/* ── building the model ─────────────────────────────────────────────────── */
+
+/** Desktop liveItems/liveGroups: deletedAt === null ⇔ live. */
+function live<T extends { deletedAt: string | null }>(entries: readonly T[]): T[] {
+  return entries.filter((e) => e.deletedAt === null);
+}
+
+/** isDocumentGroup without the store import: mode === "document". */
+function isDoc(g: UIGroup): boolean {
+  return g.mode === "document";
+}
+
+/** categoryNameOf: "" for null/dangling ids (names built from state). */
+function categoryNameOf(categoryId: string | null, names: ReadonlyMap<string, string>): string {
+  return categoryId !== null ? names.get(categoryId) ?? "" : "";
+}
+
+/**
+ * buildLibraryModel: the whole redacted snapshot → rows + chips + counts.
+ * Every live entry becomes a row — nothing is invisible by construction.
+ */
+export function buildLibraryModel(state: StateEnvelope): LibraryModel {
+  const data = state.data;
+  const names = new Map<string, string>();
+  for (const c of data.categories) {
+    names.set(c.id, c.name);
+  }
+
+  const liveItems = live(data.items);
+  const liveGroups = live(data.groups);
+  const liveItemById = new Map<string, UIItem>(liveItems.map((it) => [it.id, it]));
+
+  const rows: LibraryRow[] = [
+    ...liveItems.map(
+      (it): LibraryRow => ({
+        kind: "item",
+        id: it.id,
+        name: it.name,
+        key: it.key,
+        categoryId: it.categoryId ?? null,
+        categoryName: categoryNameOf(it.categoryId ?? null, names),
+        tags: it.tags,
+        pinned: it.pinned,
+        shared: it.shared === true,
+        isSecret: it.isSecret,
+        valueLast4: it.valueLast4 ?? "",
+        note: it.note,
+        useCount: it.useCount,
+        isDocument: false,
+        memberCount: undefined,
+        docChars: undefined,
+        docLines: undefined,
+        docRich: false,
+        itemIds: [],
+      }),
+    ),
+    ...liveGroups.map((g): LibraryRow => ({
+      kind: "group",
+      id: g.id,
+      name: g.name,
+      key: "",
+      categoryId: g.categoryId ?? null,
+      categoryName: categoryNameOf(g.categoryId ?? null, names),
+      tags: g.tags,
+      pinned: g.pinned,
+      shared: false,
+      isSecret: g.isSecret === true,
+      valueLast4: "",
+      note: "",
+      useCount: g.useCount,
+      isDocument: isDoc(g),
+      // Desktop parity (entry-list.tsx:126): classic groups count LIVE
+      // members only; document groups have none. The map holds exactly the
+      // live items, so a missing/trashed id is not a member.
+      memberCount: isDoc(g) ? undefined : g.itemIds.filter((id) => liveItemById.has(id)).length,
+      docChars: g.docChars,
+      docLines: g.docLines,
+      docRich: g.docRich === true,
+      itemIds: g.itemIds,
+    })),
+  ];
+
+  /* Parent → children (top levels have no parent key), then every
+   * category's subtree (§41): itself + all descendants. */
+  const children = new Map<string, string[]>();
+  for (const c of data.categories) {
+    const pid = c.parentId ?? "";
+    if (pid === "") {
+      continue;
+    }
+    const list = children.get(pid);
+    if (list === undefined) {
+      children.set(pid, [c.id]);
+    } else {
+      list.push(c.id);
+    }
+  }
+  const subtreeByCategory = new Map<string, ReadonlySet<string>>();
+  for (const c of data.categories) {
+    const ids = new Set<string>();
+    const walk = (cid: string) => {
+      if (ids.has(cid)) {
+        return; // sanitizeCategoryTree broke cycles at load; belt and braces
+      }
+      ids.add(cid);
+      for (const child of children.get(cid) ?? []) {
+        walk(child);
+      }
+    };
+    walk(c.id);
+    subtreeByCategory.set(c.id, ids);
+  }
+
+  const categories: LibraryCategory[] = data.categories.map((c) => {
+    const ids = subtreeByCategory.get(c.id)!;
+    const items = liveItems.filter((it) => it.categoryId != null && ids.has(it.categoryId)).length;
+    const groups = liveGroups.filter((g) => g.categoryId != null && ids.has(g.categoryId)).length;
+    return { id: c.id, name: c.name, entryCount: items + groups };
+  });
+
+  /* Uncategorized: null OR dangling categoryId (a hand-edited file can
+   * carry dangling references; the desktop shows those only under All —
+   * mobile's chip counts them so every entry has a visible home). */
+  const uncategorized = (categoryId: string | null): boolean =>
+    categoryId === null || !names.has(categoryId);
+  const uncategorizedCount =
+    liveItems.filter((it) => uncategorized(it.categoryId ?? null)).length +
+    liveGroups.filter((g) => uncategorized(g.categoryId ?? null)).length;
+
+  return {
+    rows,
+    rowById: new Map(rows.map((r) => [r.id, r])),
+    // The core's index (BuildEntries skips deleted entries and never reads
+    // values) — the search engine and the rows share one world.
+    entries: BuildEntries(data),
+    categories,
+    subtreeByCategory,
+    uncategorizedCount,
+    totalLive: rows.length,
+    trashCount:
+      data.items.filter((e) => e.deletedAt !== null).length +
+      data.groups.filter((e) => e.deletedAt !== null).length,
+    firstRun: liveItems.length === 0 && liveGroups.length === 0,
+    readOnly: state.readOnly,
+    readOnlyReason: state.readOnlyReason,
+    recoveredNotice: state.recoveredNotice,
+  };
+}
+
+/** The LIVE member rows of a classic group, in group order (desktop
+ *  parity: trashed/missing ids are not members — entry-list.tsx:126;
+ *  document groups have no members by construction). */
+export function membersOf(model: LibraryModel, row: LibraryRow): LibraryRow[] {
+  if (row.kind !== "group" || row.isDocument) {
+    return [];
+  }
+  const members: LibraryRow[] = [];
+  for (const id of row.itemIds) {
+    const member = model.rowById.get(id);
+    if (member !== undefined && member.kind === "item") {
+      members.push(member);
+    }
+  }
+  return members;
+}
+
+/* ── filtering + ranking (the desktop's list pipeline, verbatim) ────────── */
+
+/**
+ * filterAndRank: view filter → the core's search engine → rows. The empty
+ * query is the desktop's default ranking (pinned first, then most-used —
+ * Search's own contract); a query is instant-search ranked exactly like the
+ * desktop's list (no debounce, §3.4).
+ */
+export function filterAndRank(
+  model: LibraryModel,
+  filter: LibraryFilter,
+  query: string,
+): LibraryRow[] {
+  const subtree =
+    filter.view === "category" ? model.subtreeByCategory.get(filter.categoryId) : undefined;
+
+  const keep = (row: LibraryRow): boolean => {
+    switch (filter.view) {
+      case "all":
+        return true;
+      case "uncategorized":
+        return row.categoryId === null || row.categoryName === "";
+      case "category":
+        return row.categoryId !== null && subtree !== undefined && subtree.has(row.categoryId);
+    }
+  };
+
+  const filteredRows = model.rows.filter(keep);
+
+  // The prebuilt core index, filtered to the same world (entries and rows
+  // are 1:1 by id — BuildEntries skipped exactly the deleted entries).
+  const rowOf = new Map(filteredRows.map((r) => [r.id, r]));
+  const entries = model.entries.filter((e) => rowOf.has(e.id));
+
+  const ranked = Search(query, entries);
+  return ranked
+    .map((e) => rowOf.get(e.id))
+    .filter((r): r is LibraryRow => r !== undefined);
+}

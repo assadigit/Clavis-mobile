@@ -1,0 +1,385 @@
+/**
+ * The entry detail screens (§85, Build Session 9 — the v0.7.0 report's "no
+ * option is clickable" answered with the full read surface).
+ *
+ * Item detail (the desktop editor's read mode, mobile-shaped): the value is
+ * masked by default — Reveal fetches ONE value on demand (getValue, the
+ * redaction envelope's on-demand read, D12/T3) and the fetched value dies
+ * with the screen (unmount on back — nothing survives into the list).
+ * Copy goes through the service's `copy` action so the value itself never
+ * crosses to the UI and the §5.2 sensitive verdict rides the native write.
+ *
+ * Group detail: §40 document groups show the whole document (fetched via
+ * getGroupDocument, rich docs as their plain text — the copy does the
+ * same); classic groups list their LIVE members, each copyable inline and
+ * each tappable into the item detail (the parent's detail stack).
+ *
+ * §81 discipline: NO accessibilityRole beyond the Android whitelist
+ * (button/header/alert only — list/listitem crash at mount).
+ */
+
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { DocumentPlainText, IsRichDocument } from "@clavis/core";
+import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
+import { detail, library, strings } from "../strings";
+
+/** The dispatch seam (session.dispatch — §9.2). */
+export type DispatchFn = (action: string, payload: Record<string, unknown>) => Record<string, unknown>;
+
+/** What a copy attempt reports back (the service's `copy` response). */
+interface CopyOutcome {
+  ok: boolean;
+  containsSecret: boolean;
+  lineCount: number;
+}
+
+function runCopy(dispatch: DispatchFn, kind: "item" | "group", id: string): CopyOutcome {
+  try {
+    const r = dispatch("copy", { kind, id });
+    return {
+      ok: r["ok"] === true && r["copied"] === true,
+      containsSecret: r["containsSecret"] === true,
+      lineCount: typeof r["lineCount"] === "number" ? (r["lineCount"] as number) : 1,
+    };
+  } catch {
+    return { ok: false, containsSecret: false, lineCount: 1 };
+  }
+}
+
+/** The copy toast voice (desktop messages.ts, §5.4): sentence by outcome. */
+export function copyToastText(outcome: CopyOutcome): string {
+  if (!outcome.ok) {
+    return strings.copy.failed;
+  }
+  if (outcome.containsSecret) {
+    return strings.copy.copiedSecretNote;
+  }
+  if (outcome.lineCount > 1) {
+    return strings.copy.copiedLines(outcome.lineCount);
+  }
+  return strings.copy.copied;
+}
+
+/* ── the shared shell ───────────────────────────────────────────────────── */
+
+function DetailShell({
+  title,
+  onBack,
+  children,
+}: {
+  title: string;
+  onBack: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <View className="flex-1">
+      <View className="flex-row items-center gap-2 px-4 pt-4">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={detail.back}
+          onPress={onBack}
+          className="min-h-11 min-w-11 items-center justify-center rounded-xl active:opacity-80"
+        >
+          <Text className="text-lg text-brand">‹</Text>
+        </Pressable>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          className="flex-1 text-xl font-semibold text-ink dark:text-ink-night"
+        >
+          {title}
+        </Text>
+      </View>
+      <ScrollView className="flex-1" contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 8 }}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+function MetaChip({ label }: { label: string }) {
+  return (
+    <View className="rounded-lg border border-line bg-surface px-2 py-1 dark:border-line-night dark:bg-surface-night">
+      <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{label}</Text>
+    </View>
+  );
+}
+
+function StatsLine({ row }: { row: LibraryRow }) {
+  return (
+    <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+      {row.useCount > 0 ? detail.used(row.useCount) : detail.neverUsed}
+    </Text>
+  );
+}
+
+/* ── the item detail ────────────────────────────────────────────────────── */
+
+export function ItemDetail({
+  row,
+  dispatch,
+  onBack,
+  showToast,
+}: {
+  row: LibraryRow;
+  dispatch: DispatchFn;
+  onBack: () => void;
+  showToast: (text: string) => void;
+}) {
+  // The revealed value lives ONLY here — unmount (back) clears it. The
+  // state snapshot never carried it (D12); this is the on-demand read.
+  const [revealed, setRevealed] = useState<string | null>(null);
+
+  const toggleReveal = () => {
+    if (revealed !== null) {
+      setRevealed(null);
+      return;
+    }
+    try {
+      const r = dispatch("getValue", { id: row.id });
+      if (r["ok"] === true && typeof r["value"] === "string") {
+        setRevealed(r["value"] as string);
+      }
+    } catch {
+      // A failed fetch keeps the mask — nothing to show, nothing leaked.
+    }
+  };
+
+  const copy = () => {
+    showToast(copyToastText(runCopy(dispatch, "item", row.id)));
+  };
+
+  return (
+    <DetailShell title={row.name} onBack={onBack}>
+      {/* meta chips: category · shared · tags */}
+      <View className="flex-row flex-wrap gap-2">
+        {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
+        {row.shared ? <MetaChip label={strings.shared.tab} /> : null}
+        {row.tags.map((tag) => (
+          <MetaChip key={tag} label={`#${tag}`} />
+        ))}
+      </View>
+
+      {/* the value block: masked by default, reveal on demand */}
+      <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">
+            {detail.value}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={revealed !== null ? detail.hide : detail.reveal}
+            onPress={toggleReveal}
+            className="min-h-11 items-center justify-center rounded-xl px-3 active:opacity-80"
+          >
+            <Text className="text-sm font-medium text-brand">
+              {revealed !== null ? detail.hide : detail.reveal}
+            </Text>
+          </Pressable>
+        </View>
+        <Text
+          selectable={revealed !== null}
+          className="text-base text-ink dark:text-ink-night"
+        >
+          {revealed !== null
+            ? revealed
+            : row.valueLast4 !== ""
+              ? `••••• ${row.valueLast4}`
+              : "••••••••"}
+        </Text>
+      </View>
+
+      {/* copy — the primary action (the app's success metric, §1) */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={detail.copyValue}
+        onPress={copy}
+        className="min-h-12 items-center justify-center rounded-xl bg-brand px-4 active:opacity-80"
+      >
+        <Text className="text-base font-medium text-onBrand">{detail.copyValue}</Text>
+      </Pressable>
+
+      {/* the key label (a name for the value — "password", "api_key", …) */}
+      {row.key !== "" ? (
+        <View className="gap-1 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.key}</Text>
+          <Text className="text-base text-ink dark:text-ink-night">{row.key}</Text>
+        </View>
+      ) : null}
+
+      {/* the note (metadata — never redacted) */}
+      {row.note !== "" ? (
+        <View className="gap-1 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.note}</Text>
+          <Text className="text-base text-ink dark:text-ink-night">{row.note}</Text>
+        </View>
+      ) : null}
+
+      <StatsLine row={row} />
+    </DetailShell>
+  );
+}
+
+/* ── the group detail ───────────────────────────────────────────────────── */
+
+export function GroupDetail({
+  row,
+  model,
+  dispatch,
+  onBack,
+  onOpenItem,
+  showToast,
+}: {
+  row: LibraryRow;
+  model: LibraryModel;
+  dispatch: DispatchFn;
+  onBack: () => void;
+  onOpenItem: (id: string) => void;
+  showToast: (text: string) => void;
+}) {
+  const copy = () => {
+    showToast(copyToastText(runCopy(dispatch, "group", row.id)));
+  };
+
+  if (row.isDocument) {
+    return (
+      <DocumentGroupDetail row={row} dispatch={dispatch} onBack={onBack} showToast={showToast} />
+    );
+  }
+
+  const members = membersOf(model, row);
+
+  return (
+    <DetailShell title={row.name} onBack={onBack}>
+      <View className="flex-row flex-wrap gap-2">
+        {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
+        {row.tags.map((tag) => (
+          <MetaChip key={tag} label={`#${tag}`} />
+        ))}
+      </View>
+
+      {/* copy the whole block — the desktop's row copy for groups */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={detail.copyAllMarkdown}
+        onPress={copy}
+        className="min-h-12 items-center justify-center rounded-xl bg-brand px-4 active:opacity-80"
+      >
+        <Text className="text-base font-medium text-onBrand">{detail.copyAllMarkdown}</Text>
+      </Pressable>
+
+      {/* members: LIVE only (desktop parity — memberCount counts live) */}
+      <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.members}</Text>
+      {members.map((member) => (
+        <Pressable
+          key={member.id}
+          accessibilityRole="button"
+          accessibilityLabel={member.name}
+          onPress={() => onOpenItem(member.id)}
+          className="min-h-14 flex-row items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <View className="flex-1 gap-1">
+            <Text numberOfLines={1} className="text-base text-ink dark:text-ink-night">
+              {member.name}
+            </Text>
+            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+              {member.key !== "" ? `${member.key} · ` : ""}
+              {member.valueLast4 !== "" ? `••••• ${member.valueLast4}` : ""}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={detail.copyAction}
+            onPress={() => showToast(copyToastText(runCopy(dispatch, "item", member.id)))}
+            className="min-h-11 min-w-11 items-center justify-center rounded-xl border border-line px-2 active:opacity-80 dark:border-line-night"
+          >
+            <Text className="text-sm font-medium text-brand">{detail.copyAction}</Text>
+          </Pressable>
+        </Pressable>
+      ))}
+      {members.length === 0 ? (
+        <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+          {library.noResultsPlain}
+        </Text>
+      ) : null}
+
+      <StatsLine row={row} />
+    </DetailShell>
+  );
+}
+
+/* ── the document group detail (§40) ────────────────────────────────────── */
+
+function DocumentGroupDetail({
+  row,
+  dispatch,
+  onBack,
+  showToast,
+}: {
+  row: LibraryRow;
+  dispatch: DispatchFn;
+  onBack: () => void;
+  showToast: (text: string) => void;
+}) {
+  // The document is fetched ON DEMAND (getGroupDocument — the state snapshot
+  // never carries it, D12); it dies with the screen like the item value.
+  const [document, setDocument] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const r = dispatch("getGroupDocument", { id: row.id });
+      if (r["ok"] === true && typeof r["document"] === "string") {
+        setDocument(r["document"] as string);
+      }
+    } catch {
+      // A failed fetch leaves the stats hint; nothing leaks.
+    }
+  }, [dispatch, row.id]);
+
+  const copy = () => {
+    showToast(copyToastText(runCopy(dispatch, "group", row.id)));
+  };
+
+  return (
+    <DetailShell title={row.name} onBack={onBack}>
+      <View className="flex-row flex-wrap gap-2">
+        <MetaChip label={library.kindDocument} />
+        {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
+        {row.tags.map((tag) => (
+          <MetaChip key={tag} label={`#${tag}`} />
+        ))}
+      </View>
+
+      <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+        {strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0)}
+      </Text>
+      {row.docRich ? (
+        <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+          {strings.doc.richHint}
+        </Text>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={detail.copyDocument}
+        onPress={copy}
+        className="min-h-12 items-center justify-center rounded-xl bg-brand px-4 active:opacity-80"
+      >
+        <Text className="text-base font-medium text-onBrand">{detail.copyDocument}</Text>
+      </Pressable>
+
+      <View className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+        {document === null ? (
+          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">…</Text>
+        ) : (
+          <Text selectable className="text-base text-ink dark:text-ink-night">
+            {IsRichDocument(document) ? DocumentPlainText(document) : document}
+          </Text>
+        )}
+      </View>
+
+      <StatsLine row={row} />
+    </DetailShell>
+  );
+}

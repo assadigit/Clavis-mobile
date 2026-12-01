@@ -1,6 +1,6 @@
 {
   "name": "@clavis/app",
-  "version": "0.4.0",
+  "version": "0.8.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@clavis/clipboard-html": "workspace:*",
     "@clavis/core": "workspace:*",
     "@clavis/strings": "workspace:*",
     "@clavis/tokens": "workspace:*",

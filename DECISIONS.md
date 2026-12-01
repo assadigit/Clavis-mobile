@@ -750,3 +750,96 @@ entries (and every subsequent edit saves). A v0.6.0 device whose import
 failed mid-flow self-heals: the failed park left the envelope missing, so
 v0.7.0 boots to the landing and the next import's re-key wipe discards the
 leftovers. iOS NOT VERIFIED (§63).
+
+## Build Session 9 (§85) — 2026-12-01 — the v0.7.0 device report: the data was always there, release v0.8.0
+
+**§85 — the import was never partial; the screen was.** The owner's v0.7.0
+report: the backup was no longer declined, "but nothing appeared … it only
+imported or exported 10% of my data into mobile vault" + "no option is
+clickable. they just show." (screenshot read by OCR/VLM: "Nothing selected /
+Pick an entry from the list to see it here." over "Credentials 1 · Prompts
+4 · Notes 0 · Projects 0"). The §85 probe (a scratch script over the REAL
+core, since deleted) reproduced the exact arithmetic: the v0.2.0 slice's
+toLibraryView() counted ONLY live items whose categoryId resolves —
+UNCATEGORIZED items and EVERY group (all §40 document groups included) were
+invisible, so a 48-live-entry vault (30 items + 18 groups, exactly the
+desktop-shaped fixture) rendered 1/4/0/0 — 10.4%. ImportBackup("replace")
+loses nothing (s.data = parsed.data; normalize keeps every record), so the
+owner's whole desktop world IS in the phone's vault; the Phase-1 library
+just never showed it — and nothing in it was tappable (the category cards
+were plain Views; the only interactive element was Settings → a version
+stamp).
+
+**The fix — the Library becomes real (§3.4's first true slice):**
+- `libraryModel.ts` (new, pure, node-tested): every live entry — item OR
+  group, categorized OR NOT — becomes a row; category chips count ITEMS AND
+  GROUPS subtree-wide (desktop §41 parity — a parent chip counts its
+  descendants' entries); an uncategorizedCount (null OR dangling categoryId);
+  trash counted separately; the core's own Search/BuildEntries as the list's
+  engine (empty query = the desktop's default ranking: pinned first, then
+  most-used). 12-test regression suite pins the probe's exact scenario —
+  "user sees 5 of 48" can never regress silently.
+- `LibraryHome` v2: instant search (no debounce, desktop parity), the chip
+  row (All + categories + an Uncategorized chip when non-empty — mobile-only
+  deviation, logged below), every row tappable into a detail screen and
+  copyable in place; §3.2 system back pops the detail stack; virtualized
+  FlatList (D29).
+- `EntryDetail` (new): item detail — masked value (§5.2 hint), Reveal via
+  getValue ON DEMAND (the fetched value dies with the screen), Copy value
+  through the service (the value never crosses to the UI, T3); group detail
+  — §40 documents (getGroupDocument, rich docs as plain text — the copy
+  does the same), classic groups list LIVE members, each copyable and
+  tappable (nested detail), "Copy all as markdown".
+- `modules/clipboard-html` IMPLEMENTED (Android, Expo Modules API,
+  ~120 lines of Kotlin): write with EXTRA_IS_SENSITIVE (API 33 floor, D60),
+  the html flavor, and the D19 60-second native auto-clear (Handler on the
+  main looper; one pending clear — a newer copy replaces it); clear() as an
+  empty clip (clearPrimaryClip is a no-op on some OEMs). Fail-closed
+  (SC-10): any failure returns false. The JS side is TYPES-ONLY — the app's
+  adapter (clipboardPort.ts) resolves the native module through
+  requireOptionalNativeModule from "expo" IN THE APP'S CONTEXT (the
+  monorepo's isolated store does not hoist expo to the repo root; a
+  types-only index keeps Metro resolution safe). 7-test adapter suite over
+  a mocked seam pins the fail-closed contract (D36 discipline).
+- The §85 import notice: importFromBackup now returns the replace summary's
+  added count and the Library shows "Imported N entries." once, dismissible
+  — a completed import is VISIBLE, not silent (the report's first
+  confusion).
+- session.ts gains `dispatch()` (the screens' §9.2 seam — copy/getValue/
+  getGroupDocument return metadata only) and the service is constructed
+  WITH the clipboard port.
+
+**Decisions (the unclear → chosen → why, per §0.2):**
+- The Library v2 scope is READ/COPY/BROWSE/SEARCH; the editors (create,
+  edit, delete, pin) are the NEXT slice — the report's pain is seeing and
+  using the imported data, and a rushed editor suite would risk another
+  device round. Consequence: the empty-search state uses a temporary
+  mobile string "Nothing found." (library.noResultsPlain) because the
+  canonical §8.2 search.noResults says "Tap Add to create …" and Add does
+  not exist yet — an honest string over a lying one; swap when the editor
+  slice lands.
+- The Uncategorized chip exists only when non-empty (desktop has no such
+  view; its All view is the only uncategorized surface) — on a phone the
+  explicit chip is the cheapest honest answer to "where did my entries
+  go", which is literally the report.
+- Copy lives on every row (§3.3's Quick sheet is NOT built): row-copy is
+  the MVP path to the success metric (a top result in ≤3 taps) without the
+  sheet's whole interaction model.
+- clipboard-html ships Android-only this session (§63: no iOS device in
+  the fleet); the iOS half (local-only pasteboard + expiration) lands when
+  one is.
+
+**Gates:** typecheck (4 workspaces), ESLint, `test:core` **190/190** (171 +
+12 libraryModel + 7 clipboardPort), `lint:tokens`, `check:contrast`
+(30/30 AA) — all green before the build.
+
+Release v0.8.0: versionCode 8, same signing cert (installs over
+v0.1.0–v0.7.0), permissions still exactly VIBRATE (clipboard needs none),
+still NO INTERNET (D9), biometric family still blocked (§80).
+
+NOT VERIFIED until the owner installs v0.8.0 — expected on the reporting
+device: re-open (the v0.7.0 vault opens straight in) shows EVERY entry in
+the All list with live counts on the chips; tapping a row opens its detail;
+Copy works (the native module) with the toast's voice; search ranks
+instantly; the Uncategorized chip appears when the desktop data carried
+uncategorized entries. §3.5 gates remain unmeasured. iOS NOT VERIFIED (§63).

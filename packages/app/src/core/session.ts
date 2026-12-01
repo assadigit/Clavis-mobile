@@ -53,7 +53,9 @@ import {
   type Store,
 } from "@clavis/core";
 import { getRandomValues } from "expo-crypto";
+import { createClipboardPort } from "./clipboardPort";
 import { deleteWrappedKey, secureKeyPort } from "./keyPort";
+import { buildLibraryModel, type LibraryModel } from "./libraryModel";
 import { createMemPort } from "./memPort";
 import {
   createSealedPersistPort,
@@ -66,40 +68,16 @@ import { createService, type StateEnvelope } from "./serviceClient";
 
 /* ── the view model the Library home renders ────────────────────────────── */
 
-/** What LibraryHome needs from the redacted snapshot (values never cross — T3). */
-export interface LibraryView {
-  /** §5.11 first-run voice: no items and no groups yet. */
-  readonly firstRun: boolean;
-  readonly categories: ReadonlyArray<{
-    readonly id: string;
-    readonly name: string;
-    readonly itemCount: number;
-  }>;
-  /** Live (non-trash) items + groups. */
-  readonly entryCount: number;
-  /** Read-only banner (§5.11) — the store's readOnlyReason is a core constant, passed through. */
-  readonly readOnly: boolean;
-  readonly readOnlyReason: string | null;
-  /** Recovered banner (§5.11) — a core constant, passed through. */
-  readonly recoveredNotice: string | null;
-}
+/** What LibraryHome needs — §85's LibraryModel (every live entry visible).
+ *  Re-exported so the screens import it from their session seam. */
+export type { LibraryModel } from "./libraryModel";
 
-function toLibraryView(state: StateEnvelope): LibraryView {
-  const live = (entry: { deletedAt: string | null }): boolean => entry.deletedAt === null;
-  const items = state.data.items;
-  const groups = state.data.groups;
-  return {
-    firstRun: items.length === 0 && groups.length === 0,
-    categories: state.data.categories.map((category) => ({
-      id: category.id,
-      name: category.name,
-      itemCount: items.filter((item) => item.categoryId === category.id && live(item)).length,
-    })),
-    entryCount: items.filter(live).length + groups.filter(live).length,
-    readOnly: state.readOnly,
-    readOnlyReason: state.readOnlyReason,
-    recoveredNotice: state.recoveredNotice,
-  };
+/** What LibraryHome needs from the redacted snapshot (values never cross — T3).
+ *  §85: v2 — the full model (rows, chips, counts) from libraryModel.ts; the
+ *  v0.2.0 toLibraryView() hid uncategorized items and every group, which the
+ *  v0.7.0 device report read as "only 10% of my data imported". */
+function toLibraryView(state: StateEnvelope): LibraryModel {
+  return buildLibraryModel(state);
 }
 
 /* ── the session ────────────────────────────────────────────────────────── */
@@ -107,8 +85,12 @@ function toLibraryView(state: StateEnvelope): LibraryView {
 /** An open vault: the service (GetState/Dispatch — §9.2) + re-lock hygiene. */
 export interface VaultSession {
   readonly store: Store;
-  /** The redacted snapshot rendered by the Library home (§9.2 seam). */
-  libraryView(): LibraryView;
+  /** The redacted model rendered by the Library home (§9.2 seam; §85 v2). */
+  libraryView(): LibraryModel;
+  /** §85: the screens' dispatch seam — actions through the service (the
+   *  values never cross to the UI: copy/getValue/getGroupDocument read them
+   * inside the core and return metadata only, T3). */
+  dispatch(action: string, payload: Record<string, unknown>): Record<string, unknown>;
   /** D18: zero the in-memory key; the caller then drops every reference. */
   dispose(): void;
 }
@@ -122,7 +104,7 @@ export type VaultOpenOutcome =
 
 /** The landing/key-loss exits: create + import (§79). */
 export type VaultBootstrapOutcome =
-  | { readonly ok: true; readonly session: VaultSession }
+  | { readonly ok: true; readonly session: VaultSession; /** §85: the import summary's added count, for the "Imported N entries" notice. */ readonly importedCount: number | null }
   /** The store could not be opened/bootstrapped (rare, catastrophic). */
   | { readonly ok: false; readonly kind: "loadfailed" }
   /** The backup was rejected — the core's error string, verbatim (§8.1). */
@@ -148,7 +130,7 @@ export async function createNewVault(): Promise<VaultBootstrapOutcome> {
   }
   const outcome = openStoreWith(port.port);
   return outcome.ok
-    ? { ok: true, session: outcome.session }
+    ? { ok: true, session: outcome.session, importedCount: null }
     : { ok: false, kind: "loadfailed" };
 }
 
@@ -192,7 +174,10 @@ export async function importFromBackup(jsonText: string): Promise<VaultBootstrap
     outcome.session.dispose();
     return { ok: false, kind: "import", error: applied.error };
   }
-  return { ok: true, session: outcome.session };
+  // §85: the replace-mode summary counts everything the backup brought
+  // (items + groups) — the Library shows "Imported N entries" so the owner
+  // can SEE the import was complete (the v0.7.0 report could not tell).
+  return { ok: true, session: outcome.session, importedCount: applied.summary.added };
 }
 
 /* ── internals ──────────────────────────────────────────────────────────── */
@@ -262,12 +247,16 @@ function openStoreWith(port: SealedPersistPort): VaultOpenOutcome {
     // here is a hard §5.11 load failure.
     return { ok: false, kind: "loadfailed" };
   }
-  const service = createService(opened.store);
+  // §85: the clipboard port is wired — copy becomes real (the D36 seam
+  // over modules/clipboard-html; fail-closed when the native side is gone).
+  const service = createService(opened.store, createClipboardPort());
   return {
     ok: true,
     session: {
       store: opened.store,
       libraryView: () => toLibraryView(service.GetState()),
+      dispatch: (action: string, payload: Record<string, unknown>) =>
+        service.Dispatch(action, JSON.stringify(payload)),
       dispose: () => port.dispose(),
     },
   };

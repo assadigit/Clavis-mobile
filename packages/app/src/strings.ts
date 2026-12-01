@@ -57,3 +57,42 @@ export const importFlow = {
   pickerFailed: "Could not open the file picker. Try again.",
   readFailed: "Could not read that file. Try again.",
 } as const;
+
+/**
+ * The Library home v2 (§85 candidate, Build Session 9 — the v0.7.0 device
+ * report: the list, its chips and the detail screens). Proposed §8.2 keys:
+ * `library.all`, `library.uncategorized`, `library.imported`,
+ * `library.memberCount`, `library.kindDocument`, `library.noResultsPlain`,
+ * `detail.*`.
+ *
+ * `noResultsPlain` is a temporary mobile variant: the canonical
+ * `search.noResults` says "Tap Add to create …" and the create flow is not
+ * built yet (the editor slice is next) — an honest "Nothing found." until
+ * then. Same story as the §8.2 `welcome.emptyHint`'s "Tap Add" (kept as-is:
+ * the landing's empty vault is the create flow's own surface, pre-§85).
+ */
+export const library = {
+  all: "All",
+  uncategorized: "Uncategorized",
+  imported: (n: number) => `Imported ${n} ${n === 1 ? "entry" : "entries"}.`,
+  memberCount: (n: number) => `${n} ${n === 1 ? "member" : "members"}`,
+  kindDocument: "Document",
+  noResultsPlain: "Nothing found.",
+} as const;
+
+/** The entry detail screens (§85 candidate). Proposed §8.2 keys: `detail.*`. */
+export const detail = {
+  back: "Back",
+  value: "Value",
+  reveal: "Reveal",
+  hide: "Hide",
+  copyAction: "Copy",
+  copyValue: "Copy value",
+  copyDocument: "Copy document",
+  copyAllMarkdown: "Copy all as markdown",
+  note: "Note",
+  key: "Key",
+  members: "Members",
+  used: (n: number) => `Used ${n} ${n === 1 ? "time" : "times"}`,
+  neverUsed: "Not used yet",
+} as const;

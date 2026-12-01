@@ -3,6 +3,39 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 9 — 2026-12-01 — the library becomes real, release v0.8.0
+
+- **The owner's v0.7.0 device report: the import was accepted, "but nothing
+  appeared — it only imported or exported 10% of my data" + "no option is
+  clickable. they just show."** The §85 probe reproduced the exact
+  arithmetic against the REAL core: NOTHING was lost — the v0.2.0 library
+  counted only categorized live items, hiding every uncategorized item and
+  every group (documents included); a 48-entry vault rendered
+  "Credentials 1 · Prompts 4 · Notes 0 · Projects 0" = 10%, and nothing in
+  the screen was tappable by design (the Phase-1 slice was a static
+  summary).
+- **The fix:** the Library v2 — `libraryModel.ts` (pure, 12-test regression
+  suite pinning the probe's scenario) builds a row for EVERY live entry
+  with desktop-parity subtree chip counts (§41, items AND groups) and the
+  core's own search engine; `LibraryHome` v2 renders instant search, the
+  chip row (All / categories / Uncategorized when non-empty), virtualized
+  rows with in-place copy, and a detail stack (system back pops, §3.2);
+  `EntryDetail` adds the item detail (masked value, on-demand Reveal via
+  getValue, Copy value through the service — values never cross to the UI)
+  and the group detail (§40 documents via getGroupDocument, live members,
+  Copy all as markdown). A completed import now SHOWS itself: the Library
+  banner says "Imported N entries." (DECISIONS §85).
+- **modules/clipboard-html implemented (Android)** — the one local native
+  module: EXTRA_IS_SENSITIVE writes (API 33 floor), the html flavor, the
+  D19 60-second native auto-clear, fail-closed everywhere (SC-10). The
+  app-side adapter (clipboardPort.ts, 7-test mocked-seam suite) is the D36
+  seam the service receives — copy is REAL now.
+- Gates: typecheck (4 workspaces), ESLint, `test:core` 190/190,
+  `lint:tokens`, `check:contrast` (30/30 AA) green before the build.
+- Version 0.8.0 / versionCode 8 (D52 five-place guard). Editors (create/
+  edit/delete) are the next slice — the read/copy surface ships first
+  (§85's scope decision).
+
 ## Build Session 8 — 2026-12-01 — the moveSync handle mutation fixed, release v0.7.0
 
 - **The owner's v0.6.0 device report: the import died on the landing with

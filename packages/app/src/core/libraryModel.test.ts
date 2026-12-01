@@ -1,0 +1,251 @@
+/**
+ * §85 regression suite — the Library view model v2 (node-pure, D36).
+ *
+ * The v0.7.0 device report: after importing a desktop backup the owner saw
+ * "Credentials 1 · Prompts 4 · Notes 0 · Projects 0" and concluded 90% of
+ * the data had not imported. The §85 probe reproduced the exact arithmetic
+ * against the REAL core: nothing is lost at import — the v0.2.0 screen just
+ * counted only categorized live items, hiding uncategorized items and every
+ * group. These tests pin v2's contract: every live entry is visible, chips
+ * count items AND groups (subtree-wide), and the core's own import path
+ * feeds the model.
+ */
+
+import { describe, expect, it } from "vitest";
+import {
+  ImportBackup,
+  New,
+  Service,
+  type PersistPort,
+  type StateEnvelope,
+} from "@clavis/core";
+import { buildLibraryModel, filterAndRank, type LibraryRow } from "./libraryModel";
+
+/* ── fixtures: a real store over a real (in-memory) port ────────────────── */
+
+function memPort(): PersistPort {
+  const files = new Map<string, Uint8Array>();
+  let seq = 0;
+  return {
+    write(path: string, bytes: Uint8Array): void {
+      files.set(path, bytes.slice());
+    },
+    read(path: string): Uint8Array {
+      const b = files.get(path);
+      if (b === undefined) throw new Error(`no such file: ${path}`);
+      return b;
+    },
+    rename(from: string, to: string): void {
+      const b = files.get(from);
+      if (b === undefined) throw new Error(`no such file: ${from}`);
+      files.delete(from);
+      files.set(to, b);
+    },
+    remove(path: string): void {
+      files.delete(path);
+    },
+    listBackups(dir: string): string[] {
+      const prefix = `${dir}/`;
+      const names: string[] = [];
+      for (const key of files.keys()) {
+        if (key.startsWith(prefix)) names.push(key.slice(prefix.length));
+      }
+      return names.sort();
+    },
+    tmpPath(base: string): string {
+      seq++;
+      return `${base}.tmp-${seq}`;
+    },
+  };
+}
+
+/** The §85 probe vault, in the desktop's own JSON shape. */
+function desktopVaultJson(): string {
+  const item = (id: string, name: string, categoryId: string | null, extra: Record<string, unknown> = {}) => ({
+    id,
+    name,
+    key: "",
+    value: `value-${id}`,
+    note: "",
+    categoryId,
+    tags: [],
+    isSecret: false,
+    pinned: false,
+    useCount: 0,
+    lastUsedAt: null,
+    createdAt: "2026-11-01T10:00:00Z",
+    updatedAt: "2026-11-01T10:00:00Z",
+    deletedAt: null,
+    ...extra,
+  });
+  return JSON.stringify(
+    {
+      schemaVersion: 1,
+      appVersion: "1.16.0",
+      encryption: { enabled: false },
+      settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
+      categories: [
+        { id: "cat-cred", name: "Credentials", sortOrder: 0 },
+        { id: "cat-prompt", name: "Prompts", sortOrder: 1 },
+        { id: "cat-note", name: "Notes", sortOrder: 2 },
+        { id: "cat-proj", name: "Projects", sortOrder: 3 },
+      ],
+      items: [
+        item("i1", "Bank login", "cat-cred", { key: "password", value: "s3cret-value-here", isSecret: true, useCount: 3 }),
+        ...[1, 2, 3, 4].map((n) => item(`p${n}`, `Prompt ${n}`, "cat-prompt")),
+        // 25 uncategorized — the v0.2.0 screen's invisible majority.
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25].map((n) => item(`u${n}`, `Uncategorized item ${n}`, null)),
+        // 2 trashed — trash is invisible on the Library BY DESIGN.
+        ...[1, 2].map((n) => item(`t${n}`, `Trashed ${n}`, null, { deletedAt: "2026-11-20T10:00:00Z" })),
+      ],
+      groups: [
+        // 10 classic groups (3 in Projects, 7 uncategorized).
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
+          id: `g${n}`,
+          name: `Group ${n}`,
+          categoryId: n <= 3 ? "cat-proj" : null,
+          tags: [],
+          itemIds: ["i1", "p1"],
+          pinned: false,
+          useCount: 0,
+          lastUsedAt: null,
+          createdAt: "2026-11-01T10:00:00Z",
+          updatedAt: "2026-11-01T10:00:00Z",
+          deletedAt: null,
+        })),
+        // 8 document groups (2 in Notes, 6 uncategorized).
+        ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+          id: `d${n}`,
+          name: `Document ${n}`,
+          categoryId: n <= 2 ? "cat-note" : null,
+          tags: [],
+          itemIds: [],
+          mode: "document",
+          document: `Whole document ${n} — `.repeat(200),
+          pinned: false,
+          useCount: 0,
+          lastUsedAt: null,
+          createdAt: "2026-11-01T10:00:00Z",
+          updatedAt: "2026-11-01T10:00:00Z",
+          deletedAt: null,
+        })),
+      ],
+    },
+    null,
+    2,
+  );
+}
+
+/** The imported world, opened exactly like the app opens it. */
+function importedState(): StateEnvelope {
+  const opened = New("/mem", "0.8.0", memPort());
+  if (!opened.ok) throw new Error("store open failed");
+  const applied = ImportBackup(opened.store, "replace", desktopVaultJson());
+  if (!applied.ok) throw new Error(applied.error);
+  return new Service(opened.store).GetState();
+}
+
+describe("§85 buildLibraryModel — nothing is invisible", () => {
+  const model = buildLibraryModel(importedState());
+
+  it("shows every live entry: 30 items + 18 groups = 48 (the report saw 5)", () => {
+    expect(model.totalLive).toBe(48);
+    expect(model.rows).toHaveLength(48);
+    expect(model.rows.filter((r) => r.kind === "item")).toHaveLength(30);
+    expect(model.rows.filter((r) => r.kind === "group")).toHaveLength(18);
+  });
+
+  it("counts uncategorized entries: 25 items + 13 groups = 38", () => {
+    expect(model.uncategorizedCount).toBe(38);
+  });
+
+  it("chip counts include GROUPS, not just items (Projects: 3 groups, Notes: 2 documents)", () => {
+    const byName = new Map(model.categories.map((c) => [c.name, c.entryCount]));
+    expect(byName.get("Credentials")).toBe(1);
+    expect(byName.get("Prompts")).toBe(4);
+    expect(byName.get("Notes")).toBe(2);
+    expect(byName.get("Projects")).toBe(3);
+  });
+
+  it("never puts a value in a row (T3: redaction survives the view model)", () => {
+    for (const row of model.rows) {
+      expect((row as LibraryRow & { value?: string }).value).toBeUndefined();
+    }
+  });
+
+  it("counts trash separately (2 trashed items)", () => {
+    expect(model.trashCount).toBe(2);
+    expect(model.firstRun).toBe(false);
+  });
+
+  it("marks document groups with size hints, classic groups with live member counts", () => {
+    const doc = model.rowById.get("d1")!;
+    expect(doc.isDocument).toBe(true);
+    expect(doc.docChars).toBeGreaterThan(0);
+    expect(doc.memberCount).toBeUndefined();
+    const classic = model.rowById.get("g1")!;
+    expect(classic.isDocument).toBe(false);
+    expect(classic.memberCount).toBe(2); // i1 + p1, both live
+  });
+});
+
+describe("§85 filterAndRank — the desktop's list pipeline", () => {
+  const model = buildLibraryModel(importedState());
+
+  it("all view, empty query: everything, ranked (pinned first)", () => {
+    const rows = filterAndRank(model, { view: "all" }, "");
+    expect(rows).toHaveLength(48);
+  });
+
+  it("category view: the subtree's items AND groups (Projects → 3 groups)", () => {
+    const rows = filterAndRank(model, { view: "category", categoryId: "cat-proj" }, "");
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.kind === "group")).toBe(true);
+  });
+
+  it("uncategorized view: the 38 the old screen never showed", () => {
+    const rows = filterAndRank(model, { view: "uncategorized" }, "");
+    expect(rows).toHaveLength(38);
+  });
+
+  it("instant search matches the core's engine (query 'Prompt 3' → that row)", () => {
+    const rows = filterAndRank(model, { view: "all" }, "Prompt 3");
+    expect(rows.map((r) => r.name)).toContain("Prompt 3");
+  });
+
+  it("search composes with the view filter (Projects + query '2' → Group 2)", () => {
+    const rows = filterAndRank(model, { view: "category", categoryId: "cat-proj" }, "Group 2");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.name).toBe("Group 2");
+  });
+});
+
+describe("§85 the desktop's own shapes — parented categories count subtree-wide", () => {
+  it("a child category's entries count under the parent chip (§41)", () => {
+    const json = JSON.stringify({
+      schemaVersion: 1,
+      appVersion: "1.16.0",
+      encryption: { enabled: false },
+      settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: false, managerBounds: null },
+      categories: [
+        { id: "root", name: "Projects", sortOrder: 0 },
+        { id: "child", name: "Hibana", sortOrder: 1, parentId: "root" },
+      ],
+      items: [
+        { id: "a", name: "Root item", key: "", value: "v", note: "", categoryId: "root", tags: [], isSecret: false, pinned: false, useCount: 0, lastUsedAt: null, createdAt: "2026-11-01T10:00:00Z", updatedAt: "2026-11-01T10:00:00Z", deletedAt: null },
+        { id: "b", name: "Child item", key: "", value: "v", note: "", categoryId: "child", tags: [], isSecret: false, pinned: false, useCount: 0, lastUsedAt: null, createdAt: "2026-11-01T10:00:00Z", updatedAt: "2026-11-01T10:00:00Z", deletedAt: null },
+      ],
+      groups: [],
+    });
+    const opened = New("/mem", "0.8.0", memPort());
+    if (!opened.ok) throw new Error("store open failed");
+    const applied = ImportBackup(opened.store, "replace", json);
+    if (!applied.ok) throw new Error(applied.error);
+    const model = buildLibraryModel(new Service(opened.store).GetState());
+
+    const projects = model.categories.find((c) => c.name === "Projects")!;
+    expect(projects.entryCount).toBe(2); // own + the subtree's
+    const parentRows = filterAndRank(model, { view: "category", categoryId: "root" }, "");
+    expect(parentRows).toHaveLength(2);
+  });
+});

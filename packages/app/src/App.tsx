@@ -58,6 +58,7 @@ import { LoadFailedScreen } from "./ui/LoadFailedScreen";
 import { MaskScreen } from "./ui/MaskScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
 import { WelcomeScreen } from "./ui/WelcomeScreen";
+import { library } from "./strings";
 
 type Phase =
   | { readonly kind: "boot" } // deciding / silently opening (renders the mask)
@@ -73,6 +74,9 @@ export default function App() {
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [bootstrapBusy, setBootstrapBusy] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  /** §85: "Imported N entries." — shown once on the Library after a
+   *  completed import (the v0.7.0 report could not tell it worked). */
+  const [importNotice, setImportNotice] = useState<string | null>(null);
   const sessionRef = useRef<VaultSession | null>(null);
   const phaseRef = useRef<Phase>({ kind: "boot" });
   const bootstrapBusyRef = useRef(false);
@@ -88,11 +92,12 @@ export default function App() {
   }, []);
 
   const adoptSession = useCallback(
-    (next: VaultSession) => {
+    (next: VaultSession, notice: string | null = null) => {
       sessionRef.current = next;
       setSession(next);
       setSettingsVisible(false);
       setBootstrapError(null);
+      setImportNotice(notice);
       goPhase({ kind: "ready" });
     },
     [goPhase],
@@ -224,7 +229,15 @@ export default function App() {
           const outcome = await importFromBackup(picked.text);
           if (outcome.ok) {
             explicitSetupRef.current = true; // §82: answered in this process
-            adoptSession(outcome.session);
+            // §85: the counted import lands as the Library's one-shot
+            // notice — "Imported N entries." — so the completed import is
+            // visible, not silent (the v0.7.0 report's first confusion).
+            adoptSession(
+              outcome.session,
+              outcome.importedCount !== null
+                ? library.imported(outcome.importedCount)
+                : null,
+            );
             settled = true;
           } else if (outcome.kind === "import") {
             setBootstrapError(outcome.error);
@@ -282,7 +295,13 @@ export default function App() {
       ) : settingsVisible ? (
         <SettingsScreen onClose={() => setSettingsVisible(false)} />
       ) : session !== null ? (
-        <LibraryHome view={session.libraryView()} onOpenSettings={() => setSettingsVisible(true)} />
+        <LibraryHome
+          getModel={() => session.libraryView()}
+          dispatch={session.dispatch}
+          onOpenSettings={() => setSettingsVisible(true)}
+          importNotice={importNotice}
+          onDismissImportNotice={() => setImportNotice(null)}
+        />
       ) : (
         // "ready" without a session can only be a raced re-lock — mask.
         <MaskScreen />
