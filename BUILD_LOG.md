@@ -758,3 +758,57 @@ menu; creates/edits/deletes round-trip with the toast + Undo; Settings'
 four sections render and the theme switch re-skins live; Export backup
 hands the share sheet a clavis-backup-*.json the desktop accepts. §3.5
 unmeasured; iOS NOT VERIFIED (§63).
+
+## Build Session 11 (§87) — 2026-12-01 — the v0.9.0 regression: the carriers must fill their hosts, release v0.10.0
+
+**The owner's v0.9.0 device report:** "It became way worse… a blank dark
+page with offsetted chips and no data showing" — the search placeholder
+and the four chips (All (11) / Credentials (1) / Prompts (4) / Notes (0))
+pushed into the status bar, the + button overlapping the battery, the
+header row absent, the body blank. The chip counts matched the working
+v0.8.0 screenshot — the DATA was intact; a pure layout regression.
+
+**What shipped:** §87 (DECISIONS has the full entry) — the three §86
+theme carriers (App root, NewSheet, EditorSheet Modal roots) now carry
+`flex-1` in both branches: a registered root without flex:1 measures at
+content height and every flex-1 below it collapses (zero-height FlatList
+= the blank body; the header column slid up under the status bar = the
+offsetted chips). Plus the carrierLayout.test.ts structural guard (any
+carrier missing flex-1, or a dark branch missing `dark`, fails the
+build) and the version stamp 0.10.0 / versionCode 10.
+
+**Gates:** typecheck (4 workspaces), ESLint, `test:core` **205/205**
+(202 + 3 carrier guard), `lint:tokens`, `check:contrast` (30/30 AA),
+`check:version` (green at the v0.10.0 tag) — all green before the build.
+
+**The sandbox: FRESH (ninth generation) — everything from zero.** No
+Android SDK, no gradle caches, no repo clone. The SDK rebuild: cmdline-
+tools → licenses → platform-tools, platforms;android-37.0,
+build-tools;37.0.0 + 36.0.0, ndk;27.1.12297006, cmake;3.22.1 (~2.6 GB).
+The §78 host sacrifice ran FIRST this time (node_modules 1.2 GB + .next
+69 MB + bun's install cache 1.7 GB — 7.3 GB free before the fetch).
+
+**The APK: two §78 rounds.** Round 1: the 3.2 GB dependency fetch
+converged, then the daemon vanished mid-Metro-bundle ("Gradle build
+daemon disappeared unexpectedly" — the OOM killer's signature; 84% disk,
+1.5 GB free after the fetch). Round 2: **BUILD SUCCESSFUL in 5m 55s**,
+414 actionable tasks (243 executed, 171 up-to-date — round 1's progress
+persisted). Disk peaked at 98% with 216 MB to spare — the Session-10
+profile exactly. The post-APK sweep (app/build, android/build, .cxx,
+ALL of ~/.gradle) recovered to 3.5 GB free.
+
+**aapt-verified:** `versionCode='10' versionName='0.10.0'`, minSdk 33 /
+targetSdk 36, **permissions exactly `VIBRATE`** (plus the app's own
+DYNAMIC_RECEIVER_NOT_EXPORTED) — **still NO INTERNET** (D9), arm64-v8a
+only (28,225,768 bytes).
+
+**apksigner-verified:** V2 signer cert SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+the same cert as v0.1.0–v0.9.0 (installs over them).
+
+**NOT VERIFIED:** the device run — the owner's v0.10.0 install is it.
+Expected: the v0.8.0 geometry returns (header row, inset-padded toolbar,
+pills, the list's rows) WITH the §86 surface (the + button's New menu,
+the editor suite, Settings' four sections, Export backup) — none of
+which ever rendered on a device; v0.9.0 was broken at the root. §3.5
+unmeasured; iOS NOT VERIFIED (§63).

@@ -1,7 +1,39 @@
 # Changelog — Clavis Mobile spec set
 
+# Changelog — Clavis Mobile spec set
+
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
+
+## Build Session 11 — 2026-12-01 — the v0.9.0 regression fixed, release v0.10.0
+
+- **The owner's v0.9.0 device report:** "It became way worse… a blank
+  dark page with offsetted chips and no data showing" — the search bar
+  and the four chips pushed into the status bar, the header row absent,
+  the body blank. The chip counts matched v0.8.0's working screenshot:
+  the DATA was intact; a pure layout regression.
+- **Root cause (§87):** the §86 theme carriers shipped WITHOUT flex-1.
+  The carrier View became the app's registered root (and each Modal's
+  root child); a root element without flex:1 is measured at CONTENT
+  height — every flex-1 below it (the screens' SafeAreaViews, the
+  Library's FlatList) collapsed. The FlatList took zero height (the
+  blank body); the header column shifted the toolbar and chips up under
+  the status bar. v0.8.0's Fragment root had each screen as a flex-1
+  root child — the carrier broke that geometry.
+- **The fix (one variable, §81.3):** all three carriers (App root,
+  NewSheet, EditorSheet) now carry `flex-1` in both branches — a carrier
+  is the LAYOUT ROOT of its host (the app root or a Modal's full-screen
+  native root) and must fill it. The §86 surface (chips fix, + button,
+  editor suite, Settings, DNA, Export backup) rides along for its first
+  real device gate.
+- **New guard (§87):** `carrierLayout.test.ts` — a node-pure structural
+  scan that fails the build on any `className={dark ? … : …}` carrier
+  missing flex-1 (or losing the `dark` class). 205/205 (202 + 3).
+- **Verification:** typecheck (4 workspaces), ESLint, `test:core`
+  **205/205**, `lint:tokens`, `check:contrast` (30/30 AA) — all green
+  before the build. The APK: versionCode 10 / 0.10.0, arm64-v8a,
+  minSdk 33, permissions exactly VIBRATE — NO INTERNET, same signing
+  cert as v0.1.0–v0.9.0.
 
 ## Build Session 10 — 2026-12-01 — the write surface, release v0.9.0
 

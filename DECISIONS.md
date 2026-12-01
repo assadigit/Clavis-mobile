@@ -952,3 +952,55 @@ delete toast's Undo restores; Settings shows the four sections and the
 theme switch re-skins live; Export backup opens the share sheet with a
 clavis-backup-*.json the desktop accepts. §3.5 gates remain unmeasured.
 iOS NOT VERIFIED (§63).
+
+## §87 — Build Session 11 (2026-12-01): the v0.9.0 regression — the theme carriers MUST fill their hosts — release v0.10.0
+
+**The owner's v0.9.0 device report:** "It became way worse… a blank dark
+page with offsetted chips and no data showing" (screenshot: the search
+placeholder and the four chips (All (11) / Credentials (1) / Prompts (4)
+/ Notes (0)) pushed into the status bar, the + button overlapping the
+battery, the header row absent, and an entirely blank body under the
+chips). The chip counts match the working v0.8.0 screenshot — the DATA
+was intact; this was a pure layout regression.
+
+**Root cause: the §86 carrier shipped without flex-1.** The §86
+carrier-wrapper pattern added `<View className={dark ? "dark" : ""}>` as
+the app's registered ROOT element (and, inside every RN Modal, as the
+Modal root's first child). A registered component's root element without
+`flex: 1` is measured at CONTENT height by the app's root host — every
+`flex-1` below it (the screens' SafeAreaViews, the Library's FlatList)
+resolves against an unbounded chain and collapses: the FlatList took
+ZERO height (the blank body — "no data showing"), and the header column's
+measure pass shifted the toolbar and chips up under the status bar (the
+"offsetted chips", the absent header row). v0.8.0's root was a Fragment
+whose children were each flex-1 screens — the carrier broke that
+geometry the moment it wrapped them without stretching.
+
+**The fix (one variable, §81.3): the carriers carry `flex-1`.** All three
+carriers — App.tsx's root and the NewSheet/EditorSheet Modal roots —
+became `className={dark ? "dark flex-1" : "flex-1"}`. The carrier is not
+just a theme marker: under the class strategy it is the LAYOUT ROOT of
+its host (the app root or a Modal's own full-screen native root), and a
+layout root must fill its host. Nothing else changed — the §86 chip fix,
+the editor suite, Settings, and the DNA pass ride along for their first
+real device gate.
+
+**The §87 invariant (extends §86's):** every `className={dark ? … : …}`
+carrier must carry `flex-1` in BOTH branches. Pinned by a new structural
+guard (`carrierLayout.test.ts`, node-pure source scan over
+packages/app/src — the D36 rule bars render tests): it fails the build
+on any carrier without flex-1 and on any dark branch that loses the
+`dark` class. 205/205 (202 + 3 guard tests).
+
+Release v0.10.0: versionCode 10, same signing cert (installs over
+v0.1.0–v0.9.0), permissions exactly VIBRATE (+ the app's own
+DYNAMIC_RECEIVER), still NO INTERNET (D9), arm64-v8a only, minSdk 33 /
+targetSdk 36.
+
+NOT VERIFIED until the owner installs v0.10.0 — expected: the v0.8.0
+geometry returns (header row, inset-padded toolbar, pills, the list with
+its 11 rows) WITH the §86 surface (the + button opening the New menu,
+the editor suite, the four Settings sections, Export backup). If the
+chips still misbehave on filter switches, that is the §86 fix's own
+device gate, now unmasked. §3.5 gates remain unmeasured; iOS NOT
+VERIFIED (§63).
