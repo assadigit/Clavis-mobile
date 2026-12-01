@@ -80,11 +80,15 @@ export function LibraryHome({
           </Text>
         </View>
 
-        <View className="gap-2" accessibilityRole="list">
+        {/* §81: NO accessibilityRole here — Android's ReactAccessibilityDelegate
+            accepts a fixed role whitelist (button, header, alert, …) and THROWS
+            JSApplicationIllegalArgumentException (a hard crash at mount) for
+            the iOS/web-only union values "list"/"listitem". The rows keep
+            their accessibilityLabel; the container keeps none. */}
+        <View className="gap-2">
           {view.categories.map((category) => (
             <View
               key={category.id}
-              accessibilityRole="listitem"
               accessibilityLabel={category.name}
               className="min-h-12 flex-row items-center justify-between rounded-xl border border-line bg-surface px-4 dark:border-line-night dark:bg-surface-night"
             >
