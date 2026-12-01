@@ -3,14 +3,13 @@
  * (02-ARCHITECTURE §4, D34; the interface lives in the core at
  * packages/core/src/envelope/ports.ts and stays RN-free).
  *
- * §79 (owner override of D20's mandatory auth binding): the 32-byte envelope
- * key is wrapped by the OS keystore/keychain under the item name
- * `clavis.envelope.key` WITHOUT `requireAuthentication` — a plain item,
- * readable whenever the device is unlocked. The lock is OPT-IN: when the
- * user enables "Lock with fingerprint" in Settings, the app gates the whole
- * open flow with an expo-local-authentication prompt BEFORE unwrapping
- * (single system prompt, no keystore user-auth binding — the exotic native
- * path that crashed the owner's POCO in v0.1.0 is gone entirely).
+ * §79, then §80 (owner instruction on the v0.2.0 device report): the
+ * 32-byte envelope key is wrapped by the OS keystore/keychain under the
+ * item name `clavis.envelope.key` WITHOUT `requireAuthentication` — a
+ * plain item, readable whenever the device is unlocked. Phase 1 has NO
+ * lock surface at all (no prompt, no toggle, no lock screen); the security
+ * options return in a later phase, designed against a working MVP. No
+ * biometric API is reachable in any code path.
  *
  * Failure routing:
  * - `unwrapKey()` resolving `null` ⇔ no entry OR the key was invalidated
@@ -35,7 +34,7 @@ import * as SecureStore from "expo-secure-store";
 /** ARCH §3: the secure-store item that wraps the envelope key. */
 const KEY_ITEM = "clavis.envelope.key";
 
-/** The secure-store options every access uses — §79: no auth binding. */
+/** The secure-store options every access uses — §79/§80: no auth binding. */
 function itemOptions(): SecureStore.SecureStoreOptions {
   return {
     // The wrapped key must never migrate off this device with a backup —
@@ -46,7 +45,7 @@ function itemOptions(): SecureStore.SecureStoreOptions {
 }
 
 export const secureKeyPort: KeyPort = {
-  requiresAuth: false, // §79 — the opt-in lock gates app-side, before unwrap
+  requiresAuth: false, // §80 — no lock surface anywhere in Phase 1
 
   async wrapKey(bytes: Uint8Array): Promise<void> {
     await SecureStore.setItemAsync(KEY_ITEM, base64Encode(bytes), itemOptions());

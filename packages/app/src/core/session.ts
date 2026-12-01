@@ -1,24 +1,21 @@
 /**
- * The vault session wiring — the app-side lifecycle glue for the §79 flows
- * (SPEC §6.1/§6.2, ARCH §3/§6, D21/D22; D17/D18/D20 as amended by §79).
+ * The vault session wiring — the app-side lifecycle glue for the §80 flows
+ * (SPEC §6.1/§6.2, ARCH §3/§6, D21/D22; D17/D18/D20 as amended by §79, then
+ * §80).
  *
- * §79 (owner instruction, on the v0.1.0 device report): the app opens
- * NORMALLY by default — no PIN, no fingerprint. The lock is an opt-in
- * Settings toggle; when on, ONE expo-local-authentication prompt (with the
- * device-passcode fallback) gates the open. The vault key itself is stored
- * as a plain secure-store item (keyPort.ts, §79) — v0.1.0's
- * `requireAuthentication` keystore binding (the double-prompt exotic native
- * path that crashed the owner's POCO after the fingerprint dialog) is gone.
+ * §80 (owner instruction, on the v0.2.0 device report): Phase 1 has NO lock
+ * surface at all. The app opens straight in — no PIN, no fingerprint, no
+ * lock screen, no Settings toggle — the objective is a working MVP; the
+ * security options return in a later phase, designed against a working app.
+ * There is no expo-local-authentication dependency anywhere in the project,
+ * and the vault key is a plain secure-store item (keyPort.ts, §79) — no
+ * biometric API is reachable in any code path, robust whatever the OEM.
  *
- * This module owns the five flows; components only render and call:
+ * This module owns the flows; components only render and call:
  *
- * ── Cold start / return — openVault({ gate }) ─────────────────────────────
- *   The caller (App.tsx) probes the envelope file + the settings file:
- *   no vault ⇒ the Welcome landing (below); vault + lock OFF ⇒ openVault
- *   with gate:false — straight in, no prompt; vault + lock ON ⇒ gate:true —
- *   the single biometric/passcode prompt first. The gate failing or being
- *   cancelled is the retryable "auth" outcome; the vault never opens behind
- *   a cancelled prompt.
+ * ── Cold start / return — openVault() ────────────────────────────────────
+ *   The caller (App.tsx) probes the envelope file: no vault ⇒ the Welcome
+ *   landing (below); vault ⇒ openVault() — straight in, no prompt.
  *
  * ── First run — the Welcome landing (owner's exact shape) ────────────────
  *   "Import from Backup" | "Create new Clavis". Create: re-key + the sealed
@@ -37,10 +34,10 @@
  *
  * ── Re-lock (D18) — the session's dispose() ───────────────────────────────
  *   AppState → background: the caller disposes the session (zeroes the
- *   in-memory key, drops the store) and renders the MASK; on return, lock
- *   ON ⇒ LOCKED again, lock OFF ⇒ openVault({ gate: false }) — the mask
- *   stays up until the silent reopen finishes. Lock clears every in-memory
- *   secret in both modes; only the PROMPT is optional now.
+ *   in-memory key, drops the store) and renders the MASK; on return,
+ *   openVault() reopens silently — the mask stays up until it finishes.
+ *   Backgrounding still clears every in-memory secret; the PROMPT class is
+ *   gone entirely in Phase 1 (§80).
  */
 
 import {
@@ -54,8 +51,6 @@ import {
   isKeyLoss,
   type Store,
 } from "@clavis/core";
-import { strings } from "@clavis/strings";
-import * as LocalAuthentication from "expo-local-authentication";
 import { getRandomValues } from "expo-crypto";
 import { deleteWrappedKey, secureKeyPort } from "./keyPort";
 import { createMemPort } from "./memPort";
@@ -119,8 +114,6 @@ export interface VaultSession {
 
 export type VaultOpenOutcome =
   | { readonly ok: true; readonly session: VaultSession }
-  /** An OS auth prompt failed/cancelled — stay LOCKED (retryable, never key loss). */
-  | { readonly ok: false; readonly kind: "auth" }
   /** D21 — the key cannot unwrap this vault (or did not open the envelope). */
   | { readonly ok: false; readonly kind: "keyloss" }
   /** §5.11 load-failure panel — corrupt envelope / unreadable data. */
@@ -135,43 +128,17 @@ export type VaultBootstrapOutcome =
   | { readonly ok: false; readonly kind: "import"; readonly error: string };
 
 /**
- * The opt-in gate (§6.1 as amended by §79): biometric via
- * expo-local-authentication, with the device-passcode fallback per its API.
+ * Opens the existing vault — straight in, no prompt (§80: Phase 1 has no
+ * lock surface; the caller has already probed the envelope file).
  */
-async function authenticateGate(): Promise<boolean> {
-  try {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: strings.lock.unlock,
-      disableDeviceFallback: false, // the device passcode/pattern remains a valid unlock
-    });
-    return result.success;
-  } catch {
-    // A throwing prompt (OEM quirks) is a failed gate, not a crash loop:
-    // the user stays on the lock screen and can try again.
-    return false;
-  }
-}
-
-/**
- * Opens the existing vault. `gate: true` (the lock setting is on) runs the
- * single biometric/passcode prompt FIRST — a cancelled prompt never touches
- * the key. `gate: false` opens silently (§79 default).
- */
-export async function openVault(options: { gate: boolean }): Promise<VaultOpenOutcome> {
-  if (options.gate) {
-    const authenticated = await authenticateGate();
-    if (!authenticated) {
-      return { ok: false, kind: "auth" };
-    }
-  }
+export async function openVault(): Promise<VaultOpenOutcome> {
   return openExistingVault();
 }
 
 /**
  * "Create new Clavis" (the Welcome landing) and the key-loss "Start a new
  * vault" (D21) — one flow: wipe any old-key artifacts, re-key, seal the
- * StarterVault (D22). No gate: with the lock off there is nothing to prompt
- * with, and with it on the caller already sat behind one.
+ * StarterVault (D22). No gate (§80).
  */
 export async function createNewVault(): Promise<VaultBootstrapOutcome> {
   const port = await rekeyFreshPort();

@@ -38,6 +38,18 @@ tells you where everything is and what the next (implementation) session should 
   with ImportBackup(replace). Same signing cert as v0.1.0 (installs over
   it); permissions identical (aapt-verified, still NO INTERNET). DECISIONS
   §79; BUILD_LOG has the diagnosis + the second build saga.
+- **Build Session 4 (2026-12-02): the v0.2.0 device report answered —
+  biometric OUT of Phase 1 (§80); release v0.3.0 published.** With the
+  opt-in lock toggled on, the owner's install still prompted and crashed.
+  **v0.3.0 has NO biometric surface at all:** expo-local-authentication
+  uninstalled, the lock screen/settings-module/LOCKED phase deleted,
+  `openVault()` opens straight in; the USE_BIOMETRIC permission family is
+  gone from the manifest (aapt-verified: exactly VIBRATE remains — still
+  NO INTERNET). The objective is a working MVP; the security options
+  return in a later phase as a fresh design (§80.4). Same signing cert
+  (installs over v0.2.0). BUILD_LOG's third saga records the sandbox
+  process-reaper diagnosis (only repeated foreground gradle rounds
+  converge a build).
 - **Two environment incidents, both recovered.** Session 3 lost Sessions 1–2 (*(rc)*);
   Session 4 lost everything local again (*(rc2)* — the full set was reconstructed from the
   v1.16.0 sources and the surviving session prompts). Rule going forward (D48 note):
@@ -67,17 +79,17 @@ tells you where everything is and what the next (implementation) session should 
   was diffed, archived to /tmp, and removed), the SDK reinstalled from
   Google's cmdline-tools, and the release rebuilt from scratch. Working
   local path is now `/home/z/my-project/download/clavis-mobile/`.
-- **The core is implemented; the app is at its second device gate.** The repo
+- **The core is implemented; the app is at its third device gate.** The repo
   holds the spec set + the complete core parity suite (165/165) + the app
-  shell (§79 flows: optional lock, landing, import, settings, key-loss exits)
-  + the release tooling. Build Session 4: the copy path (clipboard-html +
-  Quick sheet), editors, search UI, export/share — BUILD_LOG's next-slice
-  note; the owner's v0.2.0 report steers.
+  shell (§79/§80 flows: straight-in open, landing, import, settings version
+  stamp, key-loss exits) + the release tooling. Build Session 5: the copy
+  path (clipboard-html + Quick sheet), editors, search UI, export/share —
+  BUILD_LOG's next-slice note; the owner's v0.3.0 report steers.
 - GitHub releases: **https://github.com/assadigit/Clavis-mobile/releases** —
-  every release carries the APK (§73); v0.1.0 and v0.2.0 are live (v0.2.0
-  installs over v0.1.0 — same cert). The signing keystore lives in `keys/`
-  (committed, §73 rationale — never lose it: a lost key means the next APK
-  cannot install over the old one).
+  every release carries the APK (§73); v0.1.0, v0.2.0 and v0.3.0 are live
+  (each installs over the previous — same cert). The signing keystore lives
+  in `keys/` (committed, §73 rationale — never lose it: a lost key means
+  the next APK cannot install over the old one).
 
 ## What shipped this session
 

@@ -3,6 +3,31 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 4 — 2026-12-02 — biometric out of Phase 1 (§80), release v0.3.0
+
+- **The owner's v0.2.0 device report drove the removal (DECISIONS §80):**
+  with the opt-in lock toggled on, the app still prompted for biometric
+  unlock and crashed. **v0.3.0 has NO biometric surface at all — the
+  objective is a working MVP; security options return in a later phase,
+  designed against a working app.**
+- **The removal is total:** expo-local-authentication uninstalled (no
+  biometric API exists in the project), the lock screen, the LOCKED phase,
+  the settings module and the toggle deleted; `openVault()` opens straight
+  in. Settings keeps only the version stamp (D52). A stale v0.2.0
+  `settings.json` on the device is inert — nothing reads it.
+- **Permissions shrank to exactly `VIBRATE`** (aapt-verified): the
+  USE_BIOMETRIC/USE_FINGERPRINT family is no longer requested and is
+  hard-blocked in the production manifest; the iOS Face ID usage string is
+  gone. **Still NO INTERNET (D9).**
+- **Release v0.3.0:** versionCode 3, same signing cert as v0.1.0/v0.2.0
+  (installs over them), arm64-v8a, built by §78's protocol (new finding
+  in BUILD_LOG: the sandbox reaps every process at shell-call end — only
+  repeated foreground rounds can converge a build).
+- Gates: typecheck/lint/lint:tokens/check:contrast green, **test:core
+  165/165**, check:version green at tag v0.3.0. NOT VERIFIED: the device
+  run itself — the owner's v0.3.0 install is it; §3.5 unmeasured; iOS
+  NOT VERIFIED (§63).
+
 ## Build Session 3 — 2026-12-01 — the lock inversion (§79), first-run landing, release v0.2.0
 
 - **The owner's v0.1.0 device report drove a redesign (DECISIONS §79):** the

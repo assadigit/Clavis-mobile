@@ -234,3 +234,76 @@ The §78 protocol held, with two NEW findings for the next session:
 - §5.8B per-file imports (.md/.txt, conflict handling) are NOT in the
   landing — only §5.8A full backups and fragments. Export/share, the copy
   path, editors and search UI remain later slices (see §79's closing note).
+
+## Build Session 4 — 2026-12-02 — the v0.2.0 device report: biometric out of Phase 1, release v0.3.0
+
+**Scope state:** the owner installed v0.2.0 — with the opt-in lock toggled on
+on the device, the app still prompted and crashed at the prompt (the same
+MIUI-class failure as v0.1.0, now behind the opt-in). The owner's instruction
+was unambiguous: remove the biometric option from Phase 1 entirely; the
+objective is a working MVP; the security options come later, against a
+working app. This session is that removal, shipped as **release v0.3.0**
+(DECISIONS §80).
+
+### The change (§80 — what "removed" means, concretely)
+
+- **expo-local-authentication is UNINSTALLED** — package.json, app.config.ts
+  plugins, lockfile. No biometric API exists in the project; no code path
+  can reach one. The §79 surfaces are deleted: `LockScreen.tsx`,
+  `core/settings.ts` (its only setting was `biometricLock`), the LOCKED
+  phase, the unlock/toggle handlers; `openVault()` lost the `gate` option
+  and the `"auth"` outcome. SettingsScreen keeps only the D52 version
+  stamp. A stale `settings.json` (`{"biometricLock":true}`) may sit on the
+  owner's device from v0.2.0 — it is inert from v0.3.0 (nothing reads it).
+- **The manifest reflects it:** USE_BIOMETRIC/USE_FINGERPRINT are no longer
+  requested AND are in the production `blockedPermissions`
+  (`tools:node="remove"`), so no library manifest can merge them back;
+  `NSFaceIDUsageDescription` is gone. Phase 1 requests NO permission of
+  its own.
+
+### The release (v0.3.0) — verified in this sandbox
+
+- Built by §78's protocol (three rounds — see the saga below);
+  `BUILD SUCCESSFUL in 4m 12s` on the final round, 382 actionable tasks,
+  arm64-v8a only, ~28 MB.
+- **Permissions (aapt2 dump permissions):** exactly `VIBRATE` (+ the
+  self-defined API-33 dynamic-receiver declaration). **The biometric
+  permission family is GONE (§80 verified). Still NO INTERNET — D9 holds.**
+- **Signature (apksigner, V2):** same keystore as v0.1.0/v0.2.0 — cert
+  SHA-256 `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`
+  ⇒ installs over v0.2.0 without uninstalling.
+- versionCode 3 / versionName 0.3.0 / minSdk 33 / targetSdk 36 / arm64-v8a
+  (aapt2 dump badging + xmltree of the merged manifest).
+- Gates: typecheck, lint, lint:tokens, check:contrast green; **test:core
+  165/165**; check:version green (tagged v0.3.0 at release).
+
+### The build saga round three (the sandbox's process reaper, diagnosed)
+
+The §78 constraints held, with one NEW finding that explains a lot:
+1. **The sandbox kills every process when a shell call ends** — gradle
+   daemons (even `setsid`-detached, nohup'd) die silently the moment the
+   launching shell command returns; dmesg shows nothing. A background
+   build is impossible; the ONLY viable pattern is repeated FOREGROUND
+   rounds that each resume from persisted task outputs (§78's rounds are
+   mandatory, not a recovery mechanism). Round 1 of this session also OOM'd
+   (dmesg-confirmed) while the host Next.js dev server was co-resident —
+   stop every heavy process before building.
+2. **Disk, again:** from-scratch intermediates + the stale v0.2.0-era
+   transforms cache (~1.6 GB) overfilled the 9.9 GB disk mid-build. Fix:
+   wipe `~/.gradle/caches/9.4.1/transforms` (stale for the new dependency
+   set anyway) + the §78 host-node_modules removal (restored after the
+   APK existed). Rounds: 1 (daemon OOM'd during configuration, dev server
+   co-resident), 2 (background daemon reaped at shell-call end — the
+   diagnosis), 3 (foreground 600 s timeout, ~252 tasks' progress
+   persisted), 4 (foreground, BUILD FAILED — a task interrupted by round
+   3's kill), 5 (foreground, **BUILD SUCCESSFUL in 4m 12s**).
+
+### Not done / not verified (honest)
+
+- **No device run of v0.3.0 yet** — the owner's install IS the device test.
+  Expected: the app opens straight into the vault (or the Welcome landing
+  on a fresh install) with NO prompt of any kind. If anything misbehaves:
+  report the screen + the action, never secret values. §3.5 performance
+  gates: still unmeasured. iOS: NOT VERIFIED (§63).
+- The later security phase (the lock's return) is a fresh design decision
+  against the working MVP (§80.4) — not a revert.

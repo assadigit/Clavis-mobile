@@ -5,23 +5,26 @@
  * from this file + the plugins below. Hand-edits to native projects are
  * forbidden (they are silently regenerated away).
  *
- * Follows SPEC §10.2's config verbatim with the Build-Session-2 amendments:
- * - version `0.2.0` + versionCode/buildNumber `2` (D52 five-place guard:
+ * Follows SPEC §10.2's config with the Build-Session-2/4 amendments:
+ * - version `0.3.0` + versionCode/buildNumber `3` (D52 five-place guard:
  *   root package.json, packages/core/src/version.ts APP_VERSION, this file,
- *   the git tag — the guard tools/check-version.mjs lands with the build
- *   track);
+ *   the git tag — the guard is tools/check-version.mjs);
  * - expo-build-properties carries the D60 OS floors: Android 13 (API 33,
  *   the owner's POCO M2012K11AG is the floor device) and iOS 17.0
  *   (nominal — no iOS device in the fleet, §63);
  * - the local withAndroidSigning plugin injects the §73 release signing
  *   config from the repo-root `keys/keystore.properties`.
  *
- * `expo-document-picker` from §10.2's plugin list was absent in v0.1.0
- * (import/export was a later slice); §79 pulls the IMPORT half forward for
- * the first-run landing ("Import from Backup") — it re-added here with that
- * phase. SAF on Android: no storage permission is requested, so §10.2's
- * "the only permission is USE_BIOMETRIC" statement still holds (verified
- * against the merged manifest after every release build).
+ * §80 (owner instruction on the v0.2.0 device report): Phase 1 has NO
+ * biometric surface — expo-local-authentication is UNINSTALLED, the
+ * USE_BIOMETRIC permission is not requested (and is hard-blocked in the
+ * production manifest alongside the strays, so no library manifest can
+ * merge it back), and the Face ID usage string is gone. The app requests
+ * NO permission of its own in Phase 1; the security options return in a
+ * later phase, designed against a working MVP.
+ *
+ * `expo-document-picker` (§79's landing "Import from Backup") stays: SAF on
+ * Android needs no storage permission.
  */
 
 import type { ExpoConfig } from "expo/config";
@@ -39,20 +42,21 @@ import type { ExpoConfig } from "expo/config";
  */
 const isProductionBuild = process.env.CLAVIS_ENV === "production";
 
-/* ── Permissions: the clipboard statement, said plainly (§10.2) ─────────────
+/* ── Permissions (§80: Phase 1 requests NOTHING of its own) ──────────────
  *
  * Writing to the clipboard needs NO permission on either platform. Android:
  * apps write their own pasteboard content freely; READ_CLIPBOARD (reading
  * *others'*) is never requested. iOS: UIPasteboard writes need no
- * entitlement; the iOS 16 paste notification concerns reads. The only
- * permission this app requests is USE_BIOMETRIC (and Face ID via the usage
- * string below). ──────────────────────────────────────────────────────────── */
+ * entitlement; the iOS 16 paste notification concerns reads. §80: Phase 1
+ * requests NO permission of its own — the biometric family is blocked in
+ * production so no library manifest can merge it back in.
+ * ──────────────────────────────────────────────────────────────────────── */
 
 const config: ExpoConfig = {
   name: "Clavis",
   slug: "clavis-mobile",
   scheme: "clavis", // clavis:// deep link (import flow, §3.2)
-  version: "0.2.0", // guarded, §10.5 (D52)
+  version: "0.3.0", // guarded, §10.5 (D52)
   orientation: "portrait",
   userInterfaceStyle: "automatic", // dark mode follows OS (D27)
   // New Architecture is the only architecture in Expo SDK 58 — D66 holds by
@@ -62,22 +66,23 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   ios: {
     bundleIdentifier: "app.clavis.mobile",
-    buildNumber: "2", // guarded, §10.5 (D52)
-    infoPlist: {
-      NSFaceIDUsageDescription: "Clavis uses Face ID to unlock your vault.",
-    },
+    buildNumber: "3", // guarded, §10.5 (D52)
+    // §80: NSFaceIDUsageDescription removed — no biometric surface in Phase 1.
   },
   android: {
     package: "app.clavis.mobile",
-    versionCode: 2, // guarded, §10.5 (D52)
-    permissions: ["android.permission.USE_BIOMETRIC"],
+    versionCode: 3, // guarded, §10.5 (D52)
+    // §80: no `permissions` — Phase 1 requests nothing of its own.
     allowBackup: false, // no adb backup of the sandbox — secrets app rule
     ...(isProductionBuild
       ? {
           blockedPermissions: [
             "android.permission.INTERNET",
-            // Library-manifest strays that merge in beyond §10.2's "the only
-            // permission is USE_BIOMETRIC" statement — removed for the same
+            // §80: the biometric family is gone in Phase 1 — block it so no
+            // library manifest can merge it back in.
+            "android.permission.USE_BIOMETRIC",
+            "android.permission.USE_FINGERPRINT",
+            // Library-manifest strays that merge in — removed for the same
             // reason: nothing in the app exercises them.
             "android.permission.SYSTEM_ALERT_WINDOW",
             "android.permission.READ_EXTERNAL_STORAGE",
@@ -93,7 +98,6 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-secure-store",
-    "expo-local-authentication",
     "expo-document-picker", // §79: the landing's "Import from Backup" (SAF — no permission)
     [
       "expo-build-properties",

@@ -502,3 +502,50 @@ tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
   v0.2.0 (§3.5 gates still unmeasured). The §5.8B per-file imports
   (.md/.txt with conflict handling) are NOT in the landing — only §5.8A
   backups and fragments; the full import UI stays a later slice.
+
+## Build Session 4 (§80–…) — 2026-12-02 — the v0.2.0 device report: biometric out of Phase 1
+
+**§80 — Phase 1 has NO lock surface (owner instruction, on the v0.2.0 device
+report: "It still asks for biometric unlock, but then crashes. Remove this
+biometric option from phase 1 of the app. When the app worked, we make the
+security options. The current objective is a working MVP.").** What was
+unclear: whether the §79 opt-in lock (toggle off by default, plain
+single-prompt gate) was safe to keep beside the MVP. The owner's v0.2.0
+install still hit the prompt and crashed — the toggle had been enabled on
+the device, and the MIUI-class prompt path died again (same failure class
+as v0.1.0, now behind an opt-in). Choice: remove the ENTIRE biometric
+surface from Phase 1 — the app opens straight in, always; security options
+return in a later phase, designed against a working MVP. Why: two device
+reports in a row implicated the biometric subsystem; no prompt can crash an
+app that never shows one. Concretely:
+
+1. **expo-local-authentication is UNINSTALLED** (package.json, app.config.ts
+   plugins). No biometric API exists in the project — no code path can
+   reach one, whatever the OEM. The USE_BIOMETRIC/USE_FINGERPRINT
+   permissions are no longer requested AND are added to the production
+   `blockedPermissions` (tools:node=remove), so no library manifest can
+   merge them back; the iOS `NSFaceIDUsageDescription` is gone too. Phase 1
+   requests NO permission of its own (the aapt dump after the release build
+   is the proof).
+2. **The §79 surfaces are deleted:** `LockScreen.tsx` and `core/settings.ts`
+   (whose only setting was `biometricLock`) removed; the LOCKED phase, the
+   unlock handler and the toggle handler removed from App.tsx; `openVault()`
+   loses the `gate` option and the `"auth"` outcome — it opens straight in.
+   SettingsScreen stays as the D52 version stamp ("what am I running" for
+   device reports) with NO controls. The §74 no-biometrics copy and the
+   lock-toggle strings are removed from the app strings seam (the §8.2
+   parity keys in @clavis/strings stay — package parity, unused).
+3. **A stale `settings.json` (`{"biometricLock":true}`) may live on the
+   owner's device from v0.2.0** — it is INERT from v0.3.0 on: nothing reads
+   it (the settings module is deleted). When the later security phase adds
+   real settings, it must NOT blindly trust that file's old flag.
+4. **D17/D18/D20/D21 as amended by §79, then this:** D18's background drop +
+   mask + silent reopen survive unchanged (no prompt anywhere); D21's
+   key-loss screen and exits survive; §79's landing (Import from Backup /
+   Create new Clavis) survives. The lock surfaces' eventual return is a
+   fresh design decision against the working MVP — not a revert of this
+   entry (append-only).
+
+Release v0.3.0: versionCode 3, same signing cert (installs over v0.2.0).
+NOT VERIFIED until the owner installs v0.3.0 (the §3.5 gates remain
+unmeasured; iOS NOT VERIFIED, §63).
