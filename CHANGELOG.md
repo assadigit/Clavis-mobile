@@ -3,6 +3,34 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 7 — 2026-12-01 — the import race fixed, release v0.6.0
+
+- **The owner's v0.5.0 device report: importing a desktop export ended on
+  the load-failed panel.** The backup was never the problem — a desktop
+  v1.16.0 `clavis-backup-*.json` (nested categories, shared + secret items,
+  a rich-text document group) was verified this session to validate and
+  import through the mobile core byte-for-byte. The screen was lied to by a
+  race: on Android the SAF picker is a separate activity, so picking the
+  file fired background→mask→active, and the mask→active handler re-ran
+  `boot()` concurrently with the in-flight import — whose commit phase
+  wipes the vault, re-keys, and rewrites. The concurrent `openVault()` read
+  the pre-wipe key, hit the wiped envelope, and classified the phantom as
+  `loadfailed`, overriding the import's `ready` (DECISIONS §83).
+- **The fix:** a bootstrap flow in flight owns the state machine — the
+  mask→active boot is suppressed while the flow is busy; the import flow
+  itself restores its asking screen (landing / key-loss) on every
+  non-terminal exit with its error, and both flows route unexpected throws
+  to the load-failure panel so the mask can never strand. The disk was
+  never corrupted by the race — if the v0.5.0 import completed on the
+  device, v0.6.0 opens straight into the imported library.
+- **§81's whitelist confirmed:** the report's screenshot was the old
+  `listitem` crash (pre-v0.4.0); RN 0.88.1's `AccessibilityRole` enum ships
+  `ALERT` (and `LIST`) — the error banners' `accessibilityRole="alert"` is
+  safe and unchanged. Only `listitem` was ever the crasher.
+- Gates: typecheck (4 workspaces), ESLint, `test:core` 165/165,
+  `lint:tokens`, `check:contrast` (30/30 AA) green before the build.
+- Version 0.6.0 / versionCode 6 (D52 five-place guard).
+
 ## Build Session 6 — 2026-12-01 — the landing is the home until the vault has content, release v0.5.0
 
 - **The owner's v0.4.0 device report: the app opens, no crash — but it opens

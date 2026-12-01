@@ -1,5 +1,6 @@
 /**
- * The app state machine (§79, then §80; the v0.2.0 device report's answer).
+ * The app state machine (§79, then §80; the v0.2.0 device report's answer;
+ * §83 for the import path).
  *
  *   BOOT ──probe──┬─ no vault ──────────▶ WELCOME ──create/import──▶ READY
  *                 └─ vault ──┬─ content ▶ READY (silent open, no prompt)
@@ -8,7 +9,10 @@
  *   KEY_LOSS ──start fresh / import──▶ READY      (D21)
  *   LOAD_FAILED ──retry──▶ BOOT
  *   any state, AppState → background ──▶ MASK (D18: session dropped,
- *     key zeroed) ──active──▶ BOOT (silent reopen)
+ *     key zeroed) ──active──▶ BOOT (silent reopen) — UNLESS a bootstrap
+ *     flow is in flight (§83): the flow owns the transition, and the
+ *     mask stays up until it lands (ready / its asking screen /
+ *     load-failed).
  *
  * - §80 (owner instruction): Phase 1 has NO lock surface — no PIN, no
  *   fingerprint, no lock screen, no Settings toggle. The app opens
@@ -29,6 +33,14 @@
  *   backgrounds the app (mask ⇒ the screen unmounts) — screen-local state
  *   would silently drop the in-flight result of the very action the user
  *   started.
+ * - §83 (the v0.5.0 device report): the picker's return used to re-run
+ *   boot() concurrently with the in-flight import — openVault() read the
+ *   pre-wipe key and hit the wiped envelope inside the import's re-key
+ *   window (wipe → new key → rewrite), and a good desktop import ended on
+ *   the load-failed panel. The mask→active boot is suppressed while a
+ *   bootstrap flow is busy; the flow itself restores its asking screen on
+ *   every non-terminal exit and never strands the mask (a thrown error
+ *   routes to the load-failure panel).
  * - Dark mode follows the OS (userInterfaceStyle "automatic" + NativeWind
  *   `dark:` variants); the status bar follows the theme; safe areas are
  *   respected on every screen.
@@ -135,8 +147,13 @@ export default function App() {
       } else if (next === "active") {
         // Only the mask → active transition re-runs boot (an overlay — the
         // document picker — must not disturb a session that was never
-        // backgrounded away).
-        if (phaseRef.current.kind === "mask") {
+        // backgrounded away). §83: a bootstrap flow in flight owns the next
+        // transition instead — re-booting here raced the in-flight import's
+        // re-key window (wipe → new key → rewrite): the concurrent
+        // openVault() read the pre-wipe key and hit the wiped envelope, and
+        // a good import ended on the load-failed panel (the v0.5.0 device
+        // report). The flow restores the asking screen itself (below).
+        if (phaseRef.current.kind === "mask" && !bootstrapBusyRef.current) {
           void boot();
         }
       }
@@ -163,6 +180,11 @@ export default function App() {
           return;
         }
         goPhase({ kind: "loadfailed" });
+      } catch {
+        // §83: an unexpected throw must never strand the mask (the
+        // mask→active boot is suppressed while a flow is in flight) — the
+        // load-failure panel's honest "Try again" re-runs the full boot.
+        goPhase({ kind: "loadfailed" });
       } finally {
         bootstrapBusyRef.current = false;
         setBootstrapBusy(false);
@@ -174,38 +196,57 @@ export default function App() {
    * WELCOME/KEY_LOSS "Import from Backup": pick → validate → become the
    * vault. A cancelled pick shows nothing; a failed pick/read or a rejected
    * backup shows its error on the screen that asked.
+   *
+   * §83: the flow also owns the phase while it runs. The picker backgrounds
+   * the app (mask), and the mask→active boot is suppressed while
+   * `bootstrapBusy` holds (see the AppState listener) — so every non-terminal
+   * exit must restore the asking screen itself; a terminal one (a session
+   * adopted, or the load-failure panel) sets its phase here. Nothing else
+   * transitions until this flow is done.
    */
   const handleImportBackup = useCallback(() => {
     if (bootstrapBusyRef.current) {
       return;
     }
+    // The screen the flow was started from — where a cancelled pick, a
+    // pick/read failure, or a rejected backup returns (with its error).
+    const origin: Phase = phaseRef.current.kind === "keyloss" ? { kind: "keyloss" } : { kind: "welcome" };
     bootstrapBusyRef.current = true;
     setBootstrapBusy(true);
     setBootstrapError(null);
     void (async () => {
+      let settled = false; // a terminal phase (ready / loadfailed) was set
       try {
         const picked = await pickAndReadBackup();
-        if (picked.kind === "cancelled") {
-          return;
-        }
         if (picked.kind === "failed") {
           setBootstrapError(picked.error);
-          return;
+        } else if (picked.kind === "ok") {
+          const outcome = await importFromBackup(picked.text);
+          if (outcome.ok) {
+            explicitSetupRef.current = true; // §82: answered in this process
+            adoptSession(outcome.session);
+            settled = true;
+          } else if (outcome.kind === "import") {
+            setBootstrapError(outcome.error);
+          } else {
+            goPhase({ kind: "loadfailed" });
+            settled = true;
+          }
         }
-        const outcome = await importFromBackup(picked.text);
-        if (outcome.ok) {
-          explicitSetupRef.current = true; // §82: answered in this process
-          adoptSession(outcome.session);
-          return;
-        }
-        if (outcome.kind === "import") {
-          setBootstrapError(outcome.error);
-          return;
-        }
+        // cancelled: nothing to show — the finally restores the asking screen
+      } catch {
+        // §83: an unexpected throw mid-flow (the disk may hold a half-run
+        // re-key) — the load-failure panel's "Try again" re-runs the full
+        // boot, which opens whatever state the disk is in. Never strand the
+        // mask.
         goPhase({ kind: "loadfailed" });
+        settled = true;
       } finally {
         bootstrapBusyRef.current = false;
         setBootstrapBusy(false);
+        if (!settled) {
+          goPhase(origin);
+        }
       }
     })();
   }, [adoptSession, goPhase]);

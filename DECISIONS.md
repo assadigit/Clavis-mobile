@@ -651,3 +651,55 @@ device: the app opens on the landing ("Create a new vault" / "Import from
 backup"); Create shows the empty library (starter categories, Settings);
 a successful import shows the imported entries. §3.5 gates remain
 unmeasured; iOS NOT VERIFIED (§63).
+
+## Build Session 7 (§83) — 2026-12-01 — the v0.5.0 device report: the import race, release v0.6.0
+
+**§83 — the picker's return must not boot: an in-flight bootstrap flow owns
+the state machine.** The owner's v0.5.0 report: a desktop export (Settings →
+Export everything, `clavis-backup-<date>.json`, v1.16.0 format — verified to
+validate and import through the mobile core's `ImportBackupPreview` /
+`ImportBackup(replace)` in this session, items + groups + nested categories
++ a rich-text document group all surviving) picked from the landing ended on
+the load-failed panel ("Clavis could not load your data"). The backup was
+fine; the SCREEN was lied to by a race:
+
+1. **The mechanism.** On Android the SAF document picker is a separate
+   activity: opening it fires AppState → background (mask), and returning
+   fires mask → active — which re-ran `boot()` CONCURRENTLY with the
+   in-flight `importFromBackup`. The import's commit phase (`rekeyFreshPort`)
+   wipes the vault folder, deletes the old wrapped key, wraps a fresh key,
+   then rewrites the envelope; the concurrent `openVault()` inside boot read
+   the pre-wipe key and hit the wiped (not yet rewritten) envelope — a
+   missing file is not `EnvelopeKeyError`, so it classified as `loadfailed`
+   and its `goPhase` landed after the import's own `ready`, overriding it.
+   The same window could surface `keyloss` (old key + new envelope). The
+   DISK never broke: the import completes; only the phase was clobbered.
+2. **The fix (App.tsx, three coordinated changes).** (a) The AppState
+   mask→active handler skips `boot()` while `bootstrapBusyRef` holds — the
+   in-flight flow owns the next transition. (b) The import flow therefore
+   restores its asking screen itself: the origin phase (welcome / keyloss)
+   is captured at handler start, and every non-terminal exit (cancelled
+   pick, pick/read failure, rejected backup) returns there with its error —
+   previously the racy boot doubled as the accidental rescue for the mask
+   the picker left behind. (c) Both bootstrap flows catch unexpected throws
+   and route to the load-failure panel, so no code path can strand the mask
+   now that the boot rescue is suppressed. A successful import is unchanged:
+   adopt → library; §82's explicitSetupRef still applies.
+3. **§81's role whitelist, confirmed where it matters.** The report's
+   screenshot was the §81-era `listitem` crash (pre-v0.4.0). Verified
+   against the shipped RN 0.88.1 sources (ReactAccessibilityDelegate.kt):
+   the legacy `AccessibilityRole` enum contains `ALERT` and `LIST` but not
+   `LISTITEM` — the error banners' `accessibilityRole="alert"` on Views is
+   safe and stays; only `listitem` was ever the crasher.
+4. **Scope discipline (§81.3):** no other behavior moved — the boot probe,
+   §82's empty-vault landing, key-loss/load-failed routing, and the core
+   import pipeline are untouched.
+
+Release v0.6.0: versionCode 6, same signing cert (installs over
+v0.1.0–v0.5.0), permissions still exactly VIBRATE, still NO INTERNET (D9).
+NOT VERIFIED until the owner installs v0.6.0 — expected on the reporting
+device: importing a desktop backup lands in the library with the imported
+entries; a cancelled pick returns to the landing; a rejected file shows the
+core's pinned error on the landing (no crash, no load-failed panel). If the
+v0.5.0 import actually completed on the device, v0.6.0 opens straight into
+the imported library on first launch. iOS NOT VERIFIED (§63).
