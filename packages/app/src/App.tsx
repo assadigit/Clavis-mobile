@@ -47,11 +47,19 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, View, useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { createNewVault, importFromBackup, openVault, type VaultSession } from "./core/session";
+import {
+  createNewVault,
+  importFromBackup,
+  openVault,
+  type LibraryModel,
+  type VaultSession,
+} from "./core/session";
+import { exportAndShareBackup } from "./core/backupExport";
 import { pickAndReadBackup } from "./core/backupImport";
 import { envelopeFileExists } from "./core/persistPort";
+import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
 import { LibraryHome } from "./ui/LibraryHome";
 import { LoadFailedScreen } from "./ui/LoadFailedScreen";
@@ -68,6 +76,31 @@ type Phase =
   | { readonly kind: "loadfailed" }
   | { readonly kind: "mask" };
 
+/* §86: Settings' seam for the (impossible-in-practice) null-session render
+ * — settingsVisible only turns true from the Library (a live session), but
+ * the props must stay total; the type-honest fallbacks keep them so. */
+function emptyModel(): LibraryModel {
+  return {
+    rows: [],
+    rowById: new Map(),
+    entries: [],
+    categories: [],
+    subtreeByCategory: new Map(),
+    uncategorizedCount: 0,
+    totalLive: 0,
+    trashCount: 0,
+    firstRun: true,
+    readOnly: false,
+    readOnlyReason: null,
+    recoveredNotice: null,
+    showLast4: true,
+  };
+}
+
+function noopDispatch(): Record<string, unknown> {
+  return { ok: false, error: "No vault." };
+}
+
 export default function App() {
   const [phase, setPhase] = useState<Phase>({ kind: "boot" });
   const [session, setSession] = useState<VaultSession | null>(null);
@@ -77,6 +110,12 @@ export default function App() {
   /** §85: "Imported N entries." — shown once on the Library after a
    *  completed import (the v0.7.0 report could not tell it worked). */
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  /** §86: the Appearance choice (theme.ts — System/Light/Dark, persisted
+   *  app-locally; "system" is the pre-§86 behavior). Until the stored
+   *  preference loads, "system" is the safe default. */
+  const [themePref, setThemePref] = useState<ThemePref>("system");
+  const osDark = useColorScheme() === "dark";
+  const dark = effectiveDark(themePref, osDark);
   const sessionRef = useRef<VaultSession | null>(null);
   const phaseRef = useRef<Phase>({ kind: "boot" });
   const bootstrapBusyRef = useRef(false);
@@ -84,6 +123,17 @@ export default function App() {
    *  return cycle re-opens an empty vault straight in (never re-asks the
    *  user who just answered). A cold start resets it with the process. */
   const explicitSetupRef = useRef(false);
+
+  useEffect(() => {
+    void loadThemePref().then(setThemePref);
+  }, []);
+
+  /** §86: Settings' Appearance choice — set, persist, and the root's dark
+   *  class (below) re-resolves every dark: variant in the tree. */
+  const handleThemeChange = useCallback((pref: ThemePref) => {
+    setThemePref(pref);
+    void saveThemePref(pref);
+  }, []);
 
   /** The single phase setter — keeps the ref mirror honest for listeners. */
   const goPhase = useCallback((next: Phase) => {
@@ -271,41 +321,63 @@ export default function App() {
 
   /* ── render ───────────────────────────────────────────────────────────── */
 
+  /* §86: the carrier wrapper holds the `dark` class (tailwind's class
+   *  strategy compiles dark: variants to `.dark *` — DESCENDANTS — so the
+   *  class must live on an ancestor of every themed element, never on the
+   *  themed element itself). Everything resolves from the EFFECTIVE theme:
+   *  the manual choice, or the OS scheme under "system". The canvas
+   *  background keeps theme switches flash-free; the status bar follows
+   *  the same flag. */
   return (
-    <>
-      <StatusBar style="auto" />
-      {phase.kind === "boot" || phase.kind === "mask" ? (
-        <MaskScreen />
-      ) : phase.kind === "welcome" ? (
-        <WelcomeScreen
-          busy={bootstrapBusy}
-          error={bootstrapError}
-          onCreate={handleCreateNew}
-          onImportBackup={handleImportBackup}
-        />
-      ) : phase.kind === "keyloss" ? (
-        <KeyLossScreen
-          busy={bootstrapBusy}
-          error={bootstrapError}
-          onStartFresh={handleCreateNew}
-          onImportBackup={handleImportBackup}
-        />
-      ) : phase.kind === "loadfailed" ? (
-        <LoadFailedScreen onRetry={handleRetry} />
-      ) : settingsVisible ? (
-        <SettingsScreen onClose={() => setSettingsVisible(false)} />
-      ) : session !== null ? (
-        <LibraryHome
-          getModel={() => session.libraryView()}
-          dispatch={session.dispatch}
-          onOpenSettings={() => setSettingsVisible(true)}
-          importNotice={importNotice}
-          onDismissImportNotice={() => setImportNotice(null)}
-        />
-      ) : (
-        // "ready" without a session can only be a raced re-lock — mask.
-        <MaskScreen />
-      )}
-    </>
+    <View className={dark ? "dark" : ""}>
+      <View className="flex-1 bg-canvas dark:bg-canvas-night">
+        <StatusBar style={dark ? "light" : "dark"} />
+        {phase.kind === "boot" || phase.kind === "mask" ? (
+          <MaskScreen />
+        ) : phase.kind === "welcome" ? (
+          <WelcomeScreen
+            busy={bootstrapBusy}
+            error={bootstrapError}
+            onCreate={handleCreateNew}
+            onImportBackup={handleImportBackup}
+          />
+        ) : phase.kind === "keyloss" ? (
+          <KeyLossScreen
+            busy={bootstrapBusy}
+            error={bootstrapError}
+            onStartFresh={handleCreateNew}
+            onImportBackup={handleImportBackup}
+          />
+        ) : phase.kind === "loadfailed" ? (
+          <LoadFailedScreen onRetry={handleRetry} />
+        ) : settingsVisible ? (
+          <SettingsScreen
+            onClose={() => setSettingsVisible(false)}
+            getModel={() => (session !== null ? session.libraryView() : emptyModel())}
+            dispatch={session !== null ? session.dispatch : noopDispatch}
+            themePref={themePref}
+            onThemeChange={handleThemeChange}
+            onExport={() =>
+              session !== null
+                ? exportAndShareBackup(session)
+                : Promise.resolve({ ok: false, error: "build" })
+            }
+            dark={dark}
+          />
+        ) : session !== null ? (
+          <LibraryHome
+            getModel={() => session.libraryView()}
+            dispatch={session.dispatch}
+            onOpenSettings={() => setSettingsVisible(true)}
+            importNotice={importNotice}
+            onDismissImportNotice={() => setImportNotice(null)}
+            dark={dark}
+          />
+        ) : (
+          // "ready" without a session can only be a raced re-lock — mask.
+          <MaskScreen />
+        )}
+      </View>
+    </View>
   );
 }

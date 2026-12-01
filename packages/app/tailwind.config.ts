@@ -7,7 +7,14 @@
  * Slot → real token path (integration collapsed the parallel-task candidate
  * system to the landed tokens.ts shape): light slots read tokens.light.*,
  * the -night slots read tokens.dark.* and pair with Tailwind's `dark:`
- * variant (media strategy = the OS color scheme, D27/D61/D66).
+ * variant.
+ *
+ * §86: `darkMode: "class"` — the app renders a manual Appearance setting
+ * (System / Light / Dark, Settings) alongside the OS scheme, so the dark
+ * variants resolve from a `dark` class on the app root (NativeWind's class
+ * strategy) instead of the media query. The root View applies it from the
+ * effective theme (theme.ts); modal roots carry it too (RN Modal hosts
+ * content in a separate native root — belt and braces for the context hop).
  *
  * The type scale is Tailwind's (the desktop's 8-pt rhythm); `borderRadius`
  * uses the built-in scale where rounded-xl = 12 and rounded-lg = 8 (§7's
@@ -17,7 +24,10 @@
 import { tokens } from "@clavis/tokens";
 import type { Config } from "tailwindcss";
 
-/** Every theme slot this app's classes reference (bg-brand, text-ink, …). */
+/** Every theme slot this app's classes reference (bg-brand, text-ink, …).
+ *  §86 adds the desktop's selected/well/status slots so the mobile UI can
+ *  speak the full desktop recipe set: tinted selected fills (BW primary-100
+ *  / #2A3A52), recessed wells, success/danger, and the modal scrim. */
 const TOKEN_SLOTS = {
   brand: "light.colorPrimary",
   onBrand: "light.textOnPrimary",
@@ -31,6 +41,26 @@ const TOKEN_SLOTS = {
   "ink-muted-night": "dark.textMuted",
   line: "light.glassBorder",
   "line-night": "dark.glassBorder",
+  /* §86: the desktop's selected surface (BW primary-100 / the dark navy
+   * tint) — selected chips and tinted rows, with brand borders + brand
+   * text (the desktop sidebar's selected category recipe). */
+  brandSoft: "light.glassBgSelected",
+  "brandSoft-night": "dark.glassBgSelected",
+  /* §86: recessed list wells (a group's member list, icon tiles). */
+  well: "light.wellBg",
+  "well-night": "dark.wellBg",
+  wellLine: "light.wellBorder",
+  "wellLine-night": "dark.wellBorder",
+  /* §86: status colors (the copied ✓, destructive buttons/links). */
+  success: "light.colorSuccessText",
+  "success-night": "dark.colorSuccessText",
+  danger: "light.colorDangerFill",
+  "danger-night": "dark.colorDangerFill",
+  dangerText: "light.colorDangerText",
+  "dangerText-night": "dark.colorDangerText",
+  /* §86: the modal/sheet scrim (an rgba token — RN backgrounds accept it). */
+  scrim: "light.overlayScrim",
+  "scrim-night": "dark.overlayScrim",
 } as const;
 
 type ThemeColors = { -readonly [K in keyof typeof TOKEN_SLOTS]: string };
@@ -71,6 +101,7 @@ function resolveColors(): ThemeColors {
 const config: Config = {
   content: ["./index.ts", "./src/**/*.{ts,tsx}"],
   presets: [require("nativewind/preset")],
+  darkMode: "class",
   theme: {
     extend: {
       colors: resolveColors(),

@@ -1,24 +1,34 @@
 /**
- * The Library home v2 (SPEC §3.4's first real slice; §85, Build Session 9 —
- * the v0.7.0 device report's "nothing appeared / nothing is clickable").
+ * The Library home v3 (§85's list + §86's DNA pass, Build Session 10 — the
+ * v0.8.0 device report: "switching between tabs they become over-sized and
+ * messed up", "there is no + button to add new items", and the DNA ask).
  *
- * What renders now — every piece the report asked for:
- * - the header: app name + Settings (unchanged);
- * - the §85 import notice ("Imported N entries.") right under it, so the
- *   owner can SEE a completed import — the v0.7.0 report could not tell;
- * - the search bar: instant, no debounce (desktop parity, §3.4);
- * - the chips: All + every category (subtree counts, items AND groups —
- *   desktop §41) + Uncategorized when it is non-empty (the v0.2.0 screen's
- *   invisible majority);
- * - the list: EVERY live entry — items AND groups, categorized OR NOT —
- *   search-ranked like the desktop's All view (pinned first, then
- *   most-used); each row opens its detail, each row copies in place;
- * - the detail stack (§3.2: system back pops one level).
+ * The chip glitch, fixed at the root: the v0.8.0 chips carried only
+ * min-h-11 (a floor, not a size) inside a horizontal ScrollView whose
+ * content container STRETCHES children cross-axis; any re-layout after a
+ * filter switch (the FlatList's new content re-measures the column) could
+ * hand the ScrollView a bogus height and the chips ballooned into the tall
+ * blocks the report screenshotted. The chips are now FIXED-height pills
+ * (h-11 — a set height defeats the stretch) and the ScrollView itself is
+ * height-bounded: the row can no longer blow up, whatever measures it.
  *
- * §81 discipline: NO accessibilityRole beyond Android's whitelist
- * (button/header/alert — list/listitem hard-crash at mount). Virtualized
- * list (D29): FlatList. Tokens only (§0.4). The model refreshes from the
- * session after every dispatch (copies bump useCount → ranking moves).
+ * The desktop DNA (the Bitwarden recipe set, D26/D27):
+ * - chips are PILLS (radius 999) — selected = the desktop sidebar's tinted
+ *   selected state (brandSoft fill + brand border + brand text), not a
+ *   solid fill; unselected = surface + 1px line;
+ * - the search + "+ New" toolbar row (the desktop manager's middle column);
+ * - rows carry the EntryTile (key/text/layers in a recessed well) and the
+ *   brand pin mark;
+ * - rows/buttons/inputs are radius 8 (rounded-lg, --radius-row); cards and
+ *   sheets stay 12 (rounded-xl, --radius-panel).
+ *
+ * §86's editor wiring: the + button (and the empty state's buttons) open
+ * the NewSheet → EditorSheet; saves refresh the model and rebuild the
+ * detail stack; deletes (from the details) pop with an Undo toast (the
+ * core's undoToken, §5.7's 8 s window).
+ *
+ * §81 discipline: NO accessibilityRole beyond the Android whitelist
+ * (button/header/alert). Virtualized list (D29): FlatList. Tokens only.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,12 +42,25 @@ import {
 } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
-import { appName, detail, library, settingsLock, strings } from "../strings";
+import { EditorSheet, type EditorTarget } from "./EditorSheet";
+import { NewSheet } from "./NewSheet";
+import { EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
+import { appName, detail, editorToasts, library, newMenu, settingsLock, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
 /** The toast hold (desktop toast voice, §5.4 — 2.5 s on a phone). */
 const TOAST_MS = 2500;
+/** §5.7: the delete toast's Undo window (8 s, desktop parity). */
+const UNDO_MS = 8000;
+
+/** One toast: a sentence, and (deletes) an Undo action. */
+interface ToastState {
+  readonly text: string;
+  readonly actionLabel: string | null;
+  readonly onAction: (() => void) | null;
+  readonly duration: number;
+}
 
 export function LibraryHome({
   getModel,
@@ -45,6 +68,7 @@ export function LibraryHome({
   onOpenSettings,
   importNotice,
   onDismissImportNotice,
+  dark,
 }: {
   /** Fresh model reads (the session seam — refreshes after every dispatch). */
   getModel: () => LibraryModel;
@@ -53,13 +77,18 @@ export function LibraryHome({
   /** §85: "Imported N entries." — shown once after a completed import. */
   importNotice: string | null;
   onDismissImportNotice: () => void;
+  /** §86: the effective theme (the sheets are RN Modals — separate roots). */
+  dark: boolean;
 }) {
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LibraryFilter>({ view: "all" });
   const [detailStack, setDetailStack] = useState<LibraryRow[]>([]);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  /** §86: the + menu and the editor (one at a time; NewSheet picks the target). */
+  const [newSheetOpen, setNewSheetOpen] = useState(false);
+  const [editor, setEditor] = useState<EditorTarget | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -76,12 +105,43 @@ export function LibraryHome({
   const rows = useMemo(() => filterAndRank(model, filter, query), [model, filter, query]);
 
   const showToast = useCallback((text: string) => {
-    setToast(text);
+    setToast({ text, actionLabel: null, onAction: null, duration: TOAST_MS });
+  }, []);
+
+  /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
+  const showUndoToast = useCallback(
+    (text: string, undoToken: string) => {
+      setToast({
+        text,
+        actionLabel: strings.undo.toast("").action,
+        onAction: () => {
+          try {
+            dispatch("undoDelete", { undoToken });
+            refresh();
+          } catch {
+            // An expired/failed undo lands as a no-op; the toast is gone.
+          }
+        },
+        duration: UNDO_MS,
+      });
+    },
+    [dispatch, refresh],
+  );
+
+  useEffect(() => {
+    if (toast === null) {
+      return;
+    }
     if (toastTimer.current !== null) {
       clearTimeout(toastTimer.current);
     }
-    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
-  }, []);
+    toastTimer.current = setTimeout(() => setToast(null), toast.duration);
+    return () => {
+      if (toastTimer.current !== null) {
+        clearTimeout(toastTimer.current);
+      }
+    };
+  }, [toast]);
 
   useEffect(() => {
     return () => {
@@ -94,10 +154,17 @@ export function LibraryHome({
     };
   }, []);
 
-  /* §3.2: system back pops one level of the detail stack; on the root it
-   * falls through to the default (leave the app). */
+  /* §3.2: system back pops one level of the detail stack (then the sheets,
+   * most recent first); on the root it falls through (leave the app). */
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (editor !== null) {
+        return false; // the Modal's own onRequestClose handles it
+      }
+      if (newSheetOpen) {
+        setNewSheetOpen(false);
+        return true;
+      }
       if (detailStack.length > 0) {
         setDetailStack((stack) => stack.slice(0, -1));
         return true;
@@ -105,7 +172,7 @@ export function LibraryHome({
       return false;
     });
     return () => sub.remove();
-  }, [detailStack.length]);
+  }, [detailStack.length, editor, newSheetOpen]);
 
   const openDetail = useCallback((row: LibraryRow) => {
     setDetailStack((stack) => [...stack, row]);
@@ -142,6 +209,46 @@ export function LibraryHome({
     [dispatch, refresh, showToast],
   );
 
+  /* ── §86: the editor lifecycle ─────────────────────────────────────────── */
+
+  /** A completed save: close, refresh, rebuild the stack, toast. */
+  const handleEditorSaved = useCallback(
+    (message: string) => {
+      setEditor(null);
+      const fresh = getModel();
+      setModel(fresh);
+      // The stack's rows are snapshots — re-read each by id (edits rename,
+      // recategorize, repin; ids are stable).
+      setDetailStack((stack) => stack.map((r) => fresh.rowById.get(r.id) ?? r));
+      showToast(message);
+    },
+    [getModel, showToast],
+  );
+
+  /** A delete from a detail screen: dispatch, pop, Undo toast (§5.7). */
+  const handleDelete = useCallback(
+    (row: LibraryRow) => {
+      try {
+        const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
+        if (r["ok"] === true && typeof r["undoToken"] === "string") {
+          setDetailStack((stack) => stack.slice(0, -1));
+          refresh();
+          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          return;
+        }
+        if (r["ok"] === true) {
+          setDetailStack((stack) => stack.slice(0, -1));
+          refresh();
+          return;
+        }
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+      } catch {
+        showToast(editorToasts.deleteFailed);
+      }
+    },
+    [dispatch, refresh, showToast, showUndoToast],
+  );
+
   /* ── the detail stack renders instead of the list when non-empty ─────── */
 
   if (detailStack.length > 0) {
@@ -157,11 +264,33 @@ export function LibraryHome({
             onBack={pop}
             onOpenItem={openItemById}
             showToast={showToast}
+            readOnly={model.readOnly}
+            onEdit={() => setEditor({ mode: "editGroup", row: top })}
+            onDelete={() => handleDelete(top)}
+            onAddMember={() => setEditor({ mode: "newMember", groupId: top.id })}
           />
         ) : (
-          <ItemDetail row={top} dispatch={dispatch} onBack={pop} showToast={showToast} />
+          <ItemDetail
+            row={top}
+            dispatch={dispatch}
+            onBack={pop}
+            showToast={showToast}
+            readOnly={model.readOnly}
+            onEdit={() => setEditor({ mode: "editItem", row: top })}
+            onDelete={() => handleDelete(top)}
+          />
         )}
-        <Toast text={toast} />
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+        {editor !== null ? (
+          <EditorSheet
+            target={editor}
+            categories={model.categories}
+            dispatch={dispatch}
+            dark={dark}
+            onClose={() => setEditor(null)}
+            onSaved={handleEditorSaved}
+          />
+        ) : null}
       </SafeAreaView>
     );
   }
@@ -197,7 +326,7 @@ export function LibraryHome({
             accessibilityRole="button"
             accessibilityLabel={settingsLock.title}
             onPress={onOpenSettings}
-            className="min-h-11 items-center justify-center rounded-xl px-3 active:opacity-80"
+            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-base font-medium text-brand">{settingsLock.title}</Text>
           </Pressable>
@@ -229,60 +358,87 @@ export function LibraryHome({
               accessibilityRole="button"
               accessibilityLabel={detail.back}
               onPress={onDismissImportNotice}
-              className="min-h-11 min-w-11 items-center justify-center rounded-xl active:opacity-80"
+              className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
             >
               <Text className="text-base text-ink-muted dark:text-ink-muted-night">×</Text>
             </Pressable>
           </View>
         ) : null}
 
-        {/* search — instant, no debounce (desktop parity, §3.4) */}
         {model.firstRun ? null : (
-          <TextInput
-            accessibilityLabel={strings.search.ariaLabel}
-            placeholder={strings.search.placeholder}
-            value={query}
-            onChangeText={setQuery}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            className="min-h-12 rounded-xl border border-line bg-surface px-4 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
-          />
-        )}
+          <>
+            {/* the desktop's middle-column toolbar: search + "+ New" */}
+            <View className="flex-row items-center gap-2">
+              <View className="relative min-h-12 flex-1 justify-center">
+                <View
+                  className="absolute left-3 top-0 bottom-0 justify-center"
+                  accessibilityElementsHidden
+                >
+                  <SearchGlyph />
+                </View>
+                <TextInput
+                  accessibilityLabel={strings.search.ariaLabel}
+                  placeholder={strings.search.placeholder}
+                  value={query}
+                  onChangeText={setQuery}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  returnKeyType="search"
+                  className="min-h-12 rounded-lg border border-line bg-surface pl-9 pr-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+                />
+              </View>
+              {model.readOnly ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={newMenu.title}
+                  onPress={() => setNewSheetOpen(true)}
+                  className="h-12 w-12 items-center justify-center rounded-lg bg-brand active:opacity-80"
+                >
+                  <Text className="text-2xl font-medium leading-8 text-onBrand">+</Text>
+                </Pressable>
+              )}
+            </View>
 
-        {/* the chips: All + categories (subtree counts) + Uncategorized */}
-        {model.firstRun ? null : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}
-          >
-            <Chip
-              label={`${library.all} (${model.totalLive})`}
-              active={chipActive({ view: "all" })}
-              onPress={() => setFilter({ view: "all" })}
-            />
-            {model.categories.map((category) => (
+            {/* the chips: All + categories (subtree counts) + Uncategorized.
+             *  §86: FIXED-HEIGHT pills in a height-bounded scroller — the
+             *  v0.8.0 stretch blow-up cannot reoccur (h-11 beats stretch;
+             *  the ScrollView cannot hand its children a taller box). */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="h-11 shrink-0"
+              contentContainerStyle={{ gap: 8, height: 44 }}
+            >
               <Chip
-                key={category.id}
-                label={`${category.name} (${category.entryCount})`}
-                active={chipActive({ view: "category", categoryId: category.id })}
-                onPress={() => setFilter({ view: "category", categoryId: category.id })}
+                label={`${library.all} (${model.totalLive})`}
+                active={chipActive({ view: "all" })}
+                onPress={() => setFilter({ view: "all" })}
               />
-            ))}
-            {model.uncategorizedCount > 0 ? (
-              <Chip
-                label={`${library.uncategorized} (${model.uncategorizedCount})`}
-                active={chipActive({ view: "uncategorized" })}
-                onPress={() => setFilter({ view: "uncategorized" })}
-              />
-            ) : null}
-          </ScrollView>
+              {model.categories.map((category) => (
+                <Chip
+                  key={category.id}
+                  label={`${category.name} (${category.entryCount})`}
+                  active={chipActive({ view: "category", categoryId: category.id })}
+                  onPress={() => setFilter({ view: "category", categoryId: category.id })}
+                />
+              ))}
+              {model.uncategorizedCount > 0 ? (
+                <Chip
+                  label={`${library.uncategorized} (${model.uncategorizedCount})`}
+                  active={chipActive({ view: "uncategorized" })}
+                  onPress={() => setFilter({ view: "uncategorized" })}
+                />
+              ) : null}
+            </ScrollView>
+          </>
         )}
 
         {/* the list / the empty states */}
         {model.firstRun ? (
-          <View className="flex-1 items-center justify-center gap-1">
+          /* The in-process empty vault (§82: a just-created/imported empty
+           * vault stays open) — the desktop's empty-vault state: hint plus
+           * the two creates (§86: the vault must be able to GAIN content). */
+          <View className="flex-1 items-center justify-center gap-4">
             <Text
               accessibilityRole="header"
               className="text-2xl font-semibold text-center text-ink dark:text-ink-night"
@@ -292,6 +448,28 @@ export function LibraryHome({
             <Text className="text-sm text-center text-ink-muted dark:text-ink-muted-night">
               {strings.welcome.emptyHint}
             </Text>
+            {model.readOnly ? null : (
+              <View className="gap-2 self-stretch px-4">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={newMenu.item}
+                  onPress={() => setEditor({ mode: "newItem" })}
+                  className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                >
+                  <Text className="text-base font-medium text-onBrand">{newMenu.item}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={newMenu.group}
+                  onPress={() => setEditor({ mode: "newGroup" })}
+                  className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                >
+                  <Text className="text-base font-medium text-ink dark:text-ink-night">
+                    {newMenu.group}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         ) : (
           <FlatList
@@ -308,42 +486,91 @@ export function LibraryHome({
               />
             )}
             ListEmptyComponent={
-              <View className="flex-1 items-center justify-center gap-1 py-12">
-                <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-                  {library.noResultsPlain}
-                </Text>
-              </View>
+              query !== "" ? (
+                <View className="flex-1 items-center justify-center gap-1 py-12">
+                  <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+                    {strings.search.noResults(query)}
+                  </Text>
+                </View>
+              ) : (
+                <View className="flex-1 items-center justify-center gap-4 py-12">
+                  <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+                    {library.noResultsPlain}
+                  </Text>
+                  {model.readOnly ? null : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={newMenu.item}
+                      onPress={() => setEditor({ mode: "newItem" })}
+                      className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                    >
+                      <Text className="text-base font-medium text-onBrand">{newMenu.item}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )
             }
           />
         )}
       </View>
-      <Toast text={toast} />
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <NewSheet
+        visible={newSheetOpen}
+        dark={dark}
+        onClose={() => setNewSheetOpen(false)}
+        onPick={(target) => {
+          setNewSheetOpen(false);
+          setEditor(target);
+        }}
+      />
+      {editor !== null ? (
+        <EditorSheet
+          target={editor}
+          categories={model.categories}
+          dispatch={dispatch}
+          dark={dark}
+          onClose={() => setEditor(null)}
+          onSaved={handleEditorSaved}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
 /* ── the pieces ─────────────────────────────────────────────────────────── */
 
+/**
+ * One filter chip — a FIXED-HEIGHT pill (§86). Selected = the desktop
+ * sidebar's tinted selected state (brandSoft fill, brand border, brand
+ * text — the BW primary-100 recipe); unselected = surface + 1px line.
+ * The fixed h-11 is the §86 chip-glitch fix: an explicit height cannot be
+ * stretched by the ScrollView's cross-axis layout, and the label keeps
+ * its 44 dp touch target.
+ */
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`min-h-11 items-center justify-center rounded-xl border px-3 active:opacity-80 ${
+      className={`h-11 items-center justify-center rounded-full border px-3.5 active:opacity-80 ${
         active
-          ? "border-brand bg-brand"
+          ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
       }`}
     >
-      <Text className={active ? "text-sm font-medium text-onBrand" : "text-sm text-ink dark:text-ink-night"}>
+      <Text
+        className={
+          active ? "text-sm font-medium text-brand" : "text-sm text-ink dark:text-ink-night"
+        }
+      >
         {label}
       </Text>
     </Pressable>
   );
 }
 
-/** One row: name + kind hints on the left, the copy button on the right. */
+/** One row — the desktop's anatomy: EntryTile, name + meta, pin, Copy. */
 function EntryRow({
   row,
   copied,
@@ -380,16 +607,17 @@ function EntryRow({
       accessibilityRole="button"
       accessibilityLabel={row.name}
       onPress={onOpen}
-      className="min-h-14 flex-row items-center gap-2 rounded-xl border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
     >
+      <EntryTile kind={row.kind} isSecret={row.isSecret} />
       <View className="min-w-0 flex-1 gap-1">
-        <View className="flex-row items-center gap-2">
-          {row.pinned ? <Text className="text-brand">•</Text> : null}
+        <View className="flex-row items-center gap-1.5">
+          {row.pinned ? <PinGlyph active /> : null}
           <Text numberOfLines={1} className="flex-shrink text-base font-medium text-ink dark:text-ink-night">
             {row.name}
           </Text>
           {row.shared ? (
-            <View className="rounded-lg border border-line px-1.5 py-0.5 dark:border-line-night">
+            <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
               <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
                 {strings.shared.tab}
               </Text>
@@ -405,9 +633,9 @@ function EntryRow({
         accessibilityRole="button"
         accessibilityLabel={copied ? strings.copy.label : detail.copyAction}
         onPress={onCopy}
-        className="min-h-11 min-w-11 items-center justify-center rounded-xl border border-line px-2 active:opacity-80 dark:border-line-night"
+        className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2 active:opacity-80 dark:border-line-night"
       >
-        <Text className="text-sm font-medium text-brand">
+        <Text className={`text-sm font-medium ${copied ? "text-success dark:text-success-night" : "text-brand"}`}>
           {copied ? "✓" : detail.copyAction}
         </Text>
       </Pressable>
@@ -415,18 +643,32 @@ function EntryRow({
   );
 }
 
-/** The transient copy feedback (§5.4's toast voice, bottom-anchored). */
-function Toast({ text }: { text: string | null }) {
-  if (text === null) {
+/** The transient copy/delete feedback (§5.4's toast voice, bottom-anchored;
+ *  deletes carry §5.7's Undo action). */
+function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismiss: () => void }) {
+  if (toast === null) {
     return null;
   }
   return (
     <View className="absolute bottom-4 left-4 right-4">
       <View
         accessibilityRole="alert"
-        className="rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+        className="flex-row items-center gap-3 rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
       >
-        <Text className="text-sm text-ink dark:text-ink-night">{text}</Text>
+        <Text className="flex-1 text-sm text-ink dark:text-ink-night">{toast.text}</Text>
+        {toast.actionLabel !== null && toast.onAction !== null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={toast.actionLabel}
+            onPress={() => {
+              toast.onAction?.();
+              onDismiss();
+            }}
+            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+          >
+            <Text className="text-sm font-medium text-brand">{toast.actionLabel}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

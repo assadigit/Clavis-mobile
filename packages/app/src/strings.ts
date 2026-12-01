@@ -95,4 +95,88 @@ export const detail = {
   members: "Members",
   used: (n: number) => `Used ${n} ${n === 1 ? "time" : "times"}`,
   neverUsed: "Not used yet",
+  edit: "Edit",
+  deleteAction: "Delete",
+  addMember: "Add member",
+  deleteConfirmTitle: (name: string) => `Delete “${name}”?`,
+} as const;
+
+/**
+ * The + New menu and the editor suite (§86 candidate, Build Session 10 —
+ * the v0.8.0 device report: "there is no + button to add new items" and
+ * "make option to build on top of an import, for example creating new
+ * folders, new items"). Proposed §8.2 keys: `new.*`, `editor.*` (the
+ * canonical `editor.save`/`editor.cancel` in @clavis/strings are reused;
+ * these are the mobile surfaces' own words).
+ */
+export const newMenu = {
+  title: "New",
+  item: "New item",
+  group: "New group",
+  folder: "New folder",
+} as const;
+
+/** The editor sheet's field labels (desktop item-editor.tsx parity). */
+export const editorFields = {
+  newItem: "New item",
+  editItem: "Edit item",
+  newGroup: "New group",
+  editGroup: "Edit group",
+  newFolder: "New folder",
+  name: "Name",
+  namePlaceholder: "GitHub token",
+  key: "Key",
+  keyHint: "Used as NAME=value when the group is copied.",
+  keyPlaceholder: "GITHUB_TOKEN",
+  value: "Value",
+  valuePlaceholder: "Token, key, password or URL",
+  note: "Note",
+  notePlaceholder: "Optional note…",
+  category: "Category",
+  noneCategory: "None",
+  newFolderInline: "New folder…",
+  tags: "Tags",
+  tagsPlaceholder: "Comma-separated",
+  secret: "Secret",
+  pinned: "Pinned",
+  nameRequired: "Name is required.",
+  valueRequired: "Value is required.",
+  saving: "Saving…",
+  pickCategory: "Pick a category",
+  addFolder: "Add folder",
+} as const;
+
+/** The editor's result toasts (desktop messages parity, mobile-voiced). */
+export const editorToasts = {
+  added: (name: string) => `Added “${name}”.`,
+  saved: (name: string) => `Saved “${name}”.`,
+  folderAdded: (name: string) => `Folder “${name}” added.`,
+  restored: (name: string) => `Restored “${name}”.`,
+  deleted: (name: string) => `Deleted “${name}”.`,
+  undo: "Undo",
+  deleteFailed: "Could not delete. Try again.",
+} as const;
+
+/**
+ * The Settings surfaces beyond the screen chrome (§86 candidate — the
+ * v0.8.0 device report: "settings options is empty"). Phase-1-safe: the
+ * Appearance choice, the vault's showLast4 (the desktop's setting, already
+ * carried by the core), Data tools (the D7 mobile→desktop export half), and
+ * About. Proposed §8.2 keys: `settings.appearance`, `settings.theme.*`,
+ * `settings.export*`.
+ */
+export const settingsContent = {
+  appearance: "Appearance",
+  themeSystem: "System",
+  themeLight: "Light",
+  themeDark: "Dark",
+  vault: "Vault",
+  dataTools: "Data tools",
+  exportBackup: "Export backup",
+  about: "About",
+  entries: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
+  groups: (n: number) => `${n} ${n === 1 ? "group" : "groups"}`,
+  folders: (n: number) => `${n} ${n === 1 ? "folder" : "folders"}`,
+  exportShared: "Backup shared.",
+  exportFailed: "The export was not saved.",
 } as const;

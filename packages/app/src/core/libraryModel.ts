@@ -94,6 +94,9 @@ export interface LibraryModel {
   readonly readOnly: boolean;
   readonly readOnlyReason: string | null;
   readonly recoveredNotice: string | null;
+  /** §86: the vault's showLast4 (the desktop's setting — Settings toggles it
+   *  through updateSettings; the rows' masked hints follow on refresh). */
+  readonly showLast4: boolean;
 }
 
 /* ── the filter (the desktop's view selector, mobile-shaped) ────────────── */
@@ -252,6 +255,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
     readOnly: state.readOnly,
     readOnlyReason: state.readOnlyReason,
     recoveredNotice: state.recoveredNotice,
+    showLast4: data.settings.showLast4,
   };
 }
 

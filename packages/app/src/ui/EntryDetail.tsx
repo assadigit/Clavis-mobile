@@ -1,6 +1,8 @@
 /**
  * The entry detail screens (§85, Build Session 9 — the v0.7.0 report's "no
- * option is clickable" answered with the full read surface).
+ * option is clickable" answered with the full read surface; §86, Build
+ * Session 10 — the write surface: Edit opens the EditorSheet, Delete pops
+ * with an Undo toast, classic groups gain members in place).
  *
  * Item detail (the desktop editor's read mode, mobile-shaped): the value is
  * masked by default — Reveal fetches ONE value on demand (getValue, the
@@ -11,8 +13,10 @@
  *
  * Group detail: §40 document groups show the whole document (fetched via
  * getGroupDocument, rich docs as their plain text — the copy does the
- * same); classic groups list their LIVE members, each copyable inline and
- * each tappable into the item detail (the parent's detail stack).
+ * same); classic groups list their LIVE members in a recessed well (the
+ * desktop's member list), each copyable inline, each tappable into the
+ * item detail (the parent's detail stack), plus §86's "Add member"
+ * (createItemInGroup — the desktop quick-add's mobile shape).
  *
  * §81 discipline: NO accessibilityRole beyond the Android whitelist
  * (button/header/alert only — list/listitem crash at mount).
@@ -22,6 +26,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
+import { EntryTile } from "./TypeGlyph";
 import { detail, library, strings } from "../strings";
 
 /** The dispatch seam (session.dispatch — §9.2). */
@@ -66,10 +71,13 @@ export function copyToastText(outcome: CopyOutcome): string {
 function DetailShell({
   title,
   onBack,
+  action,
   children,
 }: {
   title: string;
   onBack: () => void;
+  /** §86: the header's right action (Edit on the details). */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -79,7 +87,7 @@ function DetailShell({
           accessibilityRole="button"
           accessibilityLabel={detail.back}
           onPress={onBack}
-          className="min-h-11 min-w-11 items-center justify-center rounded-xl active:opacity-80"
+          className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
         >
           <Text className="text-lg text-brand">‹</Text>
         </Pressable>
@@ -90,6 +98,7 @@ function DetailShell({
         >
           {title}
         </Text>
+        {action}
       </View>
       <ScrollView className="flex-1" contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 8 }}>
         {children}
@@ -100,7 +109,7 @@ function DetailShell({
 
 function MetaChip({ label }: { label: string }) {
   return (
-    <View className="rounded-lg border border-line bg-surface px-2 py-1 dark:border-line-night dark:bg-surface-night">
+    <View className="rounded-full border border-line bg-surface px-2.5 py-1 dark:border-line-night dark:bg-surface-night">
       <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{label}</Text>
     </View>
   );
@@ -114,6 +123,68 @@ function StatsLine({ row }: { row: LibraryRow }) {
   );
 }
 
+/* ── §86: the header's Edit action + the delete confirm zone ────────────── */
+
+function EditAction({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={detail.edit}
+      onPress={onPress}
+      className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+    >
+      <Text className="text-base font-medium text-brand">{detail.edit}</Text>
+    </Pressable>
+  );
+}
+
+/** The delete zone: a quiet destructive row that flips into a two-step
+ *  confirm (the desktop's destructive-menu pattern, inline — no modal). */
+function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  if (confirming) {
+    return (
+      <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+        <Text className="text-sm font-medium text-ink dark:text-ink-night">
+          {detail.deleteConfirmTitle(name)}
+        </Text>
+        <View className="flex-row gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={strings.editor.cancel}
+            onPress={() => setConfirming(false)}
+            className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          >
+            <Text className="text-base font-medium text-ink dark:text-ink-night">
+              {strings.editor.cancel}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={detail.deleteAction}
+            onPress={onDelete}
+            className="min-h-11 flex-1 items-center justify-center rounded-lg bg-danger px-4 active:opacity-80"
+          >
+            <Text className="text-base font-medium text-onBrand">{detail.deleteAction}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={detail.deleteAction}
+      onPress={() => setConfirming(true)}
+      className="min-h-11 items-center justify-center rounded-lg border border-line px-4 active:opacity-80 dark:border-line-night"
+    >
+      <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+        {detail.deleteAction}
+      </Text>
+    </Pressable>
+  );
+}
+
 /* ── the item detail ────────────────────────────────────────────────────── */
 
 export function ItemDetail({
@@ -121,11 +192,19 @@ export function ItemDetail({
   dispatch,
   onBack,
   showToast,
+  readOnly,
+  onEdit,
+  onDelete,
 }: {
   row: LibraryRow;
   dispatch: DispatchFn;
   onBack: () => void;
   showToast: (text: string) => void;
+  /** §86: read-only vaults hide every write affordance.
+   *  @default false */
+  readOnly?: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   // The revealed value lives ONLY here — unmount (back) clears it. The
   // state snapshot never carried it (D12); this is the on-demand read.
@@ -151,7 +230,11 @@ export function ItemDetail({
   };
 
   return (
-    <DetailShell title={row.name} onBack={onBack}>
+    <DetailShell
+      title={row.name}
+      onBack={onBack}
+      action={readOnly ? undefined : <EditAction onPress={onEdit} />}
+    >
       {/* meta chips: category · shared · tags */}
       <View className="flex-row flex-wrap gap-2">
         {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
@@ -171,7 +254,7 @@ export function ItemDetail({
             accessibilityRole="button"
             accessibilityLabel={revealed !== null ? detail.hide : detail.reveal}
             onPress={toggleReveal}
-            className="min-h-11 items-center justify-center rounded-xl px-3 active:opacity-80"
+            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-sm font-medium text-brand">
               {revealed !== null ? detail.hide : detail.reveal}
@@ -195,7 +278,7 @@ export function ItemDetail({
         accessibilityRole="button"
         accessibilityLabel={detail.copyValue}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-xl bg-brand px-4 active:opacity-80"
+        className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
       >
         <Text className="text-base font-medium text-onBrand">{detail.copyValue}</Text>
       </Pressable>
@@ -217,6 +300,9 @@ export function ItemDetail({
       ) : null}
 
       <StatsLine row={row} />
+
+      {/* §86: delete (read-only vaults never see it) */}
+      {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
     </DetailShell>
   );
 }
@@ -230,6 +316,10 @@ export function GroupDetail({
   onBack,
   onOpenItem,
   showToast,
+  readOnly,
+  onEdit,
+  onDelete,
+  onAddMember,
 }: {
   row: LibraryRow;
   model: LibraryModel;
@@ -237,6 +327,13 @@ export function GroupDetail({
   onBack: () => void;
   onOpenItem: (id: string) => void;
   showToast: (text: string) => void;
+  /** §86: read-only vaults hide every write affordance.
+   *  @default false */
+  readOnly?: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  /** §86: the quick-add (createItemInGroup) — classic groups only. */
+  onAddMember: () => void;
 }) {
   const copy = () => {
     showToast(copyToastText(runCopy(dispatch, "group", row.id)));
@@ -244,14 +341,26 @@ export function GroupDetail({
 
   if (row.isDocument) {
     return (
-      <DocumentGroupDetail row={row} dispatch={dispatch} onBack={onBack} showToast={showToast} />
+      <DocumentGroupDetail
+        row={row}
+        dispatch={dispatch}
+        onBack={onBack}
+        showToast={showToast}
+        readOnly={readOnly}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />
     );
   }
 
   const members = membersOf(model, row);
 
   return (
-    <DetailShell title={row.name} onBack={onBack}>
+    <DetailShell
+      title={row.name}
+      onBack={onBack}
+      action={readOnly ? undefined : <EditAction onPress={onEdit} />}
+    >
       <View className="flex-row flex-wrap gap-2">
         {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
         {row.tags.map((tag) => (
@@ -264,47 +373,68 @@ export function GroupDetail({
         accessibilityRole="button"
         accessibilityLabel={detail.copyAllMarkdown}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-xl bg-brand px-4 active:opacity-80"
+        className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
       >
         <Text className="text-base font-medium text-onBrand">{detail.copyAllMarkdown}</Text>
       </Pressable>
 
-      {/* members: LIVE only (desktop parity — memberCount counts live) */}
-      <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.members}</Text>
-      {members.map((member) => (
-        <Pressable
-          key={member.id}
-          accessibilityRole="button"
-          accessibilityLabel={member.name}
-          onPress={() => onOpenItem(member.id)}
-          className="min-h-14 flex-row items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-        >
-          <View className="flex-1 gap-1">
-            <Text numberOfLines={1} className="text-base text-ink dark:text-ink-night">
-              {member.name}
-            </Text>
-            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-              {member.key !== "" ? `${member.key} · ` : ""}
-              {member.valueLast4 !== "" ? `••••• ${member.valueLast4}` : ""}
-            </Text>
-          </View>
+      {/* members: LIVE only (desktop parity — memberCount counts live),
+       *  listed in the desktop's recessed well */}
+      <View className="gap-2 rounded-xl border border-wellLine bg-well p-2 dark:border-wellLine-night dark:bg-well-night">
+        <View className="flex-row items-center justify-between gap-2 px-2 pt-1">
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">
+            {detail.members}
+          </Text>
+          {readOnly ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={detail.addMember}
+              onPress={onAddMember}
+              className="min-h-9 items-center justify-center rounded-lg bg-brand px-3 active:opacity-80"
+            >
+              <Text className="text-sm font-medium text-onBrand">+</Text>
+            </Pressable>
+          )}
+        </View>
+        {members.map((member) => (
           <Pressable
+            key={member.id}
             accessibilityRole="button"
-            accessibilityLabel={detail.copyAction}
-            onPress={() => showToast(copyToastText(runCopy(dispatch, "item", member.id)))}
-            className="min-h-11 min-w-11 items-center justify-center rounded-xl border border-line px-2 active:opacity-80 dark:border-line-night"
+            accessibilityLabel={member.name}
+            onPress={() => onOpenItem(member.id)}
+            className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
-            <Text className="text-sm font-medium text-brand">{detail.copyAction}</Text>
+            <EntryTile kind={member.kind} isSecret={member.isSecret} />
+            <View className="min-w-0 flex-1 gap-1">
+              <Text numberOfLines={1} className="text-base text-ink dark:text-ink-night">
+                {member.name}
+              </Text>
+              <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+                {member.key !== "" ? `${member.key} · ` : ""}
+                {member.valueLast4 !== "" ? `••••• ${member.valueLast4}` : ""}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={detail.copyAction}
+              onPress={() => showToast(copyToastText(runCopy(dispatch, "item", member.id)))}
+              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2 active:opacity-80 dark:border-line-night"
+            >
+              <Text className="text-sm font-medium text-brand">{detail.copyAction}</Text>
+            </Pressable>
           </Pressable>
-        </Pressable>
-      ))}
-      {members.length === 0 ? (
-        <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-          {library.noResultsPlain}
-        </Text>
-      ) : null}
+        ))}
+        {members.length === 0 ? (
+          <Text className="px-2 pb-2 text-sm text-ink-muted dark:text-ink-muted-night">
+            {library.noResultsPlain}
+          </Text>
+        ) : null}
+      </View>
 
       <StatsLine row={row} />
+
+      {/* §86: delete (read-only vaults never see it) */}
+      {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
     </DetailShell>
   );
 }
@@ -316,11 +446,17 @@ function DocumentGroupDetail({
   dispatch,
   onBack,
   showToast,
+  readOnly,
+  onEdit,
+  onDelete,
 }: {
   row: LibraryRow;
   dispatch: DispatchFn;
   onBack: () => void;
   showToast: (text: string) => void;
+  readOnly?: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   // The document is fetched ON DEMAND (getGroupDocument — the state snapshot
   // never carries it, D12); it dies with the screen like the item value.
@@ -342,7 +478,11 @@ function DocumentGroupDetail({
   };
 
   return (
-    <DetailShell title={row.name} onBack={onBack}>
+    <DetailShell
+      title={row.name}
+      onBack={onBack}
+      action={readOnly ? undefined : <EditAction onPress={onEdit} />}
+    >
       <View className="flex-row flex-wrap gap-2">
         <MetaChip label={library.kindDocument} />
         {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
@@ -364,7 +504,7 @@ function DocumentGroupDetail({
         accessibilityRole="button"
         accessibilityLabel={detail.copyDocument}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-xl bg-brand px-4 active:opacity-80"
+        className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
       >
         <Text className="text-base font-medium text-onBrand">{detail.copyDocument}</Text>
       </Pressable>
@@ -380,6 +520,9 @@ function DocumentGroupDetail({
       </View>
 
       <StatsLine row={row} />
+
+      {/* §86: delete (read-only vaults never see it) */}
+      {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
     </DetailShell>
   );
 }
