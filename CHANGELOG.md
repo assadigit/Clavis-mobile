@@ -3,6 +3,34 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 5 — 2026-12-01 — the real crash found and fixed, release v0.4.0
+
+- **The owner's v0.3.0 report carried the project's first stack trace
+  (DECISIONS §81) — and it exonerated biometrics entirely:**
+  `JSApplicationIllegalArgumentException: Error while updating property
+  'accessibilityRole' of a view managed by: RCTView`. The crasher of all
+  three device reports was LibraryHome's category list carrying
+  `accessibilityRole="list"`/`"listitem"` — iOS/web-only values that
+  Android's ReactAccessibilityDelegate hard-rejects at view mount. v0.1.0
+  and v0.2.0 crashed AFTER the biometric prompt succeeded; v0.3.0 (no
+  prompt) crashed the moment the list mounted. The §79/§80 crash theories
+  were wrong about the mechanism (the removals stand on their own terms).
+- **The fix is one prop deletion in one file:** the two role props are gone
+  (rows keep `accessibilityLabel`); every remaining role in the app
+  (button/header/alert) is inside Android's whitelist. Nothing else moved —
+  a crash report gets ONE variable changed per install (§81.3).
+- **Release v0.4.0:** versionCode 4, same signing cert as v0.1.0–v0.3.0
+  (installs over them), arm64-v8a, ~28 MB, permissions still exactly
+  `VIBRATE` (aapt-verified), still NO INTERNET (D9). Built by §78's
+  protocol on a from-zero SDK rebuild (see BUILD_LOG saga round four:
+  `platforms;android-37.0` is the new package name; the CMake parallelism
+  cap is mandatory from round 1).
+- Gates: typecheck/lint/lint:tokens/check:contrast green, **test:core
+  165/165**, check:version green at tag v0.4.0. NOT VERIFIED: the device
+  run itself — the owner's v0.4.0 install is it; expected: straight into
+  the vault list, no prompt, no crash. §3.5 unmeasured; iOS NOT VERIFIED
+  (§63).
+
 ## Build Session 4 — 2026-12-02 — biometric out of Phase 1 (§80), release v0.3.0
 
 - **The owner's v0.2.0 device report drove the removal (DECISIONS §80):**

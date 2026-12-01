@@ -549,3 +549,55 @@ app that never shows one. Concretely:
 Release v0.3.0: versionCode 3, same signing cert (installs over v0.2.0).
 NOT VERIFIED until the owner installs v0.3.0 (the §3.5 gates remain
 unmeasured; iOS NOT VERIFIED, §63).
+
+## Build Session 5 (§81–…) — 2026-12-01 — the v0.3.0 device report: the crash was never biometric
+
+**§81 — `accessibilityRole` values are platform-gated on Android; the app may
+only use the Android-whitelisted set (the v0.3.0 device report's answer).**
+What was unclear: why the app still crashed on the owner's device after the
+§80 removal eliminated every prompt. The owner's v0.3.0 report — a screenshot
+of the system "Send feedback" dialog — carried the first real stack trace of
+the whole build:
+
+    com.facebook.react.bridge.JSApplicationIllegalArgumentException:
+    Error while updating property 'accessibilityRole' of a view managed by: RCTView
+      at …uimanager.ViewManager.updateProperties → createViewInstance →
+      …fabric.mounting.SurfaceMountingManager.createViewUnsafe / preallocateView
+
+Choice: LibraryHome's category views must NOT carry `accessibilityRole` — the
+container used `"list"` and the rows `"listitem"`, two values that exist in
+React Native's TS union (iOS/web support them) but are NOT in Android's
+`ReactAccessibilityDelegate` fixed whitelist (none, button, link, search,
+image, keyboardkey, text, adjustable, imagebutton, header, summary, alert,
+checkbox, combobox, menu, menubar, menuitem, progressbar, radio, radiogroup,
+scrollbar, spinbutton, switch, tab, tablist, timer). On Android the delegate
+THROWS for any other value — a hard crash at view mount, before the screen
+renders. Why this and not a Platform-conditional role: the fleet is one
+Android device (§63), the rows keep their `accessibilityLabel` (the semantics
+TalkBack needs), and one unconditional code path is the MVP shape. If iOS
+ever ships, revisit with platform-split roles at that boundary.
+
+1. **The honest retrospective (supersedes the §79/§80 crash theories):** all
+   THREE device reports crashed at the same line — the moment the Library
+   home's category list mounted. v0.1.0: fingerprint prompt → unlock → list
+   mounts → crash. v0.2.0: opt-in prompt → unlock → list mounts → crash.
+   v0.3.0: no prompt at all → list mounts → crash (finally visible as this
+   exception, no prompt left to blame). The §79 "MIUI-class biometric
+   failure" and §80 "the prompt path died" diagnoses were WRONG about the
+   crash mechanism — the biometric removals were the owner's instruction and
+   stand on their own terms, but they were never going to fix this crash.
+2. **The rule going forward:** every `accessibilityRole` in packages/app
+   must come from the Android whitelist above (button/header/alert are the
+   only ones the screens actually use). The TS union cannot catch this —
+   RN types `list`/`listitem` as legal. If a role gate is ever wanted, it
+   is a grep over packages/app/src, not a type check.
+3. **Scope discipline:** nothing else moved in v0.4.0 — one prop deleted
+   from one file, plus the version stamp. A device report that says
+   "crashes" gets ONE variable changed before the next install, or the
+   report teaches nothing (this session's lesson from three mis-read
+   reports).
+
+Release v0.4.0: versionCode 4, same signing cert (installs over v0.3.0).
+NOT VERIFIED until the owner installs v0.4.0 — expected: the app opens
+straight into the vault list (or the Welcome landing on a fresh install),
+no prompt, no crash. §3.5 gates remain unmeasured; iOS NOT VERIFIED (§63).

@@ -307,3 +307,91 @@ The §78 constraints held, with one NEW finding that explains a lot:
   gates: still unmeasured. iOS: NOT VERIFIED (§63).
 - The later security phase (the lock's return) is a fresh design decision
   against the working MVP (§80.4) — not a revert.
+
+## Build Session 5 — 2026-12-01 — the v0.3.0 device report: the real crash found, release v0.4.0
+
+**Scope state:** the owner installed v0.3.0 — no prompt of any kind appeared
+(§80 held), but the app STILL crashed, this time with the project's first
+captured stack trace (a screenshot of the system crash dialog). The trace
+identified the real crasher of the entire build — never biometric, never
+MIUI: `accessibilityRole="list"`/`"listitem"` on the Library home's category
+views, iOS/web-only union values that Android's ReactAccessibilityDelegate
+hard-rejects at view mount. This session is that fix, shipped as **release
+v0.4.0** (DECISIONS §81 — includes the honest correction of the §79/§80
+crash theories).
+
+### The diagnosis (from the screenshot's stack trace)
+
+`JSApplicationIllegalArgumentException: Error while updating property
+'accessibilityRole' of a view managed by: RCTView`, thrown down the Fabric
+mount path (`preallocateView` → `createViewUnsafe` → `updateProperties`) —
+i.e., a view CRASHING AS IT MOUNTS, before any render. The only
+Android-invalid roles in the app sat on exactly one screen: LibraryHome's
+category list (container `"list"`, rows `"listitem"`). Every device report
+crashed at the same moment — the Library home mounting: v0.1.0 and v0.2.0
+AFTER the biometric prompt succeeded (the prompt was never the crasher),
+v0.3.0 immediately (§80 removed the prompt, so the list mounted at once —
+and the crash finally had no prompt left to hide behind). Fix: the two role
+props are deleted (§81; rows keep `accessibilityLabel`). All other roles in
+the app — button, header, alert — are inside Android's whitelist.
+
+### The change
+
+- `packages/app/src/ui/LibraryHome.tsx`: the category container loses
+  `accessibilityRole="list"`, the rows lose `accessibilityRole="listitem"`
+  (the `accessibilityLabel={category.name}` stays). NOTHING else changed.
+- Version 0.4.0 / versionCode 4 / buildNumber 4 (D52 five-place guard).
+
+### The release (v0.4.0) — verified in this sandbox
+
+- Built by §78's protocol (three rounds — the saga below);
+  `BUILD SUCCESSFUL in 49s` on the final round, 382 actionable tasks,
+  arm64-v8a only, ~28 MB.
+- **Permissions (aapt2 dump permissions):** exactly `VIBRATE` (+ the
+  self-defined API-33 dynamic-receiver declaration). Identical to v0.3.0.
+  **Still NO INTERNET — D9 holds.**
+- **Signature (apksigner, V2):** same keystore as v0.1.0–v0.3.0 — cert
+  SHA-256 `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`
+  ⇒ installs over v0.3.0 without uninstalling.
+- versionCode 4 / versionName 0.4.0 / minSdk 33 / targetSdk 36 / arm64-v8a
+  (aapt2 dump badging).
+- Gates: typecheck, lint, lint:tokens, check:contrast green; **test:core
+  165/165**; check:version green (tagged v0.4.0 at release).
+
+### The build saga round four (sandbox reset AGAIN — SDK rebuilt from zero)
+
+The sandbox was reset before this session: no Android SDK, no gradle
+caches, no `packages/app/android` (gitignored, CNG-regenerated). Rebuild
+notes for the next session:
+1. **SDK components (resolved from the shipped version catalogs, not
+   guessed):** RN 0.88.1's `gradle/libs.versions.toml` + Expo SDK 58's
+   ExpoRootProjectPlugin defaults ⇒ compileSdk **37**, buildTools **37.0.0**,
+   targetSdk 36, NDK **27.1.12297006**, CMake **3.22.1**, AGP **9.2.1**,
+   Gradle **9.4.1**. The SDK repository now names platforms by minor version
+   — `platforms;android-37` does NOT exist; the package is
+   **`platforms;android-37.0`** (AGP 9.2 accepts compileSdk 37 against it).
+   AGP also auto-installed build-tools 36.0.0 for one subproject by itself.
+2. **The OOM round-1 lesson repeated from Session 3's saga, from the other
+   side: FORGETTING `CMAKE_BUILD_PARALLEL_LEVEL=1` IS NOT AN OPTION.** With
+   it unset, ninja ran parallel clang++ jobs (dmesg: multiple ~500 MB
+   clang++ next to the gradle JVM) and the OOM killer took the gradle daemon
+   mid-reanimated-build. It is now written into §78's command line in
+   spirit — export it EVERY round, first round included.
+3. Rounds: 1 (OOM-killed at `:react-native-reanimated:buildCMakeRelWithDebInfo`
+   — CMAKE parallelism forgotten), 2 (hit the 600 s foreground tool timeout
+   with 455 task-log lines, progress persisted), 3 (**BUILD SUCCESSFUL in
+   49s**, 353 up-to-date). Disk peaked at 99% mid-build; the post-APK §78
+   cleanup (`.cxx`, `app/build`, `~/.gradle`, `~/.gradle/jdks`) brought the
+   box back to 2.6 GB free. Host node_modules/dev server were deleted for
+   the build and restored after (§78).
+
+### Not done / not verified (honest)
+
+- **No device run of v0.4.0 yet** — the owner's install IS the device test.
+  Expected: the app opens straight into the vault (or the Welcome landing
+  on a fresh install), no prompt, no crash — the category list (Credentials
+  / Prompts / Notes with counts) visible on the POCO for the first time.
+  If anything misbehaves: report the screen + the action, never secret
+  values. §3.5 performance gates: still unmeasured. iOS: NOT VERIFIED (§63).
+- The later security phase (§80.4) is unchanged — a fresh design decision
+  against a working MVP.
