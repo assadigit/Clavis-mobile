@@ -15,3 +15,6 @@ packages/app/dist/
 packages/app/web-build/
 packages/app/expo-env.d.ts
 *.tsbuildinfo
+
+# §85: the local module's build intermediates (CNG-clean like packages/app/android)
+modules/clipboard-html/android/build/

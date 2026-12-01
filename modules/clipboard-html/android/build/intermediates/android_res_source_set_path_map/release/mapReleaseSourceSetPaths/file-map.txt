@@ -1,9 +1,0 @@
-app.clavis.clipboardhtml.clavis-clipboard-html-pngs-0 /home/z/Clavis-mobile/modules/clipboard-html/android/build/generated/res/pngs/release
-app.clavis.clipboardhtml.clavis-clipboard-html-updated_navigation_xml-1 /home/z/Clavis-mobile/modules/clipboard-html/android/build/generated/updated_navigation_xml/release
-app.clavis.clipboardhtml.clavis-clipboard-html-mergeReleaseResources-2 /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
-app.clavis.clipboardhtml.clavis-clipboard-html-mergeReleaseResources-3 /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
-app.clavis.clipboardhtml.clavis-clipboard-html-release-4 /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/merged_res/release/mergeReleaseResources
-app.clavis.clipboardhtml.clavis-clipboard-html-release-5 /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/packaged_res/release/packageReleaseResources
-app.clavis.clipboardhtml.clavis-clipboard-html-main-6 /home/z/Clavis-mobile/modules/clipboard-html/android/src/main/res
-app.clavis.clipboardhtml.clavis-clipboard-html-release-7 /home/z/Clavis-mobile/modules/clipboard-html/android/src/release/res
-gradleHome-0 /home/z/.gradle
