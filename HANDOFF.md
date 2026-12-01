@@ -86,11 +86,13 @@ file records the repo state and what the next (implementation) session should re
 ## For the next session
 
 1. Read AGENTS.md (the desktop repo's rules govern this project too), then
-   this file, then DECISIONS §79–§84 (the whole first-run arc), then
+   this file, then DECISIONS §79–§85 (the whole first-run arc), then
    BUILD_LOG's build sagas before attempting a build.
-2. Wait for the owner's v0.7.0 device report; one variable per install
-   (§81.3).
-3. Build Session 9 candidates (in priority order): the copy path
-   (modules/clipboard-html + the Quick sheet), the item/group editors (the
-   vault must be able to GAIN content on-device — §82's landing is the
-   bridge until then), search UI, export/share.
+2. Wait for the owner's v0.8.0 device report; one variable per install
+   (§81.3). The expected report: the imported vault opens with EVERY
+   entry visible and tappable; copy works; search works.
+3. Build Session 10 candidates (in priority order): the editor suite
+   (create/edit/delete/pin on-device — the vault must be able to GAIN
+   content; swap library.noResultsPlain for the canonical §8.2
+   search.noResults when Add exists), export/share (the mobile→desktop
+   half of D7), the Quick sheet (§3.3), the trash view.

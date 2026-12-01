@@ -602,3 +602,99 @@ it — system JDK 21) + a stale Session-7 clone under /tmp. Peak disk during
 the build: 95% (478 MB free) at R8; the post-APK §78 cleanup (app/build,
 .cxx, ~/.gradle) brought the box back. Host web project restored + dev
 server restarted and verified after the build (§78).
+
+## Build Session 9 (§85) — 2026-12-01 — the Library becomes real, release v0.8.0
+
+**The owner's v0.7.0 device report:** the import was accepted (the §84 fix
+held), "but nothing appeared — it only imported or exported 10% of my data
+into mobile vault" + "no option is clickable. they just show." (screenshot
+read by OCR/VLM: the §5.11-style "Nothing selected" empty state over
+"Credentials 1 · Prompts 4 · Notes 0 · Projects 0").
+
+**The diagnosis — §85, proven not guessed.** A scratch probe (since
+deleted) ran a desktop-shaped fixture — 32 items (25 UNCATEGORIZED), 18
+groups (8 §40 documents), 4 categories, 2 trashed — through the REAL core
+(New → ImportBackup("replace") over the app's own memPort shape): NOTHING
+is lost (32 items + 18 groups land; the replace-mode summary counts 50
+added). The v0.2.0 slice's toLibraryView() then rendered EXACTLY the
+owner's screenshot: 1/4/0/0 = 5 of 48 live entries (10.4%) — it counted
+only live items whose categoryId resolves, hiding every uncategorized item
+and EVERY group; and its category cards were plain Views (nothing
+tappable, by slice design). The fix is entirely app-side.
+
+**What shipped:**
+- `packages/app/src/core/libraryModel.ts` (pure, D36) — a row for EVERY
+  live entry (item or group, categorized or not), §41 subtree chip counts
+  (items AND groups), uncategorizedCount (null or dangling), the core's
+  BuildEntries/Search as the list engine (empty query = pinned-first,
+  most-used — the desktop's All view). Regression suite
+  `libraryModel.test.ts` (12 tests) pins the probe's exact scenario over
+  the real import path — "user sees 5 of 48" can never silently return.
+- `LibraryHome` v2 — instant search (no debounce), chips (All / categories
+  / Uncategorized when non-empty), virtualized FlatList (D29), per-row
+  copy with ✓ feedback + the §5.4 toast voice, the detail stack (§3.2
+  system back pops; BackHandler).
+- `EntryDetail` — item: masked value + on-demand Reveal (getValue; the
+  fetched value dies with the screen), Copy value through the service
+  (values never cross, T3); group: §40 documents (getGroupDocument, rich →
+  plain text like the copy), classic groups list LIVE members (each
+  copyable + tappable into nested detail), Copy all as markdown.
+- `modules/clipboard-html` IMPLEMENTED (Android; the reserved place is no
+  longer a stub): Expo Modules Kotlin — write with EXTRA_IS_SENSITIVE (API
+  33 floor D60), html flavor, D19 60-second native auto-clear (main-looper
+  Handler; one pending clear, a newer copy replaces it), clear() as an
+  empty clip (clearPrimaryClip is a no-op on some OEMs), fail-closed
+  (SC-10). The JS side is types-only; the app adapter clipboardPort.ts
+  resolves the native module via requireOptionalNativeModule from "expo"
+  IN THE APP'S CONTEXT (the isolated store does not hoist expo to the repo
+  root — an "expo" import inside the module would break Metro resolution).
+  7-test mocked-seam suite pins the fail-closed contract; session.openStoreWith
+  now constructs the Service WITH the port, and session gains dispatch()
+  (the screens' §9.2 seam).
+- The §85 import notice: importFromBackup returns the replace summary's
+  added count; App shows "Imported N entries." once on the Library
+  (dismissible) — a completed import is visible, not silent.
+
+**Deviations (inline + §85):** the Library v2 is read/copy/browse/search —
+the editors (create/edit/delete/pin) are the next slice, so the empty-search
+state uses a temporary "Nothing found." instead of §8.2's "Tap Add to
+create …" (Add does not exist yet — an honest string over a lying one);
+the Uncategorized chip is mobile-only (the desktop's All view is its only
+uncategorized surface); copy lives on every row because the Quick sheet
+(§3.3) is not built — row-copy is the MVP path to the ≤3-tap metric;
+clipboard-html ships Android-only (§63).
+
+**What was verified, and how:**
+- Gates before the build: typecheck (4 workspaces), ESLint, `test:core`
+  **190/190** (171 + 12 libraryModel + 7 clipboardPort), `lint:tokens`,
+  `check:contrast` (30/30 AA) — all green.
+- The APK: **BUILD SUCCESSFUL in 5m 45s** over three §78 rounds (round 1
+  died at reanimated CMake with the daemon-reaper error text; round 2's
+  daemon disappeared during Metro bundling — OOM pressure from two stale
+  gradle daemons + a leftover @expo/cli process holding ~1.9 GB; killing
+  them and re-running clean converged in one). 414 actionable tasks (382
+  + the clavis-clipboard-html project's 32) — `:clavis-clipboard-html`
+  configured and built (autolinked through the workspace symlink).
+- aapt-verified: `versionCode='8' versionName='0.8.0'`, minSdk 33 /
+  targetSdk 36, **permissions exactly `VIBRATE`** (plus the app's own
+  DYNAMIC_RECEIVER_NOT_EXPORTED) — **still NO INTERNET** (D9), the
+  biometric family still blocked (§80). arm64-v8a only (28,157,864 bytes).
+- apksigner-verified: V2 signer cert SHA-256
+  `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+  the same cert as v0.1.0–v0.7.0 (installs over them).
+- NOT VERIFIED: the device run itself — the owner's v0.8.0 install is it.
+  Expected on the reporting device: the v0.7.0 vault opens straight in and
+  the All list shows EVERY live entry with honest chip counts (the
+  previously-invisible uncategorized items and groups included); tapping a
+  row opens its detail; copy works (native module) with the toast's voice;
+  search ranks instantly. §3.5 gates remain unmeasured. iOS NOT VERIFIED
+  (§63).
+
+**Build environment note (eighth sandbox generation):** the Android SDK
+was gone again — rebuilt from zero (cmdline-tools → licenses →
+platforms;android-37.0, build-tools;37.0.0 + 36.0.0, ndk;27.1.12297006,
+cmake;3.22.1, platform-tools). The §78 host sacrifice ran before the build
+(dev server stopped, web-project node_modules + .next deleted) and was
+restored after (bun install, dev server restarted, HTTP 200 verified);
+`~/.gradle` and build intermediates cleaned post-APK. The SDK directory
+survives in this sandbox for now (6.6 GB used of 9.9).

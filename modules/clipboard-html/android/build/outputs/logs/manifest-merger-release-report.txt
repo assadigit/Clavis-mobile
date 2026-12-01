@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml:2:13-83
+INJECTED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml:2:13-83
+	package
+		INJECTED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml
+	xmlns:android
+		ADDED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml:2:23-81
+uses-sdk
+INJECTED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml reason: use-sdk injection requested
+INJECTED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml
+INJECTED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml
+	android:targetSdkVersion
+		INJECTED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml
+	android:minSdkVersion
+		INJECTED from /home/z/Clavis-mobile/modules/clipboard-html/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12971314933538811807.xml

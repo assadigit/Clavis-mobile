@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "app.clavis.clipboardhtml.clavis-clipboard-html-release-30:/layout-v21/notification_action_tombstone.xml",
+        "source": "app.clavis.clipboardhtml.clavis-clipboard-html-core-1.17.0-12:/layout-v21/notification_action_tombstone.xml"
+    },
+    {
+        "merged": "app.clavis.clipboardhtml.clavis-clipboard-html-release-30:/layout-v21/notification_action.xml",
+        "source": "app.clavis.clipboardhtml.clavis-clipboard-html-core-1.17.0-12:/layout-v21/notification_action.xml"
+    },
+    {
+        "merged": "app.clavis.clipboardhtml.clavis-clipboard-html-release-30:/layout-v21/notification_template_icon_group.xml",
+        "source": "app.clavis.clipboardhtml.clavis-clipboard-html-core-1.17.0-12:/layout-v21/notification_template_icon_group.xml"
+    },
+    {
+        "merged": "app.clavis.clipboardhtml.clavis-clipboard-html-release-30:/layout-v21/notification_template_custom_big.xml",
+        "source": "app.clavis.clipboardhtml.clavis-clipboard-html-core-1.17.0-12:/layout-v21/notification_template_custom_big.xml"
+    }
+]
