@@ -447,3 +447,81 @@ headroom was reclaimed the §78 way (host web-project `node_modules` +
 re-fetched by the post-build `bun install`). Peak disk during the build:
 98% (241 MB free) — the §78 cleanup (app/build, .cxx, ~/.gradle) brought
 the box back to 2.9 GB free.
+
+## Build Session 7 — 2026-12-01 — the v0.5.0 device report: the import race, release v0.6.0
+
+**The owner's v0.5.0 report:** a desktop export (Settings → Export
+everything, v1.16.0 `clavis-backup-*.json`) picked from the landing ended on
+the load-failed panel ("Clavis could not load your data / couldn't load your
+Clavis data / try again"); the attached screenshot was the §81-era
+`listitem` crash (pre-v0.4.0). DECISIONS §83.
+
+**The diagnosis:** the backup format was never the problem — a
+byte-realistic desktop v1.16.0 backup (nested categories, a shared + secret
+item, a classic group, a rich-text document group) was built this session
+with the core's own `marshalJSON` and validated to pass
+`ImportBackupPreview` and apply through `ImportBackup(replace)` with the
+expected counts, and to round-trip as a valid backup again. The screen was
+lied to by a race: on Android the SAF picker is a separate activity, so the
+pick fires background (mask) → active, and the mask→active handler re-ran
+`boot()` concurrently with the in-flight `importFromBackup`. The import's
+commit phase (`rekeyFreshPort`: wipe the vault folder → delete the old
+wrapped key → wrap a fresh key → `New` rewrites the envelope) opens a
+window in which the concurrent `openVault()` — holding the pre-wipe key —
+hit the wiped envelope; a missing envelope file is not `EnvelopeKeyError`,
+so it classified as `loadfailed`, and its `goPhase` landed after the
+import's own `ready`, overriding it. The disk was never corrupted by the
+race (the import completes; only the phase was clobbered) — if the owner's
+v0.5.0 import completed, v0.6.0 opens straight into the imported library.
+
+**What shipped (App.tsx, three coordinated changes):**
+1. The AppState mask→active handler skips `boot()` while
+   `bootstrapBusyRef` holds — an in-flight bootstrap flow owns the next
+   transition.
+2. The import flow restores its asking screen itself: the origin phase
+   (welcome / keyloss) is captured at handler start, and every
+   non-terminal exit (cancelled pick, pick/read failure, rejected backup)
+   returns there with its error. (The racy boot previously doubled as the
+   accidental rescue for the mask the picker leaves behind — with it
+   suppressed, the restore became the flow's own job.)
+3. Both bootstrap flows catch unexpected throws and route to the
+   load-failure panel, so no path can strand the mask.
+
+**§81's whitelist, confirmed where it matters:** the shipped RN 0.88.1
+sources (`ReactAccessibilityDelegate.kt`) list `ALERT` and `LIST` in the
+legacy `AccessibilityRole` enum — `LISTITEM` is absent (it was the crasher).
+The error banners' `accessibilityRole="alert"` on Views is safe and stays.
+
+**What was verified, and how:**
+- Gates before the build: typecheck (4 workspaces), ESLint, `test:core`
+  **165/165**, `lint:tokens`, `check:contrast` (30/30 AA) — all green.
+- The desktop-backup sanity script (throwaway, outside the repo): preview
+  valid (2 items / 2 groups / 4 categories), apply replace added 4,
+  round-trip re-validates, junk and a newer-version fragment both rejected
+  with their pinned constants.
+- The APK: **BUILD SUCCESSFUL in 4m 46s** (round 3 of the §78 protocol —
+  rounds 1–2 downloaded the Gradle 9.4.1 dist + dependency caches and were
+  killed by the 600 s tool timeout; round 3 resumed from persisted task
+  outputs). 382 actionable tasks.
+- aapt-verified: `versionCode='6' versionName='0.6.0'`, minSdk 33 /
+  targetSdk 36, **permissions exactly `VIBRATE`** (plus the app's own
+  DYNAMIC_RECEIVER_NOT_EXPORTED) — **still NO INTERNET** (D9), the
+  biometric family still blocked in the manifest (§80). arm64-v8a only
+  (28,137,444 bytes, same size class as v0.5.0).
+- apksigner-verified: V2 signer cert SHA-256
+  `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+  the same cert as v0.1.0–v0.5.0 (installs over them).
+- NOT VERIFIED: the device run itself — the owner's v0.6.0 install is it.
+  Expected on the reporting device: importing a desktop backup lands in the
+  library with the imported entries; a cancelled pick returns to the
+  landing; a rejected file shows the core's pinned error on the landing (no
+  crash, no load-failed panel); if the v0.5.0 import completed, the library
+  is already there on first launch. iOS: NOT VERIFIED (§63).
+
+**Build environment note (sixth sandbox generation):** the Android SDK was
+gone again — rebuilt from zero (cmdline-tools → licenses →
+platforms;android-37.0, build-tools;37.0.0 + 36.0.0, ndk;27.1.12297006,
+cmake;3.22.1, platform-tools). Disk peaked at 98% (254 MB free) during the
+build; the §78 cleanup (app/build, .cxx, ~/.gradle) brought the box back to
+3.7 GB free. Host web-project node_modules were deleted for the build and
+restored after (§78); the dev server was restarted and verified (200 on /).
