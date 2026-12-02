@@ -1,48 +1,67 @@
-# Handoff — Clavis Mobile (Build Session 12, 2026-12-02)
+# Handoff — Clavis Mobile (Build Session 13, 2026-12-02)
 
 Read this first, then DECISIONS.md, then SPEC.md. The spec set is **complete**; this
 file records the repo state and what the next (implementation) session should read.
 
 ## Status
 
-- **The app is at its ELEVENTH device gate.** Releases v0.1.0 → v0.11.0 are
+- **The app is at its TWELFTH device gate.** Releases v0.1.0 → v0.11.1 are
   live (https://github.com/assadigit/Clavis-mobile/releases — each carries
   the APK, same signing cert, installs over the previous). The suite is
-  green at **211/211** (165 core + 6 §84 + 12 §85/§86 + 3 §87 carrier
-  guard + 6 §88 icon); the app is the §79–§88 flows.
-- **v0.10.0's report was a PASS** — "It works now." — and carried five new
-  asks; v0.11.0 ships all five plus the theme bug (§88): Vazirmatn as the
-  default family (Farsi text, English numerals), share per item AND group
-  (the OS sheet + Email + Messaging), top-aligned short lists, an emoji
-  icon per item/group (the full Android set), and the generated icon +
-  logo. The theme fix is the one repair: §86's dark CLASS was inert on
-  native (the compiled stylesheet has no `.dark` rule — dark: variants
-  resolve against the colorScheme observable), so the stored preference
-  now drives NativeWind's setColorScheme (an Appearance override).
+  green at **215/215** (165 core + 6 §84 + 12 §85/§86 + 3 §87 carrier
+  guard + 6 §88 icon + 4 §89 top-align guard); the app is the §79–§89
+  flows.
+- **v0.11.0's report was the centering bug** — "Align from the top, not
+  center, show items aligned from top default", with a screenshot whose
+  geometry proved the row floating mid-frame DESPITE §88's flexGrow +
+  flex-start shipping in that install. v0.11.1 (§89) fixes it with a
+  MEASURED minHeight: `useTopAlignedScroll()` feeds the scroll frame's
+  onLayout height back as the content container's minHeight — a hard
+  Yoga floor, no slack to center in — wired into all six vertical
+  scrollers and guarded by topAlign.test.ts (a new vertical list wired
+  the §88 way, without the measurement, fails the gate). Everything
+  else from v0.11.0 rides along unchanged.
 - **The icon field is forward-compatible:** optional `icon` on Item and
   Group, omitempty — vaults written without icons stay byte-identical;
   older builds (desktop included) ignore the unknown key (§4.2, the §44
   `shared` precedent). Desktop can adopt the field verbatim later.
-- **The tenth-generation sandbox reset ate a verified build.** v0.11.0 was
-  built and aapt/apksigner-verified, the environment reset BEFORE the
-  push, and everything existed only inside it — D48 realized. All §88
-  changes were re-applied from the conversation record; the rebuild took
-  three rounds, the last two OOMs caused by ZOMBIE KOTLIN COMPILE DAEMONS
-  surviving killed builds (740MB each, 2h autoshutdown) — §78 now says:
-  `pkill -f KotlinCompileDaemon` between rounds, and copy the APK out of
-  the build tree the MOMENT it exists. **PUSH AT THE END OF EVERY
-  SESSION.**
+- **The twelfth-generation sandbox kept the SDK/keystore but wiped
+  ~/.gradle** — the cold rebuild took seven rounds: two kernel OOMs, one
+  disk-full (the react-android prefab transform), then a SILENT REAPER
+  that kills the daemon+Metro at heavy phases ~8–10 minutes in (no
+  kernel record, no failure line). The counter, now in §78: pre-warm
+  the Metro cache OUTSIDE the daemon (`export:embed` with the gradle
+  task's own args) and let gradle replay — the final round ran 1m 1s.
+  Disk surgery that session: Expo 58 pins build-tools 37.0.0 (36 is
+  deletable), cmdline-tools/platform-tools are build-dead weight.
+  **PUSH AT THE END OF EVERY SESSION.**
 - **Biometric/lock surfaces remain OUT of Phase 1 (§80).** Permissions
-  exactly VIBRATE (aapt-verified at v0.11.0), still NO INTERNET (D9).
-- **The next slice (Build Session 13) candidates:** the owner's v0.11.0
-  device report steers (one variable per install, §81.3 — but this
-  release carries six surfaces; expect the report to triage them);
-  otherwise in priority order: the Quick sheet (§3.3), member management
-  (remove/reorder — the desktop manage-items modal), the trash view,
-  document-group text editing (§40 setGroupDocument), export granularity
-  (per-entry markdown/text), desktop-side adoption of the icon field.
+  exactly VIBRATE (aapt-verified at v0.11.1), still NO INTERNET (D9).
+- **The next slice (Build Session 14) candidates:** the owner's v0.11.1
+  device report steers (regression watch: long lists scroll, empty
+  states center, the v0.11.0 surfaces all hold); otherwise in priority
+  order: the Quick sheet (§3.3), member management (remove/reorder —
+  the desktop manage-items modal), the trash view, document-group text
+  editing (§40 setGroupDocument), export granularity (per-entry
+  markdown/text), desktop-side adoption of the icon field.
 
-## What shipped this session (Build Session 12)
+## What shipped this session (Build Session 13)
+
+1. `packages/app` — ui/useTopAlignedScroll.ts (the §89 measured
+   top-pin: frame onLayout → contentContainerStyle minHeight + the §88
+   flexGrow/flex-start kept); wired into LibraryHome's FlatList,
+   EntryDetail's DetailShell (covers ItemDetail/GroupDetail/
+   DocumentGroupDetail — the ORIGINAL "1 or 2 items in a group"
+   report), SettingsScreen, EditorSheet's body + category pane, and the
+   EmojiPicker grid.
+2. `packages/app/src/core/topAlign.test.ts` — the §89 guard (D36 source
+   scan): brace-balanced opening-tag extraction, horizontal exemption
+   with its own integrity case, both-halves wiring required on every
+   vertical scroller, and the hook's contract pinned.
+3. Release v0.11.1 — versionCode 12, same cert, VIBRATE-only, arm64-v8a,
+   Vazirmatn TTFs verified inside.
+
+## What shipped the session before (Build Session 12)
 
 1. `packages/core` — the `icon` field end to end: model.ts (Item/Group),
    normalize.ts (lenient pass-through), store.ts (NewItem/ItemPatch/

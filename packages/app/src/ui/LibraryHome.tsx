@@ -46,6 +46,7 @@ import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
 import { NewSheet } from "./NewSheet";
 import { EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appName, detail, editorToasts, library, newMenu, settingsLock, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
@@ -85,6 +86,10 @@ export function LibraryHome({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LibraryFilter>({ view: "all" });
   const [detailStack, setDetailStack] = useState<LibraryRow[]>([]);
+  /* §89: the measured top-pin — the frame's own height as the content
+   * container's minHeight (the v0.11.0 report: a justify alone left a
+   * short container floating mid-frame). */
+  const top = useTopAlignedScroll();
   const [toast, setToast] = useState<ToastState | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   /** §86: the + menu and the editor (one at a time; NewSheet picks the target). */
@@ -477,14 +482,19 @@ export function LibraryHome({
             data={rows}
             keyExtractor={(row) => row.id}
             keyboardShouldPersistTaps="handled"
-            /* §88 (the v0.10.0 device report: "when items are low numbers
-             * in a group like 1 or 2, it shows in the center, but it must
-             * align from the top"): flexGrow + an EXPLICIT flex-start pins
-             * short lists to the top of the remaining space — the rows can
-             * never center, whatever re-measure hands the container — and
-             * the grown container is what lets the empty states' own
-             * justify-center land mid-screen instead of under the chips. */
-            contentContainerStyle={{ gap: 8, paddingBottom: 16, flexGrow: 1, justifyContent: "flex-start" }}
+            /* §89 (the v0.11.0 device report: "Align from the top, not
+             * center"): §88 pinned the justify but never made the
+             * container TALL — on the New Architecture the scroll
+             * content's flexGrow resolves against indefinite main-axis
+             * space, a short container stayed content-sized, and the
+             * platform centered it (a ~790px void above the single
+             * Credentials row, ~890px below — measured off the report's
+             * screenshot). The hook adds the measured minHeight: the
+             * container can never be smaller than its frame, so there is
+             * no slack to center in, and the grown box is what lets the
+             * empty states' own justify-center land mid-screen (§88). */
+            onLayout={top.onLayout}
+            contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
             renderItem={({ item }) => (
               <EntryRow
                 row={item}

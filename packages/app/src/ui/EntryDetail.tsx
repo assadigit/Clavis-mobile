@@ -28,6 +28,7 @@ import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { EntryTile } from "./TypeGlyph";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { detail, library, strings } from "../strings";
 
 /** The dispatch seam (session.dispatch — §9.2). */
@@ -84,6 +85,15 @@ function DetailShell({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  /* §89: the measured top-pin — the shell's scroll frame measured and
+   * fed back as the content container's minHeight. This is the fix for
+   * the ORIGINAL centering report ("when items are low numbers in a
+   * group like 1 or 2, it shows in the center"): a group with one or
+   * two members is a short content column, and a short column floated
+   * mid-frame until the container was made at least as tall as the
+   * frame (a justify alone cannot pin rows inside a box that is
+   * smaller than the frame). */
+  const top = useTopAlignedScroll();
   return (
     <View className="flex-1">
       <View className="flex-row items-center gap-2 px-4 pt-4">
@@ -109,7 +119,17 @@ function DetailShell({
         </Text>
         {action}
       </View>
-      <ScrollView className="flex-1" contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 8 }}>
+      {/* §89: onLayout measures the frame; the minHeight keeps the
+       * container frame-tall so short details (one-member groups, sparse
+       * items) stack from the top instead of floating mid-screen. */}
+      <ScrollView
+        className="flex-1"
+        onLayout={top.onLayout}
+        contentContainerStyle={[
+          { gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 8 },
+          top.contentContainerStyle,
+        ]}
+      >
         {children}
       </ScrollView>
     </View>

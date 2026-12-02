@@ -30,6 +30,7 @@ import type { ExportOutcome } from "../core/backupExport";
 import type { LibraryModel } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { TokenSwitch } from "./TokenSwitch";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
 import { appName, settingsContent, settingsLock, strings } from "../strings";
 
@@ -71,6 +72,8 @@ export function SettingsScreen({
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  /* §89: the measured top-pin (the rule is default-top everywhere). */
+  const top = useTopAlignedScroll();
 
   const toggleLast4 = (next: boolean) => {
     try {
@@ -128,9 +131,13 @@ export function SettingsScreen({
           </View>
         </View>
 
+        {/* §89: onLayout + minHeight — Settings rarely runs short, but the
+         * rule is one rule: every vertical scroller pins its content from
+         * the top by measurement, not by platform mood. */}
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ gap: 16, paddingBottom: 32 }}
+          onLayout={top.onLayout}
+          contentContainerStyle={[{ gap: 16, paddingBottom: 32 }, top.contentContainerStyle]}
         >
           {/* ── Appearance ── */}
           <Section title={settingsContent.appearance}>

@@ -5,6 +5,35 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 13 — 2026-12-02 — the measured top-pin, release v0.11.1
+
+- **The owner's v0.11.0 report:** "Align from the top, not center, show
+  items aligned from top default." — with a screenshot: one live row
+  under the Credentials chip floating centered in the scroll frame
+  (~790px void above, ~890px below), although §88's flexGrow +
+  justifyContent:"flex-start" shipped in that install.
+- **Root cause (§89):** a justify can only order children inside a box
+  that exists. On the New Architecture the scroll content node grows
+  against INDEFINITE main-axis space (scroll-container semantics) — a
+  short container stays content-sized and the platform floats it
+  mid-frame. §88 pinned the justify but never guaranteed the container
+  was tall.
+- **The fix (§89):** `useTopAlignedScroll()` — measure the scroll frame
+  (onLayout) and return its height as the content container's minHeight:
+  a hard Yoga size floor, so the container can never be smaller than its
+  frame — no slack to center in, rows stack from the top. Long content
+  ignores the floor. Applied to ALL SIX vertical scrollers (library,
+  detail shell, Settings, editor body, category pane, emoji grid); the
+  two horizontal chip rows are exempt by design. Guarded by
+  topAlign.test.ts (source scan: every vertical scroller must wire both
+  halves of the hook). Suite 215/215 (211 + 4).
+- **Build:** cold ~/.gradle in the twelfth-generation sandbox — three
+  OOM/disk-full rounds, then a silent reaper that kills heavy in-daemon
+  phases ~8–10 minutes in; beaten by pre-warming the Metro cache OUTSIDE
+  the daemon (export:embed with the same args) and letting gradle replay
+  — final round 1m 1s. Release v0.11.1: versionCode 12, same signing
+  cert, VIBRATE-only permissions, arm64-v8a, Vazirmatn TTFs verified.
+
 ## Build Session 12 — 2026-12-02 — Farsi + share + emoji + the theme fix, release v0.11.0
 
 - **The owner's v0.10.0 report:** "It works now." — the §87 carrier fix

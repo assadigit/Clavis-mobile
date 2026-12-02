@@ -35,6 +35,7 @@ import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
 import { TokenSwitch } from "./TokenSwitch";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { editorFields, editorToasts, strings } from "../strings";
 
 /* ── the targets ────────────────────────────────────────────────────────── */
@@ -140,6 +141,8 @@ export function EditorSheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  /* §89: the measured top-pin for the editor's own scroll body. */
+  const top = useTopAlignedScroll();
 
   /* The picker's own list — categories plus anything created inline. */
   const [createdCategories, setCreatedCategories] = useState<LibraryCategory[]>([]);
@@ -301,7 +304,14 @@ export function EditorSheet({
         ) : (
           <ScrollView
             className="flex-1"
-            contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 }}
+            /* §89: onLayout + minHeight — the editor's field column pins
+             * from the top of the sheet body (a short item form — name plus
+             * value — is exactly the short-content case). */
+            onLayout={top.onLayout}
+            contentContainerStyle={[
+              { gap: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 },
+              top.contentContainerStyle,
+            ]}
             keyboardShouldPersistTaps="handled"
           >
             {error !== null ? (
@@ -477,6 +487,8 @@ function CategoryPicker({
   const [creating, setCreating] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /* §89: the measured top-pin (one rule, every vertical scroller). */
+  const top = useTopAlignedScroll();
 
   const addFolder = () => {
     const trimmed = folderName.trim();
@@ -499,7 +511,13 @@ function CategoryPicker({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 }}
+      /* §89: onLayout + minHeight — the inline category-creation pane
+       * pins from the top like every other vertical scroller. */
+      onLayout={top.onLayout}
+      contentContainerStyle={[
+        { gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 },
+        top.contentContainerStyle,
+      ]}
       keyboardShouldPersistTaps="handled"
     >
       <Pressable

@@ -1099,3 +1099,80 @@ VERIFIED (§63).
   Vazirmatn with Latin digits, the share row on a real device, the
   alignment on a 1-2-row category, the emoji picker round trip, and the
   new launcher icon.
+
+- **§89** — Build Session 13 (the v0.11.0 device report: "Align from the
+  top, not center, show items aligned from top default" — with a
+  screenshot). Measured off that screenshot (1080×2400): the chips end at
+  y≈510, the single Credentials row spans y=1302–1428, its center within
+  ~30px of the scroll frame's center — a ~790px void above, ~890px below.
+  §88's fix (flexGrow:1 + justifyContent:"flex-start" on the FlatList's
+  contentContainerStyle) was IN that install (the Vazirmatn string
+  verifies the §88 build), and it did not move the row.
+  **Root cause — a justify can only order children inside a box that
+  exists.** On the New Architecture the scroll content node is laid out
+  by Yoga inside a scroll container (overflow:"scroll") whose MAIN AXIS
+  offers no definite free space: flexGrow on the content node resolves
+  against indefinite space and cannot be relied on to stretch it, and a
+  content-sized container inside a taller frame is what the platform
+  then floats mid-frame (Android's fillViewport is not part of the
+  Fabric view). Which of the two readings holds on a given build does
+  not matter — both leave a short container with slack around it.
+  **The fix, measured and structural — one rule for every vertical
+  scroller in the app:** `useTopAlignedScroll()` (ui/useTopAlignedScroll.ts)
+  measures the scroll FRAME (onLayout on the ScrollView/FlatList itself —
+  VirtualizedList forwards the user's onLayout after its own metrics) and
+  returns it as the content container's minHeight. A min constraint is a
+  hard Yoga size floor, honored in every container: the content container
+  can never be smaller than its frame — no slack, nothing to center — and
+  the rows stack from its top. Long content ignores the floor and scrolls
+  exactly as before. flexGrow:1 + justifyContent:"flex-start" stay in the
+  returned style (where the platform does honor the grow it is the same
+  guarantee declaratively, and the ListEmptyComponent mid-screen centering
+  keeps its grown box). Wired into ALL SIX vertical scrollers — the
+  Library FlatList, the DetailShell ScrollView (ItemDetail + GroupDetail +
+  DocumentGroupDetail — the ORIGINAL "1 or 2 items in a group" report),
+  Settings, the EditorSheet body, the inline category pane, and the emoji
+  grid. The two horizontal chip scrollers (§86's height-bounded pills) are
+  exempt by design: sideways main axis, set cross-axis height.
+  **The guard:** topAlign.test.ts (node-pure source scan, D36) parses
+  every `<ScrollView`/`<FlatList` opening tag in the app source with a
+  brace-balanced scanner (arrow props cannot truncate it), exempts the
+  horizontal rows, and requires BOTH halves of the hook on every vertical
+  one — a new list added with only §88's bare flexGrow fails the gate.
+  A fourth case pins the hook's own contract (minHeight: frameHeight +
+  flexGrow + flex-start, the floored measurement, the same-value bail).
+  Suite: 215/215 (211 + 4).
+
+  Build (Session 13, the TWELFTH-generation sandbox): the SDK/keystore/
+  §78-config survived but ~/.gradle was wiped — cold caches. Round 1:
+  kernel OOM during dependency download. Round 2: OOM at CMake configure.
+  Round 3: DISK FULL (100%) — the react-android prefab transform alone
+  ate ~700MB. Freed: build-tools 36.0.0 (Expo 58 pins 37.0.0 — verified
+  in ExpoRootProjectPlugin.kt's defaults), cmdline-tools, platform-tools,
+  uv's share. Still not enough: deleted my-project's node_modules (the
+  sandbox's own Next.js scaffold, 1.2GB — reinstalled after the APK was
+  out; the dev server restored, HTTP 200). Round 4: the daemon and its
+  Metro node BOTH vanished silently at createBundleReleaseJsAndAssets —
+  no kernel record, no BUILD FAILED line. Round 5: same silent death at
+  R8. Pattern: heavy phases die ~8–10 minutes in regardless of free RAM.
+  The way through (new §78 amendment): PRE-WARM the Metro cache OUTSIDE
+  the daemon — `node <@expo/cli> export:embed --platform android --dev
+  false --entry-file ./index.ts` (the same bundler command the gradle
+  task runs, bundleCommand="export:embed") with
+  NODE_OPTIONS=--max-old-space-size=2048; the warmed cache made the
+  in-build Metro a replay. Round 6 died at R8 but AFTER R8's outputs
+  landed; round 7 finished the residue: **BUILD SUCCESSFUL in 1m 1s**
+  (445 tasks: 54 executed, 391 up-to-date). Lesson recorded: on this
+  container, long single phases are reaper food — warm every cache you
+  can outside the daemon and let gradle replay.
+
+  Release v0.11.1: versionCode 12, same signing cert (V2 SHA-256
+  71c9add…f1359, installs over v0.1.0–v0.11.0), permissions exactly
+  VIBRATE (+ the app's own DYNAMIC_RECEIVER), still NO INTERNET (D9),
+  arm64-v8a only, minSdk 33 / targetSdk 36, the three Vazirmatn TTFs
+  verified inside the APK. NOT VERIFIED until the owner installs: a
+  1–2-row filter/category list sitting directly under the chips, a
+  one-member group's detail stacked from the top, Settings/the editor/
+  the emoji grid all top-pinned, and (regression watch) long lists still
+  scrolling, the empty states still centered mid-screen, the theme
+  toggle, Farsi, share, emoji icons, and the launcher icon from v0.11.0.

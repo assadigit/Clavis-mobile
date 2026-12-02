@@ -4,6 +4,72 @@ Running record per SPEC §11: what was built, what was verified where, what coul
 not be tested and why. The honesty rule (desktop AGENTS.md §1) applies: never
 claim verification that did not happen.
 
+## Build Session 13 — 2026-12-02 — v0.11.1 (§89): the measured top-pin, cold caches, and the silent reaper
+
+**What shipped:** §89 (DECISIONS has the full entry) — the v0.11.0
+report ("Align from the top, not center, show items aligned from top
+default", with a screenshot whose geometry I measured: the single
+Credentials row centered in the scroll frame, ~790px above, ~890px
+below, although §88's flexGrow + flex-start shipped in that install).
+The fix is measured, not declarative: `useTopAlignedScroll()` reads the
+scroll frame's height (onLayout) and hands it back as the content
+container's minHeight — a hard Yoga floor, so a short container can
+never be smaller than its frame and there is no slack to center in.
+Wired into all six vertical scrollers (library list, DetailShell,
+Settings, editor body, category pane, emoji grid); the horizontal chip
+rows are exempt by design. New guard topAlign.test.ts (4 cases: the
+scroller census, the both-halves wiring per vertical tag, the
+horizontal-exemption integrity, and the hook's own contract). Suite
+**215/215** (211 + 4); typecheck/lint/lint:tokens/check:contrast green
+before the build.
+
+**The root-cause hunt (why §88 failed on device):** §88 pinned the
+justify but never guaranteed the container was TALL — on the New
+Architecture the scroll content node grows against indefinite main-axis
+space (scroll-container semantics; fillViewport is not in the Fabric
+view), so a short container stays content-sized and the platform floats
+it mid-frame. minHeight is honored in every container, scroll or not —
+the fix works under every reading of the Fabric internals, which is the
+only honest way to fix a layout layer I cannot step-debug here.
+
+**The build (twelfth-generation sandbox):** SDK/keystore/§78 config
+survived, ~/.gradle wiped — cold. Round 1: kernel OOM (dependency
+download). Round 2: OOM at CMake configure. Round 3: DISK FULL — the
+react-android prefab transform alone ate ~700MB; freed build-tools
+36.0.0 (Expo 58 pins 37.0.0 — read from ExpoRootProjectPlugin.kt),
+cmdline-tools, platform-tools, uv's share, and finally the sandbox's own
+my-project node_modules (1.2GB — reinstalled after the APK was out; dev
+server restored, HTTP 200). Rounds 4–5: a NEW failure signature — the
+daemon AND its Metro node vanish silently at the heavy phases
+(createBundleReleaseJsAndAssets, then R8): no kernel record, no BUILD
+FAILED line, free RAM at death 2+GB. The counter (new §78 amendment):
+PRE-WARM the Metro cache outside the daemon —
+`node <@expo/cli> export:embed --platform android --dev false
+--entry-file ./index.ts` with --max-old-space-size=2048 — then gradle
+replays the cache; round 6 died at R8 but after R8's outputs landed, and
+round 7 finished the residue: **BUILD SUCCESSFUL in 1m 1s** (445 tasks:
+54 executed, 391 up-to-date).
+
+**aapt-verified:** `versionCode='12' versionName='0.11.1'`, minSdk 33 /
+targetSdk 36, permissions exactly `VIBRATE` (plus the app's own
+DYNAMIC_RECEIVER_NOT_EXPORTED) — still NO INTERNET (D9), arm64-v8a
+only (28,293,284 bytes), three Vazirmatn TTFs inside (res/*.ttf), the
+Vazirmatn string in the Hermes bundle (§88 code present).
+
+**apksigner-verified:** V2 signer cert SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+the same cert as v0.1.0–v0.11.0 (installs over them).
+
+**NOT VERIFIED:** the device run — the owner's v0.11.1 install is it.
+Expected: 1–2-row lists sit directly under the chips; a one-member
+group's detail stacks from the top; Settings/editor/emoji grid
+top-pinned. Regression watch: long lists still scroll; the empty states
+still center mid-screen (they now rely on the minHeight'd container's
+own justify-center — where §88's flexGrow was doing that work before,
+the floor does it now); and everything from v0.11.0 (theme toggle,
+Farsi, share, emoji icons, launcher icon). §3.5 unmeasured; iOS NOT
+VERIFIED (§63).
+
 ## Build Session 12 — 2026-12-02 — v0.11.0 (§88): two environments, three rounds, one zombie-daemon lesson
 
 **What shipped:** §88 (DECISIONS has the full entry) — Vazirmatn as the

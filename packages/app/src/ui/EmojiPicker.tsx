@@ -18,6 +18,7 @@
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import dataByGroup from "unicode-emoji-json/data-by-group.json";
 import { emojiPicker, editorFields } from "../strings";
 
@@ -54,6 +55,9 @@ export function EmojiPickerLevel({
   onBack: () => void;
 }) {
   const [tab, setTab] = useState(0);
+  /* §89: the measured top-pin — a sparse category (few emojis) must pin
+   * to the top of the picker body, same rule as every scroller. */
+  const top = useTopAlignedScroll();
   const category = CATEGORIES[tab] ?? CATEGORIES[0]!;
 
   const cells = useMemo(() => category.emojis, [category]);
@@ -131,7 +135,11 @@ export function EmojiPickerLevel({
         keyExtractor={(cell) => cell.emoji}
         keyboardShouldPersistTaps="handled"
         numColumns={COLUMNS}
-        contentContainerStyle={{ gap: 4, paddingBottom: 32, flexGrow: 1, justifyContent: "flex-start" }}
+        /* §89: the §88 justify alone did not survive the New Architecture's
+         * scroll-content semantics — the measured minHeight replaces the
+         * hope that flexGrow stretches the container. */
+        onLayout={top.onLayout}
+        contentContainerStyle={[{ gap: 4, paddingBottom: 32 }, top.contentContainerStyle]}
         renderItem={({ item }) => {
           const active = item.emoji === selected;
           return (
