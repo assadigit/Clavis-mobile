@@ -18,3 +18,6 @@ packages/app/expo-env.d.ts
 
 # §85: the local module's build intermediates (CNG-clean like packages/app/android)
 modules/clipboard-html/android/build/
+# §16/§102: local release artifacts — the APK ships via the GitHub Release
+# (§73), never as a git blob; the withheld v0.12.0 candidate lives here.
+artifacts/
