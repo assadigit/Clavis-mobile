@@ -245,6 +245,11 @@ export function SettingsScreen({
                     { label: perfStrings.appEntry, name: "app-entry" },
                     { label: perfStrings.bootVisible, name: "boot-visible" },
                     { label: perfStrings.listInteractive, name: "list-interactive" },
+                    /* §16/§100: the Quick sheet's marks (wired with Phase 1)
+                     * — the owner reads the sheet budget (§3.5: first frame
+                     * ≤ 350 ms) at the v0.12.0 gate. */
+                    { label: perfStrings.quickSheetOpen, name: "quick-sheet-open" },
+                    { label: perfStrings.quickFirstFrame, name: "quick-first-frame" },
                   ] as const
                 ).map((row) => {
                   const delta = perfDelta(row.name);

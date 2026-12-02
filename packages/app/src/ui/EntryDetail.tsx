@@ -35,13 +35,13 @@ import { detail, library, strings } from "../strings";
 export type DispatchFn = (action: string, payload: Record<string, unknown>) => Record<string, unknown>;
 
 /** What a copy attempt reports back (the service's `copy` response). */
-interface CopyOutcome {
+export interface CopyOutcome {
   ok: boolean;
   containsSecret: boolean;
   lineCount: number;
 }
 
-function runCopy(dispatch: DispatchFn, kind: "item" | "group", id: string): CopyOutcome {
+export function runCopy(dispatch: DispatchFn, kind: "item" | "group", id: string): CopyOutcome {
   try {
     const r = dispatch("copy", { kind, id });
     return {

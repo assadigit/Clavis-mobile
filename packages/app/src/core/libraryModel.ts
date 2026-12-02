@@ -24,6 +24,7 @@
 
 import {
   BuildEntries,
+  buildSearchEntries,
   Search,
   type SearchEntry,
   type StateEnvelope,
@@ -83,6 +84,11 @@ export interface LibraryModel {
   readonly rowById: ReadonlyMap<string, LibraryRow>;
   /** The core's search index over the same live world (1:1 with rows). */
   readonly entries: ReadonlyArray<SearchEntry>;
+  /** §16 (Roadmap Phase 1): the FULL index — buildSearchEntries, folders
+   *  included with parentId/pinned — the Quick sheet's pool (the popup's
+   *  heir needs folder rows; the Library list keeps `entries`, Go's
+   *  folder-less index, unchanged). */
+  readonly searchIndex: ReadonlyArray<SearchEntry>;
   readonly categories: ReadonlyArray<LibraryCategory>;
   /** categoryId → its subtree's ids (itself + descendants) — the §41 test. */
   readonly subtreeByCategory: ReadonlyMap<string, ReadonlySet<string>>;
@@ -248,6 +254,9 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
     // The core's index (BuildEntries skips deleted entries and never reads
     // values) — the search engine and the rows share one world.
     entries: BuildEntries(data),
+    // §16: the desktop frontend's index (folders appended) — the Quick
+    // sheet's pool (buildTopEntries/homeEntries operate over it verbatim).
+    searchIndex: buildSearchEntries(data),
     categories,
     subtreeByCategory,
     uncategorizedCount,

@@ -48,14 +48,17 @@ import {
   type LibraryModel,
   type LibraryRow,
 } from "../core/libraryModel";
+import type { QuickRow } from "../core/quickSheetModel";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
+import { KeyGlyph } from "./KeyGlyph";
 import { NewSheet } from "./NewSheet";
+import { QuickSheet } from "./QuickSheet";
 import { EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
-import { appName, detail, editorToasts, library, newMenu, settingsLock, strings } from "../strings";
+import { appName, detail, editorToasts, library, newMenu, quick, settingsLock, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -103,6 +106,9 @@ export function LibraryHome({
   /** §86: the + menu and the editor (one at a time; NewSheet picks the target). */
   const [newSheetOpen, setNewSheetOpen] = useState(false);
   const [editor, setEditor] = useState<EditorTarget | null>(null);
+  /** §16 (Roadmap Phase 1): the Quick sheet — summoned from the header key
+   *  button (§103.8); its v0.12.0 RELEASE waits on the owner's Phase-0 gate. */
+  const [quickOpen, setQuickOpen] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -263,6 +269,57 @@ export function LibraryHome({
     [dispatch, refresh, showToast, showUndoToast],
   );
 
+  /* ── §16 (Roadmap Phase 1): the Quick sheet's action-card seams ───────── */
+
+  /**
+   * The sheet's Edit action (§103.5): close the sheet, open the editor —
+   * one full-screen modal at a time. The sheet's QuickRow maps back to the
+   * model row the editor targets (ids are stable).
+   */
+  const handleQuickEdit = useCallback(
+    (row: QuickRow) => {
+      setQuickOpen(false);
+      if (row.kind === "category") {
+        return; // folders never offer Edit in the sheet (§103.5)
+      }
+      const libRow = model.rowById.get(row.id);
+      if (libRow === undefined) {
+        return;
+      }
+      setEditor(libRow.kind === "group" ? { mode: "editGroup", row: libRow } : { mode: "editItem", row: libRow });
+    },
+    [model],
+  );
+
+  /**
+   * The sheet's Delete action (§103.5): close the sheet, dispatch, and the
+   * Library's §5.7 Undo toast shows beneath (the v0.12.0 checklist's item).
+   */
+  const handleQuickDelete = useCallback(
+    (row: QuickRow) => {
+      setQuickOpen(false);
+      if (row.kind === "category") {
+        return;
+      }
+      try {
+        const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
+        if (r["ok"] === true && typeof r["undoToken"] === "string") {
+          refresh();
+          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          return;
+        }
+        if (r["ok"] === true) {
+          refresh();
+          return;
+        }
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+      } catch {
+        showToast(editorToasts.deleteFailed);
+      }
+    },
+    [dispatch, refresh, showToast, showUndoToast],
+  );
+
   /* ── the detail stack renders instead of the list when non-empty ─────── */
 
   if (detailStack.length > 0) {
@@ -336,14 +393,27 @@ export function LibraryHome({
           >
             {appName}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={settingsLock.title}
-            onPress={onOpenSettings}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
-          >
-            <Text className="text-base font-medium text-brand">{settingsLock.title}</Text>
-          </Pressable>
+          <View className="flex-row items-center gap-1">
+            {/* §16 (Roadmap Phase 1, §103.8): the Quick sheet's summon —
+             *  the header key button (one summon point; the tab-bar
+             *  affordance rides Phase 2's bar). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={quick.summon}
+              onPress={() => setQuickOpen(true)}
+              className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+            >
+              <KeyGlyph />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={settingsLock.title}
+              onPress={onOpenSettings}
+              className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+            >
+              <Text className="text-base font-medium text-brand">{settingsLock.title}</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* the banners (core constants, passed through unwrapped — §8.2) */}
@@ -548,6 +618,20 @@ export function LibraryHome({
         )}
       </View>
       <Toast toast={toast} onDismiss={() => setToast(null)} />
+      {/* §16 (Roadmap Phase 1): the Quick sheet — the v0.12.0 flagship.
+       *  Rows derive from the model (Recent-first via buildTopEntries);
+       *  its actions close the sheet first (edit → the editor, delete →
+       *  the Library's Undo toast). */}
+      <QuickSheet
+        visible={quickOpen}
+        model={model}
+        dispatch={dispatch}
+        refresh={refresh}
+        dark={dark}
+        onClose={() => setQuickOpen(false)}
+        onEditRow={handleQuickEdit}
+        onDeleteRow={handleQuickDelete}
+      />
       <NewSheet
         visible={newSheetOpen}
         dark={dark}

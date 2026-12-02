@@ -93,6 +93,7 @@ function emptyModel(): LibraryModel {
     rows: [],
     rowById: new Map(),
     entries: [],
+    searchIndex: [],
     categories: [],
     subtreeByCategory: new Map(),
     uncategorizedCount: 0,

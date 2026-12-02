@@ -208,6 +208,50 @@ export const settingsContent = {
 } as const;
 
 /**
+ * The Quick sheet (§16 candidate, Roadmap Phase 1 — the desktop popup's
+ * mobile heir, SPEC §3.3; DECISIONS §103). Proposed §8.2 keys: `quick.*`.
+ * Desktop-verbatim where the desktop has the words (section headers, the
+ * copied labels ride @clavis/strings' copy.*); mobile-voiced where the
+ * affordance differs (the footer, the long-press actions, the empty
+ * states' no-keyboard voice).
+ */
+export const quick = {
+  /** The header summon button's label (a11y — the glyph is decorative). */
+  summon: "Quick sheet",
+  /** The search field's label + placeholder (desktop: "Search Clavis…"). */
+  searchLabel: "Search Clavis",
+  searchPlaceholder: "Search Clavis…",
+  /** The section headers (desktop popup.tsx topHeaders, verbatim). */
+  recent: "Recent",
+  pinnedFrequent: "Pinned & frequent",
+  /** The footer's primary affordance — on mobile the Library is beneath
+   * the sheet, so the desktop's "Open Clavis" is voiced as returning. */
+  openLibrary: "Open Clavis",
+  /** The footer's touch hints (the desktop's keycap bar, touch-voiced). */
+  hintTap: "Tap to copy",
+  hintDrill: "Tap folder or group to open",
+  hintLongPress: "Long-press for actions",
+  /** The copy affordance on group rows (SPEC §3.3: "Copy group"). */
+  copyGroup: "Copy group",
+  /** The long-press action card (§3.3's row actions). */
+  actionsTitle: (name: string) => `${name}`,
+  actionCopy: "Copy",
+  actionPin: "Pin",
+  actionUnpin: "Unpin",
+  actionEdit: "Edit",
+  actionDelete: "Delete",
+  /** M-71's empty states — the desktop popup's three voices, mobile-voiced
+   * (no Ctrl+N: the Library's + button is the create surface). */
+  emptyNothingYet: "Nothing here yet.",
+  emptyHint: "Add items in Clavis, then copy them from here.",
+  emptyNotFound: "Nothing found.",
+  /** The sheet's back affordance (the path header). */
+  back: "Back",
+  /** The sheet's close affordance. */
+  close: "Close",
+} as const;
+
+/**
  * The D53 Diagnostics card (§100 candidate, Roadmap Phase 0 — the §3.5
  * measurement instrument's owner-facing surface, rendered in Settings ONLY
  * in builds compiled with the perf flag). Proposed §8.2 keys:
@@ -219,6 +263,10 @@ export const perf = {
   appEntry: "App entry",
   bootVisible: "Screen visible",
   listInteractive: "List interactive",
+  /** §16/§100: the Quick sheet's marks, wired with Phase 1 — the owner
+   * reads the sheet budget (§3.5: first frame ≤ 350 ms) at the gate. */
+  quickSheetOpen: "Quick sheet opened",
+  quickFirstFrame: "Quick sheet first frame",
   protocolHint:
     "Cold-start timings for this launch. Force-stop Clavis, reopen it, and read the numbers here — five times; report the middle and the worst value.",
 } as const;
