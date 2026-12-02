@@ -1157,3 +1157,43 @@ the release only) — asset named `clavis-mobile-v0.12.0.apk` (the v0.11.1
 pattern), notes carrying the v0.12.0 device-gate checklist + the §3.5
 measurement protocol + pointers to CHANGELOG/BUILD_LOG. The
 release-verified block appends below once the release is live.
+
+**The release verified live (post-publish, appended):** the GitHub
+Release is live at
+`github.com/assadigit/Clavis-mobile/releases/tag/v0.12.0` (id 466899606)
+— title "Clavis Mobile v0.12.0 — the Quick sheet", not a draft; the
+asset `clavis-mobile-v0.12.0.apk` (id 824123529) state "uploaded",
+28,312,944 bytes; read back via the API, and the asset DOWNLOADED BACK
+through the channel — md5 `a1fcf179bad13841d03fe8429c671140`,
+byte-identical to the local `artifacts/Clavis-v0.12.0-rc1.apk`. The tag
+`v0.12.0` + `main` pushed (`81f1678` on the remote, both — verified by
+`ls-remote`) with `check:version --require-tag` green ("v0.12.0,
+versionCode 13, tag v0.12.0"). The notes carry the 7-item v0.12.0
+device-gate checklist + the §3.5 protocol + the Phase-0 checklist
+(owner-verified, for the record) + the CHANGELOG/BUILD_LOG pointers.
+
+**§3.5 status (honest ledger, unchanged in kind):** still UNMEASURED —
+the protocol is IN the release notes now; the numbers (5 runs, median +
+worst per budget) are the next session's input, recorded here when they
+arrive. A failed budget blocks Phase 2's open (§100).
+
+**The §4 checkpoint (roadmap §4, run this session — DECISIONS §107):**
+item 1 (the owner's device report on the release notes) **OPEN** — the
+release just went out, the checklist rides the notes; item 2 **DONE** —
+the audit addendum §10 (M-03/M-09/M-10/M-71 → SHIPPED, M-12 → SHIPPED
+with X-08 closed, M-82 → PARTIAL; MISSING 26 → 21, SHIPPED 46 → 51);
+item 3 — **no new contradictions** (the owner's Phase-0 answer reported
+zero failures); item 4 **GREEN** — the six gates re-run at the tag,
+`ls-remote` confirms `main` + tag at `81f1678`, the Release's tag
+matches; item 5 **BLOCKED** on item 1 + the §3.5 numbers — **Phase 2
+does not open until the device report is green** (roadmap §1's
+sequencing rule; §100's budget rule). Phase 0 closes fully when the
+§3.5 numbers are recorded.
+
+**NOT VERIFIED (the honest ledger at session close):** the Quick sheet
+on a device (the 7-item checklist in the release notes — the next
+session's input); the §3.5 numbers; the D59 mitmproxy proof (skipped by
+standing disposition — the static aapt proof stands); iOS (§63).
+Everything else this session was run and verified: the six gates, the
+artifact checks (aapt/apksigner/md5 round-trip), the tag, the push, the
+release, the asset.

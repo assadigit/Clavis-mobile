@@ -45,13 +45,14 @@ matrix. Each phase is independently shippable and sized for 1–3 build sessions
 
 ### Phase 0 — Ratify & Verify (no feature code)
 
-**STATUS (Build Session 15, 2026-12-02): the owner's answers are in — Q1–Q8
-resolved (DECISIONS §95–§99); the D53 tool is BUILT (§100, X-05 closed);
-the v0.11.1 device gate is CONFIRMED.** Remaining before Phase 0 closes: the
-owner's on-device §11.4 security pass + TalkBack golden-path run (runnable on
-the current v0.11.1 install — checklist in HANDOFF), and the first real §3.5
-numbers, taken at the v0.12.0 gate with the shipped tool (§100 — Phase 0 ships
-no release, per its own rule below).
+**STATUS (Build Session 17, 2026-12-02 late): CLOSED except the numbers.** The
+owner's answers were in (Q1–Q8, DECISIONS §95–§99); the D53 tool is BUILT
+(§100, X-05 closed); the v0.11.1 device gate is CONFIRMED (§95); **the
+on-device §11.4 security pass + the TalkBack golden-path run are DONE —
+owner-verified ALL PASS (§105, recorded as the v0.12.0 release key)**. The
+only remaining item before Phase 0 closes fully: the first real §3.5
+numbers, taken at the v0.12.0 device gate with the shipped tool (§100 —
+Phase 0 ships no release, per its own rule below).
 
 **Purpose:** nothing blocks safe work in the toolchain (gates are green at 215/215), but
 three verification debts and four documented contradictions stand between the project and
@@ -74,11 +75,15 @@ v0.11.1 device gate is confirmed. **Both met 2026-12-02 (§95).**
   `EXPO_PUBLIC_CLAVIS_PERF=1` exported alongside `CLAVIS_PERF=1`); the numbers
   are taken at the v0.12.0 device gate and recorded in BUILD_LOG; a failed
   budget blocks Phase 2's open until fixed.**
-- Execute §11.4's on-device security checks that need no new UI: clipboard sensitivity
+- ~~Execute §11.4's on-device security checks that need no new UI: clipboard sensitivity
   preview, 60 s auto-clear, app-switcher mask, and the D59 mitmproxy zero-request proof
-  (closes M-76's pending half). **Runnable on the owner's current v0.11.1 install —
-  see the HANDOFF checklist.**
-- First TalkBack golden-path pass over unlock→search→copy→edit (records the M-82 baseline).
+  (closes M-76's pending half)~~ — **DONE (§105): owner-verified ALL PASS on the
+  current v0.11.1 install; the D59 proxy proof stays skipped (the static aapt proof
+  stands, re-verified on the release artifact), so M-76's pending half stays pending
+  by standing disposition.**
+- ~~First TalkBack golden-path pass over unlock→search→copy→edit~~ — **DONE (§105):
+  owner-run on the v0.11.1 install, labels sensible, focus top-to-bottom — the M-82
+  baseline recorded (audit addendum §10).**
 - ~~Owner decisions on the four contradictions~~ — **DONE: X-02 → always-visible
   editor (§96, 5.4-D1); X-03 → keep the two-step delete (§97, 5.7-D1); the lock
   → scheduled, both platforms (§98, Phase 8 below); X-04 tab shape → confirmed
@@ -96,15 +101,16 @@ owner answers (✓ §95–§98); HANDOFF states the verdicts (✓).
 
 ### Phase 1 — The Quick sheet (v0.12.0, versionCode 13)
 
-**STATUS (Build Session 16, 2026-12-02 evening): the sheet is BUILT — every
-work item above is implemented, the suite is 247/247, and the INSTRUMENTED
-v0.12.0 APK exists (aapt/apksigner-verified, §104) — but the RELEASE is
-WITHHELD (§101–§102): the owner's Phase-0 checklist answer was not attached
-to the session prompt, so no tag and no GitHub Release stand. The next
-session processes the answer (ALL PASS → release under the §3 ritual;
-FAILED → triage/fix/rebuild per §81.3), then this phase's re-audit
-checkpoint (§4) gates Phase 2's open — including the §3.5 numbers taken at
-the v0.12.0 device gate (§100: a failed budget blocks Phase 2).**
+**STATUS (Build Session 17, 2026-12-02 late): RELEASED.** The owner's
+Phase-0 checklist answer came back **ALL PASS** (§105 — the §11.4 gate
+owner-verified), so v0.12.0 is **tagged and published** (tag at `81f1678`;
+GitHub Release live with `clavis-mobile-v0.12.0.apk`, §106) under the §3
+ritual: the six gates re-ran green (247/247) and the §104 instrumented
+artifact was re-verified (aapt/apksigner/md5) before release. The phase's
+re-audit checkpoint (§4) has ONE open item: the owner's v0.12.0 device
+report — the release-notes checklist (7 items) + the §3.5 numbers taken at
+this device gate (§100: a failed budget blocks Phase 2). **Phase 2 does not
+open until it is green** (roadmap §1's sequencing rule; §107).
 
 **The flagship.** Desktop SPEC §3.3b/§5.2 ↔ mobile SPEC §3.3 (D10/D11); matrix rows
 **M-09, M-10, M-03, M-71**, plus the M-12 haptic (X-08) and long-press row actions.
@@ -398,9 +404,12 @@ Before the next phase's first work item:
 ## 5. Session-to-phase mapping (guidance, not law)
 
 - Phase 0: one session (docs + tool + measurements + owner answers). **Executed
-  as Build Session 15 (2026-12-02); the owner-side checks carry into the v0.12.0
-  gate (§100).**
+  as Build Session 15 (2026-12-02); the owner-side checks closed ALL PASS in
+  Build Session 17 (§105); only the §3.5 numbers remain — recorded at the
+  v0.12.0 device gate (§100).**
 - Phase 1: two sessions (sheet + drill/feedback, then polish + release).
+  **Executed as Build Sessions 16–17 (§102–§106): the sheet built, the
+  artifact withheld, then released on the owner's ALL-PASS answer.**
 - Phase 2: two to three sessions (tabs+trash; import+backups; reset+guard+release).
 - Phase 3: two sessions (tab+context-editing; scan/merge + release).
 - Phase 4: two to three sessions (manage members; documents; parity items + release).

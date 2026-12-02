@@ -1507,3 +1507,61 @@ VERIFIED (§63).
   Phase 1's release; the prompt's "Phase 0 release" reading was
   dispositioned last session — the roadmap governs, nothing else
   changes).
+- **§106 — The release executed and verified live (§3 ritual items 2–6;
+  §73's channel).** The tag `v0.12.0` sits on the Session-17 release
+  commit `81f1678` (docs-only after `66fe9f4` — the code the §104 APK
+  was built from is unchanged; `check:version --require-tag` green:
+  "v0.12.0, versionCode 13, tag v0.12.0"); `main` + the tag pushed and
+  verified by `ls-remote` (both `81f1678` on the remote). The GitHub
+  Release published via the REST API with the owner's PAT **used
+  ephemerally** (never printed, never committed — the push and the
+  release only; every staged diff scanned for it before each commit):
+  `github.com/assadigit/Clavis-mobile/releases/tag/v0.12.0` — title
+  "Clavis Mobile v0.12.0 — the Quick sheet" (the v0.11.1 pattern),
+  asset `clavis-mobile-v0.12.0.apk` (state "uploaded", 28,312,944
+  bytes — the exact §104/§78-verified artifact, renamed to the
+  channel's naming pattern), notes carrying the v0.12.0 device-gate
+  checklist (7 items), the §3.5 measurement protocol (five runs,
+  median + worst, the three budgets), the Phase-0 checklist
+  (owner-verified — recorded for the release record), and pointers to
+  CHANGELOG/BUILD_LOG (§73's letter). **Verified live, not assumed:**
+  the release read back via the API (tag/title/draft/asset state +
+  size), and the asset downloaded back through the channel — md5
+  `a1fcf179bad13841d03fe8429c671140`, byte-identical to the local
+  `artifacts/Clavis-v0.12.0-rc1.apk`. The APK blob never enters git
+  (§73's channel is the Release; `artifacts/` is gitignored).
+- **§107 — The §4 re-audit checkpoint run; the "go for next session"
+  disposition; Phase 2 does NOT open yet (the roadmap's law,
+  recorded).** The owner's instruction "Then go for next session" is
+  dispositioned per the roadmap, which governs: the program's next
+  session IS the v0.12.0 device-gate session — its first input is the
+  owner's device report (the 7-item release-notes checklist + the §3.5
+  numbers); the roadmap's sequencing rule ("No phase opens until the
+  previous phase's re-audit checkpoint (§4) is green", 04-ROADMAP §1)
+  and §100's budget rule ("a failed budget blocks Phase 2's open")
+  both make Phase 2's build session conditional on that report. The
+  checkpoint's five items, evaluated this session: (1) the owner's
+  device report on the release notes — **OPEN** (the release just
+  published; the checklist rides the notes; this is the next session's
+  input); (2) the previous phase's matrix rows re-marked — **DONE**
+  (audit addendum §10: M-03, M-09, M-10, M-71 → SHIPPED; M-12 →
+  SHIPPED, X-08 closed; M-82 → PARTIAL, the first TalkBack pass
+  owner-run; MISSING 26 → 21, SHIPPED 46 → 51); (3) any new
+  on-device contradiction — **NONE** (the owner's Phase-0 answer
+  reported zero failures; the X-list is unchanged); (4) CI green on
+  `main`, the tag matches the release — **GREEN** (the six gates
+  re-run at the tag; `ls-remote` confirms both at `81f1678`; the
+  Release's tag is v0.12.0); (5) Phase 2's entry criteria read
+  against the repo state — **BLOCKED** on item (1) plus the §3.5
+  numbers (§100), exactly as the Phase-1 status header predicted.
+  **Phase 0's ledger after this session:** every owner-side item is
+  closed (§105); the phase's last open item is the §3.5 numbers at
+  this device gate — Phase 0 closes fully when they are recorded. The
+  honest ledger for the sheet itself: still NOT device-verified —
+  that is the checklist's job, which is the next session's input.
+  HANDOFF is rewritten for the device-gate session (the branch table:
+  ALL PASS + budgets green → the checkpoint completes and Phase 2
+  opens; failures → §81.3 triage, one variable per fix, rebuild under
+  §78, patch or re-release per the ritual's regression rule, and one
+  line of re-verification requested — the only owner input to
+  request).

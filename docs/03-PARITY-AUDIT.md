@@ -295,4 +295,42 @@ v0.11.1 snapshot and stay untouched; this addendum states the deltas.
   HANDOFF), and Phase 0's full closure waits for the §3.5 numbers at the
   v0.12.0 gate (§100).
 
+## 10. Phase 1 addendum (Build Session 17, 2026-12-02) — v0.12.0 released
+
+Recorded per the re-audit protocol (04-ROADMAP §4). The §1 counts above are the
+v0.11.1 snapshot and stay untouched (§9's pattern); this addendum states the
+deltas.
+
+- **v0.12.0 is RELEASED** (DECISIONS §105–§106): the owner's Phase-0 checklist
+  answer came back ALL PASS (§105 — the §11.4 gate owner-verified); tag
+  `v0.12.0` at `81f1678`, the GitHub Release live with
+  `clavis-mobile-v0.12.0.apk` (aapt/apksigner/md5-verified — §104's
+  instrumented §78 build, re-verified before release).
+- **M-09, M-10, M-03, M-71 → SHIPPED** — the Quick sheet end to end (built in
+  Session 16 §102–§103, released here): the sheet summoned from the Library
+  header, its rows + touch map (tap copy/drill, long-press row actions,
+  masked secrets, shared chip, "Copy group"), the Recent-first empty query
+  (M-03's gap — `buildTopEntries` finally wired, the most-recently-used
+  credential is #1), and the popup's empty-state voices (M-71). Evidence: the
+  v0.12.0 tag + Release; the 247/247 suite (20 quickSheet cases). On-device
+  confirmation rides the release-notes checklist — the §4 checkpoint's item 1,
+  still open until the owner's report.
+- **M-12 → SHIPPED, X-08 CLOSED** — the success haptic landed (`ui/haptic.ts`,
+  react-native `Vibration`; §103.1): copy feedback now carries the ✓ + the
+  500 ms auto-close + the haptic tick + the in-sheet toast.
+- **M-82 → PARTIAL** (from MISSING): the first TalkBack golden-path pass is
+  EXECUTED and PASSING — owner-run on the v0.11.1 install (search → copy →
+  edit, labels sensible, focus top-to-bottom; §105). The per-release
+  repetition, the fuller §11.4 path list (import), and VoiceOver/iOS (§63)
+  remain pending.
+- **M-76 unchanged** (PARTIAL — manifest-proven, proxy-proof pending): the
+  §11.4 items 1–4 are owner-verified (§105); the D59 mitmproxy proof stays
+  skipped per the standing HANDOFF disposition (the static aapt proof —
+  VIBRATE only, NO INTERNET — re-verified on the release artifact).
+- **Deltas:** SHIPPED 46 → **51** (M-03, M-09, M-10, M-71, M-12); MISSING
+  26 → **21** (those four SHIPPED + M-82 to PARTIAL); PARTIAL 15 → **15**
+  (M-12 leaves, M-82 enters); DEFERRED / NON-GOAL / N/A-NATIVE unchanged.
+- **No new contradictions** — the X-list is unchanged (the owner's Phase-0
+  answer reported zero failures).
+
 — End of 03-PARITY-AUDIT.md —
