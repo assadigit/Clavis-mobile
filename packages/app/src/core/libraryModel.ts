@@ -38,6 +38,8 @@ export interface LibraryRow {
   readonly kind: "item" | "group";
   readonly id: string;
   readonly name: string;
+  /** §88: the owner-picked emoji icon ("" = none — the type glyph shows). */
+  readonly icon: string;
   /** The item's key label ("" for groups). */
   readonly key: string;
   readonly categoryId: string | null;
@@ -147,6 +149,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
         kind: "item",
         id: it.id,
         name: it.name,
+        icon: it.icon ?? "",
         key: it.key,
         categoryId: it.categoryId ?? null,
         categoryName: categoryNameOf(it.categoryId ?? null, names),
@@ -169,6 +172,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
       kind: "group",
       id: g.id,
       name: g.name,
+      icon: g.icon ?? "",
       key: "",
       categoryId: g.categoryId ?? null,
       categoryName: categoryNameOf(g.categoryId ?? null, names),

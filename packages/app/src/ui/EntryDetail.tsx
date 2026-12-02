@@ -23,7 +23,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Share, View } from "react-native";
+import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { EntryTile } from "./TypeGlyph";
@@ -70,11 +71,14 @@ export function copyToastText(outcome: CopyOutcome): string {
 
 function DetailShell({
   title,
+  icon,
   onBack,
   action,
   children,
 }: {
   title: string;
+  /** §88: the entry's emoji, rendered beside the title ("" = none). */
+  icon?: string;
   onBack: () => void;
   /** §86: the header's right action (Edit on the details). */
   action?: React.ReactNode;
@@ -91,6 +95,11 @@ function DetailShell({
         >
           <Text className="text-lg text-brand">‹</Text>
         </Pressable>
+        {icon !== undefined && icon !== "" ? (
+          <Text className="text-xl" accessibilityElementsHidden>
+            {icon}
+          </Text>
+        ) : null}
         <Text
           accessibilityRole="header"
           numberOfLines={1}
@@ -185,6 +194,134 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
   );
 }
 
+/* ── §88: the share row (per item and per group) ─────────────────────────── */
+
+/**
+ * The share row (§88 — the owner's ask: "it must have share option per
+ * group and per item. Share option (usual android share option) + email,
+ * messaging"):
+ *
+ * - Share — the OS share sheet (RN Share.share → Android's system sheet:
+ *   every target the phone offers — email apps, SMS, Telegram, WhatsApp,
+ *   nearby share…);
+ * - Email — mailto: with the subject and body prefilled;
+ * - Messaging — sms: with the body prefilled (best-effort: some SMS apps
+ *   ignore the body parameter; the text stays short enough to paste).
+ *
+ * The body is built ON DEMAND (buildBody may fetch a value — the T3
+ * discipline: nothing crosses to the UI until the owner asks). A failed
+ * OS handoff toasts; a dismissed sheet is silent success.
+ */
+function ShareRow({
+  subject,
+  buildBody,
+  sheetTitle,
+  showToast,
+}: {
+  /** The mailto subject — the entry's name. */
+  subject: string;
+  /** Builds the share text on demand (may be async — a value fetch). */
+  buildBody: () => string | Promise<string>;
+  sheetTitle: string;
+  showToast: (text: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+
+  const run = async (transport: "sheet" | "email" | "message"): Promise<void> => {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const body = await buildBody();
+      if (transport === "sheet") {
+        try {
+          await Share.share({ message: body, title: sheetTitle });
+        } catch {
+          showToast(detail.shareFailed);
+        }
+        return;
+      }
+      const url =
+        transport === "email"
+          ? `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+          : `sms:?body=${encodeURIComponent(body)}`;
+      try {
+        await Linking.openURL(url);
+      } catch {
+        showToast(transport === "email" ? detail.emailNoApp : detail.messageNoApp);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View className="gap-2">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={detail.share}
+        onPress={() => void run("sheet")}
+        disabled={busy}
+        className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      >
+        <Text className="text-base font-medium text-brand">{detail.share}</Text>
+      </Pressable>
+      <View className="flex-row gap-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={detail.shareEmail}
+          onPress={() => void run("email")}
+          disabled={busy}
+          className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <Text className="text-sm font-medium text-brand">{detail.shareEmail}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={detail.shareMessage}
+          onPress={() => void run("message")}
+          disabled={busy}
+          className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <Text className="text-sm font-medium text-brand">{detail.shareMessage}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** The item's share text (§88): a readable block — name, key, value,
+ *  note — with the value fetched on demand (T3). */
+function itemShareBody(row: LibraryRow, fetchValue: () => string | null): string {
+  const lines: string[] = [row.name];
+  if (row.key !== "") {
+    lines.push(`Key: ${row.key}`);
+  }
+  const value = fetchValue();
+  if (value !== null && value !== "") {
+    lines.push(value);
+  }
+  if (row.note !== "") {
+    lines.push("", "Note:", row.note);
+  }
+  return lines.join("\n");
+}
+
+/** The group's share body: the store's own group copy text, fetched on
+ *  demand (getGroupCopyText — the exact payload a copy would write). */
+function groupShareBody(dispatch: DispatchFn, id: string): string {
+  try {
+    const r = dispatch("getGroupCopyText", { id });
+    if (r["ok"] === true && typeof r["text"] === "string") {
+      return r["text"] as string;
+    }
+  } catch {
+    // Fall through to the name — never share an error string.
+  }
+  return "";
+}
+
 /* ── the item detail ────────────────────────────────────────────────────── */
 
 export function ItemDetail({
@@ -232,6 +369,7 @@ export function ItemDetail({
   return (
     <DetailShell
       title={row.name}
+      icon={row.icon}
       onBack={onBack}
       action={readOnly ? undefined : <EditAction onPress={onEdit} />}
     >
@@ -282,6 +420,27 @@ export function ItemDetail({
       >
         <Text className="text-base font-medium text-onBrand">{detail.copyValue}</Text>
       </Pressable>
+
+      {/* §88: the share row — OS sheet + Email + Messaging. The value is
+       *  fetched on demand at share time (T3) and never stored here. */}
+      <ShareRow
+        subject={row.name}
+        sheetTitle={detail.shareSheetTitleItem}
+        buildBody={() =>
+          itemShareBody(row, () => {
+            try {
+              const r = dispatch("getValue", { id: row.id });
+              if (r["ok"] === true && typeof r["value"] === "string") {
+                return r["value"] as string;
+              }
+            } catch {
+              // A failed fetch shares everything but the value.
+            }
+            return null;
+          })
+        }
+        showToast={showToast}
+      />
 
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (
@@ -358,6 +517,7 @@ export function GroupDetail({
   return (
     <DetailShell
       title={row.name}
+      icon={row.icon}
       onBack={onBack}
       action={readOnly ? undefined : <EditAction onPress={onEdit} />}
     >
@@ -377,6 +537,14 @@ export function GroupDetail({
       >
         <Text className="text-base font-medium text-onBrand">{detail.copyAllMarkdown}</Text>
       </Pressable>
+
+      {/* §88: the share row — the exact group copy payload, on demand. */}
+      <ShareRow
+        subject={row.name}
+        sheetTitle={detail.shareSheetTitleGroup}
+        buildBody={() => groupShareBody(dispatch, row.id) || row.name}
+        showToast={showToast}
+      />
 
       {/* members: LIVE only (desktop parity — memberCount counts live),
        *  listed in the desktop's recessed well */}
@@ -404,7 +572,7 @@ export function GroupDetail({
             onPress={() => onOpenItem(member.id)}
             className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
-            <EntryTile kind={member.kind} isSecret={member.isSecret} />
+            <EntryTile kind={member.kind} isSecret={member.isSecret} icon={member.icon} />
             <View className="min-w-0 flex-1 gap-1">
               <Text numberOfLines={1} className="text-base text-ink dark:text-ink-night">
                 {member.name}
@@ -480,6 +648,7 @@ function DocumentGroupDetail({
   return (
     <DetailShell
       title={row.name}
+      icon={row.icon}
       onBack={onBack}
       action={readOnly ? undefined : <EditAction onPress={onEdit} />}
     >
@@ -508,6 +677,14 @@ function DocumentGroupDetail({
       >
         <Text className="text-base font-medium text-onBrand">{detail.copyDocument}</Text>
       </Pressable>
+
+      {/* §88: the share row — the document's copy payload, on demand. */}
+      <ShareRow
+        subject={row.name}
+        sheetTitle={detail.shareSheetTitleGroup}
+        buildBody={() => groupShareBody(dispatch, row.id) || row.name}
+        showToast={showToast}
+      />
 
       <View className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         {document === null ? (

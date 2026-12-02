@@ -182,6 +182,8 @@ export function NormalizeVault(
     items.push({
       id,
       name: normStr(it["name"]),
+      // Icon (§88): omitempty — absent/"" stays absent.
+      icon: normStr(it["icon"]) || undefined,
       key: normStr(it["key"]),
       value: normStr(it["value"]),
       note: normStr(it["note"]),
@@ -221,6 +223,8 @@ export function NormalizeVault(
     groups.push({
       id,
       name: normStr(gr["name"]),
+      // Icon (§88): omitempty — absent/"" stays absent.
+      icon: normStr(gr["icon"]) || undefined,
       categoryId: normStrPtr(gr["categoryId"]) ?? null,
       tags: normStrArr(gr["tags"]),
       itemIds: normStrArr(gr["itemIds"]),

@@ -49,6 +49,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, View, useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { useColorScheme as useNativeWindColorScheme } from "nativewind";
 import {
   createNewVault,
   importFromBackup,
@@ -116,6 +117,10 @@ export default function App() {
   const [themePref, setThemePref] = useState<ThemePref>("system");
   const osDark = useColorScheme() === "dark";
   const dark = effectiveDark(themePref, osDark);
+  /* §88: the NativeWind side of the theme — setColorScheme drives the
+   * APPEARANCE OVERRIDE, which is what every dark: variant actually
+   * resolves against on native (see the carrier note below). */
+  const { setColorScheme } = useNativeWindColorScheme();
   const sessionRef = useRef<VaultSession | null>(null);
   const phaseRef = useRef<Phase>({ kind: "boot" });
   const bootstrapBusyRef = useRef(false);
@@ -127,6 +132,26 @@ export default function App() {
   useEffect(() => {
     void loadThemePref().then(setThemePref);
   }, []);
+
+  /* §88 (the v0.10.0 device report: "the dark/light theme doesn't work. it
+   * always is light."): the §86 design relied on the `dark` CLASS on the
+   * carrier, but NativeWind on native compiles `dark:` variants to a
+   * prefers-color-scheme media query resolved against the colorScheme
+   * observable (react-native-css-interop conditions.js — `.dark *` never
+   * survives into the native stylesheet; the compiled CSS has no `.dark`
+   * rule at all, verified against the app's own tailwind output). The class
+   * was inert on Android: dark mode only ever followed the OS, so a manual
+   * Dark choice on a light-mode phone did nothing.
+   *
+   * The fix: push the preference through NativeWind's setColorScheme (the
+   * supported manual-dark-mode API — it requires darkMode: "class", which
+   * this app sets). "dark"/"light" install an Appearance override that the
+   * observable (and RN's own useColorScheme) follow; "system" clears it
+   * back to the OS scheme. The effect is idempotent — safe on every pref
+   * change and on boot. */
+  useEffect(() => {
+    setColorScheme(themePref);
+  }, [themePref, setColorScheme]);
 
   /** §86: Settings' Appearance choice — set, persist, and the root's dark
    *  class (below) re-resolves every dark: variant in the tree. */
@@ -321,24 +346,11 @@ export default function App() {
 
   /* ── render ───────────────────────────────────────────────────────────── */
 
-  /* §86: the carrier wrapper holds the `dark` class (tailwind's class
-   *  strategy compiles dark: variants to `.dark *` — DESCENDANTS — so the
-   *  class must live on an ancestor of every themed element, never on the
-   *  themed element itself). Everything resolves from the EFFECTIVE theme:
-   *  the manual choice, or the OS scheme under "system". The canvas
-   *  background keeps theme switches flash-free; the status bar follows
-   *  the same flag.
-   *
-   * §87 (the v0.9.0 device report — "a blank dark page with offsetted
-   *  chips and no data showing"): the carrier MUST carry flex-1. A
-   *  registered component's root element without flex:1 is measured at
-   *  CONTENT height by the app's root host — every flex-1 below it
-   *  (the screens' SafeAreaViews, the Library's FlatList) resolves
-   *  against an unbounded chain and collapses: the FlatList took zero
-   *  height (the blank body), the header column slid up under the status
-   *  bar (the offsetted chips and search bar the report screenshotted).
-   *  v0.8.0's root was a Fragment whose children were each flex-1 — the
-   *  §86 carrier broke that geometry; flex-1 restores it. */
+  /* §86/§87: the carrier wrapper holds the `dark` class — kept for the
+   *  web pipeline and the §87 structural guard (a carrier is the LAYOUT
+   *  ROOT of its host and must fill it: flex-1, always). §88 moved the
+   *  NATIVE dark resolution to the Appearance override above; the class is
+   *  belt-and-braces, not the mechanism. */
   return (
     <View className={dark ? "dark flex-1" : "flex-1"}>
       <View className="flex-1 bg-canvas dark:bg-canvas-night">

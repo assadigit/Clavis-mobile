@@ -10,7 +10,8 @@
  * again rather than silently reusing a key.
  */
 
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { strings } from "../strings";
 import { RetryButton } from "./RetryButton";

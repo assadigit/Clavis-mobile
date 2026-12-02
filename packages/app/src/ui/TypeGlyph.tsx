@@ -11,6 +11,7 @@
  */
 
 import { View } from "react-native";
+import { AppText as Text } from "./AppText";
 
 export type GlyphKind = "secret" | "text" | "group" | "folder";
 
@@ -58,15 +59,20 @@ export function TypeGlyph({ kind }: { kind: GlyphKind }) {
 }
 
 /** The Bitwarden-style icon tile: the glyph inside a recessed well square
- *  (the desktop's clavis-icon-tile — 32px, radius 8, the well tokens). */
+ *  (the desktop's clavis-icon-tile — 32px, radius 8, the well tokens).
+ *  §88: an owner-picked emoji icon replaces the drawn glyph — it lives in
+ *  the same well, one size up from the line icons so the emoji reads. */
 export function EntryTile({
   kind,
   isSecret,
   large,
+  icon,
 }: {
   kind: "item" | "group" | "category";
   isSecret: boolean;
   large?: boolean;
+  /** §88: the entry's emoji icon — "" renders the type glyph. */
+  icon?: string;
 }) {
   const glyph: GlyphKind =
     kind === "group" ? "group" : kind === "category" ? "folder" : isSecret ? "secret" : "text";
@@ -78,7 +84,11 @@ export function EntryTile({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <TypeGlyph kind={glyph} />
+      {icon !== undefined && icon !== "" ? (
+        <Text className={large ? "text-xl" : "text-base"}>{icon}</Text>
+      ) : (
+        <TypeGlyph kind={glyph} />
+      )}
     </View>
   );
 }

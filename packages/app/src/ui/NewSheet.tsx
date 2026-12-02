@@ -8,7 +8,8 @@
  * EditorSheet. Read-only vaults never show it (the caller hides the +).
  */
 
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
+import { AppText as Text } from "./AppText";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryTile } from "./TypeGlyph";
 import { newMenu } from "../strings";

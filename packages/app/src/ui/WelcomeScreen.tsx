@@ -17,10 +17,26 @@
  * backup file." — §8.1); a cancelled pick shows nothing.
  */
 
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
+import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { appName, landing, strings } from "../strings";
-import { KeyGlyph } from "./KeyGlyph";
+import logoPng from "../../assets/logo.png";
+
+/** §88: the brand mark — the generated logo (D54's asset track, the same
+ *  key as the launcher icon) in a brand tile; the drawn KeyGlyph stays on
+ *  the mask (D18 wants neutral chrome there, and no image decode on the
+ *  app-switcher path). Decorative — hidden from accessibility. */
+function LogoMark() {
+  return (
+    <Image
+      source={logoPng}
+      className="h-20 w-20"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
+}
 
 export function WelcomeScreen({
   busy,
@@ -36,7 +52,7 @@ export function WelcomeScreen({
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
       <View className="flex-1 items-center justify-center gap-6 px-6">
-        <KeyGlyph />
+        <LogoMark />
         <Text
           accessibilityRole="header"
           className="text-2xl font-semibold text-ink dark:text-ink-night"
@@ -53,7 +69,7 @@ export function WelcomeScreen({
             onPress={onCreate}
             className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
           >
-            <Text className="text-base font-medium text-on-brand">{landing.createNew}</Text>
+            <Text className="text-base font-medium text-onBrand">{landing.createNew}</Text>
           </Pressable>
 
           <Pressable

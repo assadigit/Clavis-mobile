@@ -28,7 +28,9 @@
  */
 
 import { useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { EmojiPickerLevel } from "./EmojiPicker";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
@@ -102,6 +104,11 @@ export function EditorSheet({
   const [name, setName] = useState(() =>
     target.mode === "editItem" || target.mode === "editGroup" ? target.row.name : "",
   );
+  /* §88: the owner-picked emoji ("" = none — the type glyph). */
+  const [icon, setIcon] = useState(() =>
+    target.mode === "editItem" || target.mode === "editGroup" ? target.row.icon : "",
+  );
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [key, setKey] = useState(() => (target.mode === "editItem" ? target.row.key : ""));
   // §86/T3: the edited item's value, fetched ON DEMAND (getValue) — the only
   // value in this sheet, and it dies with the sheet (like ItemDetail's reveal).
@@ -189,29 +196,30 @@ export function EditorSheet({
     const cat = categoryId !== null ? { categoryId } : {};
     const catPatch = { categoryId: categoryId ?? "" };
     const tags = parseTags(tagsText);
+    const iconPatch = { icon }; // §88: "" clears (the key drops from the file)
     switch (target.mode) {
       case "newItem":
         return dispatch("createItem", {
-          input: { name: name.trim(), value, key: key.trim(), note, ...cat, tags, isSecret, pinned },
+          input: { name: name.trim(), ...iconPatch, value, key: key.trim(), note, ...cat, tags, isSecret, pinned },
         });
       case "editItem":
         return dispatch("updateItem", {
           id: target.row.id,
-          patch: { name: name.trim(), value, key: key.trim(), note, ...catPatch, tags, isSecret, pinned },
+          patch: { name: name.trim(), ...iconPatch, value, key: key.trim(), note, ...catPatch, tags, isSecret, pinned },
         });
       case "newMember":
         return dispatch("createItemInGroup", {
           groupId: target.groupId,
-          input: { name: name.trim(), value, key: key.trim(), note, ...cat, tags, isSecret },
+          input: { name: name.trim(), ...iconPatch, value, key: key.trim(), note, ...cat, tags, isSecret },
         });
       case "newGroup":
         return dispatch("createGroup", {
-          input: { name: name.trim(), ...cat, tags, pinned, itemIds: [] },
+          input: { name: name.trim(), ...iconPatch, ...cat, tags, pinned, itemIds: [] },
         });
       case "editGroup":
         return dispatch("updateGroup", {
           id: target.row.id,
-          patch: { name: name.trim(), ...catPatch, tags, pinned },
+          patch: { name: name.trim(), ...iconPatch, ...catPatch, tags, pinned },
         });
       case "newFolder":
         return dispatch("createCategory", { name: name.trim() });
@@ -275,6 +283,21 @@ export function EditorSheet({
             }}
             onBack={() => setPickerOpen(false)}
           />
+        ) : iconPickerOpen ? (
+          /* §88: the emoji level — an in-sheet swap exactly like the
+           *  CategoryPicker; the picked emoji lands in the icon state. */
+          <EmojiPickerLevel
+            selected={icon}
+            onPick={(emoji) => {
+              setIcon(emoji);
+              setIconPickerOpen(false);
+            }}
+            onClear={() => {
+              setIcon("");
+              setIconPickerOpen(false);
+            }}
+            onBack={() => setIconPickerOpen(false)}
+          />
         ) : (
           <ScrollView
             className="flex-1"
@@ -301,6 +324,28 @@ export function EditorSheet({
                 className={INPUT_CLASS}
               />
             </View>
+
+            {/* §88: the icon — one emoji per entry, the full picker set. */}
+            {isFolder ? null : (
+              <View className="gap-2">
+                <FieldLabel>{editorFields.icon}</FieldLabel>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={editorFields.icon}
+                  onPress={() => setIconPickerOpen(true)}
+                  className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
+                >
+                  {icon !== "" ? (
+                    <Text className="text-xl">{icon}</Text>
+                  ) : (
+                    <Text className="text-base text-ink-muted dark:text-ink-muted-night">
+                      {editorFields.iconChangeHint}
+                    </Text>
+                  )}
+                  <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                </Pressable>
+              </View>
+            )}
 
             {isItem ? (
               <>

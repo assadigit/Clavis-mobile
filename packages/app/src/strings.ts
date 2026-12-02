@@ -90,6 +90,14 @@ export const detail = {
   copyValue: "Copy value",
   copyDocument: "Copy document",
   copyAllMarkdown: "Copy all as markdown",
+  /* §88: the share row — the OS sheet plus the two explicit intents the
+   * owner asked for ("share option (usual android share option) + email,
+   * messaging"). */
+  share: "Share",
+  shareItem: "Share this item",
+  shareGroup: "Share this group",
+  shareEmail: "Email",
+  shareMessage: "Messaging",
   note: "Note",
   key: "Key",
   members: "Members",
@@ -99,6 +107,12 @@ export const detail = {
   deleteAction: "Delete",
   addMember: "Add member",
   deleteConfirmTitle: (name: string) => `Delete “${name}”?`,
+  /* §88: the share share-sheet title (what Android shows above the targets). */
+  shareSheetTitleItem: "Share item",
+  shareSheetTitleGroup: "Share group",
+  shareFailed: "Could not share. Try again.",
+  emailNoApp: "No email app found.",
+  messageNoApp: "No messaging app found.",
 } as const;
 
 /**
@@ -125,6 +139,10 @@ export const editorFields = {
   newFolder: "New folder",
   name: "Name",
   namePlaceholder: "GitHub token",
+  /* §88: the icon field (one emoji per entry — the picker sheet below). */
+  icon: "Icon",
+  iconNone: "None",
+  iconChangeHint: "Tap to pick an emoji",
   key: "Key",
   keyHint: "Used as NAME=value when the group is copied.",
   keyPlaceholder: "GITHUB_TOKEN",
@@ -155,6 +173,14 @@ export const editorToasts = {
   deleted: (name: string) => `Deleted “${name}”.`,
   undo: "Undo",
   deleteFailed: "Could not delete. Try again.",
+} as const;
+
+/** The emoji picker sheet (§88 — one emoji per item/group, the full
+ *  Unicode set the platform font carries). Proposed §8.2 keys: `emoji.*`. */
+export const emojiPicker = {
+  title: "Pick an icon",
+  none: "No icon",
+  noneHint: "Keep the type glyph",
 } as const;
 
 /**

@@ -101,6 +101,14 @@ export interface Category {
 export interface Item {
   id: string;
   name: string;
+  /**
+   * Icon (mobile v0.11.0, DECISIONS §88): one emoji the owner picked for
+   * this entry (the mobile picker's full Unicode set). omitempty — "" stays
+   * absent, so vaults written without icons stay byte-identical; older
+   * builds (desktop included) ignore the unknown key on load (§4.2 lenient
+   * loading, the §44 `shared` precedent).
+   */
+  icon?: string;
   /** Variable name used when a group is copied as NAME=value. May be "". */
   key: string;
   value: string;
@@ -136,6 +144,8 @@ export interface Item {
 export interface Group {
   id: string;
   name: string;
+  /** Icon (mobile v0.11.0, DECISIONS §88) — the Item.icon shape and rules. */
+  icon?: string;
   categoryId: string | null;
   tags: string[];
   /** References to items (shared items), in group order. */

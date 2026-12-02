@@ -1004,3 +1004,98 @@ the editor suite, the four Settings sections, Export backup). If the
 chips still misbehave on filter switches, that is the §86 fix's own
 device gate, now unmasked. §3.5 gates remain unmeasured; iOS NOT
 VERIFIED (§63).
+
+- **§88** — Build Session 12 (the owner's five asks on the v0.10.0 report,
+  all in one release, one variable per flow but one install — the owner
+  asked for all five):
+  1. **Farsi + Vazirmatn** ("it must also support farsi writing, use and
+     download vazir font for farsi typing. (english numerals, but farsi
+     font)"): Vazirmatn v33.003 (SIL OFL 1.1, assets/fonts + OFL.txt) is
+     the app's DEFAULT family — embedded natively via expo-font's config
+     plugin (an Android font-family XML resource mapping 400/500/600 onto
+     Regular/Medium/SemiBold, registered in MainApplication via
+     ReactFontManager.addCustomFont). RN 0.88 has no inheritable default
+     font and Text.defaultProps is gone, so the default rides AppText/
+     AppTextInput wrappers (ui/AppText.tsx) that merge
+     {fontFamily:"Vazirmatn"} first and the caller's style after —
+     explicit styles still win (the editor's MONO_STYLE stays monospace)
+     and NativeWind className keeps working (the incoming style prop is
+     collected as inline rules by css-interop, merging with class rules).
+     Vazirmatn styles Latin digits as Latin ("english numerals" — the
+     font never substitutes digits), so typed numbers stay exactly as
+     typed. One fix that rode along: `text-on-brand` (kebab) in
+     RetryButton/WelcomeScreen/KeyLossScreen never compiled — only the
+     camel `text-onBrand` is a slot — those button labels had NO color
+     since v0.10.0; now `text-onBrand`.
+  2. **The theme fix** ("the dark/light them doesnt work. it always is
+     light"): §86's class-based design was inert on native. Root cause:
+     NativeWind on native compiles `dark:` variants to a
+     prefers-color-scheme media query resolved against the colorScheme
+     observable (react-native-css-interop conditions.js; normalize-
+     selectors rewrites `.dark *` selectors into that query) — the
+     compiled stylesheet has NO `.dark` rule at all (verified against the
+     app's own tailwind output). The `dark` class on the §86 carriers did
+     nothing; dark mode only ever followed the OS. The fix: App.tsx pushes
+     the stored preference through NativeWind's setColorScheme (the
+     supported manual-dark-mode API, requires darkMode:"class" which the
+     app sets) — "dark"/"light" install an Appearance override,
+     "system" clears it. The carrier's dark class stays (web pipeline +
+     the §87 guard); it is belt-and-braces, not the mechanism.
+  3. **Share per item and per group** ("share option (usual android share
+     option) + email , messaging"): a ShareRow on every detail screen
+     (item, classic group, document group) — Share (RN Share.share →
+     Android's system sheet: every target the phone offers), Email
+     (mailto: with subject+body), Messaging (sms: with body). The body is
+     built ON DEMAND: items fetch the value at share time (T3 — nothing
+     crosses to the UI until the owner asks); groups/documents use the
+     store's getGroupCopyText (the exact payload a copy would write).
+     Failed OS handoffs toast ("No email app found."); a dismissed sheet
+     is silent success.
+  4. **Top-aligned short lists** ("when items are low numbers in a group
+     like 1 or 2 , it shows in the center, but it must align from the
+     top"): the Library FlatList's contentContainer now carries flexGrow:1
+     + justifyContent:"flex-start" — the grown container is what let the
+     empty states' justify-center land mid-screen, but it also centered
+     1-2-row lists; the explicit flex-start pins rows to the top while
+     the empty states keep their own centering.
+  5. **Emoji per item/group + the icon/logo**: a new optional `icon`
+     field on the core's Item and Group (omitempty — "" stays absent, so
+     vaults written without icons stay byte-identical; older builds
+     including desktop ignore the unknown key on load, the §44 `shared`
+     precedent; pinned by icon.test.ts, 6 cases). The picker
+     (ui/EmojiPicker.tsx) is an in-sheet level inside the EditorSheet (the
+     CategoryPicker precedent — never a nested Modal) over the same
+     dataset the desktop's rich-text editor uses (unicode-emoji-json
+     by-group — 1,914 emoji, the eight Android categories), 8-across
+     grid, 44dp targets. An entry's emoji replaces the drawn type glyph
+     in the EntryTile well (rows, member rows, detail headers show it
+     beside the title). The app icon and logo: a generated clean
+     geometric key (white on brand #175DDC, VLM-verified "clean,
+     well-centered, professional, no artifacts") — the full adaptive set
+     (icon/foreground/background/monochrome/splash/favicon) plus
+     assets/logo.png for the Welcome landing's brand mark (the drawn
+     KeyGlyph stays on the mask — D18 wants neutral chrome there).
+
+  **The sandbox saga (tenth generation):** the session's first build
+  completed and was aapt/apksigner-verified, but the environment was
+  RESET before the push — the clone, the SDK, and the APK existed only in
+  the sandbox. D48's rule ("a repo that exists only in a sandbox does not
+  exist") bit for real this time: every §88 change was re-applied from
+  the conversation record against a fresh clone. The rebuild: SDK from
+  zero, prebuild, round 1 OOM (the daemon-disappeared signature), round 2
+  OOM at Metro — root cause TWO zombie Kotlin compile daemons (740MB RSS
+  each, 2-hour autoshutdown) that survived the killed builds and starved
+  the bundler; `pkill -f KotlinCompileDaemon` freed 1.5GB and round 3
+  passed clean (5m44s, 414 tasks). New §78 amendment: kill the Kotlin
+  daemons between rounds, and copy the APK out of the build tree the
+  MOMENT it exists.
+
+  Release v0.11.0: versionCode 11, same signing cert (installs over
+  v0.1.0–v0.10.0), permissions exactly VIBRATE (+ the app's own
+  DYNAMIC_RECEIVER), still NO INTERNET (D9), arm64-v8a only, minSdk 33 /
+  targetSdk 36, the three Vazirmatn TTFs verified inside the APK.
+  Suite: 211/211 (205 + 6 icon tests). NOT VERIFIED until the owner
+  installs: the theme toggle actually switching, Farsi rendering in
+  Vazirmatn with Latin digits, the share row on a real device, the
+  alignment on a 1-2-row category, the emoji picker round trip, and the
+  new launcher icon.

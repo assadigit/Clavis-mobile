@@ -22,7 +22,8 @@
  */
 
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { APP_VERSION } from "@clavis/core";
 import type { ExportOutcome } from "../core/backupExport";

@@ -4,6 +4,71 @@ Running record per SPEC §11: what was built, what was verified where, what coul
 not be tested and why. The honesty rule (desktop AGENTS.md §1) applies: never
 claim verification that did not happen.
 
+## Build Session 12 — 2026-12-02 — v0.11.0 (§88): two environments, three rounds, one zombie-daemon lesson
+
+**What shipped:** §88 (DECISIONS has the full entry) — Vazirmatn as the
+default family (expo-font XML resource + AppText wrappers), the theme fix
+(setColorScheme drives the Appearance override — the compiled stylesheet
+never had a `.dark` rule), the per-item/per-group ShareRow (OS sheet +
+mailto + sms), the top-alignment fix (flexGrow + explicit flex-start),
+the `icon` field end to end (core model/normalize/store/service + the
+in-sheet emoji picker over unicode-emoji-json + EntryTile/detail-header
+rendering), and the generated icon/logo set (VLM-verified). Plus the
+`text-on-brand` kebab-case color bug fix.
+
+**Gates:** typecheck (4 workspaces), ESLint, `test:core` **211/211**
+(205 + 6 icon tests), `lint:tokens`, `check:contrast` (30/30 AA),
+`check:version` (green at the v0.11.0 tag) — all green before the build.
+
+**The sandbox (TENTH generation — the reset that mattered):** the
+session's first environment built and aapt/apksigner-verified v0.11.0,
+but was RESET before the push. The clone, the freshly-built SDK, and the
+verified APK existed only inside it — D48's warning realized. Every §88
+change was re-applied from the conversation record against a fresh clone
+(the edits were all still in context; the fonts re-downloaded, the icon
+re-generated and re-VLM-verified, the whole suite re-run green).
+
+**The rebuild, three rounds:** SDK from zero (cmdline-tools → licenses →
+platform-tools, platforms;android-37.0, build-tools 37/36, NDK 27.1,
+cmake 3.22.1 — ~2.7GB). Prebuild clean, §78 constraints appended (the
+arm64-v8a line OVERRIDES the template's 4-ABI default — properties
+last-wins; the template's own `reactNativeArchitectures` at the top must
+not fool the append guard). Round 1: the daemon-disappeared OOM signature
+during reanimated's native build. Round 2: OOM again — at
+createBundleReleaseJsAndAssets (Metro), with 2.4GB "used" while nothing
+was building: **TWO zombie Kotlin compile daemons** (740MB RSS each,
+`--daemon-autoshutdownIdleSeconds=7200`) had survived both killed builds
+and starved the bundler. `pkill -f KotlinCompileDaemon` freed 1.5GB;
+round 3: **BUILD SUCCESSFUL in 5m 44s** (414 tasks: 243 executed, 171
+up-to-date). Disk peaked at 98% with 195MB to spare.
+
+**§78 amendments this session:** (1) kill the Kotlin compile daemons
+between rounds — they outlive killed builds by two hours and each holds
+~740MB; (2) copy the APK out of the build tree the MOMENT it exists
+(two locations) — the post-build sweep and environment resets have both
+eaten verified artifacts; (3) the append guard for gradle.properties
+must match the §78 marker, not `reactNativeArchitectures` (the prebuild
+template carries its own).
+
+**aapt-verified:** `versionCode='11' versionName='0.11.0'`, minSdk 33 /
+targetSdk 36, permissions exactly `VIBRATE` (plus the app's own
+DYNAMIC_RECEIVER_NOT_EXPORTED) — still NO INTERNET (D9), arm64-v8a only
+(28,292,172 bytes), three Vazirmatn TTFs inside (res/*.ttf).
+
+**apksigner-verified:** V2 signer cert SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` —
+the same cert as v0.1.0–v0.10.0 (installs over them).
+
+**NOT VERIFIED:** the device run — the owner's v0.11.0 install is it.
+Expected: the theme toggle switches the whole app live; Farsi text
+renders in Vazirmatn with Latin digits; every detail screen carries
+Share/Email/Messaging; 1-2-row lists sit at the top; the editor's Icon
+field opens the full-emoji picker and the emoji lands in rows and
+headers; the launcher shows the new key icon. §3.5 unmeasured; iOS NOT
+VERIFIED (§63).
+
+---
+
 ## Build Session 1 — 2026-11-30 → 2026-12-01 — the core parity suite (kick-off items 1–3)
 
 **Scope state:** kick-off items 1–3 executed (monorepo skeleton, packages/core

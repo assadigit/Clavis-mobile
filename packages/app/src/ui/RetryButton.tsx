@@ -3,7 +3,8 @@
  * back to the lock screen (the retry re-runs the full unlock flow).
  */
 
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
+import { AppText as Text } from "./AppText";
 
 export function RetryButton({ label, onRetry }: { label: string; onRetry: () => void }) {
   return (
@@ -13,7 +14,7 @@ export function RetryButton({ label, onRetry }: { label: string; onRetry: () => 
       onPress={onRetry}
       className="min-h-12 min-w-11 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
     >
-      <Text className="text-base font-medium text-on-brand">{label}</Text>
+      <Text className="text-base font-medium text-onBrand">{label}</Text>
     </Pressable>
   );
 }

@@ -5,6 +5,51 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 12 — 2026-12-02 — Farsi + share + emoji + the theme fix, release v0.11.0
+
+- **The owner's v0.10.0 report:** "It works now." — the §87 carrier fix
+  held; the v0.8.0 geometry and the §86 surface both render. Five asks:
+  Farsi support with the Vazir font (English numerals), share per group
+  and per item (Android share + email + messaging), top-aligned short
+  lists, emoji per item/group (the full Android pack), and a good icon
+  and logo. Plus: "the dark/light them doesnt work. it always is light."
+- **Theme root cause (§88):** NativeWind on native compiles `dark:`
+  variants to a prefers-color-scheme query resolved against the
+  colorScheme observable — the compiled stylesheet has no `.dark` rule
+  at all. The §86 class on the carriers was inert; dark only followed
+  the OS. Fix: the stored preference now drives NativeWind's
+  setColorScheme (an Appearance override; "system" clears it).
+- **Farsi/Vazirmatn (§88):** Vazirmatn (OFL 1.1) embedded via expo-font
+  (Android font-family XML, 400/500/600), default family through
+  AppText/AppTextInput wrappers (RN 0.88 has no inheritable default).
+  Latin digits stay Latin. Rode along: the `text-on-brand` kebab-case
+  bug — three screens' button labels had no color since v0.10.0.
+- **Share (§88):** ShareRow on every detail screen — Share (the OS
+  sheet), Email (mailto:), Messaging (sms:); bodies built on demand
+  (items: getValue at share time; groups: getGroupCopyText).
+- **Alignment (§88):** the Library FlatList content container grows
+  (flexGrow:1) with an EXPLICIT justifyContent:"flex-start" — 1-2-row
+  lists pin to the top; empty states keep their own centering.
+- **Emoji + icon field (§88):** optional `icon` on Item and Group
+  (omitempty, §44-precedent lenient loading; icon.test.ts, 6 cases).
+  The picker: an in-sheet level over unicode-emoji-json's by-group set
+  (the desktop's own dataset), eight Android categories. The emoji
+  replaces the drawn glyph in the EntryTile well and detail headers.
+- **Icon/logo (§88):** a generated geometric key (white on brand blue,
+  VLM-verified clean) — the full adaptive set + assets/logo.png on the
+  Welcome landing. The drawn KeyGlyph stays on the mask (D18).
+- **The sandbox saga:** the first build was verified but the environment
+  reset BEFORE the push — everything existed only in the sandbox (D48
+  bit for real). All §88 changes were re-applied from the conversation
+  record; the rebuild needed three rounds, the last two OOMs caused by
+  zombie Kotlin compile daemons surviving killed builds (740MB each) —
+  kill them between rounds. APK copied out the moment it exists now.
+- **Verification:** typecheck (4 workspaces), ESLint, `test:core`
+  **211/211** (205 + 6 icon), `lint:tokens`, `check:contrast` (30/30 AA)
+  — green before the build. APK: versionCode 11 / 0.11.0, arm64-v8a,
+  minSdk 33, permissions exactly VIBRATE — NO INTERNET, same signing
+  cert as v0.1.0–v0.10.0, the three Vazirmatn TTFs verified inside.
+
 ## Build Session 11 — 2026-12-01 — the v0.9.0 regression fixed, release v0.10.0
 
 - **The owner's v0.9.0 device report:** "It became way worse… a blank

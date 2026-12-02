@@ -32,7 +32,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { BackHandler, FlatList, Pressable, ScrollView, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   filterAndRank,
@@ -476,7 +477,14 @@ export function LibraryHome({
             data={rows}
             keyExtractor={(row) => row.id}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+            /* §88 (the v0.10.0 device report: "when items are low numbers
+             * in a group like 1 or 2, it shows in the center, but it must
+             * align from the top"): flexGrow + an EXPLICIT flex-start pins
+             * short lists to the top of the remaining space — the rows can
+             * never center, whatever re-measure hands the container — and
+             * the grown container is what lets the empty states' own
+             * justify-center land mid-screen instead of under the chips. */
+            contentContainerStyle={{ gap: 8, paddingBottom: 16, flexGrow: 1, justifyContent: "flex-start" }}
             renderItem={({ item }) => (
               <EntryRow
                 row={item}
@@ -609,7 +617,7 @@ function EntryRow({
       onPress={onOpen}
       className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
     >
-      <EntryTile kind={row.kind} isSecret={row.isSecret} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} />
       <View className="min-w-0 flex-1 gap-1">
         <View className="flex-row items-center gap-1.5">
           {row.pinned ? <PinGlyph active /> : null}

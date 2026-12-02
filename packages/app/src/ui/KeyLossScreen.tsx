@@ -15,7 +15,8 @@
  * unmounts this screen — local state would drop the in-flight result).
  */
 
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { strings } from "../strings";
 
@@ -53,7 +54,7 @@ export function KeyLossScreen({
             onPress={onImportBackup}
             className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
           >
-            <Text className="text-base font-medium text-on-brand">{strings.keyloss.import}</Text>
+            <Text className="text-base font-medium text-onBrand">{strings.keyloss.import}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"

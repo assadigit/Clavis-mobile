@@ -174,6 +174,8 @@ export interface PersistPort {
  */
 export interface NewItem {
   name?: string;
+  /** Icon (§88): one emoji; "" = none. */
+  icon?: string;
   value?: string;
   key?: string;
   note?: string;
@@ -194,6 +196,8 @@ export interface NewItem {
  */
 export interface ItemPatch {
   name?: string;
+  /** Icon (§88): "" clears (the omitempty key drops from the file). */
+  icon?: string;
   key?: string;
   value?: string;
   note?: string;
@@ -211,6 +215,8 @@ export interface ItemPatch {
  */
 export interface NewGroup {
   name?: string;
+  /** Icon (§88): one emoji; "" = none. */
+  icon?: string;
   categoryId?: string | null;
   tags?: string[];
   pinned?: boolean;
@@ -222,6 +228,8 @@ export interface NewGroup {
  *  document groups only. */
 export interface GroupPatch {
   name?: string;
+  /** Icon (§88): "" clears (the omitempty key drops from the file). */
+  icon?: string;
   categoryId?: string | null;
   tags?: string[];
   pinned?: boolean;
@@ -1052,6 +1060,8 @@ export class Store {
     const item: Item = {
       id: this.newID(),
       name: trimSpace(input.name ?? ""),
+      // Icon (§88): omitempty — "" stays absent.
+      icon: input.icon || undefined,
       key: trimSpace(input.key ?? ""),
       value: input.value ?? "",
       note: input.note ?? "",
@@ -1119,6 +1129,8 @@ export class Store {
     const item: Item = {
       id: this.newID(),
       name,
+      // Icon (§88): omitempty — "" stays absent.
+      icon: input.icon || undefined,
       key: trimSpace(input.key ?? ""),
       value: input.value ?? "",
       note: input.note ?? "",
@@ -1276,6 +1288,8 @@ export class Store {
     const group: Group = {
       id: this.newID(),
       name,
+      // Icon (§88): omitempty — "" stays absent.
+      icon: input.icon || undefined,
       categoryId: categoryID,
       tags: cleanTags(input.tags ?? []),
       itemIds: itemIDs,
@@ -1315,6 +1329,8 @@ export class Store {
     const group: Group = {
       id: this.newID(),
       name,
+      // Icon (§88): omitempty — "" stays absent.
+      icon: input.icon || undefined,
       categoryId: categoryID,
       tags: cleanTags(input.tags ?? []),
       itemIds: [],
@@ -1376,6 +1392,8 @@ export class Store {
     const group: Group = {
       id: this.newID(),
       name: trimSpace(input.name ?? ""),
+      // Icon (§88): omitempty — "" stays absent.
+      icon: input.icon || undefined,
       categoryId: categoryID,
       tags: cleanTags(input.tags ?? []),
       itemIds: itemIDs,
@@ -1403,6 +1421,10 @@ export class Store {
     }
     if (patch.name !== undefined) {
       group.name = trimSpace(patch.name);
+    }
+    // Icon (§88): undefined keeps; "" clears (absent in the file).
+    if (patch.icon !== undefined) {
+      group.icon = patch.icon || undefined;
     }
     if (patch.categoryId !== undefined && patch.categoryId !== null) {
       if (patch.categoryId === "") {
@@ -2383,6 +2405,10 @@ function cleanTags(tags: string[]): string[] {
 function applyItemPatch(item: Item, patch: ItemPatch): void {
   if (patch.name !== undefined) {
     item.name = trimSpace(patch.name);
+  }
+  // Icon (§88): undefined keeps; "" clears (absent in the file).
+  if (patch.icon !== undefined) {
+    item.icon = patch.icon || undefined;
   }
   if (patch.key !== undefined) {
     item.key = trimSpace(patch.key);

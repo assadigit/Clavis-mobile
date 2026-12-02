@@ -25,6 +25,12 @@
  *
  * `expo-document-picker` (§79's landing "Import from Backup") stays: SAF on
  * Android needs no storage permission.
+ *
+ * §88 (the Farsi ask): expo-font embeds Vazirmatn natively (an Android
+ * font-family XML resource mapping the app's three weights — 400/500/600 —
+ * onto the Regular/Medium/SemiBold faces), so the family is available from
+ * process start with no async load and no flash. assets/fonts/OFL.txt is
+ * the license.
  */
 
 import type { ExpoConfig } from "expo/config";
@@ -56,9 +62,9 @@ const config: ExpoConfig = {
   name: "Clavis",
   slug: "clavis-mobile",
   scheme: "clavis", // clavis:// deep link (import flow, §3.2)
-  version: "0.10.0", // guarded, §10.5 (D52)
+  version: "0.11.0", // guarded, §10.5 (D52)
   orientation: "portrait",
-  userInterfaceStyle: "automatic", // dark mode follows OS (D27)
+  userInterfaceStyle: "automatic", // dark mode follows OS (D27) + §88's manual override
   // New Architecture is the only architecture in Expo SDK 58 — D66 holds by
   // default; no explicit flag exists anymore.
   // Placeholder template icons — replaced by the generated set (D54,
@@ -66,12 +72,12 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   ios: {
     bundleIdentifier: "app.clavis.mobile",
-    buildNumber: "10", // guarded, §10.5 (D52)
+    buildNumber: "11", // guarded, §10.5 (D52)
     // §80: NSFaceIDUsageDescription removed — no biometric surface in Phase 1.
   },
   android: {
     package: "app.clavis.mobile",
-    versionCode: 10, // guarded, §10.5 (D52)
+    versionCode: 11, // guarded, §10.5 (D52)
     // §80: no `permissions` — Phase 1 requests nothing of its own.
     allowBackup: false, // no adb backup of the sandbox — secrets app rule
     ...(isProductionBuild
@@ -99,6 +105,33 @@ const config: ExpoConfig = {
   plugins: [
     "expo-secure-store",
     "expo-document-picker", // §79: the landing's "Import from Backup" (SAF — no permission)
+    // §88: Vazirmatn, embedded natively — one family, three weights, so
+    // font-medium/font-semibold resolve to the true faces (an Android XML
+    // font-family resource; RN matches fontFamily + fontWeight against it).
+    [
+      "expo-font",
+      {
+        android: {
+          fonts: [
+            {
+              fontFamily: "Vazirmatn",
+              fontDefinitions: [
+                { path: "./assets/fonts/Vazirmatn-Regular.ttf", weight: 400 },
+                { path: "./assets/fonts/Vazirmatn-Medium.ttf", weight: 500 },
+                { path: "./assets/fonts/Vazirmatn-SemiBold.ttf", weight: 600 },
+              ],
+            },
+          ],
+        },
+        ios: {
+          fonts: [
+            "./assets/fonts/Vazirmatn-Regular.ttf",
+            "./assets/fonts/Vazirmatn-Medium.ttf",
+            "./assets/fonts/Vazirmatn-SemiBold.ttf",
+          ],
+        },
+      },
+    ],
     [
       "expo-build-properties",
       {

@@ -243,6 +243,8 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
     return {
       id: it.id,
       name: it.name,
+      // Icon (§88): omitempty pass-through — absent stays absent.
+      ...(it.icon ? { icon: it.icon } : {}),
       key: it.key,
       note: it.note,
       categoryId: it.categoryId,
@@ -265,6 +267,8 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
     const ug: UIGroup = {
       id: g.id,
       name: g.name,
+      // Icon (§88): omitempty pass-through — absent stays absent.
+      ...(g.icon ? { icon: g.icon } : {}),
       categoryId: g.categoryId,
       tags: g.tags,
       itemIds: g.itemIds,
@@ -484,6 +488,7 @@ export class Service {
         const input = subMap(p, "input");
         const r = this.store.CreateItem({
           name: getStr(input, "name"),
+          icon: getStr(input, "icon"), // §88
           value: getStr(input, "value"),
           key: getStr(input, "key"),
           note: getStr(input, "note"),
@@ -502,6 +507,7 @@ export class Service {
         const patch = subMap(p, "patch");
         const r = this.store.UpdateItem(getStr(p, "id"), {
           name: strPtrOf(getStr(patch, "name"), jsonPresent(patch, "name")),
+          icon: strPtrOf(getStr(patch, "icon"), jsonPresent(patch, "icon")), // §88
           key: strPtrOf(getStr(patch, "key"), jsonPresent(patch, "key")),
           value: strPtrOf(getStr(patch, "value"), jsonPresent(patch, "value")),
           note: strPtrOf(getStr(patch, "note"), jsonPresent(patch, "note")),
@@ -520,6 +526,7 @@ export class Service {
         const patch = subMap(p, "patch");
         const r = this.store.SplitItemForGroup(getStr(p, "id"), getStr(p, "groupId"), {
           name: strPtrOf(getStr(patch, "name"), jsonPresent(patch, "name")),
+          icon: strPtrOf(getStr(patch, "icon"), jsonPresent(patch, "icon")), // §88
           key: strPtrOf(getStr(patch, "key"), jsonPresent(patch, "key")),
           value: strPtrOf(getStr(patch, "value"), jsonPresent(patch, "value")),
           note: strPtrOf(getStr(patch, "note"), jsonPresent(patch, "note")),
@@ -545,6 +552,7 @@ export class Service {
         const input = subMap(p, "input");
         const r = this.store.CreateGroup({
           name: getStr(input, "name"),
+          icon: getStr(input, "icon"), // §88
           categoryId: getStrPtr(input, "categoryId"),
           tags: getStrArr(input, "tags"),
           pinned: deref(getBool(input, "pinned")),
@@ -560,6 +568,7 @@ export class Service {
         const r = this.store.CreateGroupFromEnv(
           {
             name: getStr(input, "name"),
+            icon: getStr(input, "icon"), // §88
             categoryId: getStrPtr(input, "categoryId"),
             tags: getStrArr(input, "tags"),
             pinned: deref(getBool(input, "pinned")),
@@ -578,6 +587,7 @@ export class Service {
         const r = this.store.CreateGroupFromDoc(
           {
             name: getStr(input, "name"),
+            icon: getStr(input, "icon"), // §88
             categoryId: getStrPtr(input, "categoryId"),
             tags: getStrArr(input, "tags"),
             pinned: deref(getBool(input, "pinned")),
@@ -614,6 +624,7 @@ export class Service {
         const input = subMap(p, "input");
         const r = this.store.CreateItemInGroup(getStr(p, "groupId"), {
           name: getStr(input, "name"),
+          icon: getStr(input, "icon"), // §88
           value: getStr(input, "value"),
           key: getStr(input, "key"),
           note: getStr(input, "note"),
@@ -631,6 +642,7 @@ export class Service {
         const patch = subMap(p, "patch");
         const r = this.store.UpdateGroup(getStr(p, "id"), {
           name: strPtrOf(getStr(patch, "name"), jsonPresent(patch, "name")),
+          icon: strPtrOf(getStr(patch, "icon"), jsonPresent(patch, "icon")), // §88
           categoryId: catPtrOf(patch),
           tags: tagsPtrOf(patch),
           pinned: getBool(patch, "pinned"),
