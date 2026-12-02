@@ -1,9 +1,41 @@
 # Changelog — Clavis Mobile spec set
 
-# Changelog — Clavis Mobile spec set
-
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
+
+## Build Session 18 — 2026-12-02 (night) — the device gate HOLDS: no report attached, Phase 2 stays blocked
+
+- **The v0.12.0 device-gate session opened with no owner report
+  attached** (DECISIONS §108): the session prompt is Session 17's
+  next-session template — the 7-item checklist and the §3.5 protocol
+  restated, with the branch table for processing a report — not a
+  filled-in report. The release APK's download count (1 — the §106
+  round-trip itself) says the v0.12.0 install likely hasn't happened
+  yet. Per §102's precedent and the roadmap's law (§1's sequencing
+  rule, §4's item 1, §100's budget rule), the gate holds: **Phase 2
+  does not open**, and nothing builds this session — no code, no
+  version bump, no build, no release.
+- **State verified end to end on the fresh re-clone** (the sandbox
+  reset ate the Android SDK and the local artifact — irrelevant to the
+  release channel): `main` 5e2968b = remote; tag `v0.12.0` live at
+  81f1678; the GitHub Release and its asset read back intact (notes
+  carrying the checklist + protocol); the six gates re-run green at
+  HEAD — typecheck, ESLint, `test:core` **247/247**, `lint:tokens`,
+  `check:contrast` 30/30 AA, `check:version` (v0.12.0 / versionCode
+  13).
+- **One AGENTS §8 tidy** (recorded in §108 per the session's scope
+  guard): the v0.8.0 device-report screenshot — the repo's only stray
+  root file, sitting there since Session 10 — filed into
+  `docs/assets/2026-12-01-v0.8.0-device-report-chip-glitch.jpg`.
+- **Waiting on the owner (the only input that matters):** the v0.12.0
+  report — one line per checklist item, or "all pass", plus the §3.5
+  numbers (5 runs; median + worst of: cold start ≤ 800 ms; visible →
+  list interactive ≤ 350 ms; quick sheet first frame ≤ 350 ms). ALL
+  PASS + green budgets → the §4 checkpoint completes and Phase 2
+  (v0.13.0 / versionCode 14: the tab bar, the Trash view, in-Settings
+  import, the backups list, Start from scratch, the dirty-close guard)
+  opens. Any failure → §81.3 triage (one variable per fix), fix,
+  rebuild under §78, re-release, one line of re-verification.
 
 ## Build Session 17 — 2026-12-02 (late) — the owner's answer (ALL PASS): the §11.4 gate owner-verified, v0.12.0 TAGGED + RELEASED
 

@@ -1565,3 +1565,69 @@ VERIFIED (§63).
   §78, patch or re-release per the ritual's regression rule, and one
   line of re-verification requested — the only owner input to
   request).
+
+## Build Session 18 (§108) — 2026-12-02 (night) — the v0.12.0 device gate opens with NO report attached: the gate holds, Phase 2 stays blocked
+
+- **§108 — The device-gate session's prompt carried no owner report —
+  the §102 precedent applies, the gate holds, and nothing builds this
+  session.** The session prompt is Session 17's generated next-session
+  prompt pasted verbatim: it restates the gate (the 7-item
+  release-notes checklist, the §3.5 protocol, the ALL-PASS/failure
+  branch table) but attaches no verdict and no numbers. Evidence, each
+  checked: (a) the prompt's seven items are the v0.12.0 release notes'
+  checklist compressed, still in the checklist's own affirmative mood —
+  an actual report carries the owner's voice, however terse (the §85
+  "they just show", §87 "a blank dark page with offsetted chips", §105
+  "Lets assume, they all work" pattern); (b) the §3.5 section restates
+  the measurement instructions and budgets ("median + worst of: cold
+  start ≤ 800 ms; …") — protocol, not measurements; (c) the branch
+  table ("ALL PASS + budgets green → … ANY failure → …") is the
+  template's processing rule for a report yet to arrive; (d) the
+  release asset `clavis-mobile-v0.12.0.apk` reads download_count **1**
+  — the §106 round-trip verification itself — so the v0.12.0 install
+  has likely not happened yet; (e) no report exists in any repo channel
+  (no issues, no branches beyond `main`, no commits after 5e2968b,
+  nothing appended to the release). Disposition (the D-rules): the
+  roadmap governs — §1's sequencing rule, §4's item 1 ("The owner's
+  device report is in"), and §100's budget rule ("the budgets are
+  design targets, not aspirations" — measured numbers, median + worst,
+  recorded in BUILD_LOG, are the gate's substance; §105's precedent
+  kept exactly this item open even under the owner's "assume they all
+  work" directive) all hold Phase 2 shut. The session's scope guard
+  ("nothing else without recording it as a decision") is honored: the
+  only extra work is the state verification below and one §8 tidy, both
+  recorded here.
+- **State verified on the fresh re-clone (the sandbox reset — never
+  assume):** mobile re-cloned at `main` 5e2968b (= remote, verified by
+  `ls-remote`); the desktop reference re-cloned at tag `v1.16.0`
+  (commit 194648b, read-only); tag `v0.12.0` on the remote at 81f1678
+  (the release commit); the GitHub Release read back live via the API —
+  title "Clavis Mobile v0.12.0 — the Quick sheet", not a draft, the
+  asset state "uploaded" (28,312,944 bytes, sha256
+  f80be95e…d0a5cb, download_count 1), notes carrying the checklist +
+  protocol intact. The six gates re-run green on the fresh clone at
+  HEAD: typecheck (4 workspaces) · ESLint · `test:core` **247/247** (20
+  files, 3.46 s) · `lint:tokens` clean · `check:contrast` 30/30 AA ·
+  `check:version` OK — v0.12.0 / versionCode 13 (no `--require-tag`:
+  HEAD sits one docs-commit past the tag, expected — the ritual runs
+  that flag only at a release). The Android SDK at ~/android-sdk is
+  GONE (the reset) and `artifacts/` with it — both matter only to a
+  §78 rebuild (the failure branch); the release channel (§73) is the
+  GitHub Release and is unaffected. If a rebuild becomes necessary,
+  the SDK + gradle reinstall from zero follows the Session-11 BUILD_LOG
+  recipe (the ninth-generation sandbox saga), then §78's tail as ever.
+- **The §8 tidy (the session's one non-gate act, recorded per the
+  scope guard):** the repo's only stray root file —
+  `image_2026-12-01_17-59-04.jpg`, the owner's web upload 5e54288 (the
+  direct parent of Session 10's §86 commit; §86's own prose cites "the
+  ~450px blocks the screenshot showed" — the v0.8.0 chip-glitch report
+  photo) — moves to
+  `docs/assets/2026-12-01-v0.8.0-device-report-chip-glitch.jpg`
+  (`git mv`, history kept; `docs/assets/` created per AGENTS §8's
+  layout; the filename is referenced nowhere, so no path fixes).
+- **The owner's ask (the only owner input to request):** install
+  v0.12.0 from the GitHub Release, run the 7-item checklist and the
+  §3.5 protocol (5 runs; median + worst per budget), and reply one
+  line per item or "all pass" + the numbers. Until the report is in:
+  the §4 checkpoint's item 1 stays OPEN, Phase 0's §3.5 item stays
+  open, and Phase 2 (v0.13.0 / versionCode 14) does not open.

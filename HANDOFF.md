@@ -1,15 +1,18 @@
-# Handoff — Clavis Mobile (Build Session 17 — v0.12.0 RELEASED, 2026-12-02 late)
+# Handoff — Clavis Mobile (Build Session 18 — the device gate HOLDS: the report is awaited, 2026-12-02 night)
 
-Read this first, then DECISIONS.md (§105–§107 are this session's; §101–§104
-the Quick sheet + artifact), then `docs/04-ROADMAP.md` (§4's checkpoint,
-Phase 2's work items, §3's release ritual). **v0.12.0 — the Quick sheet
-release — is OUT: tag `v0.12.0`, GitHub Release published per §73 with
-`clavis-mobile-v0.12.0.apk` (§106). The next session's first input is the
-owner's v0.12.0 device report: the 7-item checklist below + the §3.5
-numbers. A green report completes Phase 1's re-audit checkpoint (§4) and
-opens Phase 2; a red one triages per §81.3.**
+Read this first, then DECISIONS.md (§108 is this session's; §105–§107
+the release), then `docs/04-ROADMAP.md` (§4's checkpoint, Phase 2's
+work items, §3's release ritual). **v0.12.0 — the Quick sheet release —
+is OUT (tag `v0.12.0`, GitHub Release live with
+`clavis-mobile-v0.12.0.apk`). The device gate is OPEN but EMPTY: the
+owner's report (the 7-item checklist below + the §3.5 numbers) has not
+arrived — Session 18's prompt was Session 17's next-session template
+restating the gate, not a filled-in report (§108; the APK's
+download_count is 1 — the §106 round-trip itself — so the install
+likely hasn't happened yet). The report is the only thing between the
+project and Phase 2.**
 
-## The gate this session waits on (the owner's side, on the NEW v0.12.0 install)
+## The gate this project waits on (the owner's side, on the NEW v0.12.0 install)
 
 1. The header key button opens the sheet instantly (no visible lag on the
    POCO).
@@ -32,85 +35,75 @@ frame ≤ 350 ms (readable after one summon). A failed budget blocks
 Phase 2's open until fixed (§100).
 
 **The answer format (one line per item, or "all pass" + the numbers).**
-ALL PASS + budgets green → record the §3.5 numbers in BUILD_LOG, complete
-the §4 checkpoint (its item 1 — the release-notes checklist — becomes
-green), and **Phase 2 opens** (Data safety & movement, v0.13.0,
-versionCode 14: the Library/Trash/Settings tab bar, the tab-bar sheet
-affordance §99, the Trash view, in-Settings import (Merge + Replace
-everything), the backups list, Start from scratch, the dirty-close
-guard — per roadmap Phase 2's work items). FAILED → withhold Phase 2,
-triage each failure (severity, cause, roadmap phase; §81.3 one variable
-per fix), fix what is in Phase-1 scope, rebuild under §78, re-run the
-ritual, and request one line of re-verification (the only owner input to
-request).
+ALL PASS + budgets green → record the §3.5 numbers in BUILD_LOG (median +
+worst per budget), complete the §4 checkpoint (its item 1 — the
+release-notes checklist — becomes green), and **Phase 2 opens** (Data
+safety & movement, v0.13.0, versionCode 14: the Library/Trash/Settings
+tab bar, the tab-bar sheet affordance §99, the Trash view, in-Settings
+import (Merge + Replace everything), the backups list, Start from
+scratch, the dirty-close guard — per roadmap Phase 2's work items).
+FAILED → withhold Phase 2, triage each failure (severity, cause, roadmap
+phase; §81.3 one variable per fix), fix what is in Phase-1 scope, rebuild
+under §78, re-run the ritual, and request one line of re-verification
+(the only owner input to request).
 
-## What shipped this session (Build Session 17 — the release)
+## What Session 18 did (the no-report session)
 
-1. **The owner's Phase-0 answer processed: ALL PASS** (§105) — the §11.4
-   on-device security gate is owner-verified on the v0.11.1 install (the
-   answer was phrased "Lets assume, they all work" — recorded honestly as
-   the owner's ALL-PASS directive); Phase 0's owner-side items close; the
-   D59 mitmproxy proof stays skipped (the static aapt proof — VIBRATE
-   only, NO INTERNET — re-verified on the release artifact); Phase 0's
-   last open item is the §3.5 numbers at this device gate.
-2. **v0.12.0 tagged + released** (§106): the six gates re-run green
-   (`test:core` **247/247**); the §104 instrumented artifact re-verified
-   (aapt: versionCode 13 / 0.12.0, VIBRATE-only, arm64-v8a only;
-   apksigner: the v0.1.0–v0.11.1 lineage cert `71c9add3…f1359`; md5
-   `a1fcf179bad13841d03fe8429c671140`); tag on the Session-17 release
-   commit; the GitHub Release published via the REST API (PAT ephemeral)
-   with the APK as `clavis-mobile-v0.12.0.apk` and the notes carrying
-   this checklist + the §3.5 protocol.
-3. **The §4 checkpoint run** (§107): Phase 1's matrix rows re-marked in
-   the audit addendum §10 (M-03/M-09/M-10/M-71 → SHIPPED, M-12 →
-   SHIPPED, X-08 closed, M-82 → PARTIAL — the first TalkBack pass,
-   owner-run); no new contradictions (the owner's answer reported zero
-   failures); CI green on `main`, the tag matches the release. **The
-   checkpoint's open item is its #1 — the owner's v0.12.0 device report —
-   which is exactly this file's gate. Phase 2 does not open until it is
-   green** (roadmap §1's sequencing rule + §100's budget rule).
+1. **Verified state end to end, never assumed** (§108): the sandbox had
+   reset — both repos re-cloned with the PAT (mobile at `main` 5e2968b =
+   remote; the desktop reference at tag `v1.16.0`, commit 194648b,
+   read-only); the tag `v0.12.0` live at 81f1678; the GitHub Release +
+   asset read back intact via the API (state "uploaded", 28,312,944
+   bytes, notes carrying the checklist + protocol). The six gates re-run
+   green on the fresh clone at HEAD: typecheck · ESLint · `test:core`
+   **247/247** · `lint:tokens` · `check:contrast` 30/30 ·
+   `check:version` (v0.12.0 / versionCode 13).
+2. **Determined the prompt carried no report** (§108's five pieces of
+   evidence; the §102 precedent) → the gate holds, **Phase 2 stays
+   blocked**, nothing built.
+3. **One §8 tidy** (recorded in §108 per the session's scope guard): the
+   v0.8.0 device-report screenshot filed from the repo root into
+   `docs/assets/2026-12-01-v0.8.0-device-report-chip-glitch.jpg`.
 
-## For the next session (the v0.12.0 device-gate session — the owner's report is the input)
+## For the next session (or this session's continuation — the report may arrive as a reply at any moment)
 
 1. Read AGENTS.md (the desktop repo's rules govern this project too),
-   this file, DECISIONS §105–§107, the roadmap's Phase 2 + §4. Re-clone
+   this file, DECISIONS §105–§108, the roadmap's Phase 2 + §4. Re-clone
    both repos with the PAT (expect sandbox resets): mobile at
    github.com/assadigit/Clavis-mobile; the desktop reference at tag
    v1.16.0 (commit 194648b) — read-only. Verify state, never assume.
 2. **Process the device report** (the branch table above). On ALL PASS +
    budgets green: record the §3.5 numbers in BUILD_LOG (median + worst
-   per budget), mark the checkpoint's item 1 green in the addendum, then
-   open Phase 2 per its work items (versionCode 14, v0.13.0, the full
-   §3 ritual at its end). On any failure: triage (§81.3), fix in
-   Phase-1 scope, rebuild under §78, patch or re-release per the
-   ritual's regression rule (x.y.z+1 if mid-phase), request one line of
-   re-verification.
-3. If the sandbox reset ate the released artifact: it does not matter for
-   the release (the GitHub Release is the channel — §73), only for a
-   rebuild. The SDK lives at ~/android-sdk (kept); rebuild per §78
-   (prebuild → the tail — the append guard matches the "CLAVIS §78
-   local build constraints" marker → Metro pre-warm outside the daemon →
-   assembleRelease with the constraints + `CLAVIS_ENV=production
-   EXPO_PUBLIC_CLAVIS_PERF=1 CLAVIS_PERF=1` exported). Expect the
-   rounds pattern (OOM + the 10-minute cap; copy the APK out the MOMENT
-   it exists).
+   per budget), mark the checkpoint's item 1 green in the audit
+   addendum, then open Phase 2 per its work items (versionCode 14,
+   v0.13.0, the full §3 ritual at its end). On any failure: triage
+   (§81.3), fix in Phase-1 scope, rebuild under §78, patch or re-release
+   per the ritual's regression rule (x.y.z+1 if mid-phase), request one
+   line of re-verification.
+3. **The Android SDK is GONE** (this reset ate ~/android-sdk and
+   `artifacts/`). It does not matter for the release (the GitHub Release
+   IS the channel — §73), only for a rebuild. If one becomes necessary
+   (the failure branch): reinstall the SDK + gradle from zero per the
+   Session-11 BUILD_LOG recipe (the ninth-generation sandbox saga), then
+   §78 as ever (prebuild → the tail — the append guard matches the
+   "CLAVIS §78 local build constraints" marker → Metro pre-warm outside
+   the daemon → assembleRelease with the constraints +
+   `CLAVIS_ENV=production EXPO_PUBLIC_CLAVIS_PERF=1 CLAVIS_PERF=1`
+   exported). Expect the rounds pattern (OOM + the 10-minute cap; copy
+   the APK out the MOMENT it exists).
 4. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT, the
    APK, or the android/ tree (gitignored CNG, D51).
 
 ## Repo state
 
-- `main` at the Session-17 commits (the release commit carries
-  §105 + the four docs; the post-release commit carries §106–§107 + the
-  audit addendum §10 + the roadmap status updates); tag `v0.12.0` on the
-  release commit; the suite **247/247** at HEAD; the GitHub Release live
-  with `clavis-mobile-v0.12.0.apk`.
-- `artifacts/Clavis-v0.12.0-rc1.apk` (gitignored) is the released build
-  (md5 `a1fcf179bad13841d03fe8429c671140`); the Android SDK survives at
-  ~/android-sdk.
-- `packages/app/android/` is prebuild-generated (gitignored CNG) —
-  regenerate with `CLAVIS_ENV=production expo prebuild -p android
-  --no-install`, then APPEND the §78 tail (the marker comment) before the
-  gradle command in DECISIONS §78 (plus the §100 perf flags).
-- The audit addendum §10 records Phase 1's deltas: MISSING 26 → 21,
-  SHIPPED 46 → 51, PARTIAL 15 → 15 (M-82 in, M-12 out). The §1 snapshot
-  counts stay untouched (the §9 pattern).
+- `main` at the Session-18 docs commit (5e2968b + §108 + this HANDOFF +
+  the asset tidy); tag `v0.12.0` at 81f1678 on the remote; the suite
+  **247/247** re-verified on the fresh clone; the GitHub Release live
+  with `clavis-mobile-v0.12.0.apk` (download_count 1 — the §106
+  round-trip; the owner's install is pending).
+- No `artifacts/` (gone with the reset, gitignored anyway); no
+  ~/android-sdk; `packages/app/android/` is prebuild-generated
+  (gitignored CNG) — regenerate only for a §78 rebuild.
+- The audit addendum §10 stands (MISSING 21, SHIPPED 51, PARTIAL 15);
+  the §4 checkpoint's open item remains its #1 — the device report; the
+  §1 snapshot counts stay untouched (the §9 pattern).
