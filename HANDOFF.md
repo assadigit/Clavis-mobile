@@ -1,4 +1,17 @@
-# Handoff — Clavis Mobile (Build Session 15 — Phase 0 executed, 2026-12-02)
+# Handoff — Clavis Mobile (Build Session 16 — Phase 1 BUILDS, in progress, 2026-12-02 evening)
+
+**Session goal (AGENTS §2.6):** Phase 1 (the Quick sheet, v0.12.0) per the
+roadmap's work items — sheet + drill/feedback + tests + the instrumented
+§78 APK artifact; the five-place stamp moves to 0.12.0 / versionCode 13.
+**The v0.12.0 RELEASE stays WITHHELD (DECISIONS §101–§102): no owner
+answer to the Phase-0 checklist is attached to this session's prompt, so
+no tag and no GitHub Release until the one-line answer arrives.** The
+Session-15 state below is the verified starting point (gates re-run green
+227/227 on the fresh clone before any edit).
+
+---
+
+# Session 15's closing handoff (superseded by the entries above as Session 16 lands)
 
 Read this first, then DECISIONS.md (§95–§100 are this session's; §90–§94 the
 audit's), then SPEC.md (note the Phase-0 amendments: 5.4-D1, 5.7-D1, §11.2),

@@ -1345,3 +1345,98 @@ VERIFIED (§63).
   topAlign.test.ts guard letter is widened for the §100 wrapper (the
   Library FlatList's onLayout now layers the mark on the same element;
   the measured-top-pin invariant is unchanged and still enforced).
+
+## Build Session 16 (§101–§104) — 2026-12-02 — Phase 1 builds: the Quick sheet (v0.12.0 artifacts, release WITHHELD)
+
+- **§101 — Discrepancy, recorded per the session rule (repo doc wins): the
+  owner's prompt attributes the v0.12.0 release to "docs/04-ROADMAP.md
+  Phase 0"; the roadmap itself says otherwise.** Phase 0's own work item
+  reads "version stays 0.11.1 (no release)" and §100 records "Phase 0
+  ships no release, per the roadmap's own rule"; **v0.12.0 is Roadmap
+  Phase 1's release** (the Quick sheet, versionCode 13), executed under
+  the roadmap's §3 per-phase release ritual. Resolution (D-rule): the
+  roadmap governs. Every constraint the prompt attaches to the release
+  matches the roadmap's §0 fixed constraints verbatim (§78 build,
+  same-cert lineage §73, no OTA D50, NO INTERNET D9/VIBRATE-only,
+  3-tap copy D57, vault format identical to desktop D3) — only the phase
+  attribution is off, so nothing else changes: when the owner's answer
+  arrives, an ALL-PASS gates **Phase 1's v0.12.0** under the §3 ritual.
+- **§102 — No owner answer was attached to the session prompt; the release
+  is WITHHELD and the session does the non-release work.** The prompt's
+  own C-branch ("NO ANSWER YET → do all non-release work (including
+  building v0.12.0 artifacts), but do NOT tag or release") and the
+  HANDOFF's standing rule ("Phase 1 BUILDS next session; its RELEASE
+  waits on the owner's Phase-0 checklist") agree on substance. Scope:
+  Phase 1's work items per the roadmap (the sheet, Recent-10 default,
+  drill-down, copy feedback + haptic, tests, the quick-sheet perf marks),
+  the five-place version stamp **0.12.0 / versionCode 13**, the
+  INSTRUMENTED §78 APK (§100: `EXPO_PUBLIC_CLAVIS_PERF=1` +
+  `CLAVIS_PERF=1` + `CLAVIS_ENV=production`), aapt/apksigner
+  verification, and the docs — but **NO `v0.12.0` tag and NO GitHub
+  Release** until the owner's one-line checklist answer arrives (the
+  next session processes it: ALL PASS → mark the §11.4/§3.5 gate and
+  release; FAIL → triage, fix in Phase-0 scope, rebuild, re-verify).
+  Session mapping note (guidance, not law): the roadmap sizes Phase 1 as
+  two sessions — this one is "sheet + drill/feedback + the instrumented
+  artifact"; the owner's gate answer is the release session's first
+  input, and any Phase-1 polish it forces rides the fix.
+- **§103 — The sheet's implementation decisions (desktop SPEC §3.3b's
+  semantics, touch-voiced per mobile SPEC §3.3; deviations called out).**
+  1. **The haptic (D11, X-08 closed):** react-native's built-in `Vibration`
+     (a ~35 ms success tick behind a one-function `ui/haptic.ts` seam) —
+     the VIBRATE permission already stood unused in the manifest; no new
+     dependency (reuse-before-creating). Fires on copy success only.
+  2. **Anatomy:** one RN Modal bottom sheet (the NewSheet/EditorSheet
+     carrier pattern — scrim + panel, dark-carried root, flex-1): the
+     search input on top (autofocus, no debounce — §3.4), the row list
+     (FlatList with the §89 measured top-pin wired), and a footer carrying
+     the touch-hint line plus the "Open Clavis"-equivalent affordance —
+     on mobile the Library IS beneath the sheet, so the affordance CLOSES
+     the sheet back to it (the desktop's button opens a window; mobile's
+     has one).
+  3. **Rows:** single-line, min-h-11 (44 dp — D28's touch floor governs
+     where the desktop's 28-pt row height is not transferable; the SPEC's
+     "28-pt-equivalent" reads as the compact single-line anatomy). Masked
+     previews only (`valueLast4`, the library rows' rule); full values
+     never (§3.3/§0.5). Folder rows show the subtree count and drill;
+     group rows offer an explicit "Copy group" affordance (§3.3's copy
+     affordance on container rows).
+  4. **Copy feedback:** the copied row swaps to ✓ + the copied label for
+     ~1.4 s, the sheet auto-closes 500 ms after the ✓ (the desktop's
+     popup-hide timing), the success haptic fires, and the secret-note
+     toast renders INSIDE the sheet (the Library's toast lives under the
+     Modal — a sheet-local transient line, the desktop popup's own
+     pattern).
+  5. **Long-press row actions** (copy / pin / edit / delete, §3.3's touch
+     map): a small in-sheet action card (the NewSheet pattern). Edit
+     closes the sheet and opens the EditorSheet (one full-screen modal at
+     a time); delete closes the sheet, dispatches, and the Library's
+     §5.7 Undo toast shows beneath; pin dispatches the inverted `pinned`
+     patch through updateItem/updateGroup (the desktop row toggle's
+     semantics; folders pin through setCategoryPinned) — no toast, the
+     pin glyph is the feedback.
+  6. **Drill-down:** the NavLoc stack (category | group); inside a folder
+     the SUBFOLDERS list first, then groups/items filed directly in it
+     (desktop §3.3b v1.11.0 verbatim); inside a group the member list
+     carries the dotenv key as meta (the core's AutoKey + DedupeKeys —
+     desktop groupMemberKeys' semantics). Back pops one level; back on
+     root dismisses; drilling CLEARS the query (the desktop's rule: the
+     query that found the container must not filter the inside list).
+  7. **Recent-first:** the root view calls the core's shipped
+     `buildTopEntries` verbatim (M-03's wiring — the engine was green,
+     unused); section headers "Recent" / "Pinned & frequent" per the
+     desktop popup; a non-empty query searches EVERY entry (unpinned
+     folders included) exactly like `buildTopEntries`' contract.
+  8. **Summon:** the Library header's key button (a KeyGlyph pressable) —
+     one summon point, per §99's Phase-1 disposition; the tab-bar
+     affordance rides Phase 2's bar.
+  9. **Marks (§100):** `quick-sheet-open` on summon, `quick-first-frame`
+     on the sheet list's first onLayout (layered on the §89 top-pin, the
+     LibraryHome list-interactive pattern); the Diagnostics card gains
+     the two rows so the owner can read the sheet budget at the gate.
+  10. **Empty states (M-71):** the desktop popup's three voices,
+      mobile-voiced — no entries at all ("Nothing here yet." + a pointer
+      to the Library's + button), a drill/search miss ("Nothing found.");
+      tap-to-create stays Phase 5's M-07 work, not the sheet's.
+- **§104 — reserved for the build-track entry (the §78 instrumented APK
+  saga, aapt/apksigner results) — written with the build, below.**
