@@ -1013,3 +1013,102 @@ D59 mitmproxy zero-request proof (needs a PC on the same Wi-Fi; the static
 aapt proof — VIBRATE-only, no INTERNET — already stands per release), iOS
 (§63, one-device fleet). None of these need new UI; v0.11.1 is the build to
 run them on.
+
+## Build Session 16 — 2026-12-02 (evening) — Phase 1 builds: the Quick sheet; the instrumented v0.12.0 artifact, RELEASE WITHHELD
+
+**What shipped (code):** the Quick sheet end to end —
+`packages/app/src/core/quickSheetModel.ts` (the desktop popup's row
+semantics, node-pure: the root view calls the core's shipped
+`buildTopEntries` verbatim — the empty query is Recent-10 + pinned/frequent
+fill, items AND groups, pinned folders riding, unpinned folders off —
+`quickSectionHeaders` mirrors the popup's topHeaders; the folder drill
+lists subfolders first then direct contents (§3.3b v1.11.0); the group
+drill is the member list with the dotenv keys as meta (AutoKey + DedupeKeys
+via `memberKeyById`, the desktop keyById pattern — a re-ranked result still
+finds each member's own key); `quickPath` carries the whole path + count),
+`packages/app/src/ui/QuickSheet.tsx` (the Modal bottom sheet: the search
+input on top, the FlatList rows with the §89 top-pin wired, the footer with
+touch hints + the Open-Clavis affordance, the drill stack with §3.2 back
+semantics through the Modal's one back channel, the long-press action card
+(copy/pin/edit/delete; folders pin only), the in-row ✓ + 500 ms auto-close
++ the in-sheet secret-note toast),
+`packages/app/src/ui/haptic.ts` (D11/X-08 closed: react-native `Vibration`,
+a 35 ms success tick, no new dependency — the manifest's VIBRATE finally
+wired), the Library header's key-button summon (KeyGlyph, §103.8 — one
+summon point; the tab-bar affordance rides Phase 2), the `quick` + extended
+`perf` strings candidates, the Diagnostics card's two new rows
+(quick-sheet-open / quick-first-frame), `searchIndex` on the LibraryModel
+(buildSearchEntries — folders included; the Library list's Go-shaped
+`entries` untouched), and `runCopy`/`CopyOutcome` exported from EntryDetail
+for the sheet's copy flow. Version **0.12.0 / versionCode 13** stamped in
+all five places; **the v0.12.0 tag and GitHub Release are WITHHELD**
+(DECISIONS §101–§102: no owner answer to the Phase-0 checklist was attached
+to the session prompt; the roadmap's own rule — Phase 0 ships no release —
+and the prompt's NO-ANSWER branch agree).
+
+**Gates:** typecheck (4 workspaces), ESLint, `test:core` **247/247** (227 +
+20 quickSheet cases: 5 root-view Recent-first pins — the M-03 gap closed,
+"the most-recently-used credential IS first"; 5 drill cases — subfolders
+first, member keys ALPHA/AUTOKEY/dedupe, document groups empty, dead locs
+safe; 3 sections/path/masking; 1 redaction (T3 — no value ever crosses into
+a sheet row, previews are the masked hint only); 6 D36 source-scan wiring
+checks — the marks at their seams, the §89 layering, the haptic call after
+the success guard, no value-fetch dispatches from the sheet, the summon
+button, the Diagnostics rows), `lint:tokens` clean, `check:contrast` 30/30
+AA, `check:version` green at v0.12.0 / versionCode 13 (HEAD not the tag —
+expected; the release session tags it).
+
+**The build (§78, instrumented per §100):** fresh sandbox — no SDK, no
+gradle caches (the HANDOFF's warning held). The host sacrifice first (dev
+server stopped, node_modules 1.2 GB + bun cache + .next removed → 7.3 GB
+free), SDK from zero (cmdline-tools → licenses → platform-tools,
+platforms;android-37.0, build-tools 37/36, NDK 27.1, cmake 3.22.1),
+`CLAVIS_ENV=production expo prebuild -p android --no-install` clean, the
+§78 tail appended to gradle.properties (the marker comment is the append
+guard — properties-last-wins overrides the template's 4-ABI default), Metro
+pre-warmed OUTSIDE the daemon (`export:embed --reset-cache`, NODE_OPTIONS
+2048, 1080 modules in 27 s, the same instrumented inputs). **Three
+rounds** (the documented pattern): round 1 — the daemon-disappeared OOM
+signature after the 3.2 GB dependency fetch landed (disk 83%); round 2 —
+killed by the sandbox's 10-minute foreground cap at
+`minifyReleaseWithR8` (the silent reaper; task outputs persisted, Kotlin
+compile daemons killed between rounds); round 3 — **BUILD SUCCESSFUL in
+4m 55s** (414 tasks: 140 executed, 274 up-to-date). The APK was copied to
+TWO safe locations the moment it existed (§78 amendment 2; md5-confirmed
+identical) before the post-build sweep (app/build, .cxx, ALL of
+~/.gradle — 3.8 GB free after; the SDK kept at ~/android-sdk for the
+release session). Host restored (node_modules reinstalled, dev server
+back on 3000).
+
+**aapt-verified (37.0.0):** `versionCode='13' versionName='0.12.0'`,
+minSdk 33 / targetSdk 36, permissions exactly **VIBRATE** (+ the app's own
+DYNAMIC_RECEIVER_NOT_EXPORTED) — **NO INTERNET (D9)**, `native-code:
+arm64-v8a` only, 28,312,944 bytes.
+
+**apksigner-verified:** V2 signer cert SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359` — the
+same cert as v0.1.0–v0.11.1 (installs over them; §73 lineage intact).
+
+**Instrumentation confirmed (§100):** the bundle task executed with
+`EXPO_PUBLIC_CLAVIS_PERF=1` + `CLAVIS_PERF=1` exported (round 2; round 3
+kept it UP-TO-DATE), and the mark names are present in the Hermes string
+table — the Diagnostics card and the §3.5 protocol ride in
+`artifacts/Clavis-v0.12.0-rc1.apk` (gitignored; §73's channel is the
+GitHub Release, never a blob).
+
+**§3.5 status (honest ledger):** still UNMEASURED — now on the v0.12.0
+artifact, at the gate: the owner force-stops, reopens 5×, reads Settings →
+Diagnostics (cold start ≤ 800 ms; boot-visible → list-interactive ≤ 350 ms
+per §100's reinterpretation; quick-first-frame ≤ 350 ms — the sheet's own
+budget, readable only after a summon), median + worst reported and recorded
+here. A failed budget blocks Phase 2's open.
+
+**NOT VERIFIED (the owner's side, unchanged from Session 15):** the §11.4
+security checks 1–4 + the TalkBack golden path on the CURRENT v0.11.1
+install (the HANDOFF checklist — the gate this whole release waits on);
+the D59 mitmproxy proof; iOS (§63). **NOT VERIFIED (this session's):** the
+Quick sheet on a device — the v0.12.0 device-gate checklist (roadmap
+Phase 1) is the sheet's own verification: summon, Recent-first, copy +
+haptic + auto-close, folder drill with back-on-row, long-press actions
+with the Undo toast, masks never lifting in the sheet, and everything from
+v0.11.1 still holding.

@@ -96,6 +96,16 @@ owner answers (✓ §95–§98); HANDOFF states the verdicts (✓).
 
 ### Phase 1 — The Quick sheet (v0.12.0, versionCode 13)
 
+**STATUS (Build Session 16, 2026-12-02 evening): the sheet is BUILT — every
+work item above is implemented, the suite is 247/247, and the INSTRUMENTED
+v0.12.0 APK exists (aapt/apksigner-verified, §104) — but the RELEASE is
+WITHHELD (§101–§102): the owner's Phase-0 checklist answer was not attached
+to the session prompt, so no tag and no GitHub Release stand. The next
+session processes the answer (ALL PASS → release under the §3 ritual;
+FAILED → triage/fix/rebuild per §81.3), then this phase's re-audit
+checkpoint (§4) gates Phase 2's open — including the §3.5 numbers taken at
+the v0.12.0 device gate (§100: a failed budget blocks Phase 2).**
+
 **The flagship.** Desktop SPEC §3.3b/§5.2 ↔ mobile SPEC §3.3 (D10/D11); matrix rows
 **M-09, M-10, M-03, M-71**, plus the M-12 haptic (X-08) and long-press row actions.
 

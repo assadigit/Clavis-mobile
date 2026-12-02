@@ -5,6 +5,52 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 16 — 2026-12-02 (evening) — Phase 1 builds: the Quick sheet; v0.12.0 artifacts exist, the release is WITHHELD
+
+- **The Quick sheet is BUILT** (Roadmap Phase 1, M-09/M-10/M-03/M-71 + the
+  M-12 haptic, X-08 closed; DECISIONS §102–§103): the core's shipped
+  `buildTopEntries` finally wired — the sheet's empty query is **Recent
+  first** (the audit's M-03 gap: the most-recently-used credential is now
+  #1), pinned folders riding, topped to 10 with pinned/most-used; a query
+  searches every entry, unpinned folders included; section headers
+  "Recent" / "Pinned & frequent". The sheet is a bottom-anchored Modal:
+  search on top, single-line rows (masked previews, shared chip, folder
+  glyphs), tap = copy (items) / drill (folders + groups, with an explicit
+  "Copy group" affordance), long-press = the action card (copy / pin /
+  edit / delete — the Undo toast lands on the Library beneath), system
+  back pops one drill level then dismisses; inside a folder the subfolders
+  list first, inside a group the members carry their dotenv keys
+  (AutoKey + DedupeKeys). Copy feedback: in-row ✓ ~1.4 s, sheet
+  auto-close 500 ms, **success haptic** (react-native `Vibration` — the
+  VIBRATE permission finally wired, no new dependency), the secret-note
+  toast in-sheet. The summon is the Library header's key button (one
+  summon point, §99; the tab-bar affordance rides Phase 2).
+- **The v0.12.0 instrumented APK is BUILT and WITHHELD** (§78 build under
+  §100's instrumentation): three rounds (OOM signature, the 10-minute
+  foreground reaper, then BUILD SUCCESSFUL in 4m 55s); aapt-verified
+  versionCode 13 / 0.12.0, VIBRATE-only (still NO INTERNET, D9),
+  arm64-v8a only; apksigner-verified the same cert as v0.1.0–v0.11.1;
+  the perf marks + Diagnostics card ride in the bundle. **NO v0.12.0
+  tag, NO GitHub Release** — the owner's Phase-0 checklist answer is the
+  only key (§101–§102: no answer was attached to the session prompt; the
+  prompt-vs-roadmap release attribution discrepancy is recorded, the
+  roadmap governs).
+- **Tooling:** the LibraryModel gained `searchIndex` (buildSearchEntries
+  — folders included; the Library list's Go-shaped index untouched);
+  the Diagnostics card gained the quick-sheet rows; `quick`/`perf`
+  strings candidates; runCopy/CopyOutcome exported for the sheet.
+- **Verification:** typecheck (4 workspaces), ESLint, `test:core`
+  **247/247** (227 + 20: Recent-first pins, drill semantics, member-key
+  mapping, headers/path/masking, T3 redaction, and the D36 source-scan
+  wiring guard — marks, §89 layering, the haptic call, no value fetches,
+  the summon, the Diagnostics rows), `lint:tokens`, `check:contrast`
+  (30/30 AA), `check:version` (0.12.0 / versionCode 13 — HEAD not the
+  tag, expected; the release session tags it). **NOT VERIFIED:** the
+  sheet on a device (the v0.12.0 device-gate checklist is its
+  verification), and the owner-side Phase-0 checklist on the current
+  v0.11.1 install (§11.4 security checks + TalkBack — the gate this
+  release waits on).
+
 ## Build Session 15 — 2026-12-02 — Phase 0: the owner ratifies, the D53 tool lands (no release)
 
 - **The owner answered the audit's eight open questions** (DECISIONS §95–§99,

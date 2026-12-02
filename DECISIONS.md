@@ -1438,5 +1438,37 @@ VERIFIED (§63).
       mobile-voiced — no entries at all ("Nothing here yet." + a pointer
       to the Library's + button), a drill/search miss ("Nothing found.");
       tap-to-create stays Phase 5's M-07 work, not the sheet's.
-- **§104 — reserved for the build-track entry (the §78 instrumented APK
-  saga, aapt/apksigner results) — written with the build, below.**
+- **§104 — The build track: the instrumented §78 APK exists, verified, and
+  WITHHELD.** Fresh sandbox (no SDK, no gradle caches — the Session-15
+  HANDOFF's warning held). The §78 host sacrifice ran first (the dev
+  server stopped; node_modules 1.2 GB + bun's cache + .next removed —
+  7.3 GB free); the SDK rebuilt from zero per the Session-11 profile
+  (cmdline-tools → licenses → platform-tools, platforms;android-37.0,
+  build-tools 37/36, NDK 27.1, cmake 3.22.1); prebuild clean under
+  `CLAVIS_ENV=production`; the §78 tail appended to gradle.properties
+  (properties-last-wins over the template's 4-ABI default, the §87
+  marker rule); the Metro cache pre-warmed OUTSIDE the daemon
+  (export:embed, `--reset-cache`, NODE_OPTIONS 2048, 1080 modules in
+  27 s) with the SAME instrumented inputs. The build took the
+  documented three rounds: round 1 died with the daemon-disappeared OOM
+  signature after the 3.2 GB dependency fetch (the Session-11 profile
+  exactly), round 2 died at R8 on the sandbox's 10-minute foreground
+  cap (the silent reaper — progress persisted), round 3: **BUILD
+  SUCCESSFUL in 4m 55s** (414 tasks: 140 executed, 274 up-to-date).
+  The APK was copied out of the build tree the moment it existed (two
+  locations, §78 amendment 2) before the post-build sweep. **aapt
+  (37.0.0) verified:** `versionCode='13' versionName='0.12.0'`, minSdk
+  33 / targetSdk 36, permissions exactly **VIBRATE** plus the app's own
+  DYNAMIC_RECEIVER_NOT_EXPORTED — still **NO INTERNET** (D9) —
+  `native-code: arm64-v8a` only, 28,312,944 bytes. **apksigner
+  verified:** V2 signer cert SHA-256
+  `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`
+  — the same cert as v0.1.0–v0.11.1 (§73 lineage intact; installs
+  over them). **Instrumentation confirmed:** the bundle task executed
+  with `EXPO_PUBLIC_CLAVIS_PERF=1` + `CLAVIS_PERF=1` exported (round 2;
+  round 3 kept it UP-TO-DATE), and the mark names are present in the
+  Hermes string table — the Diagnostics card and the §3.5 measurement
+  ride in this artifact. **Disposition (§102): the artifact is
+  `artifacts/Clavis-v0.12.0-rc1.apk` (gitignored — §73's channel is the
+  GitHub Release, never a blob), and NO `v0.12.0` tag, NO GitHub
+  Release: the owner's Phase-0 checklist answer is the only key.**

@@ -1,145 +1,135 @@
-# Handoff — Clavis Mobile (Build Session 16 — Phase 1 BUILDS, in progress, 2026-12-02 evening)
+# Handoff — Clavis Mobile (Build Session 16 — Phase 1 BUILT, v0.12.0 WITHHELD, 2026-12-02 evening)
 
-**Session goal (AGENTS §2.6):** Phase 1 (the Quick sheet, v0.12.0) per the
-roadmap's work items — sheet + drill/feedback + tests + the instrumented
-§78 APK artifact; the five-place stamp moves to 0.12.0 / versionCode 13.
-**The v0.12.0 RELEASE stays WITHHELD (DECISIONS §101–§102): no owner
-answer to the Phase-0 checklist is attached to this session's prompt, so
-no tag and no GitHub Release until the one-line answer arrives.** The
-Session-15 state below is the verified starting point (gates re-run green
-227/227 on the fresh clone before any edit).
+Read this first, then DECISIONS.md (§101–§104 are this session's; §95–§100
+Phase 0's), then SPEC.md (§3.3 is the sheet's letter), then
+`docs/04-ROADMAP.md` (Phase 1 + §3's release ritual + §4's re-audit
+checkpoint). **The Quick sheet is built, the instrumented v0.12.0 APK
+exists (aapt/apksigner-verified), and the release is WITHHELD: the owner's
+Phase-0 checklist answer — which was NOT attached to this session's prompt
+(§102) — is the only key. The next session's first input is that answer.**
 
----
+## The gate this release waits on (the owner's side, ~10 min, on the CURRENT v0.11.1 install)
 
-# Session 15's closing handoff (superseded by the entries above as Session 16 lands)
+1. **Clipboard privacy:** copy a SECRET item → the Android copy
+   toast/preview shows the app label or nothing — never the value.
+2. **60-second auto-clear:** copy anything → wait a full minute without
+   pasting → paste into any other app → nothing pastes.
+3. **App-switcher mask:** check the recents snapshot in three states —
+   library open; an editor open with a value visible; right after a
+   copy. Only the Clavis mask/logo should ever show.
+4. **Background clearing:** open an editor, type a draft, background the
+   app, return — the app reopens silently with NO draft left behind.
+5. **TalkBack golden path:** enable TalkBack → open Clavis → search →
+   copy an item → open and save an edit — labels sensible, focus
+   top-to-bottom.
 
-Read this first, then DECISIONS.md (§95–§100 are this session's; §90–§94 the
-audit's), then SPEC.md (note the Phase-0 amendments: 5.4-D1, 5.7-D1, §11.2),
-then `docs/03-PARITY-AUDIT.md` (§9 addendum) and `docs/04-ROADMAP.md` (Phase 0
-status header + Phase 8). **The program is ratified: Phase 1 (the Quick sheet,
-v0.12.0) BUILDS next session; its RELEASE waits on the owner's Phase-0
-checklist below.**
+**The answer format (one line is enough):** "all pass", or which item(s)
+failed. ALL PASS → the release session marks the §11.4 gate
+owner-verified (new DECISIONS § + BUILD_LOG/CHANGELOG entries), tags
+**v0.12.0**, pushes, and publishes the GitHub Release (§73) with
+`artifacts/Clavis-v0.12.0-rc1.apk` — its notes carry the Phase-1 device
+checklist + the §3.5 measurement protocol below. FAILED → withhold,
+triage each failure (severity, cause, roadmap phase; §81.3 one variable
+per fix), fix what is in Phase-0 scope, rebuild under §78, and request
+one line of re-verification (the only owner input to request). The
+optional D59 mitmproxy proof (a PC on the same Wi-Fi, zero requests from
+the app) can be skipped — the static aapt proof (VIBRATE only, no
+INTERNET) stands, re-verified on this session's APK.
 
-## Status
+## What shipped this session (Build Session 16 — the code + the artifact)
 
-- **The owner confirmed the v0.11.1 device gate** ("Yes those are fixed") — no
-  v0.11.2 fix release; the app on his phone is the current release.
-- **All eight audit questions are answered** (DECISIONS §95–§99): roadmap
-  ratified; editor values always visible (5.4-D1); two-step delete kept
-  (5.7-D1); **the lock is scheduled for BOTH platforms — Roadmap Phase 8**
-  (§98; a direction note is recorded in the desktop repo's docs/HANDOFF.md);
-  Q6/Q8 delegated and dispositioned (§99: Phase-2 tab-bar summon affordance;
-  scan/merge stays Phase 3).
-- **The D53 measurement tool is built** (§100, X-05 closed):
-  `packages/app/src/core/perf.ts` + `perf.test.ts`; marks wired
-  (app-entry / boot-visible / list-interactive); the quick-sheet marks are
-  name-reserved for Phase 1; Settings → Diagnostics card renders only in
-  instrumented builds (`EXPO_PUBLIC_CLAVIS_PERF=1` at bundle time). Suite
-  215 → **227/227**.
-- **No release this session** (Phase 0's own rule): version stays
-  **0.11.1 / versionCode 12**; the tool ships inside Phase 1's v0.12.0.
-- Phase 0 remains open on two owner-side halves: the checklist below (runnable
-  NOW on the current install) and the §3.5 numbers (taken at the v0.12.0 gate
-  with the Diagnostics card — §100).
-- **PUSH AT THE END OF EVERY SESSION** (D48). Both repos re-cloned with the
-  PAT at Session 14; expect sandbox resets — commit and push early.
-
-## What shipped this session (Build Session 15 — Phase 0, docs + tooling)
-
-1. DECISIONS §95–§100 (the owner's verdicts + the tool's two honest amendments
-   to D53's letter: the EXPO_PUBLIC flag channel; the Diagnostics card as the
-   mobile "printed table"; the §3.5 budget reinterpretation recorded).
-2. SPEC amendments: §3.3 reveal line; §5.4 + §5.7 deviation tables
-   (5.4-D1 / 5.7-D1) with §11.3 mirrors (18 → 20 rows, §12.4 note); §6.1
-   scheduling note; §11.2 rewritten for the built instrument.
-3. Roadmap: Phase 0 status header (per-item DONE markers, exit-gate status);
-   Phase 1 instrumented-build note; Phase 2 tab-bar Quick-sheet affordance;
-   Phase 4 masking resolved out; Phase 8 = the lock, both platforms; P3 board
-   → Phase 9+; session mapping.
-4. Audit §9 addendum (v0.11.1 confirmed; X-02/X-03/X-04 resolved; X-05 closed;
-   M-72 scheduled; deltas stated against the frozen v0.11.1 counts).
-5. The tool: `core/perf.ts`, `core/perf.test.ts` (12 cases), App.tsx +
-   LibraryHome.tsx mark wiring, SettingsScreen Diagnostics card, the `perf`
-   strings candidate; §89's topAlign guard letter widened for the §100
-   onLayout wrapper (invariant unchanged — both forms still enforced).
-6. CHANGELOG + BUILD_LOG Session-15 entries + this HANDOFF.
+1. **The Quick sheet end to end** (§103): `core/quickSheetModel.ts` +
+   `ui/QuickSheet.tsx` + `ui/haptic.ts` — Recent-first via the core's
+   `buildTopEntries` (M-03 closed), the drill stack (subfolders first;
+   group members keyed), the touch map (tap copy/drill, "Copy group",
+   long-press action card), ✓ + 500 ms auto-close + the success haptic
+   (X-08 closed) + the in-sheet secret-note toast, the header key-button
+   summon, §3.2 back semantics, the §89 top-pin on the sheet's list
+   (guard census 8 → 9), M-71's empty states, masked previews only
+   (never full values — 5.4-D1's letter).
+2. **The instrumented §78 APK** (§104): three rounds (OOM signature →
+   10-min foreground reaper → BUILD SUCCESSFUL 4m 55s); aapt: versionCode
+   13 / 0.12.0, VIBRATE-only (NO INTERNET, D9), arm64-v8a only,
+   28,312,944 bytes; apksigner: the same cert as v0.1.0–v0.11.1
+   (`71c9add3…f1359`); the perf flags were exported at bundle time —
+   Diagnostics + the §3.5 protocol ride in the bundle. The artifact:
+   `artifacts/Clavis-v0.12.0-rc1.apk` (gitignored; also at
+   /tmp/Clavis-v0.12.0-rc1.apk while the sandbox lives).
+3. Tooling: `searchIndex` on the LibraryModel (folders included); the
+   Diagnostics card's quick-sheet rows; `quick`/`perf` strings; §101–§104;
+   CHANGELOG/BUILD_LOG/HANDOFF entries; the suite 227 → **247/247**.
 
 ## Verification (what was checked, and how)
 
 - Gates all green at HEAD: typecheck (4 workspaces) · ESLint · `test:core`
-  **227/227** · `lint:tokens` · `check:contrast` 30/30 AA · `check:version`
-  (v0.11.1 / versionCode 12 consistent across the four places; HEAD is not the
-  tag — expected between releases).
-- The perf suite covers: flag gating on both channels, first-wins, delta math,
-  null-delta guards, the table format, and a D36 source scan pinning the three
-  wiring seams + the card's flag gate + the strings seam + §0.5 (no vault
-  field can reach the module).
-- **NOT VERIFIED (owner-side — the checklist below):** §11.4 security checks
-  1–4, the TalkBack golden path, the D59 proxy proof, and (at v0.12.0) the
-  §3.5 numbers. iOS stays unverified (§63, one-device fleet).
+  **247/247** (20 new quickSheet cases: the M-03 Recent-first pins, drill
+  semantics, member-key mapping, headers/path/masking, T3 redaction, the
+  D36 source-scan wiring guard) · `lint:tokens` · `check:contrast` 30/30
+  AA · `check:version` (0.12.0 / versionCode 13; HEAD not the tag —
+  expected between releases).
+- The APK verified per §78/§73 (aapt + apksigner, above); the
+  instrumentation confirmed in the Hermes bundle (mark names present;
+  the bundle task ran with `EXPO_PUBLIC_CLAVIS_PERF=1`).
+- **NOT VERIFIED:** the sheet on a device — the Phase-1 device-gate
+  checklist below is its verification, taken with the §3.5 numbers at
+  the v0.12.0 gate; the owner-side Phase-0 checklist (above); iOS (§63).
 
-## The Phase-0 owner checklist — run on your CURRENT v0.11.1 install (~10 minutes, no new install)
+## The v0.12.0 device-gate checklist (the sheet's own verification, at the release)
 
-1. **Clipboard privacy:** copy a SECRET item → the Android copy toast/preview
-   shows the app label or nothing — never the value. (Android 13+.)
-2. **60-second auto-clear:** copy anything → wait a full minute without
-   pasting → paste into any other app → nothing pastes.
-3. **App-switcher mask:** check the recents/app-switcher snapshot in three
-   states — library open; an editor open with a value visible; right after a
-   copy. Only the Clavis mask/logo should ever show.
-4. **Background clearing:** open an editor, type a draft, background the app,
-   return — the app reopens silently with NO draft left behind.
-5. **TalkBack golden path:** enable TalkBack (Settings → Accessibility) →
-   open Clavis → search → copy an item → open and save an edit. Every control
-   should announce a sensible label; focus order should run top-to-bottom.
-6. *(Optional, needs a PC on the same Wi-Fi)* **The no-network proof:** run
-   mitmproxy on the PC, point the phone's Wi-Fi proxy at it, use Clavis for a
-   few minutes → zero requests from the app. If this is not practical, skip it
-   — the static proof (manifest: VIBRATE only, no INTERNET) already stands.
+1. The header key button opens the sheet instantly (no visible lag on
+   the POCO — §3.5's quick-first-frame ≤ 350 ms reads in Diagnostics).
+2. The empty sheet shows recently-copied items FIRST — copy something,
+   reopen, it is #1.
+3. Tap a row → ✓, haptic tick, sheet closes, paste works.
+4. Tap a folder row → subfolders then groups/items; back returns to the
+   same view.
+5. Long-press a row → copy / pin / edit / delete all work; delete shows
+   the Undo toast.
+6. Secrets never appear in full in the sheet (mask + last-4 only).
+7. Everything from v0.11.1 still holds (top alignment, theme, share,
+   icons).
 
-Report pass/fail per item (a one-line reply is enough). Failures become fixes
-that ride into v0.12.0 (or an immediate v0.11.2 if data is at risk).
+**The §3.5 measurement protocol (release notes):** force-stop Clavis,
+reopen, read Settings → Diagnostics — five times; report the median and
+worst. Cold start ≤ 800 ms (App entry); Screen visible → List interactive
+≤ 350 ms; Quick sheet first frame ≤ 350 ms (after one summon). A failed
+budget blocks Phase 2's open until fixed (§100).
 
-## For the next session (Phase 1 — the Quick sheet, v0.12.0, versionCode 13)
+## For the next session (the release session — the owner's answer is the input)
 
 1. Read AGENTS.md (the desktop repo's rules govern this project too), this
-   file, DECISIONS §95–§100, `docs/03-PARITY-AUDIT.md` (with the §9 addendum),
-   and the roadmap's Phase 1 work items — they are the session plan, verbatim.
-2. The re-audit checkpoint (roadmap §4) is green for Phase 1's OPEN: v0.11.1
-   owner report in ✓; rows re-marked ✓; no unrecorded contradictions ✓; CI
-   green on main ✓; entry criteria read ✓.
-3. Build the sheet (M-09/M-10/M-03/M-71 + the M-12 haptic, X-08): header key
-   button; Recent-10 default via `buildTopEntries`; masked rows; drill-down
-   stack; copy feedback (✓ 1.4 s, auto-close 500 ms, haptic); wire
-   `quick-sheet-open` + `quick-first-frame` marks; the §89 top-pin on the
-   sheet's scroller (extend the source-scan guard); sheet tests per the
-   roadmap.
-4. Version bump five places to **0.12.0 / versionCode 13** (check:version
-   --require-tag at release). The §78 build is INSTRUMENTED this time: export
-   `EXPO_PUBLIC_CLAVIS_PERF=1` and `CLAVIS_PERF=1` alongside
-   `CLAVIS_ENV=production` (§100). Release notes = the Phase-1 owner checklist
-   (roadmap) + the §3.5 measurement protocol (force-stop, 5×, read Settings →
-   Diagnostics, report median + worst).
-5. **The v0.12.0 release waits for the owner's Phase-0 checklist (above).**
-   Fold any failures in first. After the gate report: record the §3.5 numbers
-   in BUILD_LOG, re-mark the Phase-1 rows in the audit, run the checkpoint
-   before Phase 2 — a failed budget blocks Phase 2's open (§100).
+   file, DECISIONS §101–§104, the roadmap's Phase 1 + §3 ritual. Re-clone
+   both repos with the PAT (expect sandbox resets): mobile at
+   github.com/assadigit/Clavis-mobile; the desktop reference at tag
+   v1.16.0 (commit 194648b) — read-only.
+2. **Process the answer** (the branch table at the top of this file). On
+   ALL PASS: mark the gate (DECISIONS §, BUILD_LOG/CHANGELOG), re-run the
+   six gates, `git tag v0.12.0 && git push --tags` (check:version
+   --require-tag), publish the GitHub Release via the REST API with the
+   PAT (§73 — no release tool in the plugin) with the APK + the two
+   checklists + the §3.5 protocol as notes, then re-mark Phase 1's rows
+   in the audit addendum (M-03/M-09/M-10/M-12/M-71 → SHIPPED,
+   X-08 closed) and run the §4 re-audit checkpoint before Phase 2 opens.
+3. If the sandbox reset ate the artifact: the SDK lives at ~/android-sdk
+   (kept); rebuild per §78 (prebuild → the tail — the append guard
+   matches the "CLAVIS §78 local build constraints" marker → Metro
+   pre-warm outside the daemon → assembleRelease with the constraints +
+   `CLAVIS_ENV=production EXPO_PUBLIC_CLAVIS_PERF=1 CLAVIS_PERF=1`
+   exported). Expect the rounds pattern (OOM + the 10-minute cap; Kotlin
+   daemons die between rounds; copy the APK out the MOMENT it exists).
+4. Phase 1's own polish backlog (none forced; the roadmap sizes Phase 1
+   two sessions — the second is the release + any fix the answer
+   forces): sheet polish rides the device report.
+5. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT, the
+   APK, or the android/ tree (gitignored CNG, D51).
 
 ## Repo state
 
-- `main` at the Session-15 commits (docs + the tool); tag `v0.11.1` unchanged;
-  the suite is 227/227 at HEAD.
-- `packages/app/android/` remains prebuild-generated (gitignored CNG) —
-  regenerate with `CLAVIS_ENV=production expo prebuild -p android --no-install`,
-  then APPEND the §78 tail to android/gradle.properties before
-  `gradlew assembleRelease -x lintVitalRelease --no-daemon --max-workers=1
-  -Dorg.gradle.parallel=false -Dkotlin.compiler.execution.strategy=in-process
-  -PreactNativeArchitectures=arm64-v8a` with `LANG=C.UTF-8 LC_ALL=C.UTF-8` and
-  `CLAVIS_ENV=production` exported (plus the §100 perf flags from v0.12.0 on);
-  pre-warm the Metro cache OUTSIDE the daemon (`export:embed` with the gradle
-  task's own args, NODE_OPTIONS=--max-old-space-size=2048); kill the Kotlin
-  compile daemons between rounds (`pkill -f KotlinCompileDaemon`). The signing
-  keystore lives in `keys/` (committed, §73 — never lose it).
-- This sandbox had no Android SDK at session start (fresh generation); the
-  next build session must budget the SDK-from-zero install (~2.6 GB, Session-11
-  profile) or inherit a warmer sandbox — check `df -h` before starting.
+- `main` at the Session-16 commits (sheet + docs + §104); tag `v0.11.1`
+  unchanged; **no v0.12.0 tag** (the gate); the suite is 247/247 at HEAD.
+- `artifacts/Clavis-v0.12.0-rc1.apk` (gitignored) is the verified,
+  withheld candidate; the Android SDK (2.7 GB) survives at ~/android-sdk.
+- `packages/app/android/` is prebuild-generated (gitignored CNG) —
+  regenerate with `CLAVIS_ENV=production expo prebuild -p android
+  --no-install`, then APPEND the §78 tail (the marker comment) before the
+  gradle command in DECISIONS §78 (plus the §100 perf flags).
