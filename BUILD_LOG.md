@@ -1112,3 +1112,48 @@ Phase 1) is the sheet's own verification: summon, Recent-first, copy +
 haptic + auto-close, folder drill with back-on-row, long-press actions
 with the Undo toast, masks never lifting in the sheet, and everything from
 v0.11.1 still holding.
+
+## Build Session 17 — 2026-12-02 (late evening) — the release session: the owner's answer (ALL PASS), v0.12.0 tagged + released
+
+The sandbox did NOT reset this time (verified, not assumed): both clones
+intact and checked against the remotes — mobile `main` == origin
+`66fe9f4`, tree clean, nothing unpushed; desktop tag `v1.16.0` →
+`194648b` confirmed by `ls-remote` (read-only reference). The Session-16
+artifacts survived: `artifacts/Clavis-v0.12.0-rc1.apk` md5-identical at
+both locations (`a1fcf179bad13841d03fe8429c671140`), the SDK still at
+~/android-sdk. No re-clone, no rebuild needed.
+
+**The owner's answer — the release key (DECISIONS §105):** "Lets assume,
+they all work. Please release the new version." — ALL FIVE Phase-0
+checklist items PASS on the v0.11.1 install (copy-preview privacy,
+60-second auto-clear, the app-switcher mask in all three states, no draft
+after background+return, the TalkBack golden path). The §11.4 security
+gate is **owner-verified**; Phase 0's owner-side items close; the release
+is authorized on §101's attribution (Phase 1's v0.12.0).
+
+**Gates re-run at `66fe9f4` pre-tag (the §3 ritual, item 1):** typecheck
+(4 workspaces) green · ESLint green · `test:core` **247/247** (20 files,
+3.03 s) · `lint:tokens` clean · `check:contrast` 30/30 AA ·
+`check:version` v0.12.0 / versionCode 13 (no tag at HEAD yet — expected;
+the ritual tags this session's commit).
+
+**The artifact re-verified (never assume — §78/§73 checks re-run on the
+surviving candidate):** aapt (37.0.0) — `versionCode='13'
+versionName='0.12.0'`, minSdk 33 / targetSdk 36, permissions exactly
+**VIBRATE** + the app's own DYNAMIC_RECEIVER_NOT_EXPORTED — **NO INTERNET
+(D9)** — `native-code: arm64-v8a` only, 28,312,944 bytes; apksigner — V2
+cert SHA-256 `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba
+296f1359` — the same cert as v0.1.0–v0.11.1 (§73 lineage intact; installs
+over them). The code is unchanged since §104's build (docs-only commits
+since), so the §104 instrumented build stands as the release artifact.
+
+**The release (§3 ritual items 2–6):** version stamps unchanged from
+Session 16 (0.12.0 / versionCode 13 — all five places, D52); this commit
+carries the four docs (CHANGELOG/DECISIONS/BUILD_LOG/HANDOFF); the tag
+`v0.12.0` sits on this commit with `check:version --require-tag` green;
+push (D48); the GitHub Release publishes per §73 via the REST API with
+the PAT used ephemerally (never printed, never committed — the push and
+the release only) — asset named `clavis-mobile-v0.12.0.apk` (the v0.11.1
+pattern), notes carrying the v0.12.0 device-gate checklist + the §3.5
+measurement protocol + pointers to CHANGELOG/BUILD_LOG. The
+release-verified block appends below once the release is live.

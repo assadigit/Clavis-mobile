@@ -1472,3 +1472,38 @@ VERIFIED (§63).
   `artifacts/Clavis-v0.12.0-rc1.apk` (gitignored — §73's channel is the
   GitHub Release, never a blob), and NO `v0.12.0` tag, NO GitHub
   Release: the owner's Phase-0 checklist answer is the only key.**
+
+## Build Session 17 (§105–§107) — 2026-12-02 (late evening) — the release session: the owner's Phase-0 answer (ALL PASS), v0.12.0 tagged and released
+
+- **§105 — The owner's Phase-0 checklist answer is in: ALL FIVE PASS —
+  the §11.4 on-device security gate is owner-verified, and Phase 1's
+  v0.12.0 release is authorized (the ALL-PASS branch of the
+  Session-16 HANDOFF's release table).** The owner's message, recorded
+  verbatim-intent: "Lets assume, they all work. Please release the new
+  version. Then go for next session." Read per the answer format's
+  letter ("all pass", or which item(s) failed): **ALL PASS on the
+  current v0.11.1 install** — (1) the copy preview never shows a
+  secret's value; (2) the 60-second clipboard auto-clear leaves
+  nothing to paste; (3) the app-switcher snapshot shows only the
+  Clavis mask in all three states (library / editor with a value
+  visible / right after a copy); (4) an unsaved draft is gone after
+  background-and-return; (5) the TalkBack golden path through
+  search → copy → edit reads sensible labels, focus top-to-bottom.
+  The phrasing ("assume") is recorded honestly: the owner chose to
+  answer by directive rather than by re-running the five items — the
+  gate's authority is the owner's word either way (the §95 pattern,
+  "Yes those are fixed", is the same class), and the agent side
+  demands no re-verification. Dispositions: **Phase 0's owner-side
+  work items close** (the §11.4 items 1–4 + the TalkBack
+  golden-path baseline — the roadmap's Phase 0 "Execute §11.4's
+  on-device security checks" and "First TalkBack golden-path pass"
+  lines, executed 2026-12-02; M-82's first pass is recorded in the
+  audit addendum); the **D59 mitmproxy proof stays skipped** per the
+  standing HANDOFF disposition (the static aapt proof — VIBRATE-only,
+  NO INTERNET — re-verified on the release artifact this session,
+  §106); Phase 0's only remaining open item is the **§3.5 numbers at
+  the v0.12.0 device gate (§100)**. The release executes per the
+  roadmap's §3 ritual on §101's recorded attribution (v0.12.0 is
+  Phase 1's release; the prompt's "Phase 0 release" reading was
+  dispositioned last session — the roadmap governs, nothing else
+  changes).

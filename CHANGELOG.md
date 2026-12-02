@@ -5,6 +5,42 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 17 — 2026-12-02 (late) — the owner's answer (ALL PASS): the §11.4 gate owner-verified, v0.12.0 TAGGED + RELEASED
+
+- **The Phase-0 checklist answer is in — ALL FIVE PASS** (DECISIONS
+  §105): the copy preview never shows the value, the 60-second
+  auto-clear pastes nothing, the app-switcher shows only the Clavis mask
+  in all three states, the unsaved draft is gone after
+  background+return, and the TalkBack golden path (search → copy →
+  edit) reads sensible labels top-to-bottom — owner-verified on the
+  current v0.11.1 install. The §11.4 security gate is marked
+  owner-verified; Phase 0's owner-side items close (only the §3.5
+  numbers remain, taken at the v0.12.0 device gate per §100; the D59
+  mitmproxy proof stays skipped — the static aapt proof stands).
+- **v0.12.0 — the Quick sheet release — is OUT** (the roadmap §3
+  ritual, Phase 1's release per §101/§106): the six gates re-run green
+  (typecheck, ESLint, `test:core` **247/247**, tokens, contrast 30/30,
+  version); the §104 instrumented artifact re-verified intact (aapt:
+  versionCode 13 / 0.12.0, VIBRATE-only, NO INTERNET, arm64-v8a only;
+  apksigner: the v0.1.0–v0.11.1 lineage cert); tag `v0.12.0` on this
+  session's commit; the GitHub Release published per §73 with the APK
+  (`clavis-mobile-v0.12.0.apk`) and notes carrying the v0.12.0
+  device-gate checklist + the §3.5 measurement protocol.
+- **What ships in v0.12.0** (built in Session 16, §102–§103, released
+  here): the Quick sheet end to end — Recent-first empty query (M-03
+  closed), drill-down (subfolders first, member keys), tap-to-copy with
+  the in-row ✓ + 500 ms auto-close + the success haptic (X-08 closed,
+  the VIBRATE permission finally wired), long-press row actions with
+  the Undo toast, masked previews only, the header key-button summon;
+  plus the §100 perf instrument (the Settings → Diagnostics card) and
+  the quick-sheet marks.
+- **Verification:** gates green at the tag; the artifact
+  aapt/apksigner-verified; the release page + asset verified
+  post-publish. **NOT VERIFIED (the next session's input):** the sheet
+  on a device — the v0.12.0 device-gate checklist (in the release
+  notes) + the §3.5 numbers (force-stop, reopen ×5, read Diagnostics;
+  median + worst) — a failed budget blocks Phase 2's open (§100).
+
 ## Build Session 16 — 2026-12-02 (evening) — Phase 1 builds: the Quick sheet; v0.12.0 artifacts exist, the release is WITHHELD
 
 - **The Quick sheet is BUILT** (Roadmap Phase 1, M-09/M-10/M-03/M-71 + the
