@@ -5,6 +5,33 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 14 — 2026-12-02 — the parity audit & the phased roadmap (audit session, no code)
+
+- **Scope:** Phase 1 of the multi-session parity program — AUDIT AND PLAN ONLY.
+  No app code, no dependency changes, no APK build. Both repos re-cloned fresh
+  (sandbox reset): desktop at v1.16.0 (194648b), mobile at v0.11.1 (7a7316d).
+- **`docs/03-PARITY-AUDIT.md`** — the evidence-cited gap matrix of Desktop
+  v1.16.0 vs Mobile v0.11.1: **103 matrix rows** (C-01…C-13 core, M-01…M-90
+  UI) **+ the 15-row N/A-NATIVE shell batch**. Every row cites both sides.
+  Counts: **46 SHIPPED · 15 PARTIAL · 27 MISSING** (14 with the core engine
+  already green) **· 8 DEFERRED · 1 NON-GOAL · 6 N/A-NATIVE**. Includes
+  8 recorded contradictions (X-01…X-08 — the repo vs its own docs, recorded
+  not silently fixed), the deferral re-validation (all valid; the §80 no-lock
+  posture recommended for promotion once the UI is complete), and the
+  top-10-gaps-by-owner-impact list (Trash #1, Quick sheet #2, shared sheets #3).
+- **`docs/04-ROADMAP.md`** — the Phase 2+ program: P0–P3 tiers, **Phase 0
+  (Ratify & Verify)** + Phases 1–7 (Quick sheet → data safety → shared items →
+  groups/editors → findability → rich text → files in/out) + the P3 board,
+  each with entry criteria, matrix-row work items, the six exit gates, the
+  five-place version ritual, §78 build constraints, the GitHub-release step,
+  and a concrete owner device-gate checklist per release; plus the mandatory
+  between-phase re-audit checkpoint.
+- **DECISIONS §90–§94** (matrix format, tier rules, the X-01 promotion of the
+  §5.6 sheets to P0, deferral re-validations incl. the §80 recommendation,
+  session rules) + BUILD_LOG Session 14 + this entry + the HANDOFF rewrite.
+- **Verification:** none to run beyond docs — the suite is untouched at
+  215/215 green at the v0.11.1 tag; working tree carries docs only.
+
 ## Build Session 13 — 2026-12-02 — the measured top-pin, release v0.11.1
 
 - **The owner's v0.11.0 report:** "Align from the top, not center, show

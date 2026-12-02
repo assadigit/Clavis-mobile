@@ -4,6 +4,32 @@ Running record per SPEC §11: what was built, what was verified where, what coul
 not be tested and why. The honesty rule (desktop AGENTS.md §1) applies: never
 claim verification that did not happen.
 
+## Build Session 14 — 2026-12-02 — audit session: the parity matrix & the roadmap (no build)
+
+- **Environment:** the sandbox was wiped again — both repos re-cloned (desktop
+  v1.16.0 / 194648b read-only with the PAT; mobile v0.11.1 / 7a7316d). The mobile
+  clone verified: working tree clean, `main` = `origin/main` at the Session-13
+  release commit, suite state 215/215 at the tag.
+- **What was done:** the full parity audit (docs/03-PARITY-AUDIT.md — 111
+  evidence-cited rows, desktop sources vs mobile sources, nothing from memory)
+  and the phased roadmap (docs/04-ROADMAP.md). DECISIONS §90–§94, CHANGELOG,
+  and the HANDOFF rewrite accompany them. **No code, no dependencies, no APK —
+  the audit session rule.** Nothing was verified on a device this session; the
+  audit's device-side findings (v0.11.1 top-pin confirmation, §3.5 budgets —
+  never yet measured, the D53 tool itself found unbuilt (X-05), the D59 proxy
+  proof never executed, TalkBack passes never run) are all folded into Roadmap
+  Phase 0 as explicit work items.
+- **Honesty notes for the record:** the audit found and recorded eight
+  contradictions between the repo and its own docs (X-01…X-08), including the
+  SPEC §12.1 "Phase 1 ✅" claim for the §5.6 shared sheets that v0.11.1 does
+  not ship, the SPEC §5.4 editor-masking promise the EditorSheet does not
+  honor, the SPEC §5.7 no-confirm rule the §86 two-step delete contradicts,
+  the missing §3.1 tab bar, the unbuilt D53 perf tool, three not-yet-green
+  §11.3 acceptance rows, the accumulating NOT-VERIFIED ledger, and the
+  VIBRATE-permission-without-haptic finding. None were fixed this session;
+  each is dispositioned in the roadmap (Phases 0–4) or queued as an owner
+  question (Q3/Q4).
+
 ## Build Session 13 — 2026-12-02 — v0.11.1 (§89): the measured top-pin, cold caches, and the silent reaper
 
 **What shipped:** §89 (DECISIONS has the full entry) — the v0.11.0

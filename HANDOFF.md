@@ -1,135 +1,118 @@
-# Handoff — Clavis Mobile (Build Session 13, 2026-12-02)
+# Handoff — Clavis Mobile (Build Session 14 — the audit session, 2026-12-02)
 
-Read this first, then DECISIONS.md, then SPEC.md. The spec set is **complete**; this
-file records the repo state and what the next (implementation) session should read.
+Read this first, then DECISIONS.md, then SPEC.md, then `docs/03-PARITY-AUDIT.md` and
+`docs/04-ROADMAP.md` (this session's deliverables). **Phase 2 of the parity program
+begins with Roadmap Phase 0 (Ratify & Verify), then Phase 1 (the Quick sheet) — not
+with arbitrary feature code.**
 
 ## Status
 
-- **The app is at its TWELFTH device gate.** Releases v0.1.0 → v0.11.1 are
-  live (https://github.com/assadigit/Clavis-mobile/releases — each carries
-  the APK, same signing cert, installs over the previous). The suite is
-  green at **215/215** (165 core + 6 §84 + 12 §85/§86 + 3 §87 carrier
-  guard + 6 §88 icon + 4 §89 top-align guard); the app is the §79–§89
-  flows.
-- **v0.11.0's report was the centering bug** — "Align from the top, not
-  center, show items aligned from top default", with a screenshot whose
-  geometry proved the row floating mid-frame DESPITE §88's flexGrow +
-  flex-start shipping in that install. v0.11.1 (§89) fixes it with a
-  MEASURED minHeight: `useTopAlignedScroll()` feeds the scroll frame's
-  onLayout height back as the content container's minHeight — a hard
-  Yoga floor, no slack to center in — wired into all six vertical
-  scrollers and guarded by topAlign.test.ts (a new vertical list wired
-  the §88 way, without the measurement, fails the gate). Everything
-  else from v0.11.0 rides along unchanged.
-- **The icon field is forward-compatible:** optional `icon` on Item and
-  Group, omitempty — vaults written without icons stay byte-identical;
-  older builds (desktop included) ignore the unknown key (§4.2, the §44
-  `shared` precedent). Desktop can adopt the field verbatim later.
-- **The twelfth-generation sandbox kept the SDK/keystore but wiped
-  ~/.gradle** — the cold rebuild took seven rounds: two kernel OOMs, one
-  disk-full (the react-android prefab transform), then a SILENT REAPER
-  that kills the daemon+Metro at heavy phases ~8–10 minutes in (no
-  kernel record, no failure line). The counter, now in §78: pre-warm
-  the Metro cache OUTSIDE the daemon (`export:embed` with the gradle
-  task's own args) and let gradle replay — the final round ran 1m 1s.
-  Disk surgery that session: Expo 58 pins build-tools 37.0.0 (36 is
-  deletable), cmdline-tools/platform-tools are build-dead weight.
-  **PUSH AT THE END OF EVERY SESSION.**
-- **Biometric/lock surfaces remain OUT of Phase 1 (§80).** Permissions
-  exactly VIBRATE (aapt-verified at v0.11.1), still NO INTERNET (D9).
-- **The next slice (Build Session 14) candidates:** the owner's v0.11.1
-  device report steers (regression watch: long lists scroll, empty
-  states center, the v0.11.0 surfaces all hold); otherwise in priority
-  order: the Quick sheet (§3.3), member management (remove/reorder —
-  the desktop manage-items modal), the trash view, document-group text
-  editing (§40 setGroupDocument), export granularity (per-entry
-  markdown/text), desktop-side adoption of the icon field.
+- **The app is unchanged at its TWELFTH device gate:** v0.11.1 (versionCode 12),
+  215/215 green, releases v0.1.0 → v0.11.1 live. This session wrote docs only —
+  no code, no dependencies, no APK (the audit-session rule).
+- **The parity program now has its map:** `docs/03-PARITY-AUDIT.md` is the
+  evidence-cited matrix of Desktop v1.16.0 vs Mobile v0.11.1 — **103 matrix
+  rows: 46 SHIPPED · 15 PARTIAL · 27 MISSING · 8 DEFERRED · 1 NON-GOAL ·
+  6 N/A-NATIVE**, plus the 15-row desktop-shell N/A-NATIVE batch (14 of the
+  27 MISSING have the core engine already green and tested — they are
+  UI-only work). Every row cites both sides; nothing is from memory.
+- **`docs/04-ROADMAP.md`** turns the matrix into Phase 0 + Phases 1–7 + the P3
+  board, each ending in a versioned device-gate release under the full ritual
+  (six exit gates, five-place version bump, §78 build, GitHub release, owner
+  checklist), with a mandatory between-phase re-audit checkpoint.
+- **Eight contradictions (X-01…X-08) were recorded, not fixed** — the audit's
+  honesty obligation. Four need owner decisions (see the questions below); the
+  rest are dispositioned inside the roadmap (perf tool → Phase 0, haptic →
+  Phase 1, tab bar → Phases 2–3, §5.6 sheets → Phase 3 promoted to P0).
+- **The §80 no-lock posture was re-validated with one recommendation:** its
+  original reason (the v0.1.0 crash class) has expired; the audit recommends
+  scheduling the opt-in lock phase once the UI surface is complete (Phase 8
+  board). The owner decides — it was his instruction that removed it.
+- **PUSH AT THE END OF EVERY SESSION** (D48). The sandbox was wiped before this
+  session; both repos were re-cloned with the PAT. Expect the same next time.
 
-## What shipped this session (Build Session 13)
+## What shipped this session (Build Session 14 — docs only)
 
-1. `packages/app` — ui/useTopAlignedScroll.ts (the §89 measured
-   top-pin: frame onLayout → contentContainerStyle minHeight + the §88
-   flexGrow/flex-start kept); wired into LibraryHome's FlatList,
-   EntryDetail's DetailShell (covers ItemDetail/GroupDetail/
-   DocumentGroupDetail — the ORIGINAL "1 or 2 items in a group"
-   report), SettingsScreen, EditorSheet's body + category pane, and the
-   EmojiPicker grid.
-2. `packages/app/src/core/topAlign.test.ts` — the §89 guard (D36 source
-   scan): brace-balanced opening-tag extraction, horizontal exemption
-   with its own integrity case, both-halves wiring required on every
-   vertical scroller, and the hook's contract pinned.
-3. Release v0.11.1 — versionCode 12, same cert, VIBRATE-only, arm64-v8a,
-   Vazirmatn TTFs verified inside.
-
-## What shipped the session before (Build Session 12)
-
-1. `packages/core` — the `icon` field end to end: model.ts (Item/Group),
-   normalize.ts (lenient pass-through), store.ts (NewItem/ItemPatch/
-   NewGroup/GroupPatch + all five constructors + both patch appliers),
-   service.ts (redactState pass-through + all eight write dispatch
-   cases), store/icon.test.ts (6 cases: normalize keep/drop, file-byte
-   omitempty, set/clear, group variants, close→reopen).
-2. `packages/app` — AppText/AppTextInput wrappers (Vazirmatn default;
-   RN 0.88 has no inheritable default font) with the 9-file codemod;
-   App.tsx's setColorScheme effect (the §88 theme fix); ui/EmojiPicker
-   (in-sheet level, unicode-emoji-json by-group, 8-across grid);
-   EditorSheet's Icon field + picker level; EntryDetail's ShareRow
-   (Share.share + mailto: + sms:, bodies on demand — T3) on all three
-   detail screens + icon in headers and member tiles; LibraryHome's
-   flexGrow+flex-start top-alignment and row icons; TypeGlyph's EntryTile
-   icon; WelcomeScreen's LogoMark; the `text-onBrand` fix in three files.
-3. app.config.ts — the expo-font plugin (Vazirmatn 400/500/600 as an
-   Android font-family XML resource; verified in MainApplication and as
-   three res/*.ttf inside the APK) + version 0.11.0 / versionCode 11.
-4. The generated icon set (icon, adaptive fg/bg/mono, splash, favicon)
-   and assets/logo.png — a clean geometric key, white on brand #175DDC,
-   VLM-verified.
-5. DECISIONS §88, CHANGELOG, BUILD_LOG Session 12, this HANDOFF.
+1. `docs/03-PARITY-AUDIT.md` — the matrix, the contradiction ledger, the
+   deferral re-validation, the top-10 gaps by owner impact.
+2. `docs/04-ROADMAP.md` — P0–P3 tiers; Phase 0 (Ratify & Verify) + Phases 1–7
+   (Quick sheet → data safety & movement → shared items → groups & editors →
+   findability → rich text → files in/out) + the P3 board; per-phase entry
+   criteria, work items by matrix row ID, exit gates, the release ritual, and
+   the owner device-gate checklists (v0.11.1 release-notes pattern).
+3. DECISIONS §90–§94 (matrix format, tier rules, the X-01 promotion of the
+   §5.6 shared sheets to P0, the deferral re-validations, session rules).
+4. CHANGELOG + BUILD_LOG Session-14 entries + this HANDOFF.
 
 ## Verification (what was checked, and how)
 
-- Gates: typecheck (4 workspaces), ESLint, `test:core` **211/211** (205 +
-  6 icon), `lint:tokens`, `check:contrast` (30/30 AA), `check:version`
-  (green at the v0.11.0 tag) — all green before the build.
-- The APK: see BUILD_LOG Session 12. aapt versionCode 11 / versionName
-  0.11.0 / exactly VIBRATE / NO INTERNET / arm64-v8a / minSdk 33; the
-  three Vazirmatn TTFs inside; apksigner the same cert as v0.1.0–v0.10.0.
-- NOT VERIFIED: the device run — the owner's v0.11.0 install IS the test.
-  Expected: the theme toggle switches live; Farsi renders in Vazirmatn
-  with Latin digits; Share/Email/Messaging on every detail; 1-2-row
-  lists top-aligned; the editor's Icon picker round-trips into rows and
-  headers; the launcher shows the new key. §3.5 unmeasured; iOS NOT
-  VERIFIED (§63).
+- Both repos re-cloned and pinned: desktop `v1.16.0` (194648b, +1 docs commit),
+  mobile `v0.11.1` (7a7316d); working trees clean; the mobile remote pushes with
+  the PAT.
+- The audit's evidence is all static-source citation: desktop SPEC §3–§11,
+  CHANGELOG v1.12.0→v1.16.0 (+ BUILD_LOG/DECISIONS for v1.0.0→v1.11.1),
+  `app.go`/`app_exports.go`, `internal/service/service.go` (39 actions),
+  `frontend/src/components/clavis/**`; mobile `packages/core/src/**` (all 39
+  dispatch cases verified present), `packages/app/src/**` (every screen/sheet),
+  and the governance docs. Cross-checked specifics include: folder search
+  results being dropped by `filterAndRank` (M-02), zero haptic code anywhere
+  (X-08), zero CLAVIS_PERF instrumentation (X-05), the EditorSheet plaintext
+  value field (X-02), and `buildTopEntries` shipped-but-unused (M-03).
+- **NOT VERIFIED (unchanged from Session 13):** the owner's v0.11.1 device
+  report (the top-pin fix + the six v0.11.0 surfaces); §3.5 budgets (never
+  measured — the D53 tool does not exist yet, X-05); the §11.4 on-device
+  a11y/security passes incl. the D59 proxy proof; iOS (§63). All are Roadmap
+  Phase 0 work items.
 
 ## Repo state
 
-- `main` at the Session-12 release commit, tag `v0.11.0`, pushed and
-  verified; the release carries `clavis-mobile-v0.11.0.apk`.
-- Working tree clean. `packages/app/android/` is prebuild-generated
-  (gitignored CNG) — regenerate with `CLAVIS_ENV=production expo prebuild
-  -p android --no-install`, then APPEND the §78 tail to android/
-  gradle.properties (the template's own `reactNativeArchitectures` line
-  sits at the top — properties last-wins, so the tail's arm64-v8a
-  overrides it) before `gradlew assembleRelease -x lintVitalRelease
-  --no-daemon --max-workers=1 -Dorg.gradle.parallel=false
-  -Dkotlin.compiler.execution.strategy=in-process
-  -PreactNativeArchitectures=arm64-v8a` with `LANG=C.UTF-8 LC_ALL=C.UTF-8`
-  and `CLAVIS_ENV=production` exported. **Kill the Kotlin compile daemons
-  between rounds** (`pkill -f KotlinCompileDaemon`) — they survive killed
-  builds for two hours at ~740MB each and OOM the next round.
-- The signing keystore lives in `keys/` (committed, §73 — never lose it).
+- `main` at the Session-13 release commit plus this session's docs commits;
+  tag `v0.11.1` unchanged; the suite is untouched at 215/215.
+- `packages/app/android/` remains prebuild-generated (gitignored CNG) —
+  regenerate with `CLAVIS_ENV=production expo prebuild -p android --no-install`,
+  then APPEND the §78 tail to android/gradle.properties before
+  `gradlew assembleRelease -x lintVitalRelease --no-daemon --max-workers=1
+  -Dorg.gradle.parallel=false -Dkotlin.compiler.execution.strategy=in-process
+  -PreactNativeArchitectures=arm64-v8a` with `LANG=C.UTF-8 LC_ALL=C.UTF-8` and
+  `CLAVIS_ENV=production` exported; pre-warm the Metro cache OUTSIDE the daemon
+  (`export:embed` with the gradle task's own args,
+  NODE_OPTIONS=--max-old-space-size=2048); kill the Kotlin compile daemons
+  between rounds (`pkill -f KotlinCompileDaemon`). The signing keystore lives
+  in `keys/` (committed, §73 — never lose it).
 
-## For the next session
+## For the next session (Phase 2 of the program = Roadmap Phase 0, then Phase 1)
 
-1. Read AGENTS.md (the desktop repo's rules govern this project too), then
-   this file, then DECISIONS §79–§88 (the whole first-run arc + the write
-   surface + the carrier fix + this session's five features), then
-   BUILD_LOG's build sagas before attempting a build.
-2. Wait for the owner's v0.11.0 device report. This release carries SIX
-   surfaces (theme, Farsi font, share, alignment, emoji icons, the new
-   app icon) — if something regressed, triage against §88's five
-   sub-items before changing anything; one variable per fix (§81.3).
-3. Build Session 13 candidates: the Quick sheet (§3.3), member
-   management, the trash view, document-group text editing (§40
-   setGroupDocument), per-entry export formats, desktop-side adoption of
-   the `icon` field (it rides every backup export already).
+1. Read AGENTS.md (the desktop repo's rules govern this project too), this
+   file, DECISIONS §90–§94, then `docs/03-PARITY-AUDIT.md` (the whole matrix)
+   and `docs/04-ROADMAP.md` (Phase 0's work items are the session plan).
+2. **Do not open Phase 1 until Phase 0's owner questions are answered** (below)
+   and the v0.11.1 device gate is confirmed. Phase 0 = the D53 measurement
+   tool + the first real §3.5 numbers + the on-device security/a11y passes +
+   the D59 proxy proof + the four contradiction decisions into DECISIONS. It
+   is docs/tooling only unless the owner's v0.11.1 report forces a fix release
+   (then v0.11.2 under the full ritual).
+3. Phase 1 (the Quick sheet, v0.12.0) then follows the roadmap's work items
+   and checklist verbatim; the haptic (X-08) wires there.
+4. The between-phase re-audit checkpoint (roadmap §4) is mandatory before
+   every phase open: owner report in, previous rows re-marked, CI green,
+   entry criteria read against the repo.
+
+## Owner questions to answer before Phase 2 starts (the audit's open questions)
+
+1. **v0.11.1 device gate:** confirm the top-pin fix on all six scrollers and
+   that the six v0.11.0 surfaces hold (this unblocks Phase 0's sign-off).
+2. **Roadmap approval:** approve the phase sequence (or reorder — e.g. data
+   safety before the Quick sheet if you prefer).
+3. **X-02, editor masking:** mask secret values inside the editor with a
+   Reveal toggle (SPEC §5.4's promise) or keep the current always-visible
+   field (faster editing, weaker shoulder-surfacing posture)?
+4. **X-03, two-step delete:** keep the confirm step (safer on touch, amends
+   SPEC §5.7 via a deviation row) or remove it for desktop parity?
+5. **The lock (§80):** schedule the opt-in lock phase (recommended once the UI
+   surface is complete), keep the no-lock posture indefinitely, or earlier?
+6. **Quick sheet summon point:** header key button as spec'd (§3.3), or also a
+   bottom-bar affordance once the tab bar exists (Phase 2)?
+7. **Tab shape:** Library / Shared / Trash / Settings as §3.1 promises
+   (delivered across Phases 2–3) — confirmed?
+8. **Scan/merge timing:** Phase 3 as planned, or pull it earlier than member
+   management (Phase 4) if shared-credential hygiene matters more to you?

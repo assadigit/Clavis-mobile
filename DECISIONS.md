@@ -1176,3 +1176,64 @@ VERIFIED (§63).
   the emoji grid all top-pinned, and (regression watch) long lists still
   scrolling, the empty states still centered mid-screen, the theme
   toggle, Farsi, share, emoji icons, and the launcher icon from v0.11.0.
+
+## Build Session 14 (§90–§94) — 2026-12-02 — the parity audit & the phased roadmap (audit session, no code)
+
+- **§90 — The parity matrix of record.** The audit session enumerated the desktop's
+  full capability surface (SPEC §3–§11, every CHANGELOG session v1.0.0→v1.16.0, the
+  39-action dispatcher in `internal/service/service.go`, and every component under
+  `frontend/src/components/clavis/`) and mapped it against mobile v0.11.1's actual
+  state (core + every screen/sheet). The result is `docs/03-PARITY-AUDIT.md`:
+  103 matrix rows + a 15-row N/A-NATIVE shell batch, each with evidence cited on
+  BOTH sides (file paths / SPEC §§ / DECISIONS §§ / CHANGELOG entries — the
+  honesty rule, never memory). Row ID space: C-01…C-13 (ported core, all
+  SHIPPED) and M-01…M-90 (UI capabilities), plus the 01-ANALYSIS rows 1–15
+  N/A-NATIVE batch (§6) and the X-01…X-08 contradiction ledger (recorded, not
+  silently fixed). Status taxonomy frozen: SHIPPED / PARTIAL /
+  MISSING / DEFERRED / NON-GOAL / N/A-NATIVE. Headline counts: 46 SHIPPED,
+  15 PARTIAL, 27 MISSING (14 with the core engine already green — UI-only work),
+  8 DEFERRED, 1 NON-GOAL, 6 N/A-NATIVE (+ the 15-row batch). The matrix is the roadmap's input of
+  record and is re-marked at every phase boundary (§94).
+- **§91 — Priority tiers and sequencing rules.** P0 = breaks the core promise
+  (3-tap copy, data integrity, vault compat) or is the mobile SPEC's own unmet
+  Phase-1 promise; P1 = owner-noticeable parity gaps (the owner reaches for the
+  desktop to do it); P2 = polish/consistency; P3 = the D58 board (study candidates).
+  Sequence by tier, then effort/dependency; every phase independently shippable as a
+  versioned device-gate release; no phase opens until the previous phase's re-audit
+  checkpoint (owner report in, rows re-marked, CI green, entry criteria read against
+  the repo) is complete. Fixed constraints restated for all phases: NO INTERNET
+  (D9), no OTA (D50), same signing cert (§73), vault format identical to desktop
+  (D3 — a schema break is a program failure), §78 build constraints.
+- **§92 — The Phase-1 scope contradiction, recorded and resolved by promotion.**
+  Mobile SPEC §12.1 marks the §5.6 shared edit/delete sheets "Phase 1 ✅"; v0.11.1
+  does not ship them (no group-context editing surface exists; `splitItemForGroup`
+  has no UI caller). The audit records this as X-01 and the roadmap promotes the
+  sheets to P0 (Roadmap Phase 3) rather than amending the SPEC's claim — the spec
+  was right about scope, the build fell short, and the fix is to build it. The same
+  disposition applies to §11.3 rows 5.6-D1/5.6-D2 (not green) and 5.8-D2's
+  multi-select import half (not green; Roadmap Phase 7).
+- **§93 — Deferral re-validations after v0.11.1.** All eight standing deferrals
+  re-examined (audit §5): zip import/export, folder export, scan/merge-UI timing
+  (engine already green), FLAG_SECURE, per-locale strings / full RTL / tablet
+  polish, widget + quick-settings tile (T8 study first), iOS verification (§63,
+  one-device fleet) — all STILL VALID, none challenged. ONE RECOMMENDED PROMOTION:
+  the §80 no-lock posture. Its original reason (the v0.1.0 biometric crash class)
+  has expired — twelve device gates later the MVP works and the vault now holds
+  real owner data. The audit recommends scheduling the opt-in lock phase
+  (§79's design: Settings toggle, default off, one `authenticateAsync` prompt as a
+  UX gate before unwrap) once the UI surface is complete (Roadmap Phase 8 board);
+  the owner decides (open question Q5 — Phase 1's "no lock" was his instruction,
+  and only his instruction lifts it).
+- **§94 — Session rules and deliverables for the audit session.** No app code, no
+  dependency changes, no APK build — docs and plan only. Deliverables: this entry,
+  `docs/03-PARITY-AUDIT.md`, `docs/04-ROADMAP.md` (Phases 0–8 with per-phase entry
+  criteria, work items by matrix row, exit gates, the release ritual, and owner
+  device-gate checklists in the v0.11.1 release-notes pattern), plus CHANGELOG/
+  BUILD_LOG/HANDOFF session entries. Phase 2 of the program begins with Roadmap
+  Phase 0 (Ratify & Verify) — not with feature code. The audit session also
+  records four contradictions needing owner decisions (X-02 editor masking,
+  X-03 two-step delete vs SPEC §5.7, X-05 the unbuilt D53 perf tool → Phase 0,
+  X-04 the missing §3.1 tab bar → Phases 2–3) and two dead-weight findings
+  (X-08: VIBRATE permission present, haptic never implemented → wired in Roadmap
+  Phase 1; M-76: manifest-proven no-network, D59 proxy proof never executed →
+  Phase 0).
