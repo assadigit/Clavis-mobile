@@ -126,8 +126,16 @@ describe("every vertical scroller pins its content from the top (§89)", () => {
       if (/\bhorizontal\b/.test(scroller.tag)) {
         continue;
       }
+      // §89's wiring, in either form: the direct handler
+      // (`onLayout={top.onLayout}`) or the §100 wrapper that layers the D53
+      // list-interactive mark on the SAME element
+      // (`onLayout={(event…) => { top.onLayout(event); … }}` — the Library
+      // FlatList). Both must pair with the measured style below.
       const wired =
-        scroller.tag.includes("onLayout={top.onLayout}") &&
+        (/onLayout=\{top\.onLayout\}/.test(scroller.tag) ||
+          /onLayout=\{\(event[^)]*\)\s*=>\s*\{\s*top\.onLayout\(event\);/.test(
+            scroller.tag,
+          )) &&
         scroller.tag.includes("top.contentContainerStyle");
       if (!wired) {
         offenders.push(scroller);

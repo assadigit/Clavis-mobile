@@ -45,35 +45,52 @@ matrix. Each phase is independently shippable and sized for 1–3 build sessions
 
 ### Phase 0 — Ratify & Verify (no feature code)
 
+**STATUS (Build Session 15, 2026-12-02): the owner's answers are in — Q1–Q8
+resolved (DECISIONS §95–§99); the D53 tool is BUILT (§100, X-05 closed);
+the v0.11.1 device gate is CONFIRMED.** Remaining before Phase 0 closes: the
+owner's on-device §11.4 security pass + TalkBack golden-path run (runnable on
+the current v0.11.1 install — checklist in HANDOFF), and the first real §3.5
+numbers, taken at the v0.12.0 gate with the shipped tool (§100 — Phase 0 ships
+no release, per its own rule below).
+
 **Purpose:** nothing blocks safe work in the toolchain (gates are green at 215/215), but
 three verification debts and four documented contradictions stand between the project and
 honest phase-gating. This phase clears them.
 
 **Entry criteria:** owner approves this roadmap (open questions Q1–Q8 answered); the
-v0.11.1 device gate is confirmed.
+v0.11.1 device gate is confirmed. **Both met 2026-12-02 (§95).**
 
 **Work items:**
-- Owner confirms v0.11.1 on the POCO: top-pin fixed on all six scrollers; the six v0.11.0
-  surfaces (theme toggle, Vazirmatn Farsi, Share/Email/Messaging, top alignment, icon
-  picker round-trip, new launcher icon) hold; long lists scroll; empty states center.
-- Build the D53 measurement tool (debug-only `CLAVIS_PERF=1` timestamp marks:
-  `app-entry`, `lock-visible`→`boot-visible`, `list-interactive`, `quick-sheet-open`,
-  `quick-first-frame`) — closes X-05.
+- ~~Owner confirms v0.11.1 on the POCO~~ — **DONE (§95): confirmed fixed, all
+  surfaces hold.**
+- ~~Build the D53 measurement tool~~ — **DONE (§100): `core/perf.ts` + 12-test
+  guard; marks wired (app-entry, boot-visible, list-interactive); the
+  quick-sheet marks name-reserved; Settings → Diagnostics card (instrumented
+  builds only). Closes X-05.**
 - Measure the §3.5 budgets on the POCO, 5× each, median + worst into BUILD_LOG (cold
-  start ≤ 800 ms; unlock→list ≤ 350 ms reinterpreted as boot→interactive with §80's
-  no-lock posture — record the reinterpretation as a DECISIONS note, not a silent edit).
+  start ≤ 800 ms; boot→interactive per §100's reinterpretation while no lock
+  ships — the unlock→list budget reactivates with Phase 8's lock). **Timing per
+  §100: the tool ships inside Phase 1's v0.12.0 (instrumented §78 build —
+  `EXPO_PUBLIC_CLAVIS_PERF=1` exported alongside `CLAVIS_PERF=1`); the numbers
+  are taken at the v0.12.0 device gate and recorded in BUILD_LOG; a failed
+  budget blocks Phase 2's open until fixed.**
 - Execute §11.4's on-device security checks that need no new UI: clipboard sensitivity
   preview, 60 s auto-clear, app-switcher mask, and the D59 mitmproxy zero-request proof
-  (closes M-76's pending half).
+  (closes M-76's pending half). **Runnable on the owner's current v0.11.1 install —
+  see the HANDOFF checklist.**
 - First TalkBack golden-path pass over unlock→search→copy→edit (records the M-82 baseline).
-- Owner decisions on the four contradictions (Q3 editor masking, Q4 two-step delete,
-  Q5 lock phase placement, Q7 tab shape) → DECISIONS entries.
+- ~~Owner decisions on the four contradictions~~ — **DONE: X-02 → always-visible
+  editor (§96, 5.4-D1); X-03 → keep the two-step delete (§97, 5.7-D1); the lock
+  → scheduled, both platforms (§98, Phase 8 below); X-04 tab shape → confirmed
+  (§95).**
 - Docs only otherwise; version stays 0.11.1 (no release) unless a fix falls out of the
-  device report — then v0.11.2 under the full ritual.
+  device report — then v0.11.2 under the full ritual. **No fix needed (§95).**
 
-**Exit gates:** all five CI gates green (unchanged code, so trivially); the measurement
-tool has its own unit test; BUILD_LOG records budgets + audit results; DECISIONS carries
-the four owner answers; HANDOFF states the verdicts.
+**Exit gates:** all five CI gates green (✓ at Session 15: typecheck, lint,
+test:core **227/227**, tokens, contrast 30/30, version); the measurement tool
+has its own unit test (✓ perf.test.ts, 12 cases); BUILD_LOG records budgets +
+audit results (⚠ pending the v0.12.0 gate, §100); DECISIONS carries the four
+owner answers (✓ §95–§98); HANDOFF states the verdicts (✓).
 
 ---
 
@@ -84,7 +101,10 @@ the four owner answers; HANDOFF states the verdicts.
 
 **Work items:**
 - The sheet component: summoned from the Library header key button, opens over anything,
-  first frame ≤ 350 ms (measured with the Phase 0 tool).
+  first frame ≤ 350 ms (measured with the Phase 0 tool — **the v0.12.0 §78 build is
+  INSTRUMENTED per §100: export `EXPO_PUBLIC_CLAVIS_PERF=1` alongside
+  `CLAVIS_ENV=production`; the quick-sheet marks wire here; the owner reads the
+  Diagnostics card for the §3.5 numbers**).
 - Empty query = **Recent 10 + pinned/frequent top-up** via the core's `buildTopEntries`
   (already shipped, unused) — the last-used credential finally lands first.
 - Rows: 28-pt-equivalent height, masked secrets, shared chip, folder glyph, group "Copy
@@ -117,6 +137,9 @@ M-25 (dirty-close guard).**
 **Work items:**
 - The bottom tab bar per SPEC §3.1: **Library / Trash / Settings** (Shared joins in
   Phase 3) — closes X-04's first half.
+- **The tab-bar Quick-sheet affordance (§99, Q6):** a persistent key button in the
+  bar summoning the sheet from ANY tab — the touch analog of the desktop's
+  summon-from-anywhere hotkey; Phase 1's header button stays.
 - Trash view: list soft-deleted entries (name, type, deleted-date), per-row **Restore**
   and **Delete forever**, **Empty trash**; exact strings (`Restored “{name}”.`,
   `Deleted “{name}” forever.`, `Trash emptied.`); wires `restoreEntry`/`purgeEntry`/
@@ -183,8 +206,10 @@ M-25 (dirty-close guard).**
 ### Phase 4 — Groups & editors complete (v0.15.0, versionCode 16)
 
 **Rows: M-29 (manage members), M-32/M-33 (document editing), M-24 (Duplicate + per-entry
-copy actions), M-23 (Used-in), M-28 (member well parity), M-22 (editor masking, per the
-Phase 0 owner decision).**
+copy actions), M-23 (Used-in), M-28 (member well parity).**
+
+*(M-22 editor masking was a conditional item here; the owner resolved X-02 to
+always-visible (§96, deviation 5.4-D1) — no masking work.)*
 
 **Work items:**
 - **Manage members** (the desktop manage-items modal, mobile-shaped): from a group
@@ -198,8 +223,6 @@ Phase 0 owner decision).**
   **Copy group markdown** (`copyGroupMarkdown`) on group detail.
 - **Used in** list on item detail (live groups containing the item; tap → jump).
 - Member-well parity: shared-count badge on member cards; member tap → editor option.
-- Editor masking per the owner's Phase 0 decision (if "mask": secret values start masked
-  with Reveal in EditorSheet, closing X-02).
 - New tests: membership mutations round-trip; document save byte-exactness at the app
   seam; duplicate naming; used-in derivation.
 
@@ -293,13 +316,40 @@ group), M-87 (open link).**
 
 ---
 
-### Phase 8+ — The P3 board (owner-selected, one candidate per release)
+### Phase 8 — The lock, BOTH PLATFORMS (v0.19.0, versionCode 20) — SCHEDULED (§98)
+
+**Rows: M-72 (the lock), plus the DESKTOP's first lock (new work in the Clavis
+repo).** Scheduled by owner instruction 2026-12-02 (Q5: "create a lock for both
+desktop and mobile") — promoted off the P3 board; §80's posture is formally
+expired (§98).
+
+**Work items (mobile):**
+- **Design mini-session FIRST** (the P3-board rule): the threat model (what the
+  lock adds over the keystore-wrapped envelope — the UX gate before unwrap,
+  per §79's design and §93's recommendation), opt-in default off, unlock =
+  biometric + device-passcode fallback, re-lock on background (D18),
+  lock-clears-state semantics (SPEC §6.1), and the §3.5 budget re-activation
+  (`unlock→list ≤ 350 ms` returns; the boot-visible mark moves to the lock
+  screen, §100).
+- The lock screen, the Settings toggle, and the session semantics — under the
+  full ritual, vault format untouched (D3).
+
+**Work items (desktop):** a matching lock for the Windows app — new desktop
+work (its own audit/spec/DECISIONS entries under desktop AGENTS.md; direction
+recorded in the desktop repo's docs/HANDOFF.md 2026-12-02). Same opt-in
+posture; UX semantics aligned with the mobile design where the platforms
+allow. Desktop sessions run under the desktop repo's own ritual.
+
+**Owner device-gate checklist (v0.19.0): drafted at the design mini-session.**
+
+---
+
+### Phase 9+ — The P3 board (owner-selected, one candidate per release)
 
 **Rows: M-51/M-53 (zip import/export), M-77 (FLAG_SECURE toggle), M-88 (widget /
 quick-settings tile — T8 security design first), M-86 (`clavis://import`), M-81 (full
 RTL), M-85 (tablet/keyboard polish), per-locale string chunks, C-13's desktop-side icon
-adoption, and the §80 lock phase if the owner schedules it (Q5 — recommended before or
-around here, once the UI surface is complete).**
+adoption.**
 
 Each candidate gets its own spec mini-session (threat model for the widget/tile per T8;
 a zip format decision for import/export) before implementation. The scan/merge and
@@ -337,12 +387,16 @@ Before the next phase's first work item:
 
 ## 5. Session-to-phase mapping (guidance, not law)
 
-- Phase 0: one session (docs + tool + measurements + owner answers).
+- Phase 0: one session (docs + tool + measurements + owner answers). **Executed
+  as Build Session 15 (2026-12-02); the owner-side checks carry into the v0.12.0
+  gate (§100).**
 - Phase 1: two sessions (sheet + drill/feedback, then polish + release).
 - Phase 2: two to three sessions (tabs+trash; import+backups; reset+guard+release).
 - Phase 3: two sessions (tab+context-editing; scan/merge + release).
 - Phase 4: two to three sessions (manage members; documents; parity items + release).
 - Phase 5: one session. Phase 6: two sessions. Phase 7: two sessions.
+- Phase 8: one design session + one to two build sessions (mobile), plus the
+  desktop sessions in the Clavis repo (§98).
 
 If a device report forces a regression fix mid-phase, the fix ships as a patch release
 (x.y.z+1) under the full ritual, and the phase re-runs its exit gates.

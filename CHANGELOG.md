@@ -5,6 +5,51 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 15 — 2026-12-02 — Phase 0: the owner ratifies, the D53 tool lands (no release)
+
+- **The owner answered the audit's eight open questions** (DECISIONS §95–§99,
+  recorded verbatim-intent): the **v0.11.1 device gate is CONFIRMED** ("Yes
+  those are fixed" — no v0.11.2 needed); the **roadmap is ratified** ("confirm"
+  on the phase sequence and the Library/Shared/Trash/Settings tab shape);
+  **X-02 resolved** — the editor shows values plaintext, always ("In editor
+  mode, data are always visible"; SPEC §5.4 deviation 5.4-D1, matrix row M-22
+  re-marked DEVIATION owner-ratified, Phase 4's masking item removed);
+  **X-03 resolved** — the two-step delete stays ("Keep"; SPEC §5.7 deviation
+  5.7-D1, M-45 owner-ratified); **the lock is SCHEDULED for BOTH platforms**
+  ("No lock, then create a lock for both desktop and mobile" — Roadmap Phase 8,
+  M-72 leaves DEFERRED, §80 formally expired, a direction note recorded in the
+  desktop repo's docs/HANDOFF.md); Q6/Q8 delegated ("as you wish") — the
+  Quick sheet gains a tab-bar summon affordance in Phase 2 (§99) and
+  scan/merge stays Phase 3.
+- **The D53 measurement tool is BUILT (X-05 closed)** — `core/perf.ts` +
+  `perf.test.ts`: lifecycle marks `app-entry` (App-module evaluation),
+  `boot-visible` (first content-screen commit), `list-interactive` (the entry
+  FlatList's first layout, riding the §89 onLayout), with `quick-sheet-open`/
+  `quick-first-frame` name-reserved for Phase 1; first-wins per process; flag
+  `CLAVIS_PERF=1` via Expo's `EXPO_PUBLIC_CLAVIS_PERF` inline channel
+  (§100 amendments recorded); Settings → **Diagnostics** card (instrumented
+  builds only) shows this-launch deltas + the five-run protocol hint; §0.5
+  pinned by test (timestamps only, no vault field can reach the module).
+- **SPEC amendments:** §3.3 reveal line reworded; §5.4/§5.7 deviation tables
+  (5.4-D1, 5.7-D1) + §11.3 mirrors (18 → 20 rows, §12.4 note); §6.1 scheduling
+  note (§98); §11.2 tool description rewritten for the built instrument incl.
+  the §3.5 budget reinterpretation (boot-visible → list-interactive while no
+  lock ships — recorded, not silently edited).
+- **Roadmap updates:** Phase 0 status header (entry criteria met, per-item
+  DONE markers, exit-gate status); Phase 1 carries the instrumented v0.12.0
+  build note; Phase 2 gains the tab-bar Quick-sheet affordance; Phase 4's
+  masking item resolved out; **Phase 8 = the lock, both platforms (§98)**;
+  P3 board renumbered Phase 9+; session mapping updated.
+- **Verification:** typecheck (4 workspaces), ESLint, `test:core` **227/227**
+  (215 + 12: the perf unit contract — gating, first-wins, deltas, table
+  format — plus the D36 source-scan wiring guard; §89's topAlign guard letter
+  widened for the §100 wrapper, invariant unchanged), `lint:tokens`,
+  `check:contrast` (30/30 AA), `check:version` (v0.11.1, versionCode 12 —
+  unchanged, Phase 0 ships no release). **NOT VERIFIED:** on-device anything —
+  the §11.4 security pass + TalkBack golden path run on the owner's current
+  v0.11.1 install (HANDOFF checklist), and the §3.5 numbers at the v0.12.0
+  gate with the shipped tool.
+
 ## Build Session 14 — 2026-12-02 — the parity audit & the phased roadmap (audit session, no code)
 
 - **Scope:** Phase 1 of the multi-session parity program — AUDIT AND PLAN ONLY.

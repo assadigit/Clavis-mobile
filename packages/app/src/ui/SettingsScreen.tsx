@@ -28,11 +28,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { APP_VERSION } from "@clavis/core";
 import type { ExportOutcome } from "../core/backupExport";
 import type { LibraryModel } from "../core/libraryModel";
+import { perfDelta, perfEnabled } from "../core/perf";
 import type { DispatchFn } from "./EntryDetail";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
-import { appName, settingsContent, settingsLock, strings } from "../strings";
+import { appName, perf as perfStrings, settingsContent, settingsLock, strings } from "../strings";
 
 /** One settings section: the uppercase micro header + its card. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -229,6 +230,41 @@ export function SettingsScreen({
               </Text>
             </View>
           </Section>
+
+          {/* ── Diagnostics (§100, D53) — ONLY in perf-instrumented builds.
+           * Un-instrumented builds render nothing: perfEnabled() is a
+           * bundle-time constant, so this card (and the marks feeding it)
+           * do not exist in the normal release path until the §78 build
+           * exports the flag. Rows are this-launch cold-start numbers from
+           * core/perf.ts; §0.5 holds — timestamps only, never values. */}
+          {perfEnabled() ? (
+            <Section title={perfStrings.diagnostics}>
+              <View className="gap-2 px-4 py-3">
+                {(
+                  [
+                    { label: perfStrings.appEntry, name: "app-entry" },
+                    { label: perfStrings.bootVisible, name: "boot-visible" },
+                    { label: perfStrings.listInteractive, name: "list-interactive" },
+                  ] as const
+                ).map((row) => {
+                  const delta = perfDelta(row.name);
+                  return (
+                    <View key={row.name} className="flex-row items-center justify-between gap-3">
+                      <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                        {row.label}
+                      </Text>
+                      <Text className="text-base text-ink-muted dark:text-ink-muted-night">
+                        {delta === null ? "—" : `${delta} ms`}
+                      </Text>
+                    </View>
+                  );
+                })}
+                <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+                  {perfStrings.protocolHint}
+                </Text>
+              </View>
+            </Section>
+          ) : null}
         </ScrollView>
       </View>
     </SafeAreaView>

@@ -127,7 +127,8 @@ drill-down stack; back on the root dismisses the sheet. Deep link `clavis://impo
   actions (copy, pin, edit, delete). Group rows offer "Copy group".
 - After a successful copy: row ✓ ~1.4 s, sheet auto-closes 500 ms later, success haptic
   (D11), and the secret note toast when `containsSecret`.
-- Never shows full secrets in the sheet — reveal exists only in editors.
+- Never shows full secrets in the sheet — full values appear only in editors
+  (5.4-D1: the editor shows its value plaintext, owner-ratified).
 
 ### §3.4 Library home
 
@@ -207,11 +208,19 @@ all ≥ 44 dp targets (D28).
 ### §5.4 Item editor
 
 Inline create (from the list's Add) and full editor screen (desktop D§53 semantics:
-manager-owned open state, dirty-close guard `Discard changes?`, focus on Name, masked
-secret + on-demand reveal via `getValue` — fetched once per editor mount, cleared on
-close/lock). Enter saves / Ctrl+Enter newline becomes keyboard-attachment behavior on
-devices with hardware keyboards; the on-screen form has Save / Cancel / Copy /
-Duplicate / Delete in the anchored action bar (desktop D§37 layout, stacked).
+manager-owned open state, dirty-close guard `Discard changes?`, focus on Name —
+the secret value is VISIBLE in the editor field, per deviation 5.4-D1: fetched
+once per editor mount via `getValue`, cleared on close/lock; rows, detail
+previews, and the Quick sheet always mask). Enter saves / Ctrl+Enter newline
+becomes keyboard-attachment behavior on devices with hardware keyboards; the
+on-screen form has Save / Cancel / Copy / Duplicate / Delete in the anchored
+action bar (desktop D§37 layout, stacked).
+
+**Deviations:**
+
+| Row | Desktop | Mobile | Reason | Decision |
+|---|---|---|---|---|
+| 5.4-D1 | Masked secret in the editor + eye reveal (reveal resets) | The fetched value shows plaintext in the editor field (once per mount via `getValue`, cleared on close); everything outside the editor masks | Owner decision 2026-12-02 (audit X-02): faster editing; the editor is a private full-screen surface | §96 |
 
 ### §5.5 Group editor & documents
 
@@ -246,9 +255,16 @@ group only; stats reset). Delete-everywhere = soft delete + tombstone + undo tok
 ### §5.7 Delete, undo, trash
 
 Soft delete everywhere; toast with **Undo** (8000 ms), no are-you-sure except the §5.6
-shared modals and Replace-everything imports; Trash with Restore / Delete forever /
-Empty trash; 30-day purge; tombstones final (desktop D§42/D§46). **Mobile:** lock clears
-the undo ring and any visible undo toast (D18).
+shared modals, Replace-everything imports, and the two-step inline delete confirm
+(5.7-D1, owner-ratified); Trash with Restore / Delete forever / Empty trash; 30-day
+purge; tombstones final (desktop D§42/D§46). **Mobile:** lock clears the undo ring
+and any visible undo toast (D18).
+
+**Deviations:**
+
+| Row | Desktop | Mobile | Reason | Decision |
+|---|---|---|---|---|
+| 5.7-D1 | No are-you-sure on delete (undo is the safety net) | Two-step inline confirm on every detail (§86's DeleteZone: Delete → Confirm delete) — undo still follows the confirmed delete | Owner decision 2026-12-02 (audit X-03): touch safety — an accidental tap has no Ctrl+Z, and the 8 s undo toast is less discoverable than a confirm | §97 |
 
 ### §5.8 Import / export (§5.8.1–§5.8.4)
 
@@ -325,6 +341,11 @@ Every cold start opens locked. Unlock = biometric (Face ID / fingerprint,
 background — no grace. Lock clears: reveal state, editor drafts, undo ring, any value
 held by an open editor. The Quick sheet closes. The app-switcher snapshot shows the mask
 screen (logo, nothing else).
+
+**Scheduling (§98):** the lock was removed from Phase 1 by owner instruction (§80) and
+is SCHEDULED again by owner instruction — Roadmap Phase 8, **both platforms** (the
+desktop gets its first lock in the same phase; opt-in, default off, per §79's design).
+Until it lands, §80's no-lock posture governs: the app opens straight in.
 
 ### §6.2 The key (D20/D21/D34)
 
@@ -813,11 +834,19 @@ Mirrors the Go tests one-to-one (§9.4); Go test names kept verbatim. What each 
 - **Device classes (tier, not model):** (a) *mid-range Android* — a ~2-year-old mid-tier
   chipset (Snapdragon 6xx class), 4 GB RAM, Android 12+, 60 Hz; (b) *recent iPhone* — any
   of the last 3 years, current iOS.
-- **Tool (D53):** timestamp instrumentation — debug-only `perf.mark()` at `app-entry`,
-  `lock-visible`, `unlock-tap`, `list-interactive`, `quick-sheet-open`,
-  `quick-first-frame`, enabled by `CLAVIS_PERF=1`, printed as a table. Platform profilers
-  (Instruments / Perfetto) are for diagnosis only. Flipper's perf monitor rejected as
-  primary (it measures the bridge, not first-frame reality).
+- **Tool (D53, built — §100):** timestamp instrumentation — `perf.mark()`-equivalent
+  lifecycle marks at `app-entry`, `boot-visible`, `list-interactive`,
+  `quick-sheet-open`, `quick-first-frame`, enabled at bundle time by `CLAVIS_PERF=1`
+  (carried through Expo's `EXPO_PUBLIC_CLAVIS_PERF` inline channel; the module reads
+  either), first-wins per process (cold start, not resume), surfaced as the Settings →
+  Diagnostics table (§100's mobile answer to "printed as a table" — the owner has no
+  logcat). Platform profilers (Instruments / Perfetto) are for diagnosis only.
+  Flipper's perf monitor rejected as primary (it measures the bridge, not first-frame
+  reality). Mark semantics under the §80 no-lock posture (§100): `boot-visible` = the
+  first content-screen commit; the "unlock → interactive list" budget is measured as
+  boot-visible → list-interactive until Phase 8's lock lands, then reverts. The
+  instrument measures from `app-entry`; the native prefix (process spawn → JS entry) is
+  `am start -W` TotalTime's half, recorded alongside when available — never conflated.
 - **Protocol:** cold start = process start (kill the app, relaunch) — not resume; each
   gate measured 5× per device class; the run records **median and worst**, both must be
   inside budget; results appended to `BUILD_LOG.md` with build number and device tier.
@@ -826,7 +855,9 @@ Mirrors the Go tests one-to-one (§9.4); Go test names kept verbatim. What each 
 
 ### §11.3 Layer 3 — the parity checklist
 
-One acceptance row per deviation row (§0.3 protocol — 18 rows), each phrased verifiable:
+One acceptance row per deviation row (§0.3 protocol — 18 rows at the Session-4
+pass; 20 after the Phase-0 amendments 5.4-D1/5.7-D1, §96/§97), each phrased
+verifiable:
 
 | Row | Acceptance statement (all must be true) |
 |---|---|
@@ -835,8 +866,10 @@ One acceptance row per deviation row (§0.3 protocol — 18 rows), each phrased 
 | 4-D3 | `vault/backups/` contains sealed envelopes named `clavis-mobile-envelope-YYYYMMDD-HHMMSS` + `index.json` with desktop kinds; retention holds (10 daily, 30-day pre-*) |
 | 4-D4 | After any mobile edit, re-exporting the vault shows `appVersion` = the mobile app's version; that file imports into desktop v1.16.0 without warnings |
 | 4-D5 | No `clavis.lock` ever appears; concurrent write attempts serialize via atomic rename; a killed process leaves only swept tmp files |
+| 5.4-D1 | The item editor shows the fetched value plaintext in its field (fetched once per mount, cleared on close); rows, detail previews, and the Quick sheet still mask (`maskFromLast4`); no reveal toggle exists in the editor |
 | 5.6-D1 | The shared edit and delete sheets show the exact three strings (`Update everywhere ({n} groups)` / `Only for this group` / `Cancel`; delete variant) |
 | 5.6-D2 | `Only for this group` appears only from group-context editors / the Shared tab; applying it leaves every other group's reference untouched (verified by group copy text) |
+| 5.7-D1 | Delete on every detail is a two-step inline confirm (Delete → Confirm delete); no other are-you-sure exists outside §5.6's sheets, Replace-everything imports, and this row |
 | 5.8-D1 | An export shared from the phone arrives with the desktop's exact file name and, for the same vault, **byte-identical content** (modulo `appVersion`) to the desktop's own export |
 | 5.8-D2 | Multi-select document-picker import of `.md`/`.txt` files runs the full preview → conflict → apply flow; no zip anywhere in v1 |
 | 5.8-D3 | Settings→About has no update card; no code path reaches the network (proxy proof, 6.7-D6) |
@@ -965,6 +998,8 @@ Result: **PASS — spec of record complete.**
   §5.8 (D7), §5.10 (merged-core parity), §6 (all four), §9 (CI enforcement).
 - [x] Every deviation table is complete and mirrored: §4 five rows, §5.6 two, §5.8 three,
   §5.10 two, §6.7 six — 18 rows, and §11.3 carries exactly 18 mirrored acceptance rows.
+  *(Later amendments, each with its DECISIONS citation: §5.4-D1 and §5.7-D1 added
+  2026-12-02 by the Phase-0 owner decisions §96/§97 — the mirrored count is now 20.)*
 - [x] Every canonical UI string quoted in this spec appears in the §8.2 key table; core
   error strings are governed by §8.1's parity-constant policy (01-ANALYSIS §3) and are
   deliberately excluded from the key table.

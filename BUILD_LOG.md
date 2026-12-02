@@ -969,3 +969,47 @@ pills, the list's rows) WITH the §86 surface (the + button's New menu,
 the editor suite, Settings' four sections, Export backup) — none of
 which ever rendered on a device; v0.9.0 was broken at the root. §3.5
 unmeasured; iOS NOT VERIFIED (§63).
+
+## Build Session 15 — 2026-12-02 — Phase 0 executed: ratification + the D53 tool (no release)
+
+**What shipped:** DECISIONS §95–§100 (the owner's eight answers with
+dispositions — device gate confirmed, roadmap ratified, X-02/X-03 resolved as
+owner-ratified deviations 5.4-D1/5.7-D1, the lock scheduled for BOTH platforms
+as Roadmap Phase 8, the Q6/Q8 delegated calls), the SPEC amendments (§3.3,
+§5.4, §5.7, §6.1, §11.2, §11.3 18→20 rows, §12.4 note), the roadmap updates
+(Phase 0 status, Phase 1 instrumented-build note, Phase 2 tab-bar summon
+affordance, Phase 4 masking resolved out, Phase 8 = the lock, P3 board →
+Phase 9+), the audit's Phase-0 addendum (§9), and the D53 tool itself:
+`packages/app/src/core/perf.ts` + `perf.test.ts`, marks wired into App.tsx
+(app-entry, boot-visible) and LibraryHome's FlatList (list-interactive, riding
+the §89 onLayout), the Settings → Diagnostics card (instrumented builds only),
+and the `perf` strings candidate. Version unchanged at 0.11.1 / versionCode 12
+— Phase 0 ships no release per its own rule; the tool rides into Phase 1's
+v0.12.0.
+
+**Gates:** typecheck (4 workspaces), ESLint, `test:core` **227/227** (215 +
+12 perf cases: 7 unit — flag gating on both channels, first-wins, deltas,
+null-delta guards, table format — and 5 source-scan wiring checks; the §89
+topAlign guard's letter widened for the §100 onLayout wrapper, invariant
+unchanged), `lint:tokens` clean, `check:contrast` 30/30 AA, `check:version`
+green at v0.11.1 / versionCode 12 (HEAD not the tag — expected between
+releases).
+
+**§3.5 status (honest ledger):** still UNMEASURED on device — by design this
+session. The instrument exists and is guarded; the numbers are taken at the
+v0.12.0 device gate (§100): the owner runs the five-cold-start protocol and
+reads Settings → Diagnostics (the v0.12.0 §78 build exports
+`EXPO_PUBLIC_CLAVIS_PERF=1`); median + worst land here, against the budgets:
+cold start ≤ 800 ms (measured from app-entry; `am start -W` TotalTime
+alongside if adb is available), boot-visible → list-interactive ≤ 350 ms (the
+§100 reinterpretation while no lock ships). A failed budget blocks Phase 2's
+open.
+
+**NOT VERIFIED (owner-side, runnable on the current v0.11.1 install — the
+HANDOFF checklist):** §11.4 security checks 1–4 (clipboard sensitivity
+preview, 60 s auto-clear, app-switcher mask in four states, background state
+clearing), the TalkBack golden-path pass (unlock → search → copy → edit), the
+D59 mitmproxy zero-request proof (needs a PC on the same Wi-Fi; the static
+aapt proof — VIBRATE-only, no INTERNET — already stands per release), iOS
+(§63, one-device fleet). None of these need new UI; v0.11.1 is the build to
+run them on.

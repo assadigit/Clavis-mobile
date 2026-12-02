@@ -1237,3 +1237,111 @@ VERIFIED (§63).
   (X-08: VIBRATE permission present, haptic never implemented → wired in Roadmap
   Phase 1; M-76: manifest-proven no-network, D59 proxy proof never executed →
   Phase 0).
+
+## Build Session 15 (§95–§100) — 2026-12-02 — Phase 0: the owner ratifies, the tool lands
+
+- **§95 — The owner's Phase-0 answers (the roadmap's open questions Q1–Q8),
+  recorded verbatim-intent with dispositions.** Q1 (v0.11.1 device gate):
+  **confirmed fixed on the owner's device** — the §89 top-pin and the six
+  v0.11.0 surfaces hold; X-07's device-report half closes; no v0.11.2 fix
+  release is needed. Q2 (roadmap approval): **confirmed** — the phase
+  sequence (Phase 0 → 1 → … → 7 → the P3 board) is ratified as proposed.
+  Q7 (tab shape): **confirmed** — Library / Shared / Trash / Settings per
+  SPEC §3.1, delivered Phase 2 (bar + Trash) → Phase 3 (Shared joins).
+  Q6 and Q8 were delegated ("as you wish") — dispositions in §99. The
+  program's entry criteria for Phase 0 are therefore fully met; Phase 1
+  (the Quick sheet, v0.12.0) opens next session per the re-audit checkpoint
+  (04-ROADMAP §4).
+- **§96 — X-02 resolved by owner decision: the editor shows values
+  plaintext, always.** Asked whether to mask secret values inside the
+  editor with a Reveal toggle (desktop SPEC §5.4's behavior, the mobile
+  SPEC's §5.4 promise) or keep the current always-visible field, the owner
+  chose: **"In editor mode, data are always visible."** Disposition: SPEC
+  §5.4 is amended by deviation row 5.4-D1 (desktop masks + eye reveal;
+  mobile shows the fetched value plaintext in the editor field — fetched
+  once per mount via `getValue`, cleared on close, redaction envelope
+  intact: C-08/M-79 unchanged), mirrored by acceptance row 5.4-D1 in
+  §11.3; SPEC §3.3's "reveal exists only in editors" line is reworded to
+  "full values appear only in editors". Matrix row M-22 leaves MISSING and
+  is re-marked **DEVIATION (owner-ratified)** in the audit addendum; Roadmap
+  Phase 4's conditional masking work item is removed (no work). Rationale
+  (owner's): faster editing; the editor is a private full-screen surface.
+  Rows, detail previews, and the Quick sheet keep masking — only the editor
+  field is exempt.
+- **§97 — X-03 resolved by owner decision: the two-step delete stays.**
+  Asked whether to keep the §86 two-step inline delete confirm (safer on
+  touch, but contradicting desktop SPEC §5.7's no-are-you-sure philosophy)
+  or remove it for parity, the owner chose: **"Keep."** Disposition: SPEC
+  §5.7 is amended by deviation row 5.7-D1 (desktop: no confirm; mobile:
+  two-step inline confirm on every detail, §86's DeleteZone), mirrored by
+  acceptance row 5.7-D1 in §11.3; matrix row M-45 is owner-ratified as a
+  deliberate deviation (no longer a contradiction). The modal-free rule
+  still holds everywhere else — the confirm is inline, and no new
+  are-you-sure surfaces may appear beyond §5.6's shared sheets,
+  Replace-everything imports, and this row.
+- **§98 — The lock is scheduled, for BOTH platforms (owner instruction).**
+  Asked to schedule the opt-in lock phase, keep the no-lock posture, or
+  move it earlier (Q5), the owner answered: **"No lock, then create a lock
+  for both desktop and mobile."** Reading: today NEITHER platform has a
+  lock (desktop SPEC §6: "no master password in v1"; mobile §80 removed
+  the Phase-1 lock) — the owner directs that BOTH get one. Disposition:
+  matrix row M-72 leaves DEFERRED and is **SCHEDULED**; Roadmap Phase 8
+  becomes "The lock — both platforms" (v0.19.0): a design mini-session
+  FIRST (threat model per the P3-board rule; opt-in, default off, per
+  §79's design and SPEC §6.1; what the lock adds over the existing
+  keystore-wrapped envelope; auto-lock timing; re-lock on background
+  D18), then the mobile build under the full ritual. The DESKTOP half is
+  new work in the Clavis repo (its own audit/spec/DECISIONS entries under
+  desktop AGENTS.md — a direction note is recorded in that repo's
+  docs/HANDOFF.md today); its UX semantics should match the mobile design
+  where the platforms allow (same opt-in posture, same auto-lock default).
+  The vault format is untouched by all of this — a lock is a UI/session
+  layer, never a schema change (D3 stands). §80's original reason (the
+  v0.1.0 crash class, long since root-caused to moveSync in §85) is
+  formally expired by this entry.
+- **§99 — Delegated dispositions (Q6, Q8 — "as you wish"), owner may veto
+  at any device gate.** **Q6 (Quick sheet summon point):** Phase 1 ships
+  the header key button exactly as SPEC §3.3 specifies (one summon point,
+  one surface to verify); when the tab bar lands (Roadmap Phase 2), it
+  gains a persistent key affordance in the bar so the sheet is summonable
+  from every tab — the closest touch analog of the desktop's
+  summon-from-anywhere hotkey. Added to Phase 2's work items. **Q8
+  (scan/merge timing):** stays Roadmap Phase 3 as planned. Rationale:
+  Phase 2's in-Settings import (Merge mode) is the main duplicate CREATOR
+  on the phone — hygiene scanning lands immediately after the flow that
+  needs it; the scan home rides the Shared tab which lands at Phase 3's
+  open anyway; member management (Phase 4) does not depend on scan timing.
+- **§100 — The D53 measurement tool is BUILT (X-05 closed), with two
+  honest amendments to its spec'd letter.** `packages/app/src/core/perf.ts`
+  + `perf.test.ts` (12 cases: unit contract + D36 source-scan wiring
+  guard); suite 215→**227**. Marks: `app-entry` (App-module evaluation),
+  `boot-visible` (first CONTENT-screen commit), `list-interactive` (the
+  entry FlatList's first layout commit, riding the §89 onLayout);
+  `quick-sheet-open`/`quick-first-frame` are named now and wire with the
+  Phase-1 sheet. First-wins per process (the §11.2 protocol measures cold
+  start, not resume); §0.5 pinned by test (names + timestamps only, no
+  vault field can even reach the module). **Amendment 1 — the flag
+  channel:** §11.2 says "enabled by `CLAVIS_PERF=1`"; on Expo the reliable
+  bundle-time channel is `EXPO_PUBLIC_CLAVIS_PERF=1` (SDK 50+ inline).
+  The tool reads either (`EXPO_PUBLIC_CLAVIS_PERF ?? CLAVIS_PERF`); §78
+  instrumented builds export both; the operator-facing name stays
+  `CLAVIS_PERF=1`. **Amendment 2 — where the table prints:** §11.2 says
+  "printed as a table"; the owner has no logcat, so the mobile table is
+  the Settings → **Diagnostics** card (renders only in instrumented
+  builds; rows = this-launch deltas vs app-entry; the five-run protocol
+  hint below). **The §3.5 budget reinterpretation, recorded not silently
+  edited:** "unlock → interactive list ≤ 350 ms" is unmeasurable with no
+  lock (§80); it is reinterpreted as **boot-visible → list-interactive**
+  until Phase 8's lock lands, at which point the mark moves to the lock
+  screen and the original budget reactivates. The cold-start budget (≤
+  800 ms) keeps its letter but its instrument measures from app-entry:
+  the native prefix (process spawn → JS entry) is `am start -W`
+  TotalTime's half, recorded alongside when adb is available, never
+  conflated. **Measurement timing:** the tool ships inside Phase 1's
+  v0.12.0 (Phase 0 ships no release, per the roadmap's own rule); the
+  first real §3.5 numbers are taken at the v0.12.0 device gate and
+  recorded in BUILD_LOG — a failed budget blocks Phase 2's open until
+  fixed (the budgets are design targets, not aspirations). §89's
+  topAlign.test.ts guard letter is widened for the §100 wrapper (the
+  Library FlatList's onLayout now layers the mark on the same element;
+  the measured-top-pin invariant is unchanged and still enforced).

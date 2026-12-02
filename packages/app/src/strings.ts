@@ -206,3 +206,19 @@ export const settingsContent = {
   exportShared: "Backup shared.",
   exportFailed: "The export was not saved.",
 } as const;
+
+/**
+ * The D53 Diagnostics card (§100 candidate, Roadmap Phase 0 — the §3.5
+ * measurement instrument's owner-facing surface, rendered in Settings ONLY
+ * in builds compiled with the perf flag). Proposed §8.2 keys:
+ * `perf.diagnostics`, `perf.appEntry`, `perf.bootVisible`,
+ * `perf.listInteractive`, `perf.protocolHint`.
+ */
+export const perf = {
+  diagnostics: "Diagnostics",
+  appEntry: "App entry",
+  bootVisible: "Screen visible",
+  listInteractive: "List interactive",
+  protocolHint:
+    "Cold-start timings for this launch. Force-stop Clavis, reopen it, and read the numbers here — five times; report the middle and the worst value.",
+} as const;

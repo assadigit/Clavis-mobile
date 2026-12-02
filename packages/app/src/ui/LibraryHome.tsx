@@ -32,7 +32,14 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, FlatList, Pressable, ScrollView, View } from "react-native";
+import {
+  BackHandler,
+  FlatList,
+  Pressable,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -47,6 +54,7 @@ import { EditorSheet, type EditorTarget } from "./EditorSheet";
 import { NewSheet } from "./NewSheet";
 import { EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import { perfMark } from "../core/perf";
 import { appName, detail, editorToasts, library, newMenu, settingsLock, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
@@ -492,8 +500,16 @@ export function LibraryHome({
              * screenshot). The hook adds the measured minHeight: the
              * container can never be smaller than its frame, so there is
              * no slack to center in, and the grown box is what lets the
-             * empty states' own justify-center land mid-screen (§88). */
-            onLayout={top.onLayout}
+             * empty states' own justify-center land mid-screen (§88).
+             *
+             * §100 (D53): the same onLayout carries the list-interactive
+             * mark — the entry list's first layout commit, the §3.5
+             * "first row rendered & tappable" proxy. First-wins per
+             * process; a no-op in un-instrumented builds (core/perf.ts). */
+            onLayout={(event: LayoutChangeEvent) => {
+              top.onLayout(event);
+              perfMark("list-interactive");
+            }}
             contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
             renderItem={({ item }) => (
               <EntryRow

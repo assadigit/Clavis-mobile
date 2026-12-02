@@ -262,4 +262,37 @@ Ranked by "how often the owner reaches for the desktop because the phone cannot 
 - The matrix describes the *phone UI* reachability of capabilities; the core's 215-test suite is the evidence layer for everything under §2.
 - Device-side truths (§3.5 budgets, §11.4 a11y/security passes, the v0.11.1 top-pin fix) remain owner-verifiable only — they are listed as Phase 0 work, not asserted here.
 
+## 9. Phase 0 addendum (Build Session 15, 2026-12-02) — the owner's verdicts
+
+Recorded per the re-audit protocol (04-ROADMAP §4). The counts in §1 above are the
+v0.11.1 snapshot and stay untouched; this addendum states the deltas.
+
+- **The v0.11.1 device gate is CONFIRMED by the owner** ("Yes those are fixed") —
+  X-07's device-report half closes (§3.5 and iOS remain open, per §100 and §63).
+- **X-02 RESOLVED (owner: "In editor mode, data are always visible")** — M-22
+  leaves MISSING, re-marked **DEVIATION (owner-ratified)**: the editor shows its
+  value plaintext; SPEC §5.4 deviation row 5.4-D1 + §11.3 mirror (DECISIONS §96).
+  MISSING drops 27 → 26.
+- **X-03 RESOLVED (owner: "Keep")** — M-45's two-step delete is owner-ratified as
+  a deliberate deviation; SPEC §5.7 deviation row 5.7-D1 + §11.3 mirror
+  (DECISIONS §97). It stays PARTIAL/DEVIATION in classification but is no longer
+  a contradiction.
+- **X-04 CONFIRMED (owner: "confirm" on Q7)** — the tab shape stands; delivery
+  unchanged (Phase 2 bar + Trash, Phase 3 Shared).
+- **X-05 CLOSED — the D53 tool is built** (`packages/app/src/core/perf.ts` +
+  perf.test.ts, 12 cases; marks wired; Diagnostics card in instrumented builds;
+  DECISIONS §100). §3.5 measurement re-scoped to the v0.12.0 gate, recorded.
+- **M-72 SCHEDULED (owner: "No lock, then create a lock for both desktop and
+  mobile")** — leaves DEFERRED, promoted to Roadmap Phase 8, BOTH platforms
+  (DECISIONS §98); §80 formally expired. DEFERRED drops 8 → 7.
+- **Delegated dispositions (owner: "as you wish", DECISIONS §99):** the Quick
+  sheet's Phase-2 tab-bar summon affordance added to Phase 2's work items;
+  scan/merge timing stays Phase 3.
+- **Roadmap ratified as proposed** (owner: "confirm" on Q2) — the phase sequence
+  is the plan of record. Phase 1's BUILD opens the next session (the v0.11.1
+  checkpoint is green on all five items); the v0.12.0 RELEASE waits for the
+  owner's Phase-0 checklist (§11.4 + TalkBack on the current install — see
+  HANDOFF), and Phase 0's full closure waits for the §3.5 numbers at the
+  v0.12.0 gate (§100).
+
 — End of 03-PARITY-AUDIT.md —

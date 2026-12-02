@@ -68,6 +68,14 @@ import { MaskScreen } from "./ui/MaskScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
 import { WelcomeScreen } from "./ui/WelcomeScreen";
 import { library } from "./strings";
+import { perfMark } from "./core/perf";
+
+/* §100 (D53, SPEC §11.2): the app-entry mark fires at App-module evaluation —
+ * the earliest stable JS point (index.ts's stylesheet + crypto-polyfill side
+ * effects run just before it; the native prefix is am-start -W's half). A
+ * no-op in un-instrumented builds; first-wins per process (cold-start
+ * protocol — see core/perf.ts). */
+perfMark("app-entry");
 
 type Phase =
   | { readonly kind: "boot" } // deciding / silently opening (renders the mask)
@@ -124,6 +132,11 @@ export default function App() {
   const sessionRef = useRef<VaultSession | null>(null);
   const phaseRef = useRef<Phase>({ kind: "boot" });
   const bootstrapBusyRef = useRef(false);
+  /* §100 (D53): boot-visible fires ONCE — the first commit of a CONTENT
+   * screen (anything but the boot mask). Under §80's no-lock posture this is
+   * the honest “lock screen visible” stand-in; Phase 8's lock moves the mark
+   * to the lock screen and reactivates §3.5's unlock→list budget (§100). */
+  const bootVisibleMarkedRef = useRef(false);
   /** §82: this process already created/imported a vault — a background→
    *  return cycle re-opens an empty vault straight in (never re-asks the
    *  user who just answered). A cold start resets it with the process. */
@@ -215,6 +228,20 @@ export default function App() {
   useEffect(() => {
     void boot();
   }, [boot]);
+
+  /* §100 (D53): the boot-visible mark — fires on the first commit of any
+   * content phase (welcome / ready / keyloss / loadfailed); boot and mask
+   * are placeholder screens, never the budget's end point. */
+  useEffect(() => {
+    if (bootVisibleMarkedRef.current) {
+      return;
+    }
+    if (phase.kind === "boot" || phase.kind === "mask") {
+      return;
+    }
+    bootVisibleMarkedRef.current = true;
+    perfMark("boot-visible");
+  }, [phase.kind]);
 
   /* ── drop the session on background (D18) ─────────────────────────────── */
 
