@@ -1548,3 +1548,51 @@ the dev server's node_modules could then survive); the Session-11
 recipe rebuilds it as ever. The host is restored (node_modules
 reinstalled, dev server live on 3000, the / status page verified in a
 real browser — the release link resolves to the live v0.13.0 Release).
+
+**A stale re-send, dispositioned (same day, ~6 h after the close,
+appended):** Session 21's own opening prompt arrived again — it still
+describes the HANDOFF as carrying "session 3's exact steps" (the
+pre-close shape) and asks for the SDK reinstall "before the build".
+The scope it names was already complete at `709cfc5` (§114: both build
+slices + the ledger decisions + the full ritual), so NOTHING was
+rebuilt and NOTHING re-released — AGENTS §2.2 (never restart from
+scratch) and §4 (stay in scope) govern; the record below is the
+re-verification, run on a fresh re-clone (the sandbox reset again —
+every session this phase opened on one):
+
+- `main` = remote at `709cfc5` (docs-only `BUILD_LOG`/`HANDOFF`
+  commit after the release commit); the tag `v0.13.0` at `01e89a6`,
+  one commit behind HEAD by design — the corrections block above.
+- The Release re-read via the API: id 467400801, not a draft, not a
+  prerelease; the asset `clavis-mobile-v0.13.0.apk` (id 826120162)
+  state "uploaded", 28,341,704 bytes; the 14-item checklist + the §3.5
+  protocol still in the notes.
+- The asset DOWNLOADED BACK a second time — md5
+  `e7f58ca8077b97ea5d00a5b5700c75b8` and sha256
+  `cb1e2b0c54b8366dfec77d0c99d312af310e666d4ef5b08c919ce8b7e8f70d39`
+  (the API's own asset digest) and the byte count, all exact. One
+  mechanism note for any future round-trip: the ANONYMOUS
+  `browser_download_url` 404s (the repo is private — a bare curl
+  fetches a 9-byte "Not Found"); the check needs the authenticated
+  asset endpoint (`Accept: application/octet-stream`).
+- Six gates re-run green at HEAD: typecheck (4 workspaces) · ESLint ·
+  `test:core` **311/311** (24 files) · `lint:tokens` clean ·
+  `check:contrast` 30/30 AA · `check:version` OK v0.13.0/14 — the
+  standard HEAD form. (`--require-tag` correctly passes only AT the
+  release commit; at HEAD it reports "no tag" because the tag rides
+  `01e89a6` — expected, not a regression, D52's letter unchanged.)
+- The Android SDK was NOT reinstalled — the prompt's instruction was
+  conditioned on a build, and there was no build to run; the
+  Session-11 recipe stands ready for the next release session. Disk
+  at 29% at verification time (the janitor's ~80-85% trigger nowhere
+  in sight).
+- The PAT rode the git credential store, never printed, never
+  committed; the APK and the `android/` tree untouched by git, as
+  ever.
+
+**Phase 2 stays CLOSED.** The open inputs are unchanged: the owner's
+v0.13.0 device report (the 14-item checklist; items 8–9 re-confirm
+§110's uncertainties; item 10 carries the §3.5 numbers — a failed
+budget re-blocks Phase 3 per §100/§110), and Phase 2.5's design
+session (custom fields + per-item visibility, BOTH platforms; a spec +
+owner questions, NO implementation code before it).

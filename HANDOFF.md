@@ -101,3 +101,12 @@ GitHub Release carries the 14-item owner checklist as its notes.
 - The Clavis (desktop) repo carries the Phase-2.5 direction in its
   HANDOFF/DECISIONS (2026-12-03); its implementation sessions run
   there under the desktop AGENTS.md after the design session.
+- **2026-12-03, late — a stale re-send, dispositioned:** Session 21's
+  own opening prompt re-arrived ~6 h after the close; its scope was
+  already complete, so nothing was rebuilt or re-released. The state
+  was re-verified on a fresh re-clone and everything held: six gates
+  green 311/311 at HEAD (`709cfc5`), the tag + the Release + the
+  asset re-read and re-downloaded digest-exact (BUILD_LOG's appended
+  block has the evidence). The SDK stays uninstalled until the next
+  release session needs it; Phase 2 stays CLOSED; the open inputs are
+  unchanged (the v0.13.0 device report; Phase 2.5's design session).

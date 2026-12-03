@@ -3,6 +3,21 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 21, continued — 2026-12-03 (late) — a stale re-send, dispositioned: everything re-verified, nothing rebuilt
+
+- Session 21's own opening prompt re-arrived ~6 h after the session
+  closed. Everything it asked for was already built, tested, released
+  and pushed (the entry below), so nothing was rebuilt or re-released —
+  the repo record, not the re-send, is the truth.
+- The whole release state was re-verified on a fresh re-clone: the six
+  gates green again (suite 311/311), the v0.13.0 tag and Release intact,
+  and the APK downloaded back from GitHub a second time — every digest
+  exact. Details in BUILD_LOG.md (Build Session 21's appended block).
+- No code changed in this continuation; the only commits are these log
+  entries. The Android SDK was not reinstalled (there was no build to
+  run). Phase 2 stays CLOSED; what opens next is unchanged — the
+  v0.13.0 device report, and Phase 2.5's design session.
+
 ## Build Session 21 — 2026-12-03 — Phase 2 CLOSES: Start from scratch, the dirty-close guard, release v0.13.0 (instrumented — the §110 debt)
 
 - **Start from scratch** (§114, the desktop D§47 reset card, mobile-shaped):
