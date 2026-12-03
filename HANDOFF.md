@@ -1,3 +1,23 @@
+# Handoff — Clavis Mobile
+
+## ⏳ IN PROGRESS — Build Session 21 (Phase 2, session 3 of 3): Start from scratch + the dirty-close guard + the FULL v0.13.0 release ritual
+
+**Goal:** close Phase 2 — (a) Start from scratch (resetAllData UI: the
+keepSettings checkbox, the §8.2 erase-everything confirmation, backups
+erased first per desktop D§47); (b) the dirty-close guard on EditorSheet
+("Discard changes?" — Keep editing / Discard; the state machine gets its
+tests); (c) the FULL §3 ritual: v0.13.0 / versionCode 14 in the five
+places (D52), six gates, the §78 INSTRUMENTED build
+(EXPO_PUBLIC_CLAVIS_PERF=1 — §110's debt: the Diagnostics card ships
+again), the GitHub Release with the 14-item checklist as notes, push.
+Plus the two "reported, not fixed" ledger decisions: the read-only
+action card, the dead §88 strings. The SDK is reinstalled per the
+Session-11 BUILD_LOG recipe before the build. Milestones: M1 reset →
+M2 guard → M3 ledger decisions → M4 gates+version+docs → M5 build →
+M6 release. Push after each verified milestone (D48).
+
+---
+
 # Handoff — Clavis Mobile (Build Session 20 — Phase 2 session 2 DONE: import + backups + the §111 pack, 2026-12-03)
 
 Read this first, then DECISIONS.md (§110–§113 are the live context: the
