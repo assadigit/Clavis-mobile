@@ -333,4 +333,25 @@ deltas.
 - **No new contradictions** — the X-list is unchanged (the owner's Phase-0
   answer reported zero failures).
 
+## 11. Phase 1 device-report addendum (Build Session 19, 2026-12-03) — the v0.12.0 report
+
+Recorded per the re-audit protocol (04-ROADMAP §4, item 1 dispositioned in
+DECISIONS §110). The §1 counts and §10's deltas stand untouched; this
+addendum records the owner's on-device confirmation.
+
+- **The v0.12.0 report confirms the sheet's core rows**: items 1–2 confirm
+  M-09 (the header summon) and M-03 (Recent-first ranking) on the device;
+  item 6 confirms masking in the sheet; item 7 confirms the v0.11.1 surfaces
+  hold (M-80's Vazirmatn rendering among them).
+- **Two items came back "not sure"** (3: the copy path's ✓/haptic/paste;
+  4: folder drill + back-to-row) — uncertain, not failed; they ride the
+  v0.13.0 checklist (roadmap Phase 2, items 8–9). **M-12's haptic half and
+  M-10's drill half are therefore device-confirmed only indirectly** (item 5
+  confirms long-press actions in the sheet; the copy haptic and the drill
+  path await items 8–9) — an honesty note, not a re-marking; both rows stay
+  SHIPPED per §10.
+- **One new requirement recorded** (the report's item 5 extension): long-press
+  row actions in the Library — §111.5, Phase 2's polish pack.
+- **No new contradictions** — the X-list is unchanged.
+
 — End of 03-PARITY-AUDIT.md —

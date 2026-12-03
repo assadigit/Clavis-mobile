@@ -1,4 +1,21 @@
-# Handoff — Clavis Mobile (Build Session 18 + its continuation — the device gate HOLDS: the report is still awaited, 2026-12-03 early hours)
+# Handoff — Clavis Mobile (Build Session 19 — Phase 2 OPENS: the report processed, the tab bar + the Trash view building, 2026-12-03)
+
+## THIS SESSION'S GOAL (written before coding — AGENTS §2.6)
+
+Process the owner's v0.12.0 device report (5 pass / 2 unsure / the §3.5
+numbers deferred by the owner's explicit "go next" — DECISIONS §110),
+disposition the six owner requests (§111: four into Phase 2's polish pack,
+the vault-model pair into the new Phase 2.5 design gate), and OPEN Phase 2
+per the roadmap: session 1 of ~3 builds the Library/Trash/Settings tab bar,
+the tab-bar Quick-sheet affordance (§99), and the Trash view. Milestones:
+M1 state verified (the third sandbox reset; both repos re-cloned) · M2 the
+report + dispositions recorded (§110–§111, roadmap + audit §11) · M3
+Phase-2 slice 1 built, six gates green · M4 docs + push (D48) + the desktop
+direction recorded. The full HANDOFF rewrite lands at session close.
+
+---
+
+# (the state below is as Session 19 found it; rewritten at close)
 
 Read this first, then DECISIONS.md (§109 is the latest — the second
 empty gate; §108 the first; §105–§107 the release), then

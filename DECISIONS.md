@@ -1704,3 +1704,125 @@ VERIFIED (§63).
   answer can be pasted directly. Until the report is in: the §4
   checkpoint's item 1 stays OPEN, Phase 0's §3.5 item stays open, and
   Phase 2 (v0.13.0 / versionCode 14) does not open.
+
+## Build Session 19 (§110–§112) — 2026-12-03 — the v0.12.0 device report lands (5 pass, 2 unsure, the numbers deferred by the owner's "go next"): Phase 2 OPENS; the six owner requests dispositioned; the tab bar + the Trash view built
+
+- **§110 — The owner's v0.12.0 device report: five confirmed, two
+  uncertain, zero failures; the §3.5 numbers not taken; the owner's
+  explicit "go next" opens Phase 2 with the measurement debt carried.**
+  The report, recorded verbatim-intent: (1) the header key button opens
+  the sheet instantly — "WORKS"; (2) the empty sheet shows
+  recently-copied items first — "WORKS"; (3) tap a row → ✓, haptic
+  tick, sheet closes, paste works — "NOT SURE IT WORKS"; (4) tap a
+  folder row → subfolders then groups/items, back returns to the same
+  row — "Not sure maybe"; (5) long-press in the sheet — "long press
+  works in sheet … delete shown undo" (the checklist item passes on its
+  own terms) **plus a new requirement**: "long press must always work,
+  not just in sheet mode" (dispositioned as §111.5); (6) secrets never
+  appear in full in the sheet — "yes works"; (7) everything from
+  v0.11.1 still holds — "yes it works." The report is genuine owner
+  voice (the §108/§109 placeholder pattern is broken at last) and
+  proves the v0.12.0 install happened — the message even describes live
+  use ("I tried to add an item which was a simple postal number"),
+  superseding §109's download_count inference. Dispositions: **items
+  1, 2, 5, 6, 7 = confirmed pass** — the substance the §4 checkpoint's
+  item 1 waits on; **items 3 and 4 = uncertain, not failures** — the
+  owner's own words describe no symptom, so §81.3 has nothing to
+  triage; both ride the v0.13.0 checklist (roadmap Phase 2, items 8–9)
+  for re-confirmation on the next install. **The §3.5 numbers were not
+  taken** (no Diagnostics reading arrived with the report). The owner's
+  "go next" is an explicit, informed instruction — the numbers request
+  rode the release notes and two prior session asks — and per AGENTS
+  §0's precedence (the owner's current instruction outranks project
+  docs) it opens Phase 2 notwithstanding the sequencing rule's letter;
+  recorded as the owner's amendment of this checkpoint's application
+  (§95 ratified the roadmap; §110 amends its use here). The honest
+  ledger: the budgets remain design targets (§100); the v0.13.0 build
+  ships instrumented again (`EXPO_PUBLIC_CLAVIS_PERF=1` per §100's
+  build recipe); the v0.13.0 checklist re-requests the three numbers
+  (median + worst of five); **a failed budget at that gate reactivates
+  §100's block ahead of Phase 3.** The §4 checkpoint, run this session:
+  item 1 **IN** (dispositioned above — mostly green, two items carried,
+  the numbers deferred by owner directive); item 2 **DONE** (Session
+  17's addendum §10 stands; the report confirms the sheet's core rows —
+  M-09/M-03 confirmed by items 1–2, M-10's drill by item 4's
+  uncertainty stays honestly noted; M-12's haptic half rides item 3's
+  uncertainty — an honesty line added as addendum §11, no re-marking);
+  item 3 **no new on-device contradictions** (the long-press note is a
+  requirement acceleration, §111.5 — neither SPEC nor roadmap promised
+  library long-press before Phase 5); item 4 **GREEN** (the six gates
+  re-run green on this session's fresh re-clone; `main` = remote; the
+  tag and the Release untouched); item 5 **Phase 2's entry criteria
+  read and green per the owner's directive — Phase 2 opens.**
+- **§111 — The six owner requests, each dispositioned (the roadmap
+  amended in the same commit).** The owner's message carried six asks
+  beyond the report; each is recorded with its disposition:
+  1. **The consolidated share pack** — "consolidate
+     sharing/messaging/emailing into one consolidated share pack, not
+     different buttons. just like many apps in android do, a native and
+     familiar share shows where u can message, email or send whatsapp
+     or bluetooth." The owner is right and the platform agrees: RN's
+     `Share` IS Android's native sheet (Session 12 already uses it for
+     the primary Share button); the redundant mailto/sms buttons
+     (`ShareRow`'s Email / Messaging halves) are the clutter.
+     Disposition: ONE share affordance per item/group; the
+     Email/Messaging buttons retire; every capable app (WhatsApp,
+     Gmail, Bluetooth, Telegram, …) arrives as an OS-provided target.
+     **Phase 2's polish pack (§111's schedule: sessions 2–3).**
+  2. **Backup to Google Drive + Telegram Saved Messages** — "option to
+     backup data to google drive … also an option to send the full
+     backup to their saved message in telegram. many users might
+     prefer have their file in saved messages in telegram." A Drive API
+     client would require the INTERNET permission — **D9 is a fixed,
+     aapt-verified constraint the owner themselves set** (roadmap
+     §0.1), so the literal ask is refused and the equivalent offered
+     (AGENTS §4: never weaken a check; provide the equivalent): the OS
+     share sheet carrying the backup FILE (`expo-sharing`, already
+     wired for export) — "Save to Drive" and Telegram (any chat, Saved
+     Messages included) are native share targets, Bluetooth and
+     WhatsApp too. **The OS sends; Clavis never holds a network
+     permission.** One work item with the share pack ("Share backup").
+     **Phase 2's polish pack.**
+  3. **Type SVG icons** — "The Groups, single Items etc must have a
+     nice SVG icons (like stroke blue) different icons for GROUP
+     SINGLE ITEM ETC." The app draws type glyphs today (`TypeGlyph`:
+     key / lines / layers / folder); the item upgrades them to a
+     polished stroke set in the brand blue (`brand600` #175DDC light /
+     `#65ABFF` dark — the signature color), distinct per type: single
+     item, group, document group, folder; the §88 owner-picked emoji
+     still overrides. **Phase 2's polish pack.**
+  4. **The copy glyph** — "Instead of COPY button show the conventional
+     and familiar android copy icon instead." The material copy mark
+     (the two-page outline) replaces the COPY text affordances (the
+     row's trailing button, the detail surface). **Phase 2's polish
+     pack.**
+  5. **Long-press everywhere** (report item 5's extension) — "long
+     press must always work, not just in sheet mode." The Library's
+     rows get the sheet's long-press action card (copy / pin / edit /
+     delete — the component exists in `QuickSheet.tsx`; the wiring is
+     new). This pulls the core of Phase 5's row-actions item forward;
+     Phase 5 keeps its badge/meta polish (its line is noted, not
+     renumbered). **Phase 2's polish pack.**
+  6. **Per-item visibility + custom fields — the vault-model pair,
+     BOTH platforms** — "Not all things must be default secreted-out,
+     it must have a checkbox which user can opt to show only part of it
+     in app or full. not all data are sensitive, (do the same for
+     clavis desktop)" and "some items only have name : like Postal code
+     x and value : like 4656757, so key is not relevant here, we need
+     to add an option (for both desktop and mobile) so user can create
+     custom fields based on it's needs." Both touch the vault data
+     model — the DESKTOP's format (D3), where old readers strip
+     unknown fields on re-save; the per-item visibility choice also
+     revisits X-02's §96 resolution (always-visible editor values).
+     **Not built casually: a cross-platform DESIGN SESSION first**
+     (AGENTS §3) — schema approach (additive fields vs a version bump,
+     and what either means for D3), migration + old-reader sequencing
+     (the desktop must learn new fields before or lockstep with the
+     mobile), where the visibility preference lives (vault-stored:
+     syncs, schema work; app-local: neither), and the D12 redaction
+     envelope's treatment of custom fields. Scheduled as **roadmap
+     Phase 2.5** (enters via that design session; implementation
+     versions renumber from its outcome); the desktop direction is
+     recorded in the Clavis repo this session (HANDOFF + DECISIONS,
+     the Phase-8 lock pattern; no code, v1.16.0 stands). **No code
+     before that session.**

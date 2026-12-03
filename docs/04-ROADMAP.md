@@ -150,6 +150,17 @@ open until it is green** (roadmap §1's sequencing rule; §107).
 **Rows: M-20 (tab bar), M-46 (Trash), M-49 (import), M-57 (Reset), M-56 (backups list),
 M-25 (dirty-close guard).**
 
+**STATUS (Build Session 19, 2026-12-03): OPENED.** The owner's v0.12.0
+device report is in (§110): items 1, 2, 5, 6, 7 confirmed pass; items 3–4
+came back "not sure" — carried into this phase's checklist below (items
+8–9) for re-confirmation; no failure described, so no §81.3 cycle. The §3.5
+numbers were not taken; the owner's explicit "go next" opens the phase with
+the measurement debt carried (§110) — the v0.13.0 build ships instrumented
+again and its checklist re-requests the numbers (item 10); a failed budget
+at that gate reactivates §100's block ahead of Phase 3. Session 1 (the bar
++ the Trash view) built in Build Session 19 (§112); the polish pack rides
+sessions 2–3 (§111).
+
 **Work items:**
 - The bottom tab bar per SPEC §3.1: **Library / Trash / Settings** (Shared joins in
   Phase 3) — closes X-04's first half.
@@ -168,6 +179,17 @@ M-25 (dirty-close guard).**
   confirmation; backups erased first (D§47 semantics).
 - The **dirty-close guard** on EditorSheet ("Discard changes?" — Keep editing / Discard;
   the §8.2 string finally wired).
+- **The owner polish pack (§111, rides sessions 2–3):** (a) the consolidated
+  share affordance — ONE share button on items and groups opening Android's
+  native share sheet (WhatsApp / Gmail / Bluetooth / Telegram offered by the
+  OS); the separate Email / Messaging buttons retire; (b) **Share backup**
+  through the same OS sheet — Save to Drive and Telegram Saved Messages
+  arrive as native targets (**D9 intact: the OS sends, Clavis never holds
+  the INTERNET permission**); (c) the stroke type-icon set in the brand blue
+  (distinct glyphs: single item / group / document group / folder; the §88
+  emoji still overrides) and the conventional Android copy glyph replacing
+  COPY text buttons; (d) long-press row actions in the Library (the sheet's
+  action card reused — copy / pin / edit / delete).
 - New tests: import merge/replace summaries over fixtures; restore-by-name round-trip in
   the app-side core tests; trash list derivation; the guard's state machine.
 
@@ -183,6 +205,53 @@ M-25 (dirty-close guard).**
 6. Cancel an edited item → "Discard changes?" appears; Discard loses the draft, Keep
    editing returns to it.
 7. Tab bar: Library / Trash / Settings all reachable; back behavior is sane in each.
+8. Quick sheet re-confirmed (uncertain at v0.12.0, §110): tap a row → ✓, haptic
+   tick, sheet closes, paste works.
+9. Folder drill re-confirmed (uncertain at v0.12.0): subfolders then groups/items;
+   back returns to the same row.
+10. The §3.5 numbers (the v0.12.0 debt, §110): Settings → Diagnostics — median
+    + worst of 5 runs: cold start ≤ 800 ms; visible → list interactive ≤ 350 ms;
+    quick sheet first frame ≤ 350 ms.
+11. One share button on an item and on a group opens Android's own share menu
+    (WhatsApp / Gmail / Bluetooth / Telegram there); the old separate Email /
+    Messaging buttons are gone.
+12. Share a backup through the same menu: Save to Drive and Telegram (Saved
+    Messages) both receive the file.
+13. COPY text buttons are now the familiar Android copy icon; group / item /
+    folder rows show distinct blue stroke icons.
+14. Long-press a row in the Library itself (not only in the sheet): copy / pin /
+    edit / delete work there too.
+
+---
+
+### Phase 2.5 — The vault grows: custom fields & per-item visibility (BOTH platforms) — enters via a design session
+
+**Scheduled by owner instruction 2026-12-03 (§111.6).** Two owner asks, both
+cross-platform: (a) **custom fields** — "some items only have name and value,
+key is not relevant… user can create custom fields based on it's needs" (the
+postal-code case); (b) **per-item visibility** — "not all things must be
+default secreted-out, it must have a checkbox which user can opt to show only
+part of it in app or full. not all data are sensitive (do the same for clavis
+desktop)."
+
+**Both touch the vault data model — the desktop's format (D3).** Old desktop
+readers strip unknown fields on re-save, so the desktop must learn any new
+field before or lockstep with the mobile; whether the visibility preference
+lives in the vault (syncs; schema work) or app-local (no schema change; no
+sync) is open. Per-item visibility also revisits X-02's §96 resolution
+(always-visible editor values).
+
+**Process (AGENTS §3, the Phase-8 lock pattern): a cross-platform DESIGN
+SESSION FIRST** — the threat model for new secret-bearing fields against the
+D12 redaction envelope; the schema approach (additive fields vs a version
+bump, and what either means for D3); migration and old-reader sequencing; the
+editor UI for custom fields; the owner's questions in A/B/C/D form. The
+desktop direction is recorded in the Clavis repo (its HANDOFF/DECISIONS,
+2026-12-03); its implementation runs there under the desktop AGENTS.md. The
+mobile implementation lands as its own slice AFTER the design session,
+version-numbered then (later phases' version labels shift from there).
+
+**No code before that session.**
 
 ---
 
@@ -264,7 +333,8 @@ toggle), M-07 (tap-to-create), M-16 (shared count + tags in row meta).**
 - Pinned and Recent views (tabs-bar-adjacent segments or chips; Recent = the core's
   recency comparator, 10 rows).
 - Row actions: pin toggle on rows (long-press or a row action), shared link+count badge,
-  tags in the row meta line.
+  tags in the row meta line *(the long-press action core moved up to Phase 2's
+  polish pack per §111.5; the badge/meta polish stays here)*.
 - "Nothing found. Tap Add to create '{query}'" becomes tappable → the editor opens with
   the name prefilled (desktop §5.1 Enter behavior).
 - New tests: view derivations; prefill wiring; the pin toggle's dispatch.
@@ -410,7 +480,10 @@ Before the next phase's first work item:
 - Phase 1: two sessions (sheet + drill/feedback, then polish + release).
   **Executed as Build Sessions 16–17 (§102–§106): the sheet built, the
   artifact withheld, then released on the owner's ALL-PASS answer.**
-- Phase 2: two to three sessions (tabs+trash; import+backups; reset+guard+release).
+- Phase 2: two to three sessions (tabs+trash; import+backups; reset+guard+release)
+  — the owner polish pack (§111) rides sessions 2–3.
+- Phase 2.5: one design session (spec + owner questions), then implementation
+  sessions on both platforms; placement decided at the design session.
 - Phase 3: two sessions (tab+context-editing; scan/merge + release).
 - Phase 4: two to three sessions (manage members; documents; parity items + release).
 - Phase 5: one session. Phase 6: two sessions. Phase 7: two sessions.
