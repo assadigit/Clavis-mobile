@@ -73,9 +73,15 @@ export function maskFromLast4(last4: string | undefined): string {
   return last4 ? `••••••••${last4}` : "••••••••";
 }
 
-/** Row preview (derive.ts rowPreview): secrets keep masked dots; non-secrets
- * show nothing instead of lying dots. */
+/** Row preview (derive.ts rowPreview; §59 adds the per-item visibility
+ * levels): secrets keep the masked dots; non-secret prompts/notes show
+ * nothing instead of lying dots — a `partial` item shows the masked
+ * preview with the gated last-4 hint regardless of the secret flag (the
+ * owner asked to see part of it); a `full` item shows the value itself —
+ * the one §5.2 envelope exception (state carries it). */
 function rowPreview(row: LibraryRow): string {
+  if (row.visibility === "full") return row.value;
+  if (row.visibility === "partial") return maskFromLast4(row.valueLast4);
   return row.isSecret ? maskFromLast4(row.valueLast4) : "";
 }
 

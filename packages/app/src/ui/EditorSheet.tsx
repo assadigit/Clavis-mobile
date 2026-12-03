@@ -50,8 +50,10 @@ import {
   isDraftDirty,
   itemEditDraft,
   nextGuardState,
+  type DraftField,
   type EditorDraft,
   type GuardState,
+  type VisibilityLevel,
 } from "../core/editorGuard";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
@@ -126,19 +128,32 @@ export function EditorSheet({
   /* §114: the initial draft snapshot + the once-per-mount getValue fetch
    * (T3) — the same dispatch the value field always did, hoisted so the
    * guard's dirty computation shares the exact bytes the sheet opened
-   * with. The seeds mirror the machine's own three draft constructors
-   * (core/editorGuard.ts — pinned seeds from the row for editItem too:
-   * the §113 extraction had seeded it for editGroup only). */
+   * with. §59 (Phase 2.5): the one fetch now carries the item's custom
+   * FIELDS with the value (their values are secret-class in state — the
+   * editor's once-per-mount read is the one place they cross; they die
+   * with the sheet like the value). The seeds mirror the machine's own
+   * three draft constructors (core/editorGuard.ts — pinned seeds from the
+   * row for editItem too: the §113 extraction had seeded it for editGroup
+   * only). */
   const initial = useMemo<EditorDraft>(() => {
     if (target.mode === "editItem") {
       let fetched = "";
+      let fetchedFields: ReadonlyArray<DraftField> = [];
       try {
         const r = dispatch("getValue", { id: target.row.id });
-        fetched = r["ok"] === true && typeof r["value"] === "string" ? (r["value"] as string) : "";
+        if (r["ok"] === true && typeof r["value"] === "string") {
+          fetched = r["value"] as string;
+          if (Array.isArray(r["fields"])) {
+            fetchedFields = (r["fields"] as Array<{ name?: unknown; value?: unknown }>).map((f) => ({
+              name: typeof f.name === "string" ? f.name : "",
+              value: typeof f.value === "string" ? f.value : "",
+            }));
+          }
+        }
       } catch {
         fetched = "";
       }
-      return itemEditDraft(target.row, fetched);
+      return itemEditDraft(target.row, fetched, fetchedFields);
     }
     if (target.mode === "editGroup") {
       return groupEditDraft(target.row);
@@ -159,6 +174,11 @@ export function EditorSheet({
   const [tagsText, setTagsText] = useState(() => initial.tagsText);
   const [isSecret, setIsSecret] = useState(() => initial.isSecret);
   const [pinned, setPinned] = useState(() => initial.pinned);
+  // §59: the custom-field rows + the three-way visibility level. The field
+  // VALUES arrived through the once-per-mount read above (T3) — never the
+  // state snapshot — and die with the sheet.
+  const [fields, setFields] = useState<ReadonlyArray<DraftField>>(() => initial.fields);
+  const [visibility, setVisibility] = useState<VisibilityLevel>(() => initial.visibility);
 
   /* §114: the dirty-close guard's state (core/editorGuard.ts — the machine
    * is pure and tested there). */
@@ -175,6 +195,8 @@ export function EditorSheet({
     tagsText,
     isSecret,
     pinned,
+    fields,
+    visibility,
   };
 
   /** §114 (desktop §53): every close path funnels here — a clean draft
@@ -248,26 +270,68 @@ export function EditorSheet({
     }
   };
 
-  /** The target's dispatch — one save, one action (§9.2). */
+  /** The target's dispatch — one save, one action (§9.2). §59: the save
+   *  payloads carry fields (names trimmed, fully-empty rows dropped — the
+   *  backend re-cleans defensively) + visibility ("" = masked = the
+   *  vault's absent key). */
   const runSave = (): Record<string, unknown> => {
     const cat = categoryId !== null ? { categoryId } : {};
     const catPatch = { categoryId: categoryId ?? "" };
     const tags = parseTags(tagsText);
     const iconPatch = { icon }; // §88: "" clears (the key drops from the file)
+    const fieldsPayload = fields
+      .map((f) => ({ name: f.name.trim(), value: f.value }))
+      .filter((f) => f.name !== "" || f.value !== "");
+    const visibilityPatch = { visibility: visibility === "masked" ? "" : visibility };
     switch (target.mode) {
       case "newItem":
         return dispatch("createItem", {
-          input: { name: name.trim(), ...iconPatch, value, key: key.trim(), note, ...cat, tags, isSecret, pinned },
+          input: {
+            name: name.trim(),
+            ...iconPatch,
+            value,
+            key: key.trim(),
+            note,
+            ...cat,
+            tags,
+            isSecret,
+            pinned,
+            fields: fieldsPayload,
+            ...visibilityPatch,
+          },
         });
       case "editItem":
         return dispatch("updateItem", {
           id: target.row.id,
-          patch: { name: name.trim(), ...iconPatch, value, key: key.trim(), note, ...catPatch, tags, isSecret, pinned },
+          patch: {
+            name: name.trim(),
+            ...iconPatch,
+            value,
+            key: key.trim(),
+            note,
+            ...catPatch,
+            tags,
+            isSecret,
+            pinned,
+            fields: fieldsPayload,
+            ...visibilityPatch,
+          },
         });
       case "newMember":
         return dispatch("createItemInGroup", {
           groupId: target.groupId,
-          input: { name: name.trim(), ...iconPatch, value, key: key.trim(), note, ...cat, tags, isSecret },
+          input: {
+            name: name.trim(),
+            ...iconPatch,
+            value,
+            key: key.trim(),
+            note,
+            ...cat,
+            tags,
+            isSecret,
+            fields: fieldsPayload,
+            ...visibilityPatch,
+          },
         });
       case "newGroup":
         return dispatch("createGroup", {
@@ -487,6 +551,71 @@ export function EditorSheet({
               </>
             )}
 
+            {/* §59 (Phase 2.5): the Custom fields section — name/value/remove
+             * rows plus "+ Add field" (order = array order; drag-to-reorder
+             * later). The VALUES arrived through the once-per-mount getValue
+             * read (T3), never the state snapshot — the postal-code case:
+             * Name + Value + Key left empty, the fields carrying the rest. */}
+            {isItem ? (
+              <View className="gap-2">
+                <FieldLabel hint={editorFields.customFieldsHint}>{editorFields.customFields}</FieldLabel>
+                {fields.length === 0 ? (
+                  <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                    {editorFields.customFieldsEmpty}
+                  </Text>
+                ) : (
+                  fields.map((f, i) => (
+                    <View
+                      key={i}
+                      className="gap-2 rounded-lg border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+                    >
+                      <View className="flex-row items-center gap-2">
+                        <TextInput
+                          accessibilityLabel={`${editorFields.fieldName} ${i + 1}`}
+                          placeholder={editorFields.fieldNamePlaceholder}
+                          value={f.name}
+                          onChangeText={(text) =>
+                            setFields((rows) => rows.map((row, j) => (j === i ? { ...row, name: text } : row)))
+                          }
+                          autoCapitalize="sentences"
+                          className={`flex-1 ${INPUT_CLASS}`}
+                        />
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={editorFields.removeField(f.name, i)}
+                          onPress={() => setFields((rows) => rows.filter((_, j) => j !== i))}
+                          className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
+                        >
+                          <Text className="text-xl text-ink-muted dark:text-ink-muted-night">×</Text>
+                        </Pressable>
+                      </View>
+                      <TextInput
+                        accessibilityLabel={`${editorFields.fieldValuePlaceholder} ${f.name || i + 1}`}
+                        placeholder={editorFields.fieldValuePlaceholder}
+                        value={f.value}
+                        onChangeText={(text) =>
+                          setFields((rows) => rows.map((row, j) => (j === i ? { ...row, value: text } : row)))
+                        }
+                        autoCorrect={false}
+                        autoCapitalize="none"
+                        multiline
+                        style={MONO_STYLE}
+                        className={`${INPUT_CLASS} min-h-11 items-start py-3 text-left`}
+                      />
+                    </View>
+                  ))
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={editorFields.addField}
+                  onPress={() => setFields((rows) => [...rows, { name: "", value: "" }])}
+                  className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                >
+                  <Text className="text-base font-medium text-brand dark:text-brand">+ {editorFields.addField}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
             {isItem ? (
               <View className="flex-row items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2 dark:border-line-night dark:bg-surface-night">
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">
@@ -514,6 +643,55 @@ export function EditorSheet({
                 />
               </View>
             )}
+
+            {/* §59 (Phase 2.5): the three-way visibility control — masked
+             * keeps today's rules, partial shows the gated last-4 hint,
+             * full shows the value in the open (the one envelope
+             * exception). showLast4 stays the master gate for hints; this
+             * never changes what is copied. The desktop's radiogroup,
+             * mobile-shaped (three buttons, role=radio). */}
+            {isItem ? (
+              <View className="gap-2">
+                <FieldLabel>{editorFields.visibility}</FieldLabel>
+                <View className="flex-row gap-2">
+                  {(
+                    [
+                      { level: "masked", label: editorFields.visibilityMasked, note: editorFields.visibilityMaskedNote },
+                      { level: "partial", label: editorFields.visibilityPartial, note: editorFields.visibilityPartialNote },
+                      { level: "full", label: editorFields.visibilityFull, note: editorFields.visibilityFullNote },
+                    ] as const
+                  ).map((opt) => (
+                    <Pressable
+                      key={opt.level}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: visibility === opt.level }}
+                      accessibilityLabel={`${editorFields.visibility}: ${opt.label}`}
+                      onPress={() => setVisibility(opt.level)}
+                      className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
+                        visibility === opt.level
+                          ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                          : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                      }`}
+                    >
+                      <Text
+                        className={`text-base ${
+                          visibility === opt.level
+                            ? "font-medium text-brand dark:text-brand"
+                            : "text-ink dark:text-ink-night"
+                        }`}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {visibility !== "masked" ? (
+                  <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+                    {visibility === "partial" ? editorFields.visibilityHintPartial : editorFields.visibilityHintFull}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
           </ScrollView>
         )}
         </View>

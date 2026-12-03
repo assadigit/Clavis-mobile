@@ -53,6 +53,27 @@ export interface LibraryRow {
   readonly isSecret: boolean;
   /** §5.2 masked hint ("" when showLast4 is off or the value is short). */
   readonly valueLast4: string;
+  /**
+   * §59 (Phase 2.5): the item's VALUE as it crossed the state envelope —
+   * "" for masked/partial items (values never cross, D12) and THE VALUE
+   * ITSELF for visibility-full items (the one owner-chosen envelope
+   * exception — rows render it directly). Always "" for groups.
+   */
+  readonly value: string;
+  /**
+   * §59: the per-item visibility level as it crossed the state envelope —
+   * "" = masked (the vault's absent key) | "partial" | "full".
+   */
+  readonly visibility: string;
+  /**
+   * §59: the custom fields' NAMES (the state's name-only view — values are
+   * secret-class and never cross; the detail/editor surfaces show the
+   * names, the values only through the on-demand getValue read). Absent
+   * on groups.
+   */
+  readonly fieldNames: ReadonlyArray<string>;
+  /** §59: the custom-field count (absent on groups → 0). */
+  readonly fieldsCount: number;
   /** The item's note ("" for groups — groups have none). */
   readonly note: string;
   /** Copy/use counter (ranking + the detail's stats line). */
@@ -245,6 +266,13 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
         shared: it.shared === true,
         isSecret: it.isSecret,
         valueLast4: it.valueLast4 ?? "",
+        // §59: the envelope's value column — "" for masked/partial, the
+        // value itself for visibility-full (the one owner-chosen exception).
+        value: it.value,
+        visibility: it.visibility ?? "",
+        // §59: the names-only view + the count (values never cross).
+        fieldNames: (it.fields ?? []).map((f) => f.name),
+        fieldsCount: it.fieldsCount ?? (it.fields ?? []).length,
         note: it.note,
         useCount: it.useCount,
         isDocument: false,
@@ -268,6 +296,10 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
       shared: false,
       isSecret: g.isSecret === true,
       valueLast4: "",
+      value: "",
+      visibility: "",
+      fieldNames: [],
+      fieldsCount: 0,
       note: "",
       useCount: g.useCount,
       isDocument: isDoc(g),

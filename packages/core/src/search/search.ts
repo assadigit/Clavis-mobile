@@ -45,6 +45,18 @@
  *       frontend-only, mirrored verbatim from search.ts / rows.tsx.
  */
 import type { EntryKind, VaultData } from "../store/model";
+import type { UIVaultData } from "../service/service";
+
+/**
+ * The vault shapes the index reads: the store's VaultData (Go's
+ * BuildEntries input) OR the service's redacted UIVaultData (the desktop
+ * frontend twin's input — the app-side callers pass the state envelope).
+ * Both yield the same entries: the index reads names/keys/notes/tags/
+ * field-NAMES and metadata only — never values — and the envelope's
+ * name-only fields view is exactly the slice it reads (§59; the
+ * values-never-matched rule makes the two inputs index-identical).
+ */
+export type IndexableVault = VaultData | UIVaultData;
 
 /**
  * SearchEntry is the indexed view of an item, group or folder — NO values
@@ -92,7 +104,7 @@ export type Entry = SearchEntry;
  * below). Go's `DeletedAt != nil` treats a non-nil pointer to "" as deleted
  * and nil as live: `!= null` mirrors both (JSON absent ⇔ undefined ⇔ nil).
  */
-export function BuildEntries(data: VaultData): Entry[] {
+export function BuildEntries(data: IndexableVault): Entry[] {
   const catNames = new Map<string, string>();
   for (const c of data.categories) {
     catNames.set(c.id, c.name);
@@ -151,7 +163,7 @@ export function BuildEntries(data: VaultData): Entry[] {
  * categoryName/tags are empty), and ranking treats them as never-used
  * entries (pinning is what puts one on the home list).
  */
-export function buildSearchEntries(data: VaultData): SearchEntry[] {
+export function buildSearchEntries(data: IndexableVault): SearchEntry[] {
   const entries = BuildEntries(data);
   for (const c of data.categories) {
     entries.push({

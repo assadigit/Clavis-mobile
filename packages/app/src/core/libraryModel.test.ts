@@ -171,9 +171,16 @@ describe("§85 buildLibraryModel — nothing is invisible", () => {
     expect(byName.get("Projects")).toBe(3);
   });
 
-  it("never puts a value in a row (T3: redaction survives the view model)", () => {
+  it("never puts a value in a row unless the item is visibility-full (T3 + §59: redaction survives the view model)", () => {
+    // §59: the envelope's one owner-chosen exception — a visibility-full
+    // item carries its value in state (and therefore in the row); every
+    // other row's value is "" (masked/partial items never carry one, and
+    // groups never do).
     for (const row of model.rows) {
-      expect((row as LibraryRow & { value?: string }).value).toBeUndefined();
+      if (row.visibility === "full") {
+        continue; // the exception itself — covered by the §59 rows test
+      }
+      expect((row as LibraryRow & { value?: string }).value).toBe("");
     }
   });
 
@@ -251,5 +258,59 @@ describe("§85 the desktop's own shapes — parented categories count subtree-wi
     expect(projects.entryCount).toBe(2); // own + the subtree's
     const parentRows = filterAndRank(model, { view: "category", categoryId: "root" }, "");
     expect(parentRows).toHaveLength(2);
+  });
+});
+
+/* ── §59 (Phase 2.5): the rows carry the visibility/fields columns ─────── */
+
+describe("§59 buildLibraryModel — visibility + custom fields in the rows", () => {
+  const opened = New("/mem59", "0.14.0", memPort());
+  if (!opened.ok) throw new Error("store open failed");
+  const s = opened.store;
+  s.CreateItem({
+    name: "Postal code",
+    value: "4656757",
+    isSecret: false,
+    fields: [
+      { name: "City", value: "Tehran" },
+      { name: "PIN", value: "1234" },
+    ],
+    visibility: "partial",
+  });
+  s.CreateItem({
+    name: "Grafana token",
+    value: "glow-fried-decaf-waltz-snoop",
+    isSecret: true,
+    visibility: "full",
+  });
+  s.CreateItem({ name: "Plain masked", value: "plain-value-1234567890", isSecret: true });
+  const model = buildLibraryModel(new Service(s).GetState());
+
+  it("carries the names-only fields view + the count (values never cross)", () => {
+    const postal = model.rowById.get(model.rows.find((r) => r.name === "Postal code")!.id)!;
+    expect(postal.fieldNames).toEqual(["City", "PIN"]);
+    expect(postal.fieldsCount).toBe(2);
+    // The values themselves are NOT on the row — only through getValue.
+    expect(postal.value).toBe("");
+  });
+
+  it("carries the partial level (the row preview rules read it)", () => {
+    const postal = model.rowById.get(model.rows.find((r) => r.name === "Postal code")!.id)!;
+    expect(postal.visibility).toBe("partial");
+    // The §5.2 hint crosses per its own rule — the postal value is only 7
+    // UTF-16 units (< 12), so no hint: the partial preview shows plain dots.
+    expect(postal.valueLast4).toBe("");
+  });
+
+  it("carries the VALUE for visibility-full items (the one §59 envelope exception) and only them", () => {
+    const grafana = model.rowById.get(model.rows.find((r) => r.name === "Grafana token")!.id)!;
+    expect(grafana.visibility).toBe("full");
+    expect(grafana.value).toBe("glow-fried-decaf-waltz-snoop");
+    // A full item needs no last4 hint (the value itself is there).
+    expect(grafana.valueLast4).toBe("");
+    const plain = model.rowById.get(model.rows.find((r) => r.name === "Plain masked")!.id)!;
+    expect(plain.visibility).toBe("");
+    expect(plain.value).toBe("");
+    expect(plain.valueLast4).toBe("7890");
   });
 });

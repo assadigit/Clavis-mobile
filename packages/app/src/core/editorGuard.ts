@@ -22,6 +22,18 @@
 
 /* ── the draft ──────────────────────────────────────────────────────────── */
 
+/** The three-way per-item visibility control's levels (§59; "masked" is
+ *  the form's name for the vault's absent/default level). */
+export type VisibilityLevel = "masked" | "partial" | "full";
+
+/** One custom-field row of the editor's draft (§59) — the raw name/value
+ *  text, exactly as typed (the save payload trims names and drops
+ *  fully-empty rows). */
+export interface DraftField {
+  readonly name: string;
+  readonly value: string;
+}
+
 /** The editor's draft fields — one flat shape for all six targets. */
 export interface EditorDraft {
   readonly name: string;
@@ -38,6 +50,11 @@ export interface EditorDraft {
   readonly tagsText: string;
   readonly isSecret: boolean;
   readonly pinned: boolean;
+  /** §59: the custom fields (editItem — fetched on demand with the value,
+   *  T3; their values never ride the state snapshot). */
+  readonly fields: ReadonlyArray<DraftField>;
+  /** §59: the per-item visibility level ("masked" = the vault's absent). */
+  readonly visibility: VisibilityLevel;
 }
 
 /** The row-shaped initial values of an EDIT target (LibraryRow's relevant
@@ -51,11 +68,14 @@ export interface EditSource {
   readonly isSecret: boolean;
   readonly pinned: boolean;
   readonly note: string;
+  /** §59: the row's visibility level ("" = masked — the vault's absent key). */
+  readonly visibility: string;
 }
 
 /** The CREATE targets' start: everything empty, Secret ON (the editor's
- * own default), Pinned off, no folder. An untouched create draft is CLEAN
- * — closing a fresh New-item sheet the owner just opened asks nothing. */
+ * own default), Pinned off, no folder, no fields, masked visibility. An
+ * untouched create draft is CLEAN — closing a fresh New-item sheet the
+ * owner just opened asks nothing. */
 export function createDraft(): EditorDraft {
   return {
     name: "",
@@ -67,11 +87,20 @@ export function createDraft(): EditorDraft {
     tagsText: "",
     isSecret: true,
     pinned: false,
+    fields: [],
+    visibility: "masked",
   };
 }
 
-/** Edit item: the row's values + the once-per-mount fetched value (T3). */
-export function itemEditDraft(source: EditSource, fetchedValue: string): EditorDraft {
+/** Edit item: the row's values + the once-per-mount fetched value AND
+ * fields (T3 — the fetch grew in §59 to carry the custom fields; their
+ * values never ride the state snapshot). The row's visibility maps to the
+ * three-way level (absent/"" → "masked"). */
+export function itemEditDraft(
+  source: EditSource,
+  fetchedValue: string,
+  fetchedFields: ReadonlyArray<DraftField>,
+): EditorDraft {
   return {
     name: source.name,
     icon: source.icon,
@@ -86,12 +115,16 @@ export function itemEditDraft(source: EditSource, fetchedValue: string): EditorD
      * missed editItem), so editing a pinned item silently unpinned it on
      * save, and an untouched pinned item computed dirty on open. */
     pinned: source.pinned,
+    fields: fetchedFields.map((f) => ({ name: f.name, value: f.value })),
+    visibility: source.visibility === "partial" || source.visibility === "full" ? source.visibility : "masked",
   };
 }
 
 /** Edit group: the group's metadata only — key/value/note are item fields
  * (the group editor shows none of them; isSecret stays the editor's
- * non-item default so the dead field can never compute dirty). */
+ * non-item default so the dead field can never compute dirty — and §59's
+ * fields/visibility follow the same dead-field discipline: a group has
+ * neither). */
 export function groupEditDraft(source: EditSource): EditorDraft {
   return {
     name: source.name,
@@ -103,12 +136,16 @@ export function groupEditDraft(source: EditSource): EditorDraft {
     tagsText: source.tags.join(", "),
     isSecret: true,
     pinned: source.pinned,
+    fields: [],
+    visibility: "masked",
   };
 }
 
 /** Dirty = any field differs from the draft the sheet opened with. The
  * raw text is compared (not the trimmed save payload): a typed change is
- * a change, even when its trimmed form round-trips to the same save. */
+ * a change, even when its trimmed form round-trips to the same save.
+ * §59: fields compare by SEQUENCE EQUALITY (order matters — the same
+ * rows in a different order is a different list); visibility by level. */
 export function isDraftDirty(initial: EditorDraft, current: EditorDraft): boolean {
   return (
     initial.name !== current.name ||
@@ -119,7 +156,10 @@ export function isDraftDirty(initial: EditorDraft, current: EditorDraft): boolea
     initial.categoryId !== current.categoryId ||
     initial.tagsText !== current.tagsText ||
     initial.isSecret !== current.isSecret ||
-    initial.pinned !== current.pinned
+    initial.pinned !== current.pinned ||
+    initial.visibility !== current.visibility ||
+    (initial.fields.length !== current.fields.length ||
+      initial.fields.some((f, i) => f.name !== current.fields[i]?.name || f.value !== current.fields[i]?.value))
   );
 }
 

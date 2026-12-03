@@ -101,6 +101,10 @@ export const detail = {
   note: "Note",
   key: "Key",
   members: "Members",
+  /* §59 (Phase 2.5): the custom-fields card — the names are state metadata
+   * (always visible); the values are secret-class and show only through the
+   * detail's on-demand read (the same getValue that reveals the value). */
+  fields: "Custom fields",
   used: (n: number) => `Used ${n} ${n === 1 ? "time" : "times"}`,
   neverUsed: "Not used yet",
   edit: "Edit",
@@ -155,6 +159,29 @@ export const editorFields = {
   tagsPlaceholder: "Comma-separated",
   secret: "Secret",
   pinned: "Pinned",
+  /* §59 (Phase 2.5): the Custom fields section — desktop item-editor.tsx
+   * verbatim where the desktop has the words (the header, the add/remove
+   * affordances, the empty hint); the a11y labels mobile-voiced. */
+  customFields: "Custom fields",
+  customFieldsHint: "Ride the group copy as FIELDNAME=value lines",
+  customFieldsEmpty: "No custom fields yet — add pairs like City, PIN or Expiry.",
+  fieldName: "Name",
+  fieldNamePlaceholder: "Name — e.g. City",
+  fieldValuePlaceholder: "Value",
+  addField: "Add field",
+  removeField: (name: string, index: number) => `Remove custom field ${name || `#${index + 1}`}`,
+  /* §59: the three-way visibility control — the desktop's labels and
+   * notes verbatim (item-editor.tsx at v1.17.0). */
+  visibility: "Value visibility in the app",
+  visibilityMasked: "Masked",
+  visibilityMaskedNote: "Today's rules (dots)",
+  visibilityPartial: "Partial",
+  visibilityPartialNote: "Dots + last 4",
+  visibilityFull: "Full",
+  visibilityFullNote: "Shown in the open",
+  visibilityHintPartial:
+    "The last-4 hint shows in lists and the popup (when “Show last 4” is on in Settings).",
+  visibilityHintFull: "The value shows as-is in lists, the popup and member rows — your explicit choice.",
   nameRequired: "Name is required.",
   valueRequired: "Value is required.",
   saving: "Saving…",

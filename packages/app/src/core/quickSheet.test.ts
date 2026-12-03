@@ -381,3 +381,78 @@ describe("§114 the read-only action card + the dead-strings tidy (the ledger de
     expect(strings).toContain("shareSheetTitleGroup:");
   });
 });
+
+/* ── §59 (Phase 2.5): the previews honor the per-item visibility levels ── */
+
+describe("§59 rowPreview — the three levels (desktop derive.ts rowPreview)", () => {
+  /* A dedicated world: a masked secret (today's rule), a masked non-secret
+     (nothing — no lying dots), a partial NON-secret (the gated hint
+     regardless of the flag — the owner asked to see part of it), and a
+     full item (the value itself, the one envelope exception). */
+  function visibilityVaultJson(): string {
+    const item = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      name,
+      key: "",
+      value: `value-${id}`,
+      note: "",
+      categoryId: null,
+      tags: [],
+      isSecret: false,
+      pinned: false,
+      useCount: 0,
+      lastUsedAt: null,
+      createdAt: "2026-11-01T10:00:00Z",
+      updatedAt: "2026-11-01T10:00:00Z",
+      deletedAt: null,
+      ...extra,
+    });
+    return JSON.stringify(
+      {
+        schemaVersion: 1,
+        appVersion: "0.14.0",
+        encryption: { enabled: false },
+        settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
+        categories: [],
+        items: [
+          item("m1", "Masked secret", { isSecret: true, value: "0123456789abXYZW" }),
+          item("m2", "Masked plain", { isSecret: false, value: "plain-value-1234567890" }),
+          item("p1", "Partial plain", { isSecret: false, visibility: "partial", value: "value-partial-item01" }),
+          item("f1", "Full token", { isSecret: true, visibility: "full", value: "show-me-in-the-open-1" }),
+        ],
+        groups: [],
+      },
+      null,
+      2,
+    );
+  }
+
+  const opened = New("/mem59", "0.14.0", memPort());
+  if (!opened.ok) throw new Error("store open failed");
+  const applied = ImportBackup(opened.store, "replace", visibilityVaultJson());
+  if (!applied.ok) throw new Error(applied.error);
+  const m = buildLibraryModel(new Service(opened.store).GetState());
+  const previewOf = (name: string): string => buildQuickRows(m, "").find((r) => r.name === name)?.preview ?? "";
+
+  it("masked keeps today's rule: the secret shows dots + the gated hint, the non-secret nothing", () => {
+    expect(previewOf("Masked secret")).toBe("••••••••XYZW");
+    expect(previewOf("Masked plain")).toBe(""); // no lying dots
+  });
+
+  it("partial shows the masked dots + the gated hint regardless of the secret flag", () => {
+    // "value-partial-item01" is 19 units → the hint crosses ("em01").
+    expect(previewOf("Partial plain")).toBe("••••••••em01");
+  });
+
+  it("full shows the value itself — the one §5.2 envelope exception", () => {
+    expect(previewOf("Full token")).toBe("show-me-in-the-open-1");
+  });
+
+  it("a full item still carries NO field values — the fields' names ride, values never (§59)", () => {
+    // Belt and braces at the sheet level: no QuickRow ever gained a value
+    // property; the preview STRING is the only carrier (full items only).
+    for (const row of buildQuickRows(m, "") as QuickRow[]) {
+      expect((row as QuickRow & { value?: string }).value).toBeUndefined();
+    }
+  });
+});

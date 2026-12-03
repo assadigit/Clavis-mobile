@@ -324,21 +324,55 @@ export function ItemDetail({
 }) {
   // The revealed value lives ONLY here — unmount (back) clears it. The
   // state snapshot never carried it (D12); this is the on-demand read.
+  // §59 (Phase 2.5): the same read now carries the item's custom FIELDS —
+  // their values are secret-class in state (only the names cross), so the
+  // reveal fetch brings them into memory with the value, and they die
+  // with the component exactly like it.
   const [revealed, setRevealed] = useState<string | null>(null);
+  const [revealedFields, setRevealedFields] = useState<ReadonlyArray<{ name: string; value: string }> | null>(null);
 
-  const toggleReveal = () => {
-    if (revealed !== null) {
-      setRevealed(null);
-      return;
-    }
+  /* §59: a visibility-full item shows its value in the open (the one
+     envelope exception — the state carries it); the value block needs no
+     reveal button, and the fields card carries its own. */
+  const isFull = row.visibility === "full";
+
+  const fetchValueAndFields = (): void => {
     try {
       const r = dispatch("getValue", { id: row.id });
       if (r["ok"] === true && typeof r["value"] === "string") {
         setRevealed(r["value"] as string);
+        if (Array.isArray(r["fields"])) {
+          setRevealedFields(
+            (r["fields"] as Array<{ name?: unknown; value?: unknown }>).map((f) => ({
+              name: typeof f.name === "string" ? f.name : "",
+              value: typeof f.value === "string" ? f.value : "",
+            })),
+          );
+        }
       }
     } catch {
       // A failed fetch keeps the mask — nothing to show, nothing leaked.
     }
+  };
+
+  const toggleReveal = () => {
+    if (revealed !== null) {
+      setRevealed(null);
+      setRevealedFields(null);
+      return;
+    }
+    fetchValueAndFields();
+  };
+
+  /* §59: the fields card's own reveal for FULL items (the value block has
+     none — the value is already in the open); masked/partial items' field
+     values arrive with the value block's reveal (one fetch, both payloads). */
+  const toggleFieldReveal = () => {
+    if (revealedFields !== null) {
+      setRevealedFields(null);
+      return;
+    }
+    fetchValueAndFields();
   };
 
   const copy = () => {
@@ -361,32 +395,39 @@ export function ItemDetail({
         ))}
       </View>
 
-      {/* the value block: masked by default, reveal on demand */}
+      {/* the value block: masked by default, reveal on demand — §59: a
+       *  visibility-FULL item shows its value in the open (the one envelope
+       *  exception — the state carries it; no reveal button), partial and
+       *  masked keep today's masked presentation + reveal. */}
       <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">
             {detail.value}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={revealed !== null ? detail.hide : detail.reveal}
-            onPress={toggleReveal}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
-          >
-            <Text className="text-sm font-medium text-brand">
-              {revealed !== null ? detail.hide : detail.reveal}
-            </Text>
-          </Pressable>
+          {isFull ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={revealed !== null ? detail.hide : detail.reveal}
+              onPress={toggleReveal}
+              className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+            >
+              <Text className="text-sm font-medium text-brand">
+                {revealed !== null ? detail.hide : detail.reveal}
+              </Text>
+            </Pressable>
+          )}
         </View>
         <Text
-          selectable={revealed !== null}
+          selectable={isFull || revealed !== null}
           className="text-base text-ink dark:text-ink-night"
         >
-          {revealed !== null
-            ? revealed
-            : row.valueLast4 !== ""
-              ? `••••• ${row.valueLast4}`
-              : "••••••••"}
+          {isFull
+            ? row.value
+            : revealed !== null
+              ? revealed
+              : row.valueLast4 !== ""
+                ? `••••• ${row.valueLast4}`
+                : "••••••••"}
         </Text>
       </View>
 
@@ -433,6 +474,43 @@ export function ItemDetail({
         <View className="gap-1 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.note}</Text>
           <Text className="text-base text-ink dark:text-ink-night">{row.note}</Text>
+        </View>
+      ) : null}
+
+      {/* §59 (Phase 2.5): the custom-fields card — the NAMES are state
+       *  metadata (always visible, like the note); the VALUES are
+       *  secret-class and show only through the on-demand read — with the
+       *  value block's reveal for masked/partial items, or the card's own
+       *  Reveal for full items (the value is already in the open there).
+       *  No per-field last4 hints (the collapsed spec's own rule). */}
+      {row.fieldsCount > 0 ? (
+        <View className="gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.fields}</Text>
+            {isFull ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={revealedFields !== null ? detail.hide : detail.reveal}
+                onPress={toggleFieldReveal}
+                className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+              >
+                <Text className="text-sm font-medium text-brand">
+                  {revealedFields !== null ? detail.hide : detail.reveal}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+          {row.fieldNames.map((name, i) => (
+            <View key={`${name}-${i}`} className="gap-1">
+              <Text className="text-sm font-medium text-ink dark:text-ink-night">{name}</Text>
+              <Text
+                selectable={revealedFields !== null}
+                className="text-base text-ink dark:text-ink-night"
+              >
+                {revealedFields !== null ? revealedFields?.[i]?.value ?? "" : "••••••••"}
+              </Text>
+            </View>
+          ))}
         </View>
       ) : null}
 
@@ -554,9 +632,19 @@ export function GroupDetail({
               <Text numberOfLines={1} className="text-base text-ink dark:text-ink-night">
                 {member.name}
               </Text>
-              <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+              {/* §59: the member row honors the item's visibility level — a
+                 full member shows its value (state carries it — the one
+                 envelope exception), a partial shows the dots + gated hint,
+                 masked keeps today's key · hint meta. */}
+              <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
                 {member.key !== "" ? `${member.key} · ` : ""}
-                {member.valueLast4 !== "" ? `••••• ${member.valueLast4}` : ""}
+                {member.visibility === "full"
+                  ? member.value
+                  : member.valueLast4 !== ""
+                    ? `••••• ${member.valueLast4}`
+                    : member.visibility === "partial"
+                      ? "•••••"
+                      : ""}
               </Text>
             </View>
             <Pressable

@@ -727,7 +727,22 @@ function EntryRow({
         </View>
         <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
           {meta}
-          {row.kind === "item" && row.valueLast4 !== "" ? ` · ••••• ${row.valueLast4}` : ""}
+          {/* §59: the row preview honors the per-item visibility level — a
+           * full item shows its value (the one envelope exception — state
+           * carries it; standing alone when there is no meta line), a
+           * partial shows the dots + gated hint even when non-secret,
+           * masked keeps today's hint-when-present meta. */}
+          {row.kind === "item"
+            ? row.visibility === "full"
+              ? meta !== ""
+                ? ` · ${row.value}`
+                : row.value
+              : row.valueLast4 !== ""
+                ? ` · ••••• ${row.valueLast4}`
+                : row.visibility === "partial"
+                  ? ` · •••••`
+                  : ""
+              : ""}
         </Text>
       </View>
       <Pressable

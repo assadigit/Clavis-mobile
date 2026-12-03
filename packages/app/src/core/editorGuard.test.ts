@@ -50,6 +50,7 @@ function row(over: Partial<EditSource> = {}): EditSource {
     isSecret: true,
     pinned: false,
     note: "the deploy token",
+    visibility: "",
     ...over,
   };
 }
@@ -69,12 +70,16 @@ describe("§114 the draft constructors", () => {
       tagsText: "",
       isSecret: true,
       pinned: false,
+      fields: [],
+      visibility: "masked",
     });
     expect(isDraftDirty(d, d)).toBe(false);
   });
 
   it("itemEditDraft seeds every field from the row + the fetched value (T3)", () => {
-    const d = itemEditDraft(row(), "the secret value");
+    const d = itemEditDraft(row(), "the secret value", [
+      { name: "City", value: "Tehran" },
+    ]);
     expect(d.name).toBe("GitHub token");
     expect(d.key).toBe("GITHUB_TOKEN");
     expect(d.value).toBe("the secret value");
@@ -82,13 +87,23 @@ describe("§114 the draft constructors", () => {
     expect(d.categoryId).toBe("cat-1");
     expect(d.tagsText).toBe("deploy, work");
     expect(d.isSecret).toBe(true);
+    expect(d.fields).toEqual([{ name: "City", value: "Tehran" }]);
+    expect(d.visibility).toBe("masked");
   });
 
   it("itemEditDraft seeds PINNED FROM THE ROW (the §113 bug the guard exposed)", () => {
     // The pre-guard editor seeded pinned only for editGroup: editing a
     // pinned item showed Pinned OFF and saving silently unpinned it.
-    expect(itemEditDraft(row({ pinned: true }), "").pinned).toBe(true);
-    expect(itemEditDraft(row({ pinned: false }), "").pinned).toBe(false);
+    expect(itemEditDraft(row({ pinned: true }), "", []).pinned).toBe(true);
+    expect(itemEditDraft(row({ pinned: false }), "", []).pinned).toBe(false);
+  });
+
+  it("itemEditDraft maps the row's visibility to the three-way level (§59)", () => {
+    expect(itemEditDraft(row({ visibility: "partial" }), "", []).visibility).toBe("partial");
+    expect(itemEditDraft(row({ visibility: "full" }), "", []).visibility).toBe("full");
+    // Absent/""/junk → the masked default.
+    expect(itemEditDraft(row({ visibility: "" }), "", []).visibility).toBe("masked");
+    expect(itemEditDraft(row({ visibility: "weird" }), "", []).visibility).toBe("masked");
   });
 
   it("groupEditDraft carries the group's metadata only — the item fields neutralized", () => {
@@ -102,6 +117,8 @@ describe("§114 the draft constructors", () => {
     expect(d.tagsText).toBe("deploy, work");
     expect(d.pinned).toBe(true);
     expect(d.isSecret).toBe(true); // the editor's non-item default — never dirty
+    expect(d.fields).toEqual([]); // §59: groups have no fields — never dirty
+    expect(d.visibility).toBe("masked");
   });
 });
 
@@ -144,7 +161,7 @@ describe("§114 the guard's state machine", () => {
 /* ── 3. the dirty computation ───────────────────────────────────────────── */
 
 describe("§114 isDraftDirty — every field, one at a time", () => {
-  const base = itemEditDraft(row(), "the secret value");
+  const base = itemEditDraft(row(), "the secret value", [{ name: "City", value: "Tehran" }]);
 
   it("every field changed alone dirties the draft", () => {
     const changes: ReadonlyArray<Partial<typeof base>> = [
@@ -158,12 +175,52 @@ describe("§114 isDraftDirty — every field, one at a time", () => {
       { tagsText: "deploy" },
       { isSecret: false },
       { pinned: true },
+      { visibility: "partial" }, // §59
+      { visibility: "full" }, // §59
     ];
     for (const change of changes) {
       expect(isDraftDirty(base, { ...base, ...change })).toBe(true);
     }
     // The untouched draft is clean.
     expect(isDraftDirty(base, base)).toBe(false);
+  });
+
+  it("§59: fields compare by SEQUENCE EQUALITY — order matters, edits and row changes dirty, reorder dirties", () => {
+    // Editing a row's value.
+    expect(
+      isDraftDirty(base, { ...base, fields: [{ name: "City", value: "Shiraz" }] }),
+    ).toBe(true);
+    // Adding a row.
+    expect(
+      isDraftDirty(base, { ...base, fields: [{ name: "City", value: "Tehran" }, { name: "PIN", value: "1234" }] }),
+    ).toBe(true);
+    // Removing the row (an untouched empty-fields draft stays clean below).
+    expect(isDraftDirty(base, { ...base, fields: [] })).toBe(true);
+    // The same rows in a DIFFERENT order is a different list.
+    const two = itemEditDraft(row(), "v", [
+      { name: "A", value: "1" },
+      { name: "B", value: "2" },
+    ]);
+    expect(
+      isDraftDirty(two, {
+        ...two,
+        fields: [
+          { name: "B", value: "2" },
+          { name: "A", value: "1" },
+        ],
+      }),
+    ).toBe(true);
+    // An identical copy (new array identity, same sequence) stays clean —
+    // the comparison is by value, not reference.
+    expect(
+      isDraftDirty(two, {
+        ...two,
+        fields: [
+          { name: "A", value: "1" },
+          { name: "B", value: "2" },
+        ],
+      }),
+    ).toBe(false);
   });
 
   it("an untouched create draft is clean — a fresh New-item sheet asks nothing", () => {
@@ -173,10 +230,13 @@ describe("§114 isDraftDirty — every field, one at a time", () => {
     expect(isDraftDirty(fresh, { ...fresh, name: "x" })).toBe(true);
     // Toggling Secret alone asks (the field was changed, value or no value).
     expect(isDraftDirty(fresh, { ...fresh, isSecret: false })).toBe(true);
+    // §59: adding a field row or switching the level asks.
+    expect(isDraftDirty(fresh, { ...fresh, fields: [{ name: "", value: "" }] })).toBe(true);
+    expect(isDraftDirty(fresh, { ...fresh, visibility: "full" })).toBe(true);
   });
 
   it("an untouched edit draft is clean — opening a pinned item does not ask", () => {
-    const pinned = itemEditDraft(row({ pinned: true }), "v");
+    const pinned = itemEditDraft(row({ pinned: true }), "v", []);
     expect(isDraftDirty(pinned, pinned)).toBe(false);
   });
 
@@ -223,7 +283,7 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
     expect(ui).toContain("isDraftDirty(initial, draft)");
     expect(ui).toContain('nextGuardState(g, { type: "requestClose"');
     // The seeds are the machine's own constructors — one source of truth.
-    expect(ui).toContain("itemEditDraft(target.row, fetched)");
+    expect(ui).toContain("itemEditDraft(target.row, fetched, fetchedFields)");
     expect(ui).toContain("groupEditDraft(target.row)");
     expect(ui).toContain("return createDraft();");
   });
@@ -233,5 +293,19 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
     // The initial draft memo carries it; the value field seeds from it.
     expect(ui).toContain("useState(() => initial.value)");
     expect(ui).toContain("useState(() => initial.pinned)");
+  });
+
+  it("§59: the Custom fields section + the three-way control are wired", () => {
+    // The fields section renders the rows with add/remove affordances…
+    expect(ui).toContain("editorFields.customFields");
+    expect(ui).toContain("editorFields.addField");
+    // …the save payload trims names, drops empty rows, and clears masked.
+    expect(ui).toContain("fieldsPayload");
+    expect(ui).toContain('visibility === "masked" ? "" : visibility');
+    // …the three-way control is a radiogroup of three levels.
+    expect(ui).toContain('accessibilityRole="radio"');
+    expect(ui).toContain('level: "masked"');
+    expect(ui).toContain('level: "partial"');
+    expect(ui).toContain('level: "full"');
   });
 });
