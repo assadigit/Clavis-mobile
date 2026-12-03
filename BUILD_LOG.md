@@ -1709,3 +1709,23 @@ the items 8-9 re-confirmations are still the v0.13.0 thread); iOS
 (§63). The host restore (my-project node_modules reinstalled, the dev
 server back on 3000) follows the release publish, per the Session-21
 pattern.
+
+**The release verified live (post-publish, appended):** the GitHub
+Release is live at
+`github.com/assadigit/Clavis-mobile/releases/tag/v0.14.0` (id 468461110)
+— title "Clavis Mobile v0.14.0 — custom fields & per-item visibility",
+not a draft, not a prerelease; the asset `clavis-mobile-v0.14.0.apk`
+(id 829451283) state "uploaded", 28,352,436 bytes, read back via the
+API, and the asset DOWNLOADED BACK through the channel (the API's
+octet-stream route — note: this sandbox's network 404s the
+browser_download_url CDN route, a network artifact, not a repo one)
+— md5 `6378481ed0a90ecad370e98e6219d9c6`, byte-identical to the local
+`artifacts/Clavis-v0.14.0-rc1.apk`. The tag `v0.14.0` + `main` pushed
+(`2a0b052` on the remote, both — verified by `ls-remote`) with
+`check:version --require-tag` green ("v0.14.0, versionCode 15, tag
+v0.14.0"). The notes carry the v0.14.0 device checklist (the Phase 2.5
+smoke test + the lockstep cross-device move with desktop v1.17.0) + the
+§3.5 measurement protocol (the v0.13.0 thread's items) + the
+CHANGELOG/BUILD_LOG/DECISIONS pointers. Post-release: the SDK freed
+(99% → 39% with the host restore), the host restored (my-project
+node_modules reinstalled, dev server live on 3000, HTTP 200).
