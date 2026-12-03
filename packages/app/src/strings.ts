@@ -94,10 +94,10 @@ export const detail = {
    * share menu; every capable app is a target). The separate Email /
    * Messaging buttons are RETIRED (§111.1: "the redundant mailto/sms
    * buttons are the clutter") with their strings — Gmail, SMS, WhatsApp,
-   * Telegram, Bluetooth all arrive as OS-provided targets. */
+   * Telegram, Bluetooth all arrive as OS-provided targets.
+   * §114 (the ledger tidy): detail.shareItem / detail.shareGroup — dead
+   * §88 leftovers, unreferenced since §113 — RETIRED. */
   share: "Share",
-  shareItem: "Share this item",
-  shareGroup: "Share this group",
   note: "Note",
   key: "Key",
   members: "Members",

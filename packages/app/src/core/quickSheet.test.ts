@@ -337,3 +337,47 @@ describe("§16 the wiring scan (D36 source discipline)", () => {
     expect(settings).toContain('name: "quick-first-frame"');
   });
 });
+
+/* ── §114: the ledger decisions (the read-only action card; the dead §88 strings) ── */
+
+describe("§114 the read-only action card + the dead-strings tidy (the ledger decisions)", () => {
+  const scan = (file: string): string => readFileSync(join(__dirname, "..", file), "utf8");
+
+  it("the sheet's card: Pin/Edit/Delete hide in read-only vaults; Copy (a read) stays", () => {
+    const sheet = scan("ui/QuickSheet.tsx");
+    // The card's opening: a read-only FOLDER never opens it (its only
+    // action is the pin write — the card would be empty).
+    expect(sheet).toContain("!(model.readOnly && actionRow.kind === \"category\")");
+    // The write rows ride inside the read-only guard, after Copy.
+    const copyAt = sheet.indexOf("quick.actionCopy");
+    const guardAt = sheet.indexOf("model.readOnly ? null : (");
+    const deleteAt = sheet.indexOf("quick.actionDelete");
+    expect(copyAt).toBeGreaterThan(-1);
+    expect(guardAt).toBeGreaterThan(copyAt);
+    expect(deleteAt).toBeGreaterThan(guardAt);
+  });
+
+  it("the Library's card mirrors the sheet's: the write actions inside the guard, Copy outside", () => {
+    const home = scan("ui/LibraryHome.tsx");
+    const copyAt = home.indexOf("quick.actionCopy");
+    // The LAST read-only guard in the file is the action card's own (the
+    // + menu and the header affordances carry earlier ones).
+    const guardAt = home.lastIndexOf("model.readOnly ? null : (");
+    const deleteAt = home.indexOf("quick.actionDelete");
+    expect(copyAt).toBeGreaterThan(-1);
+    expect(guardAt).toBeGreaterThan(copyAt);
+    expect(deleteAt).toBeGreaterThan(guardAt);
+    expect(home).toContain("quick.actionDelete");
+  });
+
+  it("the dead §88 strings are retired — nothing references the removed share labels", () => {
+    const strings = scan("strings.ts");
+    expect(strings).not.toContain("shareItem:");
+    expect(strings).not.toContain("shareGroup:");
+    expect(strings).not.toContain("Share this item");
+    expect(strings).not.toContain("Share this group");
+    // The live share surface keeps its own strings (the OS-sheet title).
+    expect(strings).toContain("shareSheetTitleItem:");
+    expect(strings).toContain("shareSheetTitleGroup:");
+  });
+});

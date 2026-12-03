@@ -401,7 +401,7 @@ export function QuickSheet({
              *  not a nested Modal: the EmojiPicker precedent swaps bodies,
              *  this overlays the list; §111.5 extracted the card into
              *  ui/ActionCard.tsx so the Library's rows reuse it). */}
-            {actionRow !== null ? (
+            {actionRow !== null && !(model.readOnly && actionRow.kind === "category") ? (
               <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
                 <ActionCardHeader
                   kind={actionRow.kind}
@@ -413,7 +413,9 @@ export function QuickSheet({
                 <View className="pb-2">
                   {actionRow.kind === "category" ? (
                     /* Folders: pin/unpin only (folders have no copy/edit
-                     * surface in the sheet — the desktop popup agrees). */
+                     * surface in the sheet — the desktop popup agrees).
+                     * §114: a read-only vault never gets here — the only
+                     * action would be a write, so the card never opens. */
                     <ActionRow
                       label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
                       onPress={() => {
@@ -431,29 +433,38 @@ export function QuickSheet({
                           copyRow(actionRow);
                         }}
                       />
-                      <ActionRow
-                        label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
-                        onPress={() => {
-                          onTogglePin(dispatch, actionRow);
-                          setActionRow(null);
-                          refresh();
-                        }}
-                      />
-                      <ActionRow
-                        label={quick.actionEdit}
-                        onPress={() => {
-                          setActionRow(null);
-                          onEditRow(actionRow);
-                        }}
-                      />
-                      <ActionRow
-                        label={quick.actionDelete}
-                        destructive
-                        onPress={() => {
-                          setActionRow(null);
-                          onDeleteRow(actionRow);
-                        }}
-                      />
+                      {/* §114 (the ledger decision): the write actions hide
+                       * in read-only vaults (the sheet's card mirrors every
+                       * other surface's rule — the dispatches refused
+                       * before; now the affordances agree too). Copy is a
+                       * read — it stays. */}
+                      {model.readOnly ? null : (
+                        <>
+                          <ActionRow
+                            label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                            onPress={() => {
+                              onTogglePin(dispatch, actionRow);
+                              setActionRow(null);
+                              refresh();
+                            }}
+                          />
+                          <ActionRow
+                            label={quick.actionEdit}
+                            onPress={() => {
+                              setActionRow(null);
+                              onEditRow(actionRow);
+                            }}
+                          />
+                          <ActionRow
+                            label={quick.actionDelete}
+                            destructive
+                            onPress={() => {
+                              setActionRow(null);
+                              onDeleteRow(actionRow);
+                            }}
+                          />
+                        </>
+                      )}
                     </>
                   )}
                 </View>

@@ -591,23 +591,31 @@ export function LibraryHome({
                 copyEntry(row);
               }}
             />
-            <ActionRow
-              label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
-              onPress={() => {
-                onTogglePin(dispatch, actionRow);
-                setActionRow(null);
-                refresh();
-              }}
-            />
-            <ActionRow
-              label={quick.actionEdit}
-              onPress={() => {
-                const row = actionRow;
-                setActionRow(null);
-                onOpenEditor(row.kind === "group" ? { mode: "editGroup", row } : { mode: "editItem", row });
-              }}
-            />
-            <ActionRow label={quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
+            {/* §114 (the ledger decision): the write actions hide in
+             * read-only vaults (the Library's card mirrors the sheet's —
+             * one rule, every surface; the dispatches refused before, now
+             * the affordances agree too). Copy is a read — it stays. */}
+            {model.readOnly ? null : (
+              <>
+                <ActionRow
+                  label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                  onPress={() => {
+                    onTogglePin(dispatch, actionRow);
+                    setActionRow(null);
+                    refresh();
+                  }}
+                />
+                <ActionRow
+                  label={quick.actionEdit}
+                  onPress={() => {
+                    const row = actionRow;
+                    setActionRow(null);
+                    onOpenEditor(row.kind === "group" ? { mode: "editGroup", row } : { mode: "editItem", row });
+                  }}
+                />
+                <ActionRow label={quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
+              </>
+            )}
           </View>
         </ActionCard>
       ) : null}
