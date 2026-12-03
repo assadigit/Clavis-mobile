@@ -5,6 +5,21 @@ report, the six requests, the build), then `docs/04-ROADMAP.md` (Phase 2's
 remaining work items + the §111 polish pack + Phase 2.5 + §3's release
 ritual + the v0.13.0 checklist — now 14 items).
 
+> **SESSION 20 GOAL (Phase 2, session 2 of ~3 — in progress, this file's
+> header returns to the closed state when it ends):** build the roadmap's
+> Phase 2 session-2 items — (M1) in-Settings **Import backup** (document
+> picker → `importBackupPreview` → Replace-everything with the confirmation
+> naming what is replaced + the pre-import-backup note, or Merge → the
+> Added/updated/skipped summary — into a LIVE vault, both modes), (M2) the
+> **backups list** with per-backup Restore (`restoreBackup` by name), (M3)
+> the **§111 polish pack**: ONE share affordance on items/groups (the
+> Email/Messaging buttons retire), Share backup through the same OS sheet
+> (D9 INTACT), the stroke type-icon set in the brand blue + the material
+> copy glyph replacing COPY text buttons, long-press row actions in the
+> Library (the sheet's action-card pattern reused). New tests: import
+> merge/replace summaries over fixtures; restore-by-name round-trip. NO
+> version bump, NO release (session 3's ritual). Push at the end (D48).
+
 **Where the project stands: v0.12.0 is OUT and its device report is IN**
 (§110: items 1/2/5/6/7 pass; 3–4 "not sure", carried to the v0.13.0
 checklist; the §3.5 numbers were NOT taken — the owner's explicit "go
