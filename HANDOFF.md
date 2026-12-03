@@ -1,3 +1,11 @@
+# Handoff — Clavis Mobile (Build Session 22 — Phase 2.5 DESIGN SESSION: custom fields + per-item visibility, 2026-12-03 late)
+
+**Goal (AGENTS §2.6):** the Phase 2.5 design session — audit both codebases'
+vault models + the D12 redaction envelope, write the specs for (a) custom
+fields (the postal-code case) and (b) per-item visibility, end with the
+owner's questions in A/B/C/D form. NO implementation code before the owner
+answers (the roadmap's own lock).
+
 # Handoff — Clavis Mobile (Build Session 21 — Phase 2 CLOSED: reset + guard + release v0.13.0, 2026-12-03)
 
 Read this first, then DECISIONS.md (§110–§114 are the live context: the
