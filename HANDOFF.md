@@ -1,120 +1,97 @@
-# Handoff — Clavis Mobile (Build Session 22 — Phase 2.5 DESIGN SESSION: custom fields + per-item visibility, 2026-12-03 late)
+# Handoff — Clavis Mobile (Build Session 22 — Phase 2.5 design session: the vault-grows specs + the owner's five questions, 2026-12-03 late)
 
-**Goal (AGENTS §2.6):** the Phase 2.5 design session — audit both codebases'
-vault models + the D12 redaction envelope, write the specs for (a) custom
-fields (the postal-code case) and (b) per-item visibility, end with the
-owner's questions in A/B/C/D form. NO implementation code before the owner
-answers (the roadmap's own lock).
+Read this first, then DECISIONS.md §115 (this session — the design record
+and the honest ledger), then the two specs it wrote
+(`docs/specs/custom-fields.md`, `docs/specs/per-item-visibility.md`) and
+the audit under them (`docs/audits/2026-12-03-phase-2.5-vault-models.md`),
+then `docs/04-ROADMAP.md` (Phase 2.5's STATUS line + Phase 3's gate).
 
-# Handoff — Clavis Mobile (Build Session 21 — Phase 2 CLOSED: reset + guard + release v0.13.0, 2026-12-03)
+**Where the project stands: Phase 2 is CLOSED and released (v0.13.0 /
+versionCode 14); Phase 2.5's DESIGN half is DONE — its IMPLEMENTATION half
+is gated on the owner's answers.** No code was written this session (docs
+only), and none may be until the answers land (the roadmap's own lock).
 
-Read this first, then DECISIONS.md (§110–§114 are the live context: the
-report, the six requests, the tab bar, sessions 1–2's builds, this
-session's close), then `docs/04-ROADMAP.md` (Phase 2.5 is next — the
-design gate; no code before it).
+## What Session 22 did (§115 — the next session builds FROM this)
 
-**Where the project stands: Phase 2 is CLOSED.** The tab bar + the Trash
-view (§112), the in-Settings import + the backups list + the §111 polish
-pack (§113), and Start from scratch + the dirty-close guard + the two
-ledger decisions (§114, this session) are all built; the v0.13.0 /
-versionCode 14 instrumented APK shipped under the §78 recipe; the
-GitHub Release carries the 14-item owner checklist as its notes.
+- **The audit** (`docs/audits/2026-12-03-phase-2.5-vault-models.md`): both
+  vault models read at their sources (desktop Go at tag `v1.16.0` commit
+  `194648b`, read-only; the phone's TS port at Session 21's HEAD). Key
+  findings: **both readers strip unknown fields on re-save** (the Go
+  rebuild and the TS `NormalizeVault` rebuild are equally lossy,
+  import-merge included); the **§88 icon hazard is live** (the desktop at
+  v1.16.0 has no `icon` field — it silently strips the phone's icons
+  today); the D12 envelope's four structural facts (the Go `uiItem`
+  embedding, the explicit TS spreads, the single-valued `getValue`, the
+  global `showLast4` gate); `isSecret` drives both display masking and
+  the clipboard-privacy verdict.
+- **The two specs**, option-first with recommendations marked:
+  `custom-fields.md` (schema approach, sequencing, envelope treatment,
+  editor UI, copy/markdown semantics — five open decisions) and
+  `per-item-visibility.md` (vault-stored vs app-local, the three levels
+  and the global setting's role, the `full` level's envelope exception —
+  three open decisions).
+- **The five owner questions** (A/B/C/D forms in the specs + the closing
+  report): schema approach (additive vs version bump, and D3's letter),
+  release sequencing (both apps learn the fields — and the desktop
+  learns `icon` — before any fields-carrying vault crosses), where the
+  visibility preference lives, the editor UI for custom fields, and the
+  D12 treatment of the new secret-bearing fields.
 
-## What Session 21 built (§114 — the next session builds ON this)
-
-- `ui/ConfirmDialog.tsx` — the small centered confirm, shared by the
-  reset and the editor guard (transparent Modal; scrim + system back =
-  Cancel; ghost cancel + danger confirm; the §87 carrier; no scroller).
-- **Start from scratch** (the desktop D§47 card, mobile-shaped):
-  Settings → the danger zone between Backups and About ("Erase all
-  data…" → the bullets — every item/group/folder, the deletion memory,
-  ALL N automatic backups — the "Also reset app settings (Show last 4
-  characters)" switch, §8.2's exact warning → the core's `resetAllData`
-  with keepSettings = NOT alsoReset; read-only hides the section; the
-  desktop's toast; every surface re-reads). The read-only refusal
-  surfaces the core's sentence verbatim (tested).
-- **The dirty-close guard** (the desktop §53 guard): every close path
-  of EditorSheet (Cancel + system back) funnels through one
-  requestClose — dirty asks "Discard changes?" (§8.2's
-  `editor.dirtyCloseTitle`, wired at last; Keep editing / Discard
-  changes), clean closes directly. The machine is node-pure
-  (`core/editorGuard.ts`) and tested. It exposed and fixed the editItem
-  Pinned-seed bug (the switch was seeded only for editGroup — editing a
-  pinned item silently unpinned it on save).
-- **The two ledger decisions, built:** the read-only action card (both
-  cards hide Pin/Edit/Delete, Copy stays) + the dead §88 strings
-  retired. Suite **311/311** across 24 files; six gates green;
-  v0.13.0 / versionCode 14 in the five D52 places.
-
-## For the next session (Phase 2.5 — the cross-platform design session; NO CODE before it)
+## For the next session (implementation opens on the owner's answers)
 
 1. Read AGENTS.md (the desktop repo's rules govern this project too),
-   this file, DECISIONS §110–§114, the roadmap's Phase 2.5 section.
-   Re-clone both repos with the PAT (expect sandbox resets — every
-   session this phase opened on a fresh one): mobile at
-   github.com/assadigit/Clavis-mobile; the desktop reference at tag
-   `v1.16.0` (commit 194648b) — read-only. Verify state, never assume;
-   `main` should be at Session 21's release-verified commit.
-2. **Phase 2.5 is a DESIGN SESSION (AGENTS §3, the Phase-8 lock
-   pattern):** custom fields + per-item visibility, BOTH platforms.
-   The deliverable is a SPEC + the owner's questions in A/B/C/D form —
-   schema approach (additive fields vs a version bump, and what either
-   means for D3 — old readers strip unknown fields on re-save), the
-   migration + old-reader sequencing (the desktop must learn any new
-   field before or lockstep with the mobile), where the visibility
-   preference lives (vault-stored: syncs, schema work; app-local:
-   neither), the editor UI for custom fields, and the D12 redaction
-   envelope's treatment of them. The desktop direction is in the
-   Clavis repo's HANDOFF/DECISIONS (2026-12-03). **No implementation
-   code before the owner answers.**
-3. **The v0.13.0 device report is the other open thread:** the 14-item
-   checklist rides the Release notes. Items 8–9 re-confirm the two
-   v0.12.0 uncertainties; item 10 re-requests the §3.5 numbers (the
-   build is instrumented — Settings → Diagnostics; median + worst of 5
-   runs). A failed budget re-blocks Phase 3 per §100/§110. Until the
-   report lands, Phase 2.5's design session can still run (it produces
-   no code), but Phase 3 does not open.
-4. **The honest ledger, carried:** nothing new reported-not-fixed this
-   session. The pre-existing §103-era notes that remain: the
-   Diagnostics card exists only in instrumented builds (by design,
-   D53); the desktop's shortcut/autostart settings ride the vault
-   untouched (meaningless on mobile, format parity).
+   this file, DECISIONS §115, both specs, the audit, and the roadmap's
+   Phase 2.5 STATUS. Re-clone both repos with the PAT (expect sandbox
+   resets): mobile at github.com/assadigit/Clavis-mobile; the desktop
+   reference at tag `v1.16.0` (commit `194648b`) — read-only for parity,
+   but the desktop IMPLEMENTATION sessions run in THAT repo under its own
+   AGENTS.md after the design lands (its HANDOFF carries the direction,
+   commit `c77cf3b`).
+2. **The owner's answers to the five questions are the gate.** When they
+   land: record them in DECISIONS (a new §), collapse each spec's open
+   decisions to one option, name the phase's version numbers, and open the
+   implementation slices. The recommended sequencing per the specs:
+   the desktop repo's implementation FIRST or lockstep (the desktop owns
+   the vault format; its release should also learn §88's `icon`), then
+   the mobile port + UI in this repo. NO code before the answers — if
+   they are missing, stop and ask.
+3. **The v0.13.0 device report thread stays open** (items 8–9
+   re-confirmations + the §3.5 numbers, median + worst of 5 — the build is
+   instrumented, Settings → Diagnostics). A failed budget re-blocks
+   Phase 3 per §100/§110; Phase 2.5's implementation is NOT gated on it,
+   but Phase 3 is.
+4. **The honest ledger, carried:** the §103-era notes stand (the
+   Diagnostics card exists only in instrumented builds, D53; the
+   desktop's shortcut/autostart settings ride the vault untouched —
+   format parity). Nothing new reported-not-fixed this session (docs
+   only).
 5. **PUSH AT THE END OF EVERY SESSION** (D48), after each verified
    milestone where possible. Never commit the PAT, the APK, or the
    android/ tree (gitignored CNG, D51).
 
 ## Repo state
 
-- `main` at Session 21's commits — the three build slices, the
-  docs+version commit, and this BUILD_LOG release-verified block; the
-  suite **311/311** (24 files), six gates green at HEAD; the tag `v0.13.0`
-  at the release commit; the GitHub Release `v0.13.0` live with the
-  APK (`clavis-mobile-v0.13.0.apk`) and the 14-item checklist notes.
+- `main` at Session 22's commits — the goal commit, the audit+specs
+  commit, and this docs close (`§115` + CHANGELOG + roadmap STATUS +
+  this HANDOFF). Six gates were green at Session 21's HEAD before this
+  docs-only session; nothing code-side moved (suite 311/311 across 24
+  files unchanged). The tag `v0.13.0` and its Release (APK + the
+  14-item checklist notes) stand as Session 21 left them.
 - No `artifacts/` on a fresh clone (gitignored; the APK ships via the
-  Release — §73's channel); `packages/app/android/` is prebuild CNG,
-  regenerate only for a release build. The Android SDK was freed after
-  the v0.13.0 release to restore the host's disk margin — the
-  Session-11 recipe in BUILD_LOG rebuilds it as ever.
-- **The sandbox's disk janitor** (recorded in this session's BUILD_LOG
-  saga + its post-release correction): at ~80-85%+ disk usage it eats
-  `node_modules`-shaped trees ANYWHERE (mid-build, mid-idle —
-  my-project's own included, three trees this session) and truncates
-  large tarballs in place. The v0.13.0 build survived by keeping usage
-  below the trigger (freeing the SDK + caches after the APK landed).
-  A release-build session on a fresh sandbox: install the SDK, host
-  sacrifice FIRST (stay under ~80%), and if a tree is eaten anyway,
-  reinstall and resume — every gradle round's task outputs persist.
-- Phase 2's own §4 checkpoint runs on the v0.13.0 device report; the
-  roadmap's STATUS lines record phase standing.
-- The Clavis (desktop) repo carries the Phase-2.5 direction in its
-  HANDOFF/DECISIONS (2026-12-03); its implementation sessions run
-  there under the desktop AGENTS.md after the design session.
-- **2026-12-03, late — a stale re-send, dispositioned:** Session 21's
-  own opening prompt re-arrived ~6 h after the close; its scope was
-  already complete, so nothing was rebuilt or re-released. The state
-  was re-verified on a fresh re-clone and everything held: six gates
-  green 311/311 at HEAD (`709cfc5`), the tag + the Release + the
-  asset re-read and re-downloaded digest-exact (BUILD_LOG's appended
-  block has the evidence). The SDK stays uninstalled until the next
-  release session needs it; Phase 2 stays CLOSED; the open inputs are
-  unchanged (the v0.13.0 device report; Phase 2.5's design session).
+  Release); `packages/app/android/` is prebuild CNG — regenerate only
+  for a release build. The Android SDK stays uninstalled until the next
+  release session (the Session-11 recipe in BUILD_LOG rebuilds it).
+- **The sandbox's disk janitor** (~80-85%+ disk usage eats
+  `node_modules`-shaped trees anywhere, mid-build or mid-idle, and
+  truncates large tarballs — BUILD_LOG's Session-21 saga): keep usage
+  below the trigger; free caches after builds; reinstall and resume if a
+  tree is eaten — gradle's task outputs persist.
+- The Clavis (desktop) repo: untouched by this session (working tree at
+  v1.16.0 the whole time; its Phase-2.5 direction was read from its main
+  via `git show c77cf3b`). Its implementation sessions open there after
+  the owner's answers.
+- Phase 2's §4 checkpoint runs on the v0.13.0 device report; the
+  roadmap's STATUS lines record phase standing. **The stale re-send note
+  from Session 21's close is dispositioned** (BUILD_LOG's appended block
+  has the evidence); the open inputs are the owner's five answers and the
+  v0.13.0 device report.

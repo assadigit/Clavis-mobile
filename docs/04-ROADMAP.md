@@ -232,6 +232,13 @@ runs on the owner's v0.13.0 device report.
 
 ### Phase 2.5 — The vault grows: custom fields & per-item visibility (BOTH platforms) — enters via a design session
 
+**STATUS (Build Session 22, 2026-12-03 late): design session HELD (§115) —
+the audit (`docs/audits/2026-12-03-phase-2.5-vault-models.md`) and the two
+specs (`docs/specs/custom-fields.md`, `docs/specs/per-item-visibility.md`)
+are written; the owner's answers to the five questions are the gate. No
+implementation until they land; the phase's version numbers are named
+then.**
+
 **Scheduled by owner instruction 2026-12-03 (§111.6).** Two owner asks, both
 cross-platform: (a) **custom fields** — "some items only have name and value,
 key is not relevant… user can create custom fields based on it's needs" (the

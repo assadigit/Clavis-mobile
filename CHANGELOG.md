@@ -3,6 +3,34 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 22 — 2026-12-03 (late) — Phase 2.5 OPENS as a design session: the vault-model audit, the two specs, the owner's five questions (no code)
+
+- **Custom fields + per-item visibility are specced, not built.** The
+  Phase 2.5 design session ran under AGENTS §3: both codebases' vault
+  models and the D12 redaction envelope were audited at their sources
+  (`docs/audits/2026-12-03-phase-2.5-vault-models.md`), and the two
+  specs landed — `docs/specs/custom-fields.md` (the postal-code case:
+  the name+value field pairs, five open decisions) and
+  `docs/specs/per-item-visibility.md` (masked / partial / full in-app
+  reveal, three open decisions). No implementation code, by design:
+  the roadmap's own lock holds until the owner answers.
+- **The audit's headline findings:** BOTH apps strip unknown vault
+  fields on re-save (the desktop's Go rebuild and the phone's TS port
+  are equally lossy for fields they do not know — import-merge
+  included); and the desktop at v1.16.0 has no `icon` field, so it
+  silently strips the phone's §88 icons TODAY — the same release
+  that learns custom fields should learn `icon` (one sequencing fix,
+  not two).
+- **What the owner's answers decide:** the schema approach (additive
+  `omitempty` field with `schemaVersion` staying 1 vs. a version bump
+  and what either means for D3), the release sequencing, where the
+  visibility preference lives (vault-stored vs. app-local), the editor
+  UI for custom fields, and the D12 envelope's treatment of the new
+  secret-bearing fields. The questions are in the closing report and
+  the specs; each option's recommendation is marked.
+- Docs only this session — no version bump, no release (the v0.13.0
+  device-report thread stays open and Phase 3 stays gated on it).
+
 ## Build Session 21, continued — 2026-12-03 (late) — a stale re-send, dispositioned: everything re-verified, nothing rebuilt
 
 - Session 21's own opening prompt re-arrived ~6 h after the session

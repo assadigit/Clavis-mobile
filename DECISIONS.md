@@ -2151,3 +2151,74 @@ VERIFIED (§63).
       and 14); the §3.5 numbers (still unmeasured — §110's debt; the
       build ships instrumented and the checklist's item 10 re-requests
       them); iOS (§63) as ever.
+
+## Build Session 22 (§115) — 2026-12-03 (late) — Phase 2.5 OPENS as a design session: the vault-model audit + the two specs + the owner's five questions (no code, by design)
+
+- **§115 — Phase 2.5's design session HELD (AGENTS §3, the Phase-8 lock
+  pattern); NO implementation code — the roadmap's own lock holds until
+  the owner answers.** The deliverable is the audit + the specs + the
+  questions, and it is complete:
+  1. **The audit** (`docs/audits/2026-12-03-phase-2.5-vault-models.md`,
+     both codebases read at their sources — the desktop at tag v1.16.0
+     commit 194648b read-only, the phone at Session 21's HEAD). The
+     findings that shape the specs: (a) **BOTH readers strip unknown
+     fields on re-save**, not just the desktop — the desktop's Go rebuilds
+     every struct from the parsed map (normalize.go) AND the phone's TS
+     port rebuilds every object field-by-field through the same
+     NormalizeVault port, import-merge included; the hazard is symmetric.
+     (b) **The §88 icon hazard is live:** the desktop at v1.16.0 has NO
+     `icon` field — the phone has shipped icons since v0.11.0, and an
+     un-updated desktop silently strips them today (accepted then because
+     icons are cosmetic; custom fields would be DATA, and the same loss
+     would be a data-loss bug). (c) The D12 envelope's four structural
+     facts: the desktop's `uiItem` EMBEDS the store Item (a slice-valued
+     field crosses into state unless the redaction copy strips it), the
+     phone's redactState spreads fields explicitly (the ports must mirror
+     or the envelopes drift), `getValue` is single-valued (the editor's
+     once-per-mount T3 fetch carries one string), and `last4PerRule` is
+     gated by the one global `showLast4` (the only display-scoping knob
+     the envelope has). (d) `isSecret` today drives BOTH display masking
+     and the clipboard-privacy verdict — the owner's "not all data are
+     sensitive" ask has no per-item display answer yet.
+  2. **The specs** (`docs/specs/custom-fields.md` — the postal-code case,
+     five open decisions; `docs/specs/per-item-visibility.md` — the
+     masked/partial/full levels, three open decisions), each written
+     option-first with the recommendation marked and every open point
+     owned by an owner question; the AGENTS §3 first line at the top.
+     The cheap reversible defaults settled inside the specs (recorded
+     here, revocable with the owner's answers): field NAMES join the
+     search index and field VALUES never do (the values-never-matched
+     rule extends); untouched vaults stay byte-identical (absent =
+     today's behavior — nothing changes for any item until the owner
+     flips a per-item choice); visibility is display-only (copy
+     semantics and the isSecret clipboard verdict never change); the
+     dotenv dedupe rule (empty name → KEY, `_2` suffixes) extends to
+     field names at copy time, not storage time.
+  3. **The five owner questions** (the A/B/C/D forms are in the specs and
+     the closing report; each names its spec's decision section):
+     Q1 the schema approach for custom fields (additive omitempty +
+     `schemaVersion` stays 1 — the §40/§44/§51/§88 precedent, recommended —
+     vs. a `schemaVersion` 2 bump that flips old readers to their
+     read-only guard but is a coordinated 2.0.0 major event by §52/D3);
+     Q2 the release sequencing (both apps learn the fields — and the
+     desktop learns §88's `icon` in the same release — before any
+     fields-carrying vault crosses devices); Q3 where the per-item
+     visibility preference lives (vault-stored: syncs, schema work —
+     recommended; app-local: neither, but the desktop has NO app-local
+     store today — even its window bounds ride the vault's settings
+     block); Q4 the editor UI for custom fields + the postal-code
+     presentation; Q5 the D12 treatment (custom field values as
+     secret-class: redacted, fetched once per editor mount — recommended;
+     and the "full" visibility level's own envelope exception as a
+     deliberate owner-chosen amendment to D12's letter).
+  4. **The honest ledger:** no code changed this session (docs only —
+     two new spec files, one audit file, the doc updates); nothing was
+     verified on a device (nothing device-side to verify); the desktop
+     repo was NOT touched (its working tree stayed at v1.16.0 the whole
+     session; its Phase-2.5 direction was read from its main via git
+     show — commit c77cf3b — the recorded direction the specs build on).
+     The v0.13.0 device report thread stays open and unchanged (items
+     8–9 re-confirmations + the §3.5 numbers); Phase 3 stays gated on it
+     per §100/§110. The next session (mobile or desktop) opens on the
+     owner's answers; the specs collapse to one option per decision and
+     the implementation slices version-number from there.
