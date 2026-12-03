@@ -57,7 +57,7 @@ import {
   type VaultSession,
 } from "./core/session";
 import { exportAndShareBackup } from "./core/backupExport";
-import { pickAndReadBackup } from "./core/backupImport";
+import { pickAndReadBackup, type ImportDraft, type ImportSummary } from "./core/backupImport";
 import { envelopeFileExists } from "./core/persistPort";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
@@ -91,6 +91,14 @@ export default function App() {
   /** §85: "Imported N entries." — shown once on the Library after a
    *  completed import (the v0.7.0 report could not tell it worked). */
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  /** §113: the in-Settings import draft — held HERE (§83's lesson: the
+   *  document picker backgrounds the app and unmounts every screen; the
+   *  picked file must survive that cycle) and rendered by the shell as a
+   *  modal over whatever tab is active. Null = no flow in flight. */
+  const [importDraft, setImportDraft] = useState<ImportDraft | null>(null);
+  /** §113: true while the Settings import's picker flow runs (the row
+   *  defers; the mask→active boot is suppressed below). */
+  const [settingsImportBusy, setSettingsImportBusy] = useState(false);
   /** §86: the Appearance choice (theme.ts — System/Light/Dark, persisted
    *  app-locally; "system" is the pre-§86 behavior). Until the stored
    *  preference loads, "system" is the safe default. */
@@ -104,6 +112,10 @@ export default function App() {
   const sessionRef = useRef<VaultSession | null>(null);
   const phaseRef = useRef<Phase>({ kind: "boot" });
   const bootstrapBusyRef = useRef(false);
+  /** §113: the Settings import flow's own §83 guard — while it holds, the
+   *  mask→active boot must not race the flow's own reopen (the picker
+   *  backgrounds the app exactly like the first-run import's picker). */
+  const settingsImportBusyRef = useRef(false);
   /* §100 (D53): boot-visible fires ONCE — the first commit of a CONTENT
    * screen (anything but the boot mask). Under §80's no-lock posture this is
    * the honest “lock screen visible” stand-in; Phase 8's lock moves the mark
@@ -229,8 +241,14 @@ export default function App() {
         // re-key window (wipe → new key → rewrite): the concurrent
         // openVault() read the pre-wipe key and hit the wiped envelope, and
         // a good import ended on the load-failed panel (the v0.5.0 device
-        // report). The flow restores the asking screen itself (below).
-        if (phaseRef.current.kind === "mask" && !bootstrapBusyRef.current) {
+        // report). §113: the Settings import's picker flow holds the same
+        // ownership (its reopen is not a re-key, but the race would still
+        // double-open the vault). The flow restores the app itself.
+        if (
+          phaseRef.current.kind === "mask" &&
+          !bootstrapBusyRef.current &&
+          !settingsImportBusyRef.current
+        ) {
           void boot();
         }
       }
@@ -341,6 +359,76 @@ export default function App() {
     void boot();
   }, [boot]);
 
+  /* ── §113: the in-Settings import (Settings → Data tools → Import backup) ── */
+
+  /**
+   * Returns to the app after the picker's background cycle: the session
+   * was dropped (D18) on most devices — reopen it (the vault on disk is
+   * untouched by a pick; no re-key happens here, unlike the first-run
+   * import). False = a terminal phase was set (keyloss / loadfailed) and
+   * the flow stops there. The empty-vault §82 landing is deliberately NOT
+   * re-checked: the owner came from Settings inside this process.
+   */
+  const reopenAfterPicker = useCallback(async (): Promise<boolean> => {
+    if (sessionRef.current !== null) {
+      return true; // the app never left the foreground (overlay pickers)
+    }
+    try {
+      const reopened = await openVault();
+      if (reopened.ok) {
+        adoptSession(reopened.session);
+        return true;
+      }
+      goPhase(reopened.kind === "keyloss" ? { kind: "keyloss" } : { kind: "loadfailed" });
+      return false;
+    } catch {
+      goPhase({ kind: "loadfailed" });
+      return false;
+    }
+  }, [adoptSession, goPhase]);
+
+  /**
+   * Settings → Import backup: pick a file, then hand it to the shell's
+   * ImportSheet as the App-held draft. §83's rule applies in full — the
+   * picker backgrounds the app (mask ⇒ every screen unmounts), so the
+   * picked bytes live HERE and the flow owns the return transition; a
+   * cancelled pick just comes home; a failed pick/read becomes the draft's
+   * own error card; nothing on disk changes until the owner answers
+   * Replace/Merge (the sheet's dispatch).
+   */
+  const handleSettingsImport = useCallback(() => {
+    if (settingsImportBusyRef.current || bootstrapBusyRef.current) {
+      return;
+    }
+    settingsImportBusyRef.current = true;
+    setSettingsImportBusy(true);
+    void (async () => {
+      try {
+        const picked = await pickAndReadBackup();
+        if (!(await reopenAfterPicker())) {
+          return; // a terminal screen owns the app now (the finally cleans up)
+        }
+        if (picked.kind === "ok") {
+          setImportDraft({ fileName: picked.name, text: picked.text, pickError: null, appliedSummary: null });
+        } else if (picked.kind === "failed") {
+          setImportDraft({ fileName: "", text: "", pickError: picked.error, appliedSummary: null });
+        }
+        // cancelled: home again, no draft — nothing to show
+      } finally {
+        settingsImportBusyRef.current = false;
+        setSettingsImportBusy(false);
+      }
+    })();
+  }, [reopenAfterPicker]);
+
+  /** §113: an applied import's summary lands in the draft itself — the
+   *  sheet's Done stage then survives a background-cycle remount (a fresh
+   *  modal would otherwise resurrect the choice buttons over an import
+   *  that already applied; re-applying is idempotent, but confusing). */
+  const handleImportApplied = useCallback((summary: ImportSummary) => {
+    setImportDraft((d) => (d === null ? d : { ...d, appliedSummary: summary }));
+  }, []);
+
   /* ── render ───────────────────────────────────────────────────────────── */
 
   /* §86/§87: the carrier wrapper holds the `dark` class — kept for the
@@ -386,6 +474,11 @@ export default function App() {
                 ? exportAndShareBackup(session)
                 : Promise.resolve({ ok: false, error: "build" })
             }
+            importDraft={importDraft}
+            onImportStart={handleSettingsImport}
+            onImportDismiss={() => setImportDraft(null)}
+            onImportApplied={handleImportApplied}
+            importBusy={settingsImportBusy}
             dark={dark}
           />
         ) : (

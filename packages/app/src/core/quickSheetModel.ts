@@ -53,6 +53,9 @@ export interface QuickRow {
   /** The right-aligned preview: a secret's masked hint, counts, or stats. */
   readonly preview: string;
   readonly isSecret: boolean;
+  /** §111: a document group shows the document glyph (the rowById lookup —
+   *  the Go-shaped search index does not carry the group mode). */
+  readonly isDocument: boolean;
   readonly shared: boolean;
   readonly pinned: boolean;
 }
@@ -118,6 +121,7 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
       meta: "folder",
       preview: `${cat?.entryCount ?? 0} ${cat?.entryCount === 1 ? "entry" : "entries"}`,
       isSecret: false,
+      isDocument: false,
       shared: false,
       pinned: entry.pinned,
     };
@@ -134,6 +138,7 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
       icon: g?.icon ?? "",
       meta,
       isSecret: g?.isSecret ?? false,
+      isDocument: g?.isDocument ?? false,
       preview: g !== undefined ? memberPreview(model, g) : "",
       shared: false,
       pinned: entry.pinned,
@@ -146,6 +151,7 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
     icon: row?.icon ?? "",
     meta,
     isSecret: row?.isSecret ?? false,
+    isDocument: false,
     preview: row !== undefined ? rowPreview(row) : "",
     shared: row?.shared ?? false,
     pinned: entry.pinned,
@@ -241,6 +247,7 @@ export function buildQuickDrillRows(model: LibraryModel, loc: QuickLoc, query: s
         meta: keyById.get(entry.id) ?? row.key,
         preview: rowPreview(row),
         isSecret: row.isSecret,
+        isDocument: false,
         shared: row.shared,
         pinned: row.pinned,
       };

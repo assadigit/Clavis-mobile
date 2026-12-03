@@ -43,8 +43,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import { copyToastText, runCopy, type DispatchFn } from "./EntryDetail";
-import { EntryTile, PinGlyph } from "./TypeGlyph";
+import { CopyGlyph, EntryTile, PinGlyph } from "./TypeGlyph";
 import { hapticSuccess } from "./haptic";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
@@ -398,28 +399,38 @@ export function QuickSheet({
 
             {/* the long-press action card (§103.5 — an in-sheet overlay,
              *  not a nested Modal: the EmojiPicker precedent swaps bodies,
-             *  this overlays the list) */}
+             *  this overlays the list; §111.5 extracted the card into
+             *  ui/ActionCard.tsx so the Library's rows reuse it). */}
             {actionRow !== null ? (
-              <View className="absolute inset-0">
-                <Pressable
-                  accessibilityLabel={quick.close}
-                  className="absolute inset-0 bg-scrim dark:bg-scrim-night"
-                  onPress={() => setActionRow(null)}
+              <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
+                <ActionCardHeader
+                  kind={actionRow.kind}
+                  isSecret={actionRow.isSecret}
+                  isDocument={actionRow.isDocument}
+                  icon={actionRow.icon}
+                  name={actionRow.name}
                 />
-                <View className="absolute bottom-0 left-0 right-0 rounded-t-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
-                  <View className="flex-row items-center gap-3 border-b border-line px-4 py-3 dark:border-line-night">
-                    <EntryTile kind={actionRow.kind} isSecret={actionRow.isSecret} icon={actionRow.icon} />
-                    <Text
-                      numberOfLines={1}
-                      className="flex-1 text-base font-semibold text-ink dark:text-ink-night"
-                    >
-                      {actionRow.name}
-                    </Text>
-                  </View>
-                  <View className="pb-2">
-                    {actionRow.kind === "category" ? (
-                      /* Folders: pin/unpin only (folders have no copy/edit
-                       * surface in the sheet — the desktop popup agrees). */
+                <View className="pb-2">
+                  {actionRow.kind === "category" ? (
+                    /* Folders: pin/unpin only (folders have no copy/edit
+                     * surface in the sheet — the desktop popup agrees). */
+                    <ActionRow
+                      label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                      onPress={() => {
+                        onTogglePin(dispatch, actionRow);
+                        setActionRow(null);
+                        refresh();
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <ActionRow
+                        label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
+                        onPress={() => {
+                          setActionRow(null);
+                          copyRow(actionRow);
+                        }}
+                      />
                       <ActionRow
                         label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
                         onPress={() => {
@@ -428,43 +439,25 @@ export function QuickSheet({
                           refresh();
                         }}
                       />
-                    ) : (
-                      <>
-                        <ActionRow
-                          label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
-                          onPress={() => {
-                            setActionRow(null);
-                            copyRow(actionRow);
-                          }}
-                        />
-                        <ActionRow
-                          label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
-                          onPress={() => {
-                            onTogglePin(dispatch, actionRow);
-                            setActionRow(null);
-                            refresh();
-                          }}
-                        />
-                        <ActionRow
-                          label={quick.actionEdit}
-                          onPress={() => {
-                            setActionRow(null);
-                            onEditRow(actionRow);
-                          }}
-                        />
-                        <ActionRow
-                          label={quick.actionDelete}
-                          destructive
-                          onPress={() => {
-                            setActionRow(null);
-                            onDeleteRow(actionRow);
-                          }}
-                        />
-                      </>
-                    )}
-                  </View>
+                      <ActionRow
+                        label={quick.actionEdit}
+                        onPress={() => {
+                          setActionRow(null);
+                          onEditRow(actionRow);
+                        }}
+                      />
+                      <ActionRow
+                        label={quick.actionDelete}
+                        destructive
+                        onPress={() => {
+                          setActionRow(null);
+                          onDeleteRow(actionRow);
+                        }}
+                      />
+                    </>
+                  )}
                 </View>
-              </View>
+              </ActionCard>
             ) : null}
           </SafeAreaView>
         </View>
@@ -510,7 +503,7 @@ function SheetRow({
       onLongPress={onLongPress}
       className="min-h-11 flex-row items-center gap-2 rounded-lg px-3 active:opacity-80"
     >
-      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
       <View className="h-11 min-w-0 flex-1 flex-row items-center gap-2">
         {row.pinned ? <PinGlyph active /> : null}
         <Text numberOfLines={1} className="flex-shrink text-sm font-medium text-ink dark:text-ink-night">
@@ -533,14 +526,15 @@ function SheetRow({
         </Text>
       ) : null}
       {row.kind === "group" ? (
-        // §3.3: container rows keep an explicit copy affordance.
+        // §3.3: container rows keep an explicit copy affordance — §111.4:
+        // the material copy mark replaces the COPY text (the label stays).
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={quick.copyGroup}
           onPress={onCopyGroup}
-          className="min-h-11 items-center justify-center rounded-lg border border-line px-2 active:opacity-80 dark:border-line-night"
+          className="min-h-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
         >
-          <Text className="text-xs font-medium text-brand">{quick.copyGroup}</Text>
+          <CopyGlyph />
         </Pressable>
       ) : null}
       {drills ? (
@@ -552,35 +546,8 @@ function SheetRow({
   );
 }
 
-/** One action of the long-press card (delete is destructive-styled). */
-function ActionRow({
-  label,
-  destructive = false,
-  onPress,
-}: {
-  label: string;
-  destructive?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="min-h-12 flex-row items-center px-4 active:opacity-80"
-    >
-      <Text
-        className={
-          destructive
-            ? "text-base font-medium text-dangerText dark:text-dangerText-night"
-            : "text-base font-medium text-ink dark:text-ink-night"
-        }
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
+/** One action of the long-press card lives in ui/ActionCard.tsx (§111.5 —
+ *  the Library's rows reuse the sheet's card). */
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 
@@ -598,9 +565,14 @@ function a11yLabelOf(row: QuickRow): string {
 /**
  * The pin toggle (§103.5): the inverted `pinned` patch through the entry's
  * update action (the desktop row toggle's semantics); folders pin through
- * setCategoryPinned. Exported for the source-scan test to pin the seam.
+ * setCategoryPinned. §111.5: the row shape is structural now — the
+ * Library's long-press card reuses this with its own LibraryRow. Exported
+ * for the source-scan test to pin the seam.
  */
-export function onTogglePin(dispatch: DispatchFn, row: QuickRow): void {
+export function onTogglePin(
+  dispatch: DispatchFn,
+  row: { readonly kind: "category" | "item" | "group"; readonly id: string; readonly pinned: boolean },
+): void {
   const next = !row.pinned;
   try {
     if (row.kind === "category") {

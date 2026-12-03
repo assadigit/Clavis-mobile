@@ -90,14 +90,14 @@ export const detail = {
   copyValue: "Copy value",
   copyDocument: "Copy document",
   copyAllMarkdown: "Copy all as markdown",
-  /* §88: the share row — the OS sheet plus the two explicit intents the
-   * owner asked for ("share option (usual android share option) + email,
-   * messaging"). */
+  /* §88 → §111.1: ONE share affordance — the OS sheet (Android's native
+   * share menu; every capable app is a target). The separate Email /
+   * Messaging buttons are RETIRED (§111.1: "the redundant mailto/sms
+   * buttons are the clutter") with their strings — Gmail, SMS, WhatsApp,
+   * Telegram, Bluetooth all arrive as OS-provided targets. */
   share: "Share",
   shareItem: "Share this item",
   shareGroup: "Share this group",
-  shareEmail: "Email",
-  shareMessage: "Messaging",
   note: "Note",
   key: "Key",
   members: "Members",
@@ -111,8 +111,6 @@ export const detail = {
   shareSheetTitleItem: "Share item",
   shareSheetTitleGroup: "Share group",
   shareFailed: "Could not share. Try again.",
-  emailNoApp: "No email app found.",
-  messageNoApp: "No messaging app found.",
 } as const;
 
 /**
@@ -198,13 +196,59 @@ export const settingsContent = {
   themeDark: "Dark",
   vault: "Vault",
   dataTools: "Data tools",
-  exportBackup: "Export backup",
+  /* §111.2 (the §113 build): the export row is re-voiced as Share backup
+   * (dataTools.shareBackup — the OS sheet carrying the backup FILE is the
+   * mechanism, and the checklist asks for it by that name); the old
+   * "Export backup" label and the never-wired "Backup shared." toast
+   * retire with the rename. */
   about: "About",
   entries: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
   groups: (n: number) => `${n} ${n === 1 ? "group" : "groups"}`,
   folders: (n: number) => `${n} ${n === 1 ? "folder" : "folders"}`,
-  exportShared: "Backup shared.",
   exportFailed: "The export was not saved.",
+} as const;
+
+/**
+ * The Data tools surfaces (§113 candidate, Roadmap Phase 2 session 2 — the
+ * in-Settings import + the backups list + §111.2's Share backup). Desktop-
+ * verbatim where the desktop has the words (settings/import-flows.tsx and
+ * settings-view.tsx at v1.16.0); the counts are NOT pluralized on the
+ * desktop either — parity holds verbatim. Proposed §8.2 keys: `data.*`.
+ */
+export const dataTools = {
+  /* the Data tools rows (Import opens the picker; Share hands the backup
+   * FILE to the OS share sheet — Save to Drive / Telegram are native
+   * targets, D9 intact: the OS sends, Clavis holds no network permission). */
+  importBackup: "Import backup",
+  shareBackup: "Share backup",
+  /* the import sheet (the desktop's Import backup dialog) */
+  importTitle: "Import backup",
+  contains: (items: number, groups: number, cats: number) =>
+    `The backup contains ${items} items, ${groups} groups and ${cats} categories.`,
+  replaceDiscards: (items: number, groups: number) =>
+    `Replacing discards your current ${items} items and ${groups} groups. Merging keeps both sides.`,
+  preImportNote: "A backup of your current data is made first, either way.",
+  merge: "Merge",
+  mergeHint: "Add missing entries; keep the newer version of each",
+  replace: "Replace everything",
+  fragmentNote: (type: string, name: string, items: number, groups: number) =>
+    `This is a partial export of the ${type} “${name}” (${items} ${items === 1 ? "item" : "items"}, ${groups} ${groups === 1 ? "group" : "groups"}). Merging adds anything you don't already have.`,
+  fragmentKindGroup: "group",
+  fragmentKindItem: "item",
+  imported: (added: number, updated: number, skipped: number) =>
+    `Imported — added ${added}, updated ${updated}, skipped ${skipped}.`,
+  done: "Done",
+  importFailed: "Could not import that backup. Try again.",
+  /* the backups list (the desktop's Backups section) */
+  backups: "Backups",
+  backupsCount: (n: number) => `Backups (${n})`,
+  noBackups: "No backups yet — one is made automatically each day you change something.",
+  restore: "Restore",
+  restored: (name: string) => `Backup “${name}” restored.`,
+  restoreFailed: "Could not restore that backup. Try again.",
+  /** The desktop's formatBytes (settings-view.tsx): B, KB, MB — one decimal. */
+  bytes: (n: number) =>
+    n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`,
 } as const;
 
 /**

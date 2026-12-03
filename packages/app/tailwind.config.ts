@@ -30,6 +30,12 @@ import type { Config } from "tailwindcss";
  *  / #2A3A52), recessed wells, success/danger, and the modal scrim. */
 const TOKEN_SLOTS = {
   brand: "light.colorPrimary",
+  /* §111.3 (the §113 build): the brand's DARK value as its own slot — the
+   * stroke type-icon set (TypeGlyph.tsx) draws brand strokes that must stay
+   * readable on the dark wells (#65ABFF on #1A222E, ~7:1; #175DDC is ~2:1).
+   * Kept as a separate slot (not a re-map of `brand`) so the app's existing
+   * `text-brand` accents are untouched — the icon set is §111.3's scope. */
+  brandNight: "dark.colorPrimary",
   onBrand: "light.textOnPrimary",
   canvas: "light.backdropBase",
   "canvas-night": "dark.backdropBase",

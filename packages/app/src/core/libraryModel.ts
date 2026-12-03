@@ -90,10 +90,23 @@ export interface TrashRow {
   /** §88: the owner-picked emoji icon ("" = none — the type glyph shows). */
   readonly icon: string;
   readonly isSecret: boolean;
+  /** §111: a document group shows the document glyph, not the group's. */
+  readonly isDocument: boolean;
   /** When the entry was soft-deleted (ISO-8601 — never null by construction). */
   readonly deletedAt: string;
   /** "" when the entry had no category (context on the row). */
   readonly categoryName: string;
+}
+
+/**
+ * One sealed snapshot in the vault's backups/ folder (§113, Roadmap Phase 2
+ * — the Settings backups list). Metadata only (T3): a name, a date, a size
+ * — nothing to leak.
+ */
+export interface BackupRow {
+  readonly name: string;
+  readonly takenAt: string;
+  readonly sizeBytes: number;
 }
 
 /** The full model the Library home renders (session.libraryView()'s v2). */
@@ -118,6 +131,9 @@ export interface LibraryModel {
   /** §112: the soft-deleted entries, most-recently-deleted first (the
    *  Trash view's list; restore/purge/empty act on these by kind+id). */
   readonly trashRows: ReadonlyArray<TrashRow>;
+  /** §113: the vault's backup files, oldest first (the Settings list;
+   *  restoreBackup acts on these by name). */
+  readonly backups: ReadonlyArray<BackupRow>;
   /** §5.11 first-run voice: no items and no groups yet. */
   readonly firstRun: boolean;
   readonly readOnly: boolean;
@@ -173,6 +189,7 @@ function buildTrashRows(
         name: it.name,
         icon: it.icon ?? "",
         isSecret: it.isSecret,
+        isDocument: false,
         deletedAt: it.deletedAt,
         categoryName: categoryNameOf(it.categoryId ?? null, names),
       });
@@ -186,6 +203,7 @@ function buildTrashRows(
         name: g.name,
         icon: g.icon ?? "",
         isSecret: g.isSecret === true,
+        isDocument: isDoc(g),
         deletedAt: g.deletedAt,
         categoryName: categoryNameOf(g.categoryId ?? null, names),
       });
@@ -328,6 +346,9 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
       data.items.filter((e) => e.deletedAt !== null).length +
       data.groups.filter((e) => e.deletedAt !== null).length,
     trashRows: buildTrashRows(data, names),
+    // §113: the backups list — the store's own ListBackups order (oldest
+    // first, the desktop's list order); the service re-reads it per write.
+    backups: state.backups.map((b) => ({ name: b.name, takenAt: b.takenAt, sizeBytes: b.sizeBytes })),
     firstRun: liveItems.length === 0 && liveGroups.length === 0,
     readOnly: state.readOnly,
     readOnlyReason: state.readOnlyReason,

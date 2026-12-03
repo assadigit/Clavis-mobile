@@ -54,12 +54,14 @@ import {
   type LibraryModel,
   type LibraryRow,
 } from "../core/libraryModel";
+import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
 import { KeyGlyph } from "./KeyGlyph";
 import { NewSheet } from "./NewSheet";
-import { EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
+import { onTogglePin } from "./QuickSheet";
+import { CopyGlyph, EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
@@ -111,6 +113,9 @@ export function LibraryHome({
    * share it); `show` keeps the old showToast name at the call sites. */
   const { toast, show: showToast, dismiss } = useToast();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  /** §111.5: the long-press action card's row (null = closed) — the
+   *  sheet's card pattern, reused on the Library's own rows. */
+  const [actionRow, setActionRow] = useState<LibraryRow | null>(null);
   /** §86: the + menu (NewSheet picks the editor target — the editor itself
    *  opens at the tab shell, §112). */
   const [newSheetOpen, setNewSheetOpen] = useState(false);
@@ -178,6 +183,10 @@ export function LibraryHome({
       if (editorOpen) {
         return false; // the Modal's own onRequestClose handles it
       }
+      if (actionRow !== null) {
+        setActionRow(null); // §111.5: the card is the topmost sheet-level surface
+        return true;
+      }
       if (newSheetOpen) {
         setNewSheetOpen(false);
         return true;
@@ -189,7 +198,7 @@ export function LibraryHome({
       return false;
     });
     return () => sub.remove();
-  }, [detailStack.length, editorOpen, newSheetOpen]);
+  }, [actionRow, detailStack.length, editorOpen, newSheetOpen]);
 
   const openDetail = useCallback((row: LibraryRow) => {
     setDetailStack((stack) => [...stack, row]);
@@ -229,6 +238,31 @@ export function LibraryHome({
   /* ── §86: the editor lifecycle (§112: the sheet itself lives at the tab
    *    shell — this component opens it through onOpenEditor; the save's
    *    model re-read + stack heal ride the shell's vaultVersion) ───────── */
+
+  /** §111.5: a delete from the long-press action card (over the LIST, not
+   *  a detail) — dispatch, the §5.7 Undo toast, the model re-read; there is
+   *  no detail row to pop. The sheet's Delete twin. */
+  const handleRowDelete = useCallback(
+    (row: LibraryRow) => {
+      setActionRow(null);
+      try {
+        const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
+        if (r["ok"] === true && typeof r["undoToken"] === "string") {
+          refresh();
+          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          return;
+        }
+        if (r["ok"] === true) {
+          refresh();
+          return;
+        }
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+      } catch {
+        showToast(editorToasts.deleteFailed);
+      }
+    },
+    [dispatch, refresh, showToast, showUndoToast],
+  );
 
   /** A delete from a detail screen: dispatch, pop, Undo toast (§5.7). */
   const handleDelete = useCallback(
@@ -504,6 +538,7 @@ export function LibraryHome({
                 copied={copiedId === item.id}
                 onOpen={() => openDetail(item)}
                 onCopy={() => copyEntry(item)}
+                onLongPress={() => setActionRow(item)}
               />
             )}
             ListEmptyComponent={
@@ -535,6 +570,47 @@ export function LibraryHome({
         )}
       </View>
       <Toast toast={toast} onDismiss={dismiss} />
+      {/* §111.5: the long-press action card — the sheet's pattern
+       *  (ui/ActionCard.tsx) reused on the Library's own rows: copy / pin /
+       *  edit / delete, the destructive one in the danger voice. */}
+      {actionRow !== null ? (
+        <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
+          <ActionCardHeader
+            kind={actionRow.kind}
+            isSecret={actionRow.isSecret}
+            isDocument={actionRow.isDocument}
+            icon={actionRow.icon}
+            name={actionRow.name}
+          />
+          <View className="pb-2">
+            <ActionRow
+              label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
+              onPress={() => {
+                const row = actionRow;
+                setActionRow(null);
+                copyEntry(row);
+              }}
+            />
+            <ActionRow
+              label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+              onPress={() => {
+                onTogglePin(dispatch, actionRow);
+                setActionRow(null);
+                refresh();
+              }}
+            />
+            <ActionRow
+              label={quick.actionEdit}
+              onPress={() => {
+                const row = actionRow;
+                setActionRow(null);
+                onOpenEditor(row.kind === "group" ? { mode: "editGroup", row } : { mode: "editItem", row });
+              }}
+            />
+            <ActionRow label={quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
+          </View>
+        </ActionCard>
+      ) : null}
       {/* §86: the + menu — its target opens the editor at the tab shell
        *  (§112: the sheet + the editor live there, over any tab). */}
       <NewSheet
@@ -583,17 +659,20 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   );
 }
 
-/** One row — the desktop's anatomy: EntryTile, name + meta, pin, Copy. */
+/** One row — the desktop's anatomy: EntryTile, name + meta, pin, the
+ *  copy glyph (§111.4). §111.5: long-press opens the action card. */
 function EntryRow({
   row,
   copied,
   onOpen,
   onCopy,
+  onLongPress,
 }: {
   row: LibraryRow;
   copied: boolean;
   onOpen: () => void;
   onCopy: () => void;
+  onLongPress: () => void;
 }) {
   // The meta line — desktop row anatomy (entry-list-row.tsx), mobile-voiced:
   // items show their key label + masked hint; groups show member counts or
@@ -620,9 +699,10 @@ function EntryRow({
       accessibilityRole="button"
       accessibilityLabel={row.name}
       onPress={onOpen}
+      onLongPress={onLongPress}
       className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
     >
-      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
       <View className="min-w-0 flex-1 gap-1">
         <View className="flex-row items-center gap-1.5">
           {row.pinned ? <PinGlyph active /> : null}
@@ -646,11 +726,13 @@ function EntryRow({
         accessibilityRole="button"
         accessibilityLabel={copied ? strings.copy.label : detail.copyAction}
         onPress={onCopy}
-        className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2 active:opacity-80 dark:border-line-night"
+        className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
       >
-        <Text className={`text-sm font-medium ${copied ? "text-success dark:text-success-night" : "text-brand"}`}>
-          {copied ? "✓" : detail.copyAction}
-        </Text>
+        {copied ? (
+          <Text className="text-base font-medium text-success dark:text-success-night">✓</Text>
+        ) : (
+          <CopyGlyph />
+        )}
       </Pressable>
     </Pressable>
   );

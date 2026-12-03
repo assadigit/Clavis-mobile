@@ -11,10 +11,16 @@
  *   carried in the vault's Settings object; toggling dispatches
  *   updateSettings and the rows' masked hints follow on refresh. It rides
  *   every export, so the two ends agree.
- * - Data tools: "Export backup" — the D7 mobile→desktop half: the core's
- *   byte-exact clavis-backup payload (ExportBackupString) shared through
- *   the OS share sheet (backupExport.ts). With the §86 editor suite this
- *   closes the round trip: a vault that grew on the phone goes back.
+ * - Data tools (§113, Roadmap Phase 2): "Import backup" — the document
+ *   picker flow (the draft + the Replace/Merge sheet live at the shell;
+ *   this row only starts App's flow), and "Share backup" (§111.2 — the
+ *   D7 export half, re-voiced: the OS share sheet carries the backup FILE,
+ *   so Save to Drive and Telegram Saved Messages arrive as native targets;
+ *   D9 INTACT, the OS sends, Clavis never holds the INTERNET permission).
+ * - Backups (§113): the vault's sealed snapshots with per-backup Restore
+ *   (`restoreBackup` by name — the desktop's Backups list, mobile-shaped:
+ *   name · date · size; a flat column inside the screen's own scroller,
+ *   no nested scroll to fight the thumb). Metadata only (T3).
  * - About: the honest counts + the D52 version stamp (device reports).
  *
  * Desktop DNA: uppercase micro section headers, surface cards with hairline
@@ -23,6 +29,11 @@
  * §112 (Roadmap Phase 2): Settings is a TAB now (SPEC §3.1's bar) — the
  * Back button is gone (the bar navigates), the title is the header, and
  * the root is a plain View inside the tab shell's safe area.
+ *
+ * §81 discipline: button/header/alert roles only. Tokens only. Read-only
+ * vaults hide every write affordance (the banner explains why — the
+ * LibraryHome/TrashView precedent); the backups LIST stays (it is a read),
+ * its Restore buttons go.
  */
 
 import { useState } from "react";
@@ -30,13 +41,14 @@ import { Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { APP_VERSION } from "@clavis/core";
 import type { ExportOutcome } from "../core/backupExport";
-import type { LibraryModel } from "../core/libraryModel";
+import type { BackupRow, LibraryModel } from "../core/libraryModel";
 import { perfDelta, perfEnabled } from "../core/perf";
 import type { DispatchFn } from "./EntryDetail";
+import { Toast, useToast } from "./Toast";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
-import { appName, perf as perfStrings, settingsContent, settingsLock, strings } from "../strings";
+import { appName, dataTools, perf as perfStrings, settingsContent, settingsLock, strings } from "../strings";
 
 /** One settings section: the uppercase micro header + its card. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -58,6 +70,9 @@ export function SettingsScreen({
   themePref,
   onThemeChange,
   onExport,
+  onImportStart,
+  importBusy,
+  onVaultMutation,
   dark,
 }: {
   /** Fresh model reads (the session seam — refreshed after the toggle). */
@@ -68,6 +83,14 @@ export function SettingsScreen({
   onThemeChange: (pref: ThemePref) => void;
   /** §86: Data tools — the export+share flow (backupExport.ts). */
   onExport: () => Promise<ExportOutcome>;
+  /** §113: starts App's import flow (the document picker → the shell's
+   *  ImportSheet over whatever tab is active). */
+  onImportStart: () => void;
+  /** §113: true while the picker flow runs (the row defers). */
+  importBusy: boolean;
+  /** §113: the shell's refresh — a restore rolls the WHOLE vault back;
+   *  every surface (the tab badge, the Library's model) re-reads. */
+  onVaultMutation: () => void;
   /** The effective dark flag (the Switch's token side). */
   dark: boolean;
 }) {
@@ -76,6 +99,9 @@ export function SettingsScreen({
   const [exportError, setExportError] = useState<string | null>(null);
   /* §89: the measured top-pin (the rule is default-top everywhere). */
   const top = useTopAlignedScroll();
+  /* §113: the restore's result toast (the fourth surface sharing the
+   * extracted Toast — the Library, the shell, the Trash, now Settings). */
+  const { toast, show, dismiss } = useToast();
 
   const toggleLast4 = (next: boolean) => {
     try {
@@ -97,6 +123,24 @@ export function SettingsScreen({
     setExporting(false);
     if (!outcome.ok) {
       setExportError(settingsContent.exportFailed);
+    }
+  };
+
+  /** §113: one backup, one tap — restoreBackup by name; a success rolls
+   *  the vault back (the model AND the shell re-read), the desktop's toast
+   *  sentence confirms; a refusal surfaces the core's error verbatim. */
+  const restore = (backup: BackupRow) => {
+    try {
+      const r = dispatch("restoreBackup", { name: backup.name });
+      if (r["ok"] === true) {
+        setModel(getModel());
+        onVaultMutation();
+        show(dataTools.restored(backup.name));
+        return;
+      }
+      show(typeof r["error"] === "string" ? (r["error"] as string) : dataTools.restoreFailed);
+    } catch {
+      show(dataTools.restoreFailed);
     }
   };
 
@@ -174,17 +218,34 @@ export function SettingsScreen({
             </View>
           </Section>
 
-          {/* ── Data tools ── */}
+          {/* ── Data tools (§113: Import joins Share; read-only hides the
+           *  import — it writes; Share only reads) ── */}
           <Section title={settingsContent.dataTools}>
+            {model.readOnly ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={dataTools.importBackup}
+                onPress={onImportStart}
+                disabled={importBusy}
+                className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
+              >
+                <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                  {dataTools.importBackup}
+                </Text>
+                <Text className="text-base text-ink-muted dark:text-ink-muted-night">
+                  {importBusy ? "…" : "›"}
+                </Text>
+              </Pressable>
+            )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={settingsContent.exportBackup}
+              accessibilityLabel={dataTools.shareBackup}
               onPress={() => void runExport()}
               disabled={exporting}
               className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
             >
               <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                {settingsContent.exportBackup}
+                {dataTools.shareBackup}
               </Text>
               <Text className="text-base text-ink-muted dark:text-ink-muted-night">
                 {exporting ? "…" : "›"}
@@ -204,6 +265,27 @@ export function SettingsScreen({
               </Text>
             </View>
           ) : null}
+
+          {/* ── Backups (§113: the sealed snapshots, oldest first; a flat
+           *  column inside this screen's own scroller — no nested scroll) ── */}
+          <Section title={model.backups.length > 0 ? dataTools.backupsCount(model.backups.length) : dataTools.backups}>
+            {model.backups.length === 0 ? (
+              <View className="px-4 py-3">
+                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                  {dataTools.noBackups}
+                </Text>
+              </View>
+            ) : (
+              model.backups.map((backup) => (
+                <BackupRowCard
+                  key={backup.name}
+                  backup={backup}
+                  readOnly={model.readOnly}
+                  onRestore={() => restore(backup)}
+                />
+              ))
+            )}
+          </Section>
 
           {/* ── About ── */}
           <Section title={settingsContent.about}>
@@ -259,6 +341,48 @@ export function SettingsScreen({
           ) : null}
         </ScrollView>
       </View>
+      <Toast toast={toast} onDismiss={dismiss} />
+    </View>
+  );
+}
+
+/* ── the pieces ─────────────────────────────────────────────────────────── */
+
+/**
+ * One sealed snapshot: the name (the restore key), the date (ISO date —
+ * the TrashView numerals rule), the size (the desktop's formatBytes), and
+ * Restore on the trailing edge. Read-only vaults list without the button.
+ */
+function BackupRowCard({
+  backup,
+  readOnly,
+  onRestore,
+}: {
+  backup: BackupRow;
+  readOnly: boolean;
+  onRestore: () => void;
+}) {
+  const takenOn = backup.takenAt.slice(0, 10);
+  return (
+    <View className="min-h-14 flex-row items-center gap-3 border-b border-line px-4 dark:border-line-night">
+      <View className="min-w-0 flex-1 gap-1 py-2">
+        <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
+          {backup.name}
+        </Text>
+        <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+          {takenOn} · {dataTools.bytes(backup.sizeBytes)}
+        </Text>
+      </View>
+      {readOnly ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={dataTools.restore}
+          onPress={onRestore}
+          className="min-h-11 items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
+        >
+          <Text className="text-sm font-medium text-brand">{dataTools.restore}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

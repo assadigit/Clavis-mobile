@@ -23,11 +23,11 @@
  */
 
 import { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, Share, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
-import { EntryTile } from "./TypeGlyph";
+import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { detail, library, strings } from "../strings";
 
@@ -214,32 +214,25 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
   );
 }
 
-/* ── §88: the share row (per item and per group) ─────────────────────────── */
+/* ── §88 → §111.1: the share row (per item and per group) ──────────────── */
 
 /**
- * The share row (§88 — the owner's ask: "it must have share option per
- * group and per item. Share option (usual android share option) + email,
- * messaging"):
- *
- * - Share — the OS share sheet (RN Share.share → Android's system sheet:
- *   every target the phone offers — email apps, SMS, Telegram, WhatsApp,
- *   nearby share…);
- * - Email — mailto: with the subject and body prefilled;
- * - Messaging — sms: with the body prefilled (best-effort: some SMS apps
- *   ignore the body parameter; the text stays short enough to paste).
+ * The share row (§88 built three transports; §111.1 consolidates to ONE):
+ * a single Share button opening Android's OWN share sheet (RN Share.share
+ * → the system sheet — every capable app is a target: WhatsApp, Gmail,
+ * Bluetooth, Telegram, SMS…). The separate Email (mailto:) and Messaging
+ * (sms:) buttons are retired with their strings — the owner asked for the
+ * native, familiar pack, and the OS sheet already carries those intents.
  *
  * The body is built ON DEMAND (buildBody may fetch a value — the T3
  * discipline: nothing crosses to the UI until the owner asks). A failed
  * OS handoff toasts; a dismissed sheet is silent success.
  */
 function ShareRow({
-  subject,
   buildBody,
   sheetTitle,
   showToast,
 }: {
-  /** The mailto subject — the entry's name. */
-  subject: string;
   /** Builds the share text on demand (may be async — a value fetch). */
   buildBody: () => string | Promise<string>;
   sheetTitle: string;
@@ -247,29 +240,17 @@ function ShareRow({
 }) {
   const [busy, setBusy] = useState(false);
 
-  const run = async (transport: "sheet" | "email" | "message"): Promise<void> => {
+  const run = async (): Promise<void> => {
     if (busy) {
       return;
     }
     setBusy(true);
     try {
       const body = await buildBody();
-      if (transport === "sheet") {
-        try {
-          await Share.share({ message: body, title: sheetTitle });
-        } catch {
-          showToast(detail.shareFailed);
-        }
-        return;
-      }
-      const url =
-        transport === "email"
-          ? `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-          : `sms:?body=${encodeURIComponent(body)}`;
       try {
-        await Linking.openURL(url);
+        await Share.share({ message: body, title: sheetTitle });
       } catch {
-        showToast(transport === "email" ? detail.emailNoApp : detail.messageNoApp);
+        showToast(detail.shareFailed);
       }
     } finally {
       setBusy(false);
@@ -277,37 +258,15 @@ function ShareRow({
   };
 
   return (
-    <View className="gap-2">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={detail.share}
-        onPress={() => void run("sheet")}
-        disabled={busy}
-        className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-      >
-        <Text className="text-base font-medium text-brand">{detail.share}</Text>
-      </Pressable>
-      <View className="flex-row gap-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={detail.shareEmail}
-          onPress={() => void run("email")}
-          disabled={busy}
-          className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-        >
-          <Text className="text-sm font-medium text-brand">{detail.shareEmail}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={detail.shareMessage}
-          onPress={() => void run("message")}
-          disabled={busy}
-          className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-        >
-          <Text className="text-sm font-medium text-brand">{detail.shareMessage}</Text>
-        </Pressable>
-      </View>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={detail.share}
+      onPress={() => void run()}
+      disabled={busy}
+      className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+    >
+      <Text className="text-base font-medium text-brand">{busy ? "…" : detail.share}</Text>
+    </Pressable>
   );
 }
 
@@ -441,10 +400,9 @@ export function ItemDetail({
         <Text className="text-base font-medium text-onBrand">{detail.copyValue}</Text>
       </Pressable>
 
-      {/* §88: the share row — OS sheet + Email + Messaging. The value is
-       *  fetched on demand at share time (T3) and never stored here. */}
+      {/* §111.1: the share row — ONE affordance, Android's own sheet. The
+       *  value is fetched on demand at share time (T3) and never stored. */}
       <ShareRow
-        subject={row.name}
         sheetTitle={detail.shareSheetTitleItem}
         buildBody={() =>
           itemShareBody(row, () => {
@@ -558,9 +516,8 @@ export function GroupDetail({
         <Text className="text-base font-medium text-onBrand">{detail.copyAllMarkdown}</Text>
       </Pressable>
 
-      {/* §88: the share row — the exact group copy payload, on demand. */}
+      {/* §111.1: the share row — the exact group copy payload, on demand. */}
       <ShareRow
-        subject={row.name}
         sheetTitle={detail.shareSheetTitleGroup}
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}
@@ -606,9 +563,9 @@ export function GroupDetail({
               accessibilityRole="button"
               accessibilityLabel={detail.copyAction}
               onPress={() => showToast(copyToastText(runCopy(dispatch, "item", member.id)))}
-              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2 active:opacity-80 dark:border-line-night"
+              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
             >
-              <Text className="text-sm font-medium text-brand">{detail.copyAction}</Text>
+              <CopyGlyph />
             </Pressable>
           </Pressable>
         ))}
@@ -698,9 +655,8 @@ function DocumentGroupDetail({
         <Text className="text-base font-medium text-onBrand">{detail.copyDocument}</Text>
       </Pressable>
 
-      {/* §88: the share row — the document's copy payload, on demand. */}
+      {/* §111.1: the share row — the document's copy payload, on demand. */}
       <ShareRow
-        subject={row.name}
         sheetTitle={detail.shareSheetTitleGroup}
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}

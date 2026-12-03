@@ -1,0 +1,259 @@
+/**
+ * The import sheet (§113, Roadmap Phase 2 session 2 — the desktop's Import
+ * backup dialog, mobile-shaped): the picked backup's preview (counts, the
+ * Replace-everything warning naming what is replaced, and the pre-import-
+ * backup note), the Merge / Replace-everything choice, and the full
+ * Added/updated/skipped summary after either applies.
+ *
+ * Desktop parity (settings/import-flows.tsx at v1.16.0), one shape per
+ * stage: the confirmation IS the dialog body — "Replacing discards your
+ * current N items and N groups. Merging keeps both sides." + "A backup of
+ * your current data is made first, either way." — then the buttons commit
+ * (no second are-you-sure: the desktop has none, and §5.7's letter lists
+ * Replace-everything imports among the confirmed surfaces, not the
+ * double-confirmed ones). A clavis-fragment merges only (it is not a
+ * vault). An invalid backup surfaces the core's error verbatim (§8.1/D38).
+ *
+ * The DRAFT lives at App (§83: the picker backgrounds the app — the sheet
+ * must never own the picked file); this modal renders it over whatever tab
+ * is active (§112: the shell owns the modals). T3 holds by construction —
+ * the preview carries counts, never values.
+ *
+ * §81 discipline: button/header/alert roles only. Tokens only.
+ */
+
+import { useMemo, useState } from "react";
+import { Modal, Pressable, View } from "react-native";
+import { AppText as Text } from "./AppText";
+import { parseImportPreview, parseImportSummary, type ImportDraft, type ImportSummary } from "../core/backupImport";
+import type { DispatchFn } from "./EntryDetail";
+import { dataTools, strings } from "../strings";
+
+/** The live world's counts — the Replace warning names what is replaced. */
+export interface ImportSheetProps {
+  draft: ImportDraft;
+  /** Live items/groups in the vault right now (the confirmation's N). */
+  currentItems: number;
+  currentGroups: number;
+  dispatch: DispatchFn;
+  /** §86/§87: the carrier holds the dark class (RN Modal = a separate root). */
+  dark: boolean;
+  /** Any answer that ends the flow — clears the App-level draft. */
+  onDismiss: () => void;
+  /** An applied import mutated the vault — the shell re-reads everywhere
+   *  AND records the summary in the draft (the Done stage is remount-safe:
+   *  it lives in the draft, not in this modal's local state). */
+  onApplied: (summary: ImportSummary) => void;
+}
+
+export function ImportSheet({
+  draft,
+  currentItems,
+  currentGroups,
+  dispatch,
+  dark,
+  onDismiss,
+  onApplied,
+}: ImportSheetProps) {
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+
+  /* The preview, computed once per picked file (the core parses and counts;
+   * a dispatch throw is treated as the pinned invalid message). The sheet
+   * is conditionally mounted per draft (the EditorSheet pattern) — every
+   * pick starts with fresh stage state by construction. */
+  const preview = useMemo(() => {
+    try {
+      return parseImportPreview(dispatch("importBackupPreview", { json: draft.text }));
+    } catch {
+      return parseImportPreview({});
+    }
+  }, [dispatch, draft.text]);
+
+  const apply = (mode: "merge" | "replace") => {
+    if (applying || draft.appliedSummary !== null) {
+      return;
+    }
+    setApplying(true);
+    setApplyError(null);
+    try {
+      const r = dispatch("importBackup", { mode, json: draft.text });
+      if (r["ok"] === true) {
+        const parsed = parseImportSummary(r);
+        if (parsed !== null) {
+          onApplied(parsed);
+          return;
+        }
+      }
+      // A refusal surfaces the core's error verbatim (the read-only banner
+      // explains the rest) — the choice stays on screen to retry or cancel.
+      setApplyError(typeof r["error"] === "string" ? (r["error"] as string) : dataTools.importFailed);
+    } catch {
+      setApplyError(dataTools.importFailed);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const close = () => {
+    if (applying) {
+      return;
+    }
+    setApplyError(null);
+    onDismiss();
+  };
+
+  /* ── render ───────────────────────────────────────────────────────────── */
+
+  let body: React.ReactNode;
+  let actions: React.ReactNode;
+
+  if (draft.pickError !== null) {
+    // The picker failed before any file existed — say so, done.
+    body = <SheetText text={draft.pickError} />;
+    actions = <CancelButton onPress={close} label={strings.editor.cancel} />;
+  } else if (!preview.valid) {
+    // The core's pinned error, verbatim (§8.1) — nothing was touched.
+    body = <SheetText text={preview.error !== "" ? preview.error : dataTools.importFailed} />;
+    actions = <CancelButton onPress={close} label={strings.editor.cancel} />;
+  } else if (draft.appliedSummary !== null) {
+    // The full summary (either mode) — the roadmap's Added/updated/skipped.
+    body = (
+      <View className="gap-2">
+        <SheetText
+          text={dataTools.imported(
+            draft.appliedSummary.added,
+            draft.appliedSummary.updated,
+            draft.appliedSummary.skipped,
+          )}
+        />
+        <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+          {dataTools.preImportNote}
+        </Text>
+      </View>
+    );
+    actions = (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={dataTools.done}
+        onPress={close}
+        className="min-h-12 flex-1 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+      >
+        <Text className="text-base font-medium text-onBrand">{dataTools.done}</Text>
+      </Pressable>
+    );
+  } else {
+    // The choice: the preview + the warning + the note, then the buttons.
+    body = (
+      <View className="gap-3">
+        {preview.fragment !== null ? (
+          <SheetText
+            text={dataTools.fragmentNote(
+              preview.fragment.type === "group" ? dataTools.fragmentKindGroup : dataTools.fragmentKindItem,
+              preview.fragment.name,
+              preview.items,
+              preview.groups,
+            )}
+          />
+        ) : (
+          <>
+            <SheetText text={dataTools.contains(preview.items, preview.groups, preview.categories)} />
+            <SheetText text={dataTools.replaceDiscards(currentItems, currentGroups)} />
+          </>
+        )}
+        <View className="flex-row items-center gap-2">
+          <Text className="flex-1 text-xs text-ink-muted dark:text-ink-muted-night">
+            {dataTools.preImportNote}
+          </Text>
+        </View>
+        {applyError !== null ? (
+          <Text accessibilityRole="alert" className="text-sm text-dangerText dark:text-dangerText-night">
+            {applyError}
+          </Text>
+        ) : null}
+      </View>
+    );
+    actions = (
+      <View className="flex-row gap-2">
+        <CancelButton onPress={close} label={strings.editor.cancel} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={dataTools.merge}
+          onPress={() => apply("merge")}
+          disabled={applying}
+          className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <Text className="text-base font-medium text-brand">{dataTools.merge}</Text>
+        </Pressable>
+        {preview.fragment === null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={dataTools.replace}
+            onPress={() => apply("replace")}
+            disabled={applying}
+            className="min-h-12 flex-1 items-center justify-center rounded-lg bg-danger px-3 active:opacity-80"
+          >
+            <Text className="text-base font-medium text-onBrand">{dataTools.replace}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <Modal transparent animationType="fade" visible={true} onRequestClose={close}>
+      {/* §86/§87: the carrier holds the dark class and fills the Modal's
+       *  root — a centered dialog over the scrim. */}
+      <View className={dark ? "dark flex-1" : "flex-1"}>
+        <Pressable
+          accessibilityLabel={strings.editor.cancel}
+          className="absolute inset-0 bg-scrim dark:bg-scrim-night"
+          onPress={close}
+        />
+        <View className="flex-1 items-center justify-center px-6">
+          <View className="w-full max-w-md gap-4 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+            <View className="gap-1">
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                className="text-lg font-semibold text-ink dark:text-ink-night"
+              >
+                {dataTools.importTitle}
+              </Text>
+              {draft.pickError === null ? (
+                <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+                  {draft.fileName}
+                </Text>
+              ) : null}
+            </View>
+            {body}
+            {applying ? (
+              <Text className="text-sm text-ink-muted dark:text-ink-muted-night">…</Text>
+            ) : (
+              actions
+            )}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/* ── the pieces ─────────────────────────────────────────────────────────── */
+
+function SheetText({ text }: { text: string }) {
+  return <Text className="text-base text-ink dark:text-ink-night">{text}</Text>;
+}
+
+function CancelButton({ onPress, label }: { onPress: () => void; label: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="min-h-12 items-center justify-center rounded-lg px-4 active:opacity-80"
+    >
+      <Text className="text-base font-medium text-brand">{label}</Text>
+    </Pressable>
+  );
+}

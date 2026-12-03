@@ -33,10 +33,12 @@ import { BackHandler, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppText";
 import type { ExportOutcome } from "../core/backupExport";
+import type { ImportDraft, ImportSummary } from "../core/backupImport";
 import type { LibraryModel } from "../core/libraryModel";
 import type { QuickRow } from "../core/quickSheetModel";
 import type { DispatchFn } from "./EntryDetail";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
+import { ImportSheet } from "./ImportSheet";
 import { KeyGlyph } from "./KeyGlyph";
 import { LibraryHome } from "./LibraryHome";
 import { QuickSheet } from "./QuickSheet";
@@ -60,6 +62,11 @@ export function TabShell({
   themePref,
   onThemeChange,
   onExport,
+  importDraft,
+  onImportStart,
+  onImportDismiss,
+  onImportApplied,
+  importBusy,
   dark,
 }: {
   getModel: () => LibraryModel;
@@ -72,6 +79,19 @@ export function TabShell({
   onThemeChange: (pref: ThemePref) => void;
   /** §86: Data tools — the export+share flow (backupExport.ts). */
   onExport: () => Promise<ExportOutcome>;
+  /** §113: the in-Settings import draft — held at App (§83: the picker
+   *  backgrounds the app; screens unmount, the draft must not) and
+   *  rendered here as a shell-owned modal over whatever tab is active. */
+  importDraft: ImportDraft | null;
+  /** §113: opens the document picker (App's flow — the session survives). */
+  onImportStart: () => void;
+  /** §113: any ended import flow — clears the App-level draft. */
+  onImportDismiss: () => void;
+  /** §113: an applied import — App records the summary in the draft (the
+   *  sheet's Done stage must survive a background-cycle remount). */
+  onImportApplied: (summary: ImportSummary) => void;
+  /** §113: true while the picker flow runs (the row defers). */
+  importBusy: boolean;
   /** §86: the effective theme (the Modals are separate roots). */
   dark: boolean;
 }) {
@@ -224,6 +244,9 @@ export function TabShell({
             themePref={themePref}
             onThemeChange={onThemeChange}
             onExport={onExport}
+            onImportStart={onImportStart}
+            importBusy={importBusy}
+            onVaultMutation={refresh}
             dark={dark}
           />
         )}
@@ -259,6 +282,23 @@ export function TabShell({
           dark={dark}
           onClose={() => setEditor(null)}
           onSaved={handleEditorSaved}
+        />
+      ) : null}
+      {/* §113: the in-Settings import — the App-held draft rendered as a
+       *  shell-owned modal (conditionally mounted per draft, the EditorSheet
+       *  pattern; an applied import rides `refresh` so every surface heals). */}
+      {importDraft !== null ? (
+        <ImportSheet
+          draft={importDraft}
+          currentItems={model.rows.filter((r) => r.kind === "item").length}
+          currentGroups={model.rows.filter((r) => r.kind === "group").length}
+          dispatch={dispatch}
+          dark={dark}
+          onDismiss={onImportDismiss}
+          onApplied={(summary) => {
+            refresh();
+            onImportApplied(summary);
+          }}
         />
       ) : null}
     </SafeAreaView>

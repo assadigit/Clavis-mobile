@@ -53,3 +53,98 @@ export async function pickAndReadBackup(): Promise<BackupPickResult> {
     return { kind: "failed", error: importFlow.readFailed };
   }
 }
+
+/* ── §113: the in-Settings import flow's node-pure half ─────────────────── */
+
+/**
+ * A picked backup awaiting the owner's Replace/Merge answer. The draft
+ * lives at App level (§83's lesson: the picker backgrounds the app and the
+ * screens unmount — screen-local state would drop the very file the owner
+ * just picked); the ImportSheet renders it as a shell-owned modal.
+ * `pickError` carries a picker/read failure (the sheet shows it instead of
+ * a preview — the pick DID produce something to say).
+ */
+export interface ImportDraft {
+  readonly fileName: string;
+  readonly text: string;
+  readonly pickError: string | null;
+  /** §113: the applied import's summary — non-null once the owner answered
+   *  Replace/Merge and the core applied it (the sheet's Done stage). Held
+   *  in the draft so a background cycle (the sheet remounts, its local
+   *  state resets) can never resurrect the choice buttons over an already
+   *  applied import. */
+  readonly appliedSummary: ImportSummary | null;
+}
+
+/**
+ * What `importBackupPreview` told us, read out of the dispatch envelope.
+ * Node-pure (testable beside the source): the sheet never re-parses the
+ * wire shape inline.
+ */
+export interface ImportPreview {
+  readonly valid: boolean;
+  /** The core's pinned error, verbatim (§8.1/D38) — "" when valid. */
+  readonly error: string;
+  readonly items: number;
+  readonly groups: number;
+  readonly categories: number;
+  /** A clavis-fragment's scope (merge-only — it is not a vault), or null. */
+  readonly fragment: { readonly type: string; readonly name: string } | null;
+}
+
+/** Reads the `importBackupPreview` dispatch result into the shape above. */
+export function parseImportPreview(r: Record<string, unknown>): ImportPreview {
+  const preview = r["preview"];
+  if (typeof preview !== "object" || preview === null || Array.isArray(preview)) {
+    return {
+      valid: false,
+      error: "Not a valid Clavis backup file.",
+      items: 0,
+      groups: 0,
+      categories: 0,
+      fragment: null,
+    };
+  }
+  const p = preview as Record<string, unknown>;
+  const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const inc: Record<string, unknown> =
+    typeof p["incoming"] === "object" && p["incoming"] !== null && !Array.isArray(p["incoming"])
+      ? (p["incoming"] as Record<string, unknown>)
+      : {};
+  const frag = p["fragment"];
+  const fragment =
+    typeof frag === "object" && frag !== null && !Array.isArray(frag)
+      ? (() => {
+          const f = frag as Record<string, unknown>;
+          return typeof f["type"] === "string" && typeof f["name"] === "string"
+            ? { type: f["type"], name: f["name"] }
+            : null;
+        })()
+      : null;
+  return {
+    valid: p["valid"] === true,
+    error: typeof p["error"] === "string" ? p["error"] : "",
+    items: num(inc["items"]),
+    groups: num(inc["groups"]),
+    categories: num(inc["categories"]),
+    fragment,
+  };
+}
+
+/** The Added/updated/skipped triple the import summary shows. */
+export interface ImportSummary {
+  readonly added: number;
+  readonly updated: number;
+  readonly skipped: number;
+}
+
+/** Reads the `importBackup` dispatch result's summary; null when absent. */
+export function parseImportSummary(r: Record<string, unknown>): ImportSummary | null {
+  const s = r["summary"];
+  if (typeof s !== "object" || s === null || Array.isArray(s)) {
+    return null;
+  }
+  const m = s as Record<string, unknown>;
+  const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  return { added: num(m["added"]), updated: num(m["updated"]), skipped: num(m["skipped"]) };
+}
