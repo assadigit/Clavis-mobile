@@ -1532,3 +1532,19 @@ DOWNLOADED BACK through the channel — md5
 `check:version --require-tag` green ("v0.13.0, versionCode 14, tag
 v0.13.0"). The notes carry the 14-item v0.13.0 device-gate checklist +
 the §3.5 measurement protocol + the CHANGELOG/BUILD_LOG pointers.
+
+**Post-release correction (the host-restore phase, appended — the
+honest ledger):** two facts in the saga above aged badly within the
+hour, both recorded here rather than edited in place. (1) The janitor
+is NOT my-project-scoped: at ~85% disk it ate my-project's OWN
+node_modules too (twice — the host restore's first install). The true
+trigger is disk-wide (~80-85%+ usage, node_modules-shaped trees, plus
+large tarballs in place); the "outside the scan" framing above was the
+survivorship of a lower-disk window, not the mechanism. The build
+survived at /home/z/Clavis-mobile because usage was the only variable
+that mattered. (2) "The SDK kept at ~/android-sdk" — freed after the
+release published to buy the host restore its disk margin (85% → 57%:
+the dev server's node_modules could then survive); the Session-11
+recipe rebuilds it as ever. The host is restored (node_modules
+reinstalled, dev server live on 3000, the / status page verified in a
+real browser — the release link resolves to the live v0.13.0 Release).

@@ -84,17 +84,18 @@ GitHub Release carries the 14-item owner checklist as its notes.
   APK (`clavis-mobile-v0.13.0.apk`) and the 14-item checklist notes.
 - No `artifacts/` on a fresh clone (gitignored; the APK ships via the
   Release — §73's channel); `packages/app/android/` is prebuild CNG,
-  regenerate only for a release build. The Android SDK is at
-  ~/android-sdk if the sandbox survives (every reset eats it — the
-  Session-11 recipe in BUILD_LOG rebuilds it).
+  regenerate only for a release build. The Android SDK was freed after
+  the v0.13.0 release to restore the host's disk margin — the
+  Session-11 recipe in BUILD_LOG rebuilds it as ever.
 - **The sandbox's disk janitor** (recorded in this session's BUILD_LOG
-  saga): it eats `node_modules` trees under `/home/z/my-project` at
-  ~80%+ disk usage — mid-build, mid-idle, tarball insurance included
-  (a 184 MB tar was truncated in place). The working tree moved to
-  `/home/z/Clavis-mobile` (outside its scan) to finish this build. A
-  fresh session re-clones wherever it likes — but if it clones under
-  my-project during a release build at high disk, move it out BEFORE
-  the gradle rounds.
+  saga + its post-release correction): at ~80-85%+ disk usage it eats
+  `node_modules`-shaped trees ANYWHERE (mid-build, mid-idle —
+  my-project's own included, three trees this session) and truncates
+  large tarballs in place. The v0.13.0 build survived by keeping usage
+  below the trigger (freeing the SDK + caches after the APK landed).
+  A release-build session on a fresh sandbox: install the SDK, host
+  sacrifice FIRST (stay under ~80%), and if a tree is eaten anyway,
+  reinstall and resume — every gradle round's task outputs persist.
 - Phase 2's own §4 checkpoint runs on the v0.13.0 device report; the
   roadmap's STATUS lines record phase standing.
 - The Clavis (desktop) repo carries the Phase-2.5 direction in its
