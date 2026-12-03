@@ -319,11 +319,16 @@ describe("§16 the wiring scan (D36 source discipline)", () => {
     expect(sheet).not.toContain('dispatch("getGroupCopyText"');
   });
 
-  it("the Library header carries the summon button and renders the sheet", () => {
+  it("the summon buttons render — the Library header's (§103.8) and the tab bar's (§99/§112); the sheet mounts at the tab shell", () => {
     const home = src("../ui/LibraryHome.tsx");
     expect(home).toContain("accessibilityLabel={quick.summon}");
     expect(home).toContain("setQuickOpen(true)");
-    expect(home).toContain("<QuickSheet");
+    // §112: the sheet + its state hoisted to the tab shell (any tab can
+    // summon); the header button stays and sets the shell's state.
+    const shell = src("../ui/TabShell.tsx");
+    expect(shell).toContain("<QuickSheet");
+    expect(shell).toContain("accessibilityLabel={quick.summon}");
+    expect(shell).toContain("setQuickOpen(true)");
   });
 
   it("the Diagnostics card carries the sheet rows (§100 — the owner reads the budget)", () => {

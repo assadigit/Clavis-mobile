@@ -1,0 +1,188 @@
+/**
+ * The Trash view (§112, Roadmap Phase 2 session 1 — SPEC §5.7's soft-delete
+ * home, matrix row M-46): every soft-deleted entry (name, type, deleted
+ * date) with per-row Restore / Delete forever and the header's Empty trash.
+ *
+ * The three result toasts are §8.2's exact sentences (@clavis/strings'
+ * trash.*): Restored “{name}”. / Deleted “{name}” forever. / Trash emptied.
+ * No confirmations (§5.7: no are-you-sure outside the shared modals,
+ * Replace-everything imports, and the two-step inline delete) — everything
+ * here is already in the trash; Delete forever and Empty trash write the
+ * tombstones the core keeps final (gone stays gone, D§42/D§46).
+ *
+ * §89: the list is a vertical scroller — the measured top-pin wires both
+ * halves like every other list (a short trash list must not float
+ * mid-frame). §81 discipline: button/header/alert roles only. Tokens
+ * only. Read-only vaults hide every write affordance (the banners explain
+ * why — the LibraryHome precedent).
+ */
+
+import { useCallback } from "react";
+import { FlatList, Pressable, View } from "react-native";
+import { AppText as Text } from "./AppText";
+import type { DispatchFn } from "./EntryDetail";
+import { EntryTile } from "./TypeGlyph";
+import { Toast, useToast } from "./Toast";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import { strings, tabs, trashView } from "../strings";
+import type { LibraryModel, TrashRow } from "../core/libraryModel";
+
+export function TrashView({
+  model,
+  dispatch,
+  onChanged,
+}: {
+  /** The redacted snapshot (trashRows derives from it). */
+  model: LibraryModel;
+  dispatch: DispatchFn;
+  /** The shell's refresh — every mutation re-reads the model everywhere. */
+  onChanged: () => void;
+}) {
+  const top = useTopAlignedScroll();
+  const { toast, show, dismiss } = useToast();
+
+  /** One action, one toast — §8.2's sentences on success, the core's own
+   * error verbatim on refusal (the read-only banner explains the rest). */
+  const run = useCallback(
+    (
+      action: "restoreEntry" | "purgeEntry" | "emptyTrash",
+      payload: Record<string, unknown>,
+      message: string,
+    ) => {
+      try {
+        const r = dispatch(action, payload);
+        if (r["ok"] === true) {
+          onChanged();
+          show(message);
+          return;
+        }
+        show(typeof r["error"] === "string" ? (r["error"] as string) : trashView.failed);
+      } catch {
+        show(trashView.failed);
+      }
+    },
+    [dispatch, onChanged, show],
+  );
+
+  const restore = useCallback(
+    (row: TrashRow) =>
+      run("restoreEntry", { kind: row.kind, id: row.id }, strings.trash.restored(row.name)),
+    [run],
+  );
+  const purge = useCallback(
+    (row: TrashRow) =>
+      run("purgeEntry", { kind: row.kind, id: row.id }, strings.trash.purged(row.name)),
+    [run],
+  );
+  const empty = useCallback(() => run("emptyTrash", {}, strings.trash.emptied), [run]);
+
+  return (
+    <View className="flex-1 gap-3 px-4 py-4">
+      {/* header: the title + Empty trash (destructive voice; §5.7's letter —
+       *  no confirmation: everything here is already in the trash). */}
+      <View className="flex-row items-center justify-between">
+        <Text
+          accessibilityRole="header"
+          className="text-xl font-semibold text-ink dark:text-ink-night"
+        >
+          {tabs.trash}
+        </Text>
+        {model.trashRows.length > 0 && !model.readOnly ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={trashView.emptyTrash}
+            onPress={empty}
+            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+          >
+            <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+              {trashView.emptyTrash}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <FlatList
+        data={model.trashRows}
+        keyExtractor={(row) => row.id}
+        keyboardShouldPersistTaps="handled"
+        /* §89: the measured top-pin — the same rule as every vertical
+         * scroller in the app, both halves on the same element. */
+        onLayout={top.onLayout}
+        contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
+        renderItem={({ item }) => (
+          <TrashRowCard
+            row={item}
+            readOnly={model.readOnly}
+            onRestore={() => restore(item)}
+            onPurge={() => purge(item)}
+          />
+        )}
+        ListEmptyComponent={
+          <View className="flex-1 items-center justify-center gap-1 py-12">
+            <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+              {trashView.emptyHint}
+            </Text>
+          </View>
+        }
+      />
+      <Toast toast={toast} onDismiss={dismiss} />
+    </View>
+  );
+}
+
+/**
+ * One soft-deleted entry: EntryTile + name + (type · deleted date), with
+ * Restore and Delete forever (destructive) on the trailing edge. The row
+ * itself is inert — there is no trash detail; the actions are the surface.
+ */
+function TrashRowCard({
+  row,
+  readOnly,
+  onRestore,
+  onPurge,
+}: {
+  row: TrashRow;
+  readOnly: boolean;
+  onRestore: () => void;
+  onPurge: () => void;
+}) {
+  // The ISO date (YYYY-MM-DD) — stable, Latin digits (§88's numerals rule).
+  const deletedOn = row.deletedAt.slice(0, 10);
+  const meta = `${row.kind === "group" ? trashView.kindGroup : trashView.kindItem} · ${trashView.deletedOn(deletedOn)}`;
+  return (
+    <View className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 dark:border-line-night dark:bg-surface-night">
+      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} />
+      <View className="min-w-0 flex-1 gap-1">
+        <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
+          {row.name}
+        </Text>
+        <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+          {meta}
+          {row.categoryName !== "" ? ` · ${row.categoryName}` : ""}
+        </Text>
+      </View>
+      {readOnly ? null : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={trashView.restore}
+            onPress={onRestore}
+            className="min-h-11 items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
+          >
+            <Text className="text-sm font-medium text-brand">{trashView.restore}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={trashView.deleteForever}
+            onPress={onPurge}
+            className="min-h-11 items-center justify-center rounded-lg px-2 active:opacity-80"
+          >
+            <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
+              {trashView.deleteForever}
+            </Text>
+          </Pressable>
+        </>
+      )}
+    </View>
+  );
+}

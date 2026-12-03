@@ -78,6 +78,24 @@ export interface LibraryCategory {
   readonly entryCount: number;
 }
 
+/**
+ * One soft-deleted entry (§112, Roadmap Phase 2 — the Trash view's row,
+ * §5.7's soft-delete home). No value ever crosses (T3): a name, a kind,
+ * a date — nothing to leak.
+ */
+export interface TrashRow {
+  readonly kind: "item" | "group";
+  readonly id: string;
+  readonly name: string;
+  /** §88: the owner-picked emoji icon ("" = none — the type glyph shows). */
+  readonly icon: string;
+  readonly isSecret: boolean;
+  /** When the entry was soft-deleted (ISO-8601 — never null by construction). */
+  readonly deletedAt: string;
+  /** "" when the entry had no category (context on the row). */
+  readonly categoryName: string;
+}
+
 /** The full model the Library home renders (session.libraryView()'s v2). */
 export interface LibraryModel {
   readonly rows: ReadonlyArray<LibraryRow>;
@@ -97,6 +115,9 @@ export interface LibraryModel {
   /** All live entries (items + groups) — the desktop sidebar's "All" count. */
   readonly totalLive: number;
   readonly trashCount: number;
+  /** §112: the soft-deleted entries, most-recently-deleted first (the
+   *  Trash view's list; restore/purge/empty act on these by kind+id). */
+  readonly trashRows: ReadonlyArray<TrashRow>;
   /** §5.11 first-run voice: no items and no groups yet. */
   readonly firstRun: boolean;
   readonly readOnly: boolean;
@@ -132,6 +153,48 @@ function isDoc(g: UIGroup): boolean {
 /** categoryNameOf: "" for null/dangling ids (names built from state). */
 function categoryNameOf(categoryId: string | null, names: ReadonlyMap<string, string>): string {
   return categoryId !== null ? names.get(categoryId) ?? "" : "";
+}
+
+/**
+ * The soft-deleted entries (items + groups), most-recently-deleted first
+ * (§112 — the Trash view's list; ids break ties so the order is stable
+ * for the tests). ISO-8601 strings compare chronologically.
+ */
+function buildTrashRows(
+  data: StateEnvelope["data"],
+  names: ReadonlyMap<string, string>,
+): TrashRow[] {
+  const rows: TrashRow[] = [];
+  for (const it of data.items) {
+    if (it.deletedAt !== null) {
+      rows.push({
+        kind: "item",
+        id: it.id,
+        name: it.name,
+        icon: it.icon ?? "",
+        isSecret: it.isSecret,
+        deletedAt: it.deletedAt,
+        categoryName: categoryNameOf(it.categoryId ?? null, names),
+      });
+    }
+  }
+  for (const g of data.groups) {
+    if (g.deletedAt !== null) {
+      rows.push({
+        kind: "group",
+        id: g.id,
+        name: g.name,
+        icon: g.icon ?? "",
+        isSecret: g.isSecret === true,
+        deletedAt: g.deletedAt,
+        categoryName: categoryNameOf(g.categoryId ?? null, names),
+      });
+    }
+  }
+  rows.sort((a, b) =>
+    a.deletedAt < b.deletedAt ? 1 : a.deletedAt > b.deletedAt ? -1 : a.id < b.id ? -1 : 1,
+  );
+  return rows;
 }
 
 /**
@@ -264,6 +327,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
     trashCount:
       data.items.filter((e) => e.deletedAt !== null).length +
       data.groups.filter((e) => e.deletedAt !== null).length,
+    trashRows: buildTrashRows(data, names),
     firstRun: liveItems.length === 0 && liveGroups.length === 0,
     readOnly: state.readOnly,
     readOnlyReason: state.readOnlyReason,

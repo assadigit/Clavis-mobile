@@ -54,7 +54,6 @@ import {
   createNewVault,
   importFromBackup,
   openVault,
-  type LibraryModel,
   type VaultSession,
 } from "./core/session";
 import { exportAndShareBackup } from "./core/backupExport";
@@ -62,10 +61,9 @@ import { pickAndReadBackup } from "./core/backupImport";
 import { envelopeFileExists } from "./core/persistPort";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
-import { LibraryHome } from "./ui/LibraryHome";
 import { LoadFailedScreen } from "./ui/LoadFailedScreen";
 import { MaskScreen } from "./ui/MaskScreen";
-import { SettingsScreen } from "./ui/SettingsScreen";
+import { TabShell } from "./ui/TabShell";
 import { WelcomeScreen } from "./ui/WelcomeScreen";
 import { library } from "./strings";
 import { perfMark } from "./core/perf";
@@ -85,36 +83,9 @@ type Phase =
   | { readonly kind: "loadfailed" }
   | { readonly kind: "mask" };
 
-/* §86: Settings' seam for the (impossible-in-practice) null-session render
- * — settingsVisible only turns true from the Library (a live session), but
- * the props must stay total; the type-honest fallbacks keep them so. */
-function emptyModel(): LibraryModel {
-  return {
-    rows: [],
-    rowById: new Map(),
-    entries: [],
-    searchIndex: [],
-    categories: [],
-    subtreeByCategory: new Map(),
-    uncategorizedCount: 0,
-    totalLive: 0,
-    trashCount: 0,
-    firstRun: true,
-    readOnly: false,
-    readOnlyReason: null,
-    recoveredNotice: null,
-    showLast4: true,
-  };
-}
-
-function noopDispatch(): Record<string, unknown> {
-  return { ok: false, error: "No vault." };
-}
-
 export default function App() {
   const [phase, setPhase] = useState<Phase>({ kind: "boot" });
   const [session, setSession] = useState<VaultSession | null>(null);
-  const [settingsVisible, setSettingsVisible] = useState(false);
   const [bootstrapBusy, setBootstrapBusy] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   /** §85: "Imported N entries." — shown once on the Library after a
@@ -184,7 +155,6 @@ export default function App() {
     (next: VaultSession, notice: string | null = null) => {
       sessionRef.current = next;
       setSession(next);
-      setSettingsVisible(false);
       setBootstrapError(null);
       setImportNotice(notice);
       goPhase({ kind: "ready" });
@@ -250,7 +220,6 @@ export default function App() {
     const subscription = AppState.addEventListener("change", (next) => {
       if (next === "background") {
         dropSession();
-        setSettingsVisible(false);
         goPhase({ kind: "mask" });
       } else if (next === "active") {
         // Only the mask → active transition re-runs boot (an overlay — the
@@ -401,11 +370,15 @@ export default function App() {
           />
         ) : phase.kind === "loadfailed" ? (
           <LoadFailedScreen onRetry={handleRetry} />
-        ) : settingsVisible ? (
-          <SettingsScreen
-            onClose={() => setSettingsVisible(false)}
-            getModel={() => (session !== null ? session.libraryView() : emptyModel())}
-            dispatch={session !== null ? session.dispatch : noopDispatch}
+        ) : session !== null ? (
+          /* §112: the tab shell (SPEC §3.1's bar — Library/Trash/Settings,
+           *  X-04 confirmed; the §99 key affordance + the hoisted Quick
+           *  sheet and editor live there). */
+          <TabShell
+            getModel={() => session.libraryView()}
+            dispatch={session.dispatch}
+            importNotice={importNotice}
+            onDismissImportNotice={() => setImportNotice(null)}
             themePref={themePref}
             onThemeChange={handleThemeChange}
             onExport={() =>
@@ -413,15 +386,6 @@ export default function App() {
                 ? exportAndShareBackup(session)
                 : Promise.resolve({ ok: false, error: "build" })
             }
-            dark={dark}
-          />
-        ) : session !== null ? (
-          <LibraryHome
-            getModel={() => session.libraryView()}
-            dispatch={session.dispatch}
-            onOpenSettings={() => setSettingsVisible(true)}
-            importNotice={importNotice}
-            onDismissImportNotice={() => setImportNotice(null)}
             dark={dark}
           />
         ) : (

@@ -29,6 +29,13 @@
  *
  * §81 discipline: NO accessibilityRole beyond the Android whitelist
  * (button/header/alert). Virtualized list (D29): FlatList. Tokens only.
+ *
+ * §112 (Roadmap Phase 2): the tab shell owns the editor and the Quick
+ * sheet now — this component opens them through `onOpenEditor` and
+ * `setQuickOpen`, follows shell-side mutations through `vaultVersion`
+ * (model re-read + detail-stack heal), and renders inside the shell's
+ * safe area (its roots are plain Views). Settings is a tab — the header's
+ * Settings button is retired with the swap-over screen.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,57 +48,56 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   filterAndRank,
   type LibraryFilter,
   type LibraryModel,
   type LibraryRow,
 } from "../core/libraryModel";
-import type { QuickRow } from "../core/quickSheetModel";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
-import { EditorSheet, type EditorTarget } from "./EditorSheet";
+import type { EditorTarget } from "./EditorSheet";
 import { KeyGlyph } from "./KeyGlyph";
 import { NewSheet } from "./NewSheet";
-import { QuickSheet } from "./QuickSheet";
 import { EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
+import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
-import { appName, detail, editorToasts, library, newMenu, quick, settingsLock, strings } from "../strings";
+import { appName, detail, editorToasts, library, newMenu, quick, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
-/** The toast hold (desktop toast voice, §5.4 — 2.5 s on a phone). */
-const TOAST_MS = 2500;
 /** §5.7: the delete toast's Undo window (8 s, desktop parity). */
 const UNDO_MS = 8000;
-
-/** One toast: a sentence, and (deletes) an Undo action. */
-interface ToastState {
-  readonly text: string;
-  readonly actionLabel: string | null;
-  readonly onAction: (() => void) | null;
-  readonly duration: number;
-}
 
 export function LibraryHome({
   getModel,
   dispatch,
-  onOpenSettings,
+  dark,
+  onOpenEditor,
+  editorOpen,
+  setQuickOpen,
+  vaultVersion,
   importNotice,
   onDismissImportNotice,
-  dark,
 }: {
   /** Fresh model reads (the session seam — refreshes after every dispatch). */
   getModel: () => LibraryModel;
   dispatch: DispatchFn;
-  onOpenSettings: () => void;
+  /** §86: the effective theme (NewSheet is an RN Modal — a separate root). */
+  dark: boolean;
+  /** §112: opens the editor (the editor lives at the tab shell). */
+  onOpenEditor: (target: EditorTarget) => void;
+  /** §112: true while the shell's editor Modal is open (back defers to it). */
+  editorOpen: boolean;
+  /** §112: the header key summon (§103.8) — the state lives at the shell. */
+  setQuickOpen: (open: boolean) => void;
+  /** §112: bumped by the shell after every shell-side vault mutation —
+   *  the model re-reads and the detail stack heals (rows re-read by id). */
+  vaultVersion: number;
   /** §85: "Imported N entries." — shown once after a completed import. */
   importNotice: string | null;
   onDismissImportNotice: () => void;
-  /** §86: the effective theme (the sheets are RN Modals — separate roots). */
-  dark: boolean;
 }) {
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [query, setQuery] = useState("");
@@ -101,15 +107,13 @@ export function LibraryHome({
    * container's minHeight (the v0.11.0 report: a justify alone left a
    * short container floating mid-frame). */
   const top = useTopAlignedScroll();
-  const [toast, setToast] = useState<ToastState | null>(null);
+  /* §112: the toast surface (extracted — the tab shell and the Trash view
+   * share it); `show` keeps the old showToast name at the call sites. */
+  const { toast, show: showToast, dismiss } = useToast();
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  /** §86: the + menu and the editor (one at a time; NewSheet picks the target). */
+  /** §86: the + menu (NewSheet picks the editor target — the editor itself
+   *  opens at the tab shell, §112). */
   const [newSheetOpen, setNewSheetOpen] = useState(false);
-  const [editor, setEditor] = useState<EditorTarget | null>(null);
-  /** §16 (Roadmap Phase 1): the Quick sheet — summoned from the header key
-   *  button (§103.8); its v0.12.0 RELEASE waits on the owner's Phase-0 gate. */
-  const [quickOpen, setQuickOpen] = useState(false);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* The model follows the session: a new session (App re-render) or an
@@ -118,21 +122,29 @@ export function LibraryHome({
     setModel(getModel());
   }, [getModel]);
 
+  /* §112: the editor and the Quick sheet live at the tab shell — their
+   *  saves, copies, and deletes mutate the vault out there. The shell's
+   *  version counter follows: re-read the model and heal the detail stack
+   *  (each row re-read by id — §86's rebuild, relocated). */
+  useEffect(() => {
+    if (vaultVersion === 0) {
+      return;
+    }
+    const fresh = getModel();
+    setModel(fresh);
+    setDetailStack((stack) => stack.map((r) => fresh.rowById.get(r.id) ?? r));
+  }, [vaultVersion, getModel]);
+
   const refresh = useCallback(() => {
     setModel(getModel());
   }, [getModel]);
 
   const rows = useMemo(() => filterAndRank(model, filter, query), [model, filter, query]);
 
-  const showToast = useCallback((text: string) => {
-    setToast({ text, actionLabel: null, onAction: null, duration: TOAST_MS });
-  }, []);
-
   /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
   const showUndoToast = useCallback(
     (text: string, undoToken: string) => {
-      setToast({
-        text,
+      showToast(text, {
         actionLabel: strings.undo.toast("").action,
         onAction: () => {
           try {
@@ -145,29 +157,11 @@ export function LibraryHome({
         duration: UNDO_MS,
       });
     },
-    [dispatch, refresh],
+    [dispatch, refresh, showToast],
   );
 
   useEffect(() => {
-    if (toast === null) {
-      return;
-    }
-    if (toastTimer.current !== null) {
-      clearTimeout(toastTimer.current);
-    }
-    toastTimer.current = setTimeout(() => setToast(null), toast.duration);
     return () => {
-      if (toastTimer.current !== null) {
-        clearTimeout(toastTimer.current);
-      }
-    };
-  }, [toast]);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimer.current !== null) {
-        clearTimeout(toastTimer.current);
-      }
       if (copiedTimer.current !== null) {
         clearTimeout(copiedTimer.current);
       }
@@ -175,10 +169,13 @@ export function LibraryHome({
   }, []);
 
   /* §3.2: system back pops one level of the detail stack (then the sheets,
-   * most recent first); on the root it falls through (leave the app). */
+   * most recent first); on the root it falls through (the tab shell's own
+   * handler returns to the Library from the other tabs, then out). The
+   * editor check defers to the editor Modal — §112: it lives at the shell
+   * now, so the flag travels in. */
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (editor !== null) {
+      if (editorOpen) {
         return false; // the Modal's own onRequestClose handles it
       }
       if (newSheetOpen) {
@@ -192,7 +189,7 @@ export function LibraryHome({
       return false;
     });
     return () => sub.remove();
-  }, [detailStack.length, editor, newSheetOpen]);
+  }, [detailStack.length, editorOpen, newSheetOpen]);
 
   const openDetail = useCallback((row: LibraryRow) => {
     setDetailStack((stack) => [...stack, row]);
@@ -229,21 +226,9 @@ export function LibraryHome({
     [dispatch, refresh, showToast],
   );
 
-  /* ── §86: the editor lifecycle ─────────────────────────────────────────── */
-
-  /** A completed save: close, refresh, rebuild the stack, toast. */
-  const handleEditorSaved = useCallback(
-    (message: string) => {
-      setEditor(null);
-      const fresh = getModel();
-      setModel(fresh);
-      // The stack's rows are snapshots — re-read each by id (edits rename,
-      // recategorize, repin; ids are stable).
-      setDetailStack((stack) => stack.map((r) => fresh.rowById.get(r.id) ?? r));
-      showToast(message);
-    },
-    [getModel, showToast],
-  );
+  /* ── §86: the editor lifecycle (§112: the sheet itself lives at the tab
+   *    shell — this component opens it through onOpenEditor; the save's
+   *    model re-read + stack heal ride the shell's vaultVersion) ───────── */
 
   /** A delete from a detail screen: dispatch, pop, Undo toast (§5.7). */
   const handleDelete = useCallback(
@@ -269,64 +254,13 @@ export function LibraryHome({
     [dispatch, refresh, showToast, showUndoToast],
   );
 
-  /* ── §16 (Roadmap Phase 1): the Quick sheet's action-card seams ───────── */
-
-  /**
-   * The sheet's Edit action (§103.5): close the sheet, open the editor —
-   * one full-screen modal at a time. The sheet's QuickRow maps back to the
-   * model row the editor targets (ids are stable).
-   */
-  const handleQuickEdit = useCallback(
-    (row: QuickRow) => {
-      setQuickOpen(false);
-      if (row.kind === "category") {
-        return; // folders never offer Edit in the sheet (§103.5)
-      }
-      const libRow = model.rowById.get(row.id);
-      if (libRow === undefined) {
-        return;
-      }
-      setEditor(libRow.kind === "group" ? { mode: "editGroup", row: libRow } : { mode: "editItem", row: libRow });
-    },
-    [model],
-  );
-
-  /**
-   * The sheet's Delete action (§103.5): close the sheet, dispatch, and the
-   * Library's §5.7 Undo toast shows beneath (the v0.12.0 checklist's item).
-   */
-  const handleQuickDelete = useCallback(
-    (row: QuickRow) => {
-      setQuickOpen(false);
-      if (row.kind === "category") {
-        return;
-      }
-      try {
-        const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
-        if (r["ok"] === true && typeof r["undoToken"] === "string") {
-          refresh();
-          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
-          return;
-        }
-        if (r["ok"] === true) {
-          refresh();
-          return;
-        }
-        showToast(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
-      } catch {
-        showToast(editorToasts.deleteFailed);
-      }
-    },
-    [dispatch, refresh, showToast, showUndoToast],
-  );
-
   /* ── the detail stack renders instead of the list when non-empty ─────── */
 
   if (detailStack.length > 0) {
     const top = detailStack[detailStack.length - 1]!;
     const pop = () => setDetailStack((stack) => stack.slice(0, -1));
     return (
-      <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
+      <View className="flex-1">
         {top.kind === "group" ? (
           <GroupDetail
             row={top}
@@ -336,9 +270,9 @@ export function LibraryHome({
             onOpenItem={openItemById}
             showToast={showToast}
             readOnly={model.readOnly}
-            onEdit={() => setEditor({ mode: "editGroup", row: top })}
+            onEdit={() => onOpenEditor({ mode: "editGroup", row: top })}
             onDelete={() => handleDelete(top)}
-            onAddMember={() => setEditor({ mode: "newMember", groupId: top.id })}
+            onAddMember={() => onOpenEditor({ mode: "newMember", groupId: top.id })}
           />
         ) : (
           <ItemDetail
@@ -347,22 +281,12 @@ export function LibraryHome({
             onBack={pop}
             showToast={showToast}
             readOnly={model.readOnly}
-            onEdit={() => setEditor({ mode: "editItem", row: top })}
+            onEdit={() => onOpenEditor({ mode: "editItem", row: top })}
             onDelete={() => handleDelete(top)}
           />
         )}
-        <Toast toast={toast} onDismiss={() => setToast(null)} />
-        {editor !== null ? (
-          <EditorSheet
-            target={editor}
-            categories={model.categories}
-            dispatch={dispatch}
-            dark={dark}
-            onClose={() => setEditor(null)}
-            onSaved={handleEditorSaved}
-          />
-        ) : null}
-      </SafeAreaView>
+        <Toast toast={toast} onDismiss={dismiss} />
+      </View>
     );
   }
 
@@ -383,7 +307,7 @@ export function LibraryHome({
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
+    <View className="flex-1">
       <View className="flex-1 gap-3 px-4 py-4">
         {/* header */}
         <View className="flex-row items-center justify-between">
@@ -394,9 +318,10 @@ export function LibraryHome({
             {appName}
           </Text>
           <View className="flex-row items-center gap-1">
-            {/* §16 (Roadmap Phase 1, §103.8): the Quick sheet's summon —
-             *  the header key button (one summon point; the tab-bar
-             *  affordance rides Phase 2's bar). */}
+            {/* §16 (Roadmap Phase 1, §103.8): the Quick sheet's header
+             *  summon — one summon point here; §112 adds the tab-bar key
+             *  affordance (§99: the sheet from ANY tab — both buttons set
+             *  the shell's state). */}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={quick.summon}
@@ -404,14 +329,6 @@ export function LibraryHome({
               className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
             >
               <KeyGlyph />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={settingsLock.title}
-              onPress={onOpenSettings}
-              className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
-            >
-              <Text className="text-base font-medium text-brand">{settingsLock.title}</Text>
             </Pressable>
           </View>
         </View>
@@ -537,7 +454,7 @@ export function LibraryHome({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={newMenu.item}
-                  onPress={() => setEditor({ mode: "newItem" })}
+                  onPress={() => onOpenEditor({ mode: "newItem" })}
                   className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
                 >
                   <Text className="text-base font-medium text-onBrand">{newMenu.item}</Text>
@@ -545,7 +462,7 @@ export function LibraryHome({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={newMenu.group}
-                  onPress={() => setEditor({ mode: "newGroup" })}
+                  onPress={() => onOpenEditor({ mode: "newGroup" })}
                   className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <Text className="text-base font-medium text-ink dark:text-ink-night">
@@ -605,7 +522,7 @@ export function LibraryHome({
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={newMenu.item}
-                      onPress={() => setEditor({ mode: "newItem" })}
+                      onPress={() => onOpenEditor({ mode: "newItem" })}
                       className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
                     >
                       <Text className="text-base font-medium text-onBrand">{newMenu.item}</Text>
@@ -617,41 +534,19 @@ export function LibraryHome({
           />
         )}
       </View>
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
-      {/* §16 (Roadmap Phase 1): the Quick sheet — the v0.12.0 flagship.
-       *  Rows derive from the model (Recent-first via buildTopEntries);
-       *  its actions close the sheet first (edit → the editor, delete →
-       *  the Library's Undo toast). */}
-      <QuickSheet
-        visible={quickOpen}
-        model={model}
-        dispatch={dispatch}
-        refresh={refresh}
-        dark={dark}
-        onClose={() => setQuickOpen(false)}
-        onEditRow={handleQuickEdit}
-        onDeleteRow={handleQuickDelete}
-      />
+      <Toast toast={toast} onDismiss={dismiss} />
+      {/* §86: the + menu — its target opens the editor at the tab shell
+       *  (§112: the sheet + the editor live there, over any tab). */}
       <NewSheet
         visible={newSheetOpen}
         dark={dark}
         onClose={() => setNewSheetOpen(false)}
         onPick={(target) => {
           setNewSheetOpen(false);
-          setEditor(target);
+          onOpenEditor(target);
         }}
       />
-      {editor !== null ? (
-        <EditorSheet
-          target={editor}
-          categories={model.categories}
-          dispatch={dispatch}
-          dark={dark}
-          onClose={() => setEditor(null)}
-          onSaved={handleEditorSaved}
-        />
-      ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -758,36 +653,5 @@ function EntryRow({
         </Text>
       </Pressable>
     </Pressable>
-  );
-}
-
-/** The transient copy/delete feedback (§5.4's toast voice, bottom-anchored;
- *  deletes carry §5.7's Undo action). */
-function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismiss: () => void }) {
-  if (toast === null) {
-    return null;
-  }
-  return (
-    <View className="absolute bottom-4 left-4 right-4">
-      <View
-        accessibilityRole="alert"
-        className="flex-row items-center gap-3 rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
-      >
-        <Text className="flex-1 text-sm text-ink dark:text-ink-night">{toast.text}</Text>
-        {toast.actionLabel !== null && toast.onAction !== null ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={toast.actionLabel}
-            onPress={() => {
-              toast.onAction?.();
-              onDismiss();
-            }}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
-          >
-            <Text className="text-sm font-medium text-brand">{toast.actionLabel}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
   );
 }

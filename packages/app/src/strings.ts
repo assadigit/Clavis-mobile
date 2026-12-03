@@ -252,6 +252,34 @@ export const quick = {
 } as const;
 
 /**
+ * The tab shell (§112 candidate, Roadmap Phase 2 — SPEC §3.1's bottom bar,
+ * X-04's owner-confirmed shape §95; the §99 key affordance summons the
+ * sheet from any tab). Proposed §8.2 keys: `tabs.*`.
+ */
+export const tabs = {
+  library: "Library",
+  trash: "Trash",
+  settings: "Settings",
+} as const;
+
+/**
+ * The Trash view (§112 candidate, Roadmap Phase 2 — §5.7's soft-delete
+ * home; the three result toasts ride @clavis/strings' `trash.*` verbatim —
+ * Restored “{name}”. / Deleted “{name}” forever. / Trash emptied.).
+ * Proposed §8.2 keys: `trashView.*`.
+ */
+export const trashView = {
+  emptyHint: "Trash is empty.",
+  restore: "Restore",
+  deleteForever: "Delete forever",
+  emptyTrash: "Empty trash",
+  deletedOn: (date: string) => `Deleted ${date}`,
+  kindItem: "Item",
+  kindGroup: "Group",
+  failed: "Could not update the trash. Try again.",
+} as const;
+
+/**
  * The D53 Diagnostics card (§100 candidate, Roadmap Phase 0 — the §3.5
  * measurement instrument's owner-facing surface, rendered in Settings ONLY
  * in builds compiled with the perf flag). Proposed §8.2 keys:

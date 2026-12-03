@@ -88,6 +88,10 @@ export interface QuickSheetProps {
   /** §86: the carrier holds the dark class (RN Modal = a separate root). */
   dark: boolean;
   onClose: () => void;
+  /** §112: the footer's "Open Clavis" — when the sheet summons over the
+   * Trash/Settings tabs, the affordance lands on the Library (the shell
+   * closes + switches); falls back to a plain close when not provided. */
+  onOpenLibrary?: () => void;
   /** The action card's Edit — the parent closes the sheet and opens the
    * editor (one full-screen modal at a time, §103.5). */
   onEditRow: (row: QuickRow) => void;
@@ -103,6 +107,7 @@ export function QuickSheet({
   refresh,
   dark,
   onClose,
+  onOpenLibrary,
   onEditRow,
   onDeleteRow,
 }: QuickSheetProps) {
@@ -384,7 +389,7 @@ export function QuickSheet({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={quick.openLibrary}
-                onPress={onClose}
+                onPress={onOpenLibrary ?? onClose}
                 className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
               >
                 <Text className="text-sm font-semibold text-onBrand">{quick.openLibrary}</Text>

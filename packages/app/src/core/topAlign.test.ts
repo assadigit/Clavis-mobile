@@ -112,11 +112,12 @@ describe("every vertical scroller pins its content from the top (§89)", () => {
   const scrollers = findScrollers(join(__dirname, "..", "ui"));
 
   it("the scrollers exist (the guard must not go silent)", () => {
-    // 9 today: the library list + the detail shell + Settings + the editor
+    // 10 today: the library list + the detail shell + Settings + the editor
     // body + the category pane + the emoji grid + the Quick sheet's list
-    // (vertical — §16, Roadmap Phase 1), plus the two horizontal chip rows
-    // (LibraryHome, EmojiPicker tabs).
-    expect(scrollers.length).toBeGreaterThanOrEqual(9);
+    // (vertical — §16, Roadmap Phase 1) + the Trash view's list (§112,
+    // Roadmap Phase 2), plus the two horizontal chip rows (LibraryHome,
+    // EmojiPicker tabs).
+    expect(scrollers.length).toBeGreaterThanOrEqual(10);
   });
 
   it("every vertical ScrollView/FlatList wires the measured top-pin (onLayout + top.contentContainerStyle)", () => {

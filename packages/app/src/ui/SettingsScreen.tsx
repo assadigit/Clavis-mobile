@@ -19,12 +19,15 @@
  *
  * Desktop DNA: uppercase micro section headers, surface cards with hairline
  * dividers, the tinted selected pill for the active theme choice.
+ *
+ * §112 (Roadmap Phase 2): Settings is a TAB now (SPEC §3.1's bar) — the
+ * Back button is gone (the bar navigates), the title is the header, and
+ * the root is a plain View inside the tab shell's safe area.
  */
 
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { APP_VERSION } from "@clavis/core";
 import type { ExportOutcome } from "../core/backupExport";
 import type { LibraryModel } from "../core/libraryModel";
@@ -50,7 +53,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function SettingsScreen({
-  onClose,
   getModel,
   dispatch,
   themePref,
@@ -58,7 +60,6 @@ export function SettingsScreen({
   onExport,
   dark,
 }: {
-  onClose: () => void;
   /** Fresh model reads (the session seam — refreshed after the toggle). */
   getModel: () => LibraryModel;
   dispatch: DispatchFn;
@@ -109,28 +110,14 @@ export function SettingsScreen({
   const liveGroups = model.rows.filter((r) => r.kind === "group").length;
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
+    <View className="flex-1">
       <View className="flex-1 gap-4 px-4 py-4">
-        <View className="flex-row items-center justify-between">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={settingsLock.back}
-            onPress={onClose}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
-          >
-            <Text className="text-base font-medium text-brand">{settingsLock.back}</Text>
-          </Pressable>
-          <Text
-            accessibilityRole="header"
-            className="text-xl font-semibold text-ink dark:text-ink-night"
-          >
-            {settingsLock.title}
-          </Text>
-          {/* Balance the Back button so the header title stays centered. */}
-          <View className="min-h-11 px-3" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text className="text-base font-medium text-transparent">{settingsLock.back}</Text>
-          </View>
-        </View>
+        <Text
+          accessibilityRole="header"
+          className="text-xl font-semibold text-ink dark:text-ink-night"
+        >
+          {settingsLock.title}
+        </Text>
 
         {/* §89: onLayout + minHeight — Settings rarely runs short, but the
          * rule is one rule: every vertical scroller pins its content from
@@ -272,6 +259,6 @@ export function SettingsScreen({
           ) : null}
         </ScrollView>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }

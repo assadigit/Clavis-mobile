@@ -95,8 +95,12 @@ function desktopVaultJson(): string {
         ...[1, 2, 3, 4].map((n) => item(`p${n}`, `Prompt ${n}`, "cat-prompt")),
         // 25 uncategorized — the v0.2.0 screen's invisible majority.
         ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25].map((n) => item(`u${n}`, `Uncategorized item ${n}`, null)),
-        // 2 trashed — trash is invisible on the Library BY DESIGN.
-        ...[1, 2].map((n) => item(`t${n}`, `Trashed ${n}`, null, { deletedAt: "2026-11-20T10:00:00Z" })),
+        // 2 trashed — trash is invisible on the Library BY DESIGN. (§112:
+        // far-future dates — the store's 30-day purge runs at load, and
+        // 2026-11-20 fixtures would have been eaten after 2026-12-20,
+        // silently breaking this suite; a far-future deletedAt never ages
+        // out of the window.)
+        ...[1, 2].map((n) => item(`t${n}`, `Trashed ${n}`, null, { deletedAt: "2999-01-01T10:00:00Z" })),
       ],
       groups: [
         // 10 classic groups (3 in Projects, 7 uncategorized).
