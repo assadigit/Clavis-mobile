@@ -1,106 +1,96 @@
-# Handoff — Clavis Mobile (Build Session 19 — Phase 2 OPEN and building: the tab bar + the Trash view DONE, 2026-12-03)
+# Handoff — Clavis Mobile (Build Session 20 — Phase 2 session 2 DONE: import + backups + the §111 pack, 2026-12-03)
 
-Read this first, then DECISIONS.md (§110–§112 are this session's: the
-report, the six requests, the build), then `docs/04-ROADMAP.md` (Phase 2's
-remaining work items + the §111 polish pack + Phase 2.5 + §3's release
-ritual + the v0.13.0 checklist — now 14 items).
+Read this first, then DECISIONS.md (§110–§113 are the live context: the
+report, the six requests, the tab bar, this session's build), then
+`docs/04-ROADMAP.md` (Phase 2's remaining work items + §3's release
+ritual + the v0.13.0 checklist — 14 items).
 
-> **SESSION 20 GOAL (Phase 2, session 2 of ~3 — in progress, this file's
-> header returns to the closed state when it ends):** build the roadmap's
-> Phase 2 session-2 items — (M1) in-Settings **Import backup** (document
-> picker → `importBackupPreview` → Replace-everything with the confirmation
-> naming what is replaced + the pre-import-backup note, or Merge → the
-> Added/updated/skipped summary — into a LIVE vault, both modes), (M2) the
-> **backups list** with per-backup Restore (`restoreBackup` by name), (M3)
-> the **§111 polish pack**: ONE share affordance on items/groups (the
-> Email/Messaging buttons retire), Share backup through the same OS sheet
-> (D9 INTACT), the stroke type-icon set in the brand blue + the material
-> copy glyph replacing COPY text buttons, long-press row actions in the
-> Library (the sheet's action-card pattern reused). New tests: import
-> merge/replace summaries over fixtures; restore-by-name round-trip. NO
-> version bump, NO release (session 3's ritual). Push at the end (D48).
+**Where the project stands: Phase 2 is two sessions in** (the tab bar +
+the Trash view, §112; the in-Settings import + the backups list + the
+§111 polish pack, §113 — commit 6e0dd73, six gates green **278/278**, no
+release: mid-phase). **Session 3 closes the phase**: Start from scratch,
+the dirty-close guard, then the FULL release ritual.
 
-**Where the project stands: v0.12.0 is OUT and its device report is IN**
-(§110: items 1/2/5/6/7 pass; 3–4 "not sure", carried to the v0.13.0
-checklist; the §3.5 numbers were NOT taken — the owner's explicit "go
-next" opened Phase 2 with the debt carried: the v0.13.0 build must ship
-INSTRUMENTED again and its checklist re-requests the numbers; a failed
-budget then re-blocks Phase 3). **Phase 2 session 1 is BUILT and pushed**
-(the tab bar, the §99 key affordance, the Trash view — commit 25679c1,
-six gates green **258/258**, no release: mid-phase). Phase 2 continues
-with sessions 2–3.
+## What Session 20 built (§113 — the next session builds ON this)
 
-## What Session 19 built (§112 — the next session builds ON this)
+- `ui/ImportSheet.tsx` + the App-held `ImportDraft`
+  (`core/backupImport.ts`): Settings → Data tools → **Import backup** →
+  the document picker → the preview sheet (the counts, "Replacing
+  discards your current N items and N groups. Merging keeps both
+  sides.", the pre-import-backup note) → **Merge** or **Replace
+  everything** → the "Imported — added N, updated N, skipped N."
+  summary. The picked file lives at App (§83: the picker backgrounds
+  the app; the flow reopens the session itself via `reopenAfterPicker`,
+  the mask→active boot suppressed while `settingsImportBusyRef` holds);
+  the applied summary rides the draft (a remount can never resurrect
+  the choice). Fragments merge only; the core's errors surface
+  verbatim.
+- `ui/SettingsScreen.tsx`: Data tools grew the Import row (read-only
+  hides it) and the **Share backup** rename (§111.2 — the OS sheet
+  carries the file; Save to Drive / Telegram Saved Messages are native
+  targets, **D9 INTACT**); the **Backups** section lists the sealed
+  snapshots (name · date · size) with per-backup **Restore**
+  (`restoreBackup` by name, the desktop's toast, `onVaultMutation`
+  heals every surface). A flat column — no new scroller, the §89 census
+  stays 10.
+- The **§111 polish pack**: (a) ONE share affordance per item/group
+  (Android's own sheet — the Email/Messaging buttons + their strings
+  retired), (b) Share backup through the same sheet (the rename), (c)
+  the brand-blue stroke type set in `ui/TypeGlyph.tsx` (secret / text /
+  group / **document** / folder, the new `brandNight` slot for dark,
+  §88's emoji still overrides) + the material **CopyGlyph** replacing
+  the COPY text buttons (Library rows, member rows, the sheet's group
+  rows — the primary Copy-value CTAs keep their labels), (d)
+  **long-press row actions in the Library** (`ui/ActionCard.tsx`,
+  extracted from the sheet's card — copy / pin / edit / delete, back
+  closes the card first).
+- Tests: `core/settingsData.test.ts` (20 new — the wire readers, the
+  merge/replace summaries over collision fixtures, the pre-import
+  backup's round-trip, restore-by-name, the §111 wiring scans);
+  **278/278** across 22 files.
 
-- `ui/TabShell.tsx` — the tab shell (SPEC §3.1's bar: Library/Trash/
-  Settings; the §99 key button summons the Quick sheet from ANY tab;
-  the header key button stays). **The shell owns the QuickSheet and
-  EditorSheet mounts** (they overlay any tab), the model re-reads, and
-  the `vaultVersion` counter — the Library follows shell-side mutations
-  through it (model re-read + detail-stack heal). Back: Trash/Settings →
-  Library; Library root → the old handler → out.
-- `ui/TrashView.tsx` — M-46: rows from `model.trashRows` (name, type,
-  deleted date, the §88 icon; T3-clean), per-row Restore / Delete
-  forever, header Empty trash, §8.2's exact toasts, §89 wired, read-only
-  hides the writes.
-- `ui/Toast.tsx` — extracted (component + `useToast`); the Library, the
-  shell, and the Trash share it.
-- `core/libraryModel.ts` — `trashRows` on the model. `ui/QuickSheet.tsx`
-  — optional `onOpenLibrary` (the footer lands on the Library from any
-  tab). Settings/LibraryHome are tab children (the Settings header
-  button + App's swap-over state are GONE; LibraryHome opens the editor
-  through `onOpenEditor`; its BackHandler defers via the `editorOpen`
-  prop).
-- Tests: `core/trashView.test.ts` (11 new — derivation, real-core
-  round-trips, wiring scans); §89 census 9→10; quickSheet summon pins
-  cover both buttons + the shell's mount; the §85 fixture's 30-day time
-  bomb defused (far-future `deletedAt` — §112.7).
-
-## For the next session (Phase 2, session 2 of ~3: import + backups + the polish pack)
+## For the next session (Phase 2, session 3 of 3: reset + guard + the release ritual)
 
 1. Read AGENTS.md (the desktop repo's rules govern this project too),
-   this file, DECISIONS §110–§112, the roadmap's Phase 2 + §111. Re-clone
+   this file, DECISIONS §110–§113, the roadmap's Phase 2 + §3. Re-clone
    both repos with the PAT (expect sandbox resets — Session 19 survived
-   THREE): mobile at github.com/assadigit/Clavis-mobile; the desktop
-   reference at tag `v1.16.0` (commit 194648b) — read-only. Verify
-   state, never assume; `main` should be at Session 19's docs commit.
-2. **Build session 2 per the roadmap's Phase 2 work items:** in-Settings
-   import (document picker → `importBackupPreview` → **Replace
-   everything** confirmation with the pre-import-backup note, or
-   **Merge** → the `Added/updated/skipped` summary — into a LIVE vault,
-   both modes), the **backups list** (per-backup Restore, `restoreBackup`
-   by name), and the **§111 polish pack**: (a) ONE share affordance on
-   items/groups (RN `Share` — Android's native sheet; the Email/
-   Messaging buttons retire), (b) **Share backup** through the same OS
-   sheet (Save to Drive + Telegram Saved Messages as native targets —
-   D9 INTACT, the OS sends, Clavis never holds the INTERNET permission),
-   (c) the stroke type-icon set in the brand blue (single item / group /
-   document group / folder; the §88 emoji overrides) + the material copy
-   glyph replacing COPY text buttons, (d) long-press row actions in the
-   Library (reuse the sheet's action-card pattern — copy/pin/edit/
-   delete). New tests per the roadmap (import merge/replace summaries
-   over fixtures; restore-by-name round-trip; the guard's state machine
-   comes with session 3).
-3. **Then session 3:** Start from scratch (keepSettings, backups erased
-   first), the dirty-close guard ("Discard changes?" — the §8.2 string),
-   and the FULL §3 ritual: version v0.13.0 / versionCode 14 (five
-   places, D52), the six gates, the §78 INSTRUMENTED build
+   THREE, Session 20 opened on a fresh one): mobile at
+   github.com/assadigit/Clavis-mobile; the desktop reference at tag
+   `v1.16.0` (commit 194648b) — read-only. Verify state, never assume;
+   `main` should be at Session 20's docs commit.
+2. **Build the last two work items per the roadmap's Phase 2 list:**
+   - **Start from scratch** (reset): the keepSettings checkbox + the
+     erase-everything confirmation (§8.2: "This cannot be undone. If you
+     might want anything back, export a backup first."), backups erased
+     first (D§47 semantics — the core's `resetAllData` already exists in
+     the service; the UI is the work).
+   - **The dirty-close guard** on EditorSheet ("Discard changes?" —
+     Keep editing / Discard; the §8.2 string `editor.dirtyCloseTitle`
+     finally wired). The guard's state machine gets its tests (the
+     roadmap's line).
+3. **Then the FULL §3 ritual:** version **v0.13.0 / versionCode 14**
+   (five places, D52), the six gates, the §78 **INSTRUMENTED** build
    (`EXPO_PUBLIC_CLAVIS_PERF=1` — §110's debt demands the Diagnostics
-   card again), the GitHub Release with the 14-item checklist as notes,
-   push. **The v0.13.0 checklist (roadmap Phase 2) now carries the
-   carry-forwards (items 8–9), the §3.5 numbers (item 10), and the
-   polish-pack checks (11–14).**
+   card again; a failed budget re-blocks Phase 3), the GitHub Release
+   with the **14-item checklist as the release notes** (roadmap Phase 2
+   — items 1–7 built across the phase, 8–9 the re-confirmations, 10 the
+   §3.5 numbers, 11–14 this session's pack), push. **The Android SDK is
+   GONE** (every reset eats it): reinstall per the Session-11 BUILD_LOG
+   recipe, then §78 as ever (prebuild → the append-guard tail → Metro
+   pre-warm outside the daemon → assembleRelease with the constraints;
+   expect the OOM rounds; copy the APK out the MOMENT it lands).
 4. **Phase 2.5 waits behind Phase 2** (the vault-model design session —
    custom fields + per-item visibility, BOTH platforms; the desktop
-   direction is recorded in the Clavis repo's HANDOFF/DECISIONS; no code
-   before that session). Its spec mini-session produces the questions
-   for the owner (A/B/C/D per AGENTS §1).
-5. **The Android SDK is GONE** (every reset eats it) — needed only at
-   the release session: reinstall per the Session-11 BUILD_LOG recipe,
-   then §78 as ever (prebuild → the append-guard tail → Metro pre-warm
-   outside the daemon → assembleRelease with the constraints +
-   `CLAVIS_ENV=production EXPO_PUBLIC_CLAVIS_PERF=1 CLAVIS_PERF=1`;
-   expect the OOM rounds pattern; copy the APK out the MOMENT it lands).
+   direction is in the Clavis repo's HANDOFF/DECISIONS; no code before
+   that session). Its spec mini-session produces the owner's questions
+   (A/B/C/D per AGENTS §1).
+5. **Reported, not fixed (the honest ledger):** the Quick sheet's
+   action card does not hide its write actions in read-only vaults
+   (pre-existing §103 behavior; the Library's new card mirrors it for
+   parity — the dispatches refuse with the banner's error). A candidate
+   fix rides a later session if the owner notices; also
+   `detail.shareItem`/`shareGroup` are dead §88 strings (unreferenced
+   before this session too).
 6. **PUSH AT THE END OF EVERY SESSION** (D48), after each verified
    milestone where possible. Never commit the PAT, the APK, or the
    android/ tree (gitignored CNG, D51).
@@ -140,10 +130,10 @@ with sessions 2–3.
 
 ## Repo state
 
-- `main` at Session 19's docs commit (25679c1 the build + §112/BUILD_LOG/
-  CHANGELOG/this HANDOFF); the suite **258/258** (21 files), six gates
-  green at HEAD; NO new tag (v0.12.0 remains the release; the v0.13.0 tag
-  comes with the phase's final session).
+- `main` at Session 20's commits (6e0dd73 the build + §113/CHANGELOG/
+  BUILD_LOG/this HANDOFF); the suite **278/278** (22 files), six gates
+  green at HEAD; NO new tag (v0.12.0 remains the release; the v0.13.0
+  tag comes with the phase's final session).
 - No `artifacts/`, no ~/android-sdk (reset victims, gitignored/irrelevant
   until the §78 release session); `packages/app/android/` is prebuild
   CNG, regenerate only for the release build.

@@ -1902,3 +1902,132 @@ VERIFIED (§63).
   everything), the backups list, Start from scratch, the dirty-close
   guard, the §111 polish pack, then the ritual (v0.13.0, versionCode 14,
   instrumented again per §110).
+
+## Build Session 20 (§113) — 2026-12-03 — Phase 2 session 2: the in-Settings import + the backups list + the §111 polish pack (six gates green 278/278; no release — mid-phase)
+
+- **§113 — Phase 2 session 2 BUILT.** The architecture, one entry per
+  structural choice:
+  1. **The import draft lives at App, the sheet at the shell.** §83's
+     lesson is general: the document picker backgrounds the app, the mask
+     unmounts every screen, and screen-local state would drop the very
+     file the owner just picked. The picked bytes + the pick error + the
+     applied summary live in App's `ImportDraft`; TabShell renders
+     `ui/ImportSheet.tsx` over whatever tab is active (§112's
+     the-shell-owns-the-modals rule). The tab may well have reset — the
+     shell remounts when the flow re-adopts the session — and that is
+     fine by design: the import is an app-level continuation, not a
+     Settings-screen-local one.
+  2. **The flow reopens the session itself** (`reopenAfterPicker`): on
+     return from the picker the session was dropped (D18), so the flow
+     re-opens the vault and re-adopts before showing the sheet — NOT a
+     re-key (the first-run import wipes and re-keys; a pick touches
+     nothing on disk), and deliberately WITHOUT §82's empty-vault
+     landing re-check (the owner came from Settings inside this process;
+     a later ordinary mask→return still runs boot's own check, unchanged).
+     While the flow holds `settingsImportBusyRef`, the mask→active boot
+     is suppressed exactly like the bootstrap flows (the §83 race class,
+     now named for both pickers). An overlay picker that never
+     backgrounded the app leaves `sessionRef` alive — the flow reuses it
+     instead of double-opening.
+  3. **The applied summary rides the draft** (`appliedSummary`), not the
+     modal's local state: a background cycle after the apply (the sheet
+     remounts, local state resets) must never resurrect the
+     Replace/Merge choice over an import that already applied.
+     Re-applying IS idempotent (a second merge skips everything; a second
+     replace re-writes the same world), but showing the choice again
+     would read as if it never happened.
+  4. **The sheet is the desktop's dialog, verbatim where the desktop has
+     the words** (settings/import-flows.tsx at v1.16.0): the counts, the
+     Replace warning naming what is replaced ("Replacing discards your
+     current N items and N groups. Merging keeps both sides."), the
+     pre-import-backup note ("A backup of your current data is made
+     first, either way."), Merge / Replace everything, the
+     "Imported — added N, updated N, skipped N." summary. NO second
+     are-you-sure on Replace — the desktop has none, and SPEC §5.7's
+     letter counts Replace-everything imports among the confirmed
+     surfaces; the dialog body IS the confirmation. A clavis-fragment
+     merges only (it is not a vault — desktop parity), and the core's
+     pinned errors surface verbatim (§8.1/D38).
+  5. **The backups list is a flat column, not a nested scroller.** The
+     desktop caps its list with a maxHeight scroll inside one long
+     settings column; on the phone the Settings screen already scrolls,
+     and a nested scroller would fight the thumb. A plain map of rows
+     (name · ISO date · the desktop's formatBytes · Restore) — so the
+     §89 scroller census stays at 10 (no new vertical ScrollView/FlatList
+     anywhere this session). The restore rides the shell's refresh
+     (`onVaultMutation`) — the tab badge, the Library's model, everything
+     re-reads (a restore rolls back the WHOLE vault). Read-only vaults
+     keep the list (a read) and lose the buttons (the LibraryHome/Trash
+     precedent); the Import row hides too (it writes), Share backup
+     stays (it reads).
+  6. **§111.1 — ONE share affordance.** ShareRow drops the Email
+     (mailto:) and Messaging (sms:) buttons with their four strings — RN
+     `Share` IS Android's native sheet (WhatsApp, Gmail, Bluetooth,
+     Telegram, SMS all arrive as OS targets). The strings were §88
+     candidates in the app-side strings module (never §8.2-pinned), so
+     the retirement is a module edit, not a spec change.
+  7. **§111.2 — "Share backup" is the rename, the mechanism was already
+     right.** The export flow has always handed the backup FILE to
+     expo-sharing (the OS sheet; Save to Drive and Telegram Saved
+     Messages are native targets — **D9 intact: the OS sends, Clavis
+     never holds the INTERNET permission**). The work item is the
+     affordance's name: the Data tools row is re-voiced from "Export
+     backup" to "Share backup" (the checklist asks for it by that name);
+     the desktop-voiced "Export backup" label and the never-wired
+     "Backup shared." string retire with it (their last reference died
+     with the rename — `exportFailed` stays, the error banner still
+     uses it).
+  8. **§111.3 — the stroke set + the `brandNight` slot, scoped.** The
+     five glyphs (secret key / text lines / group's stacked cards / the
+     NEW document page / the folder) draw in the brand pair — #175DDC
+     light, #65ABFF dark — via a NEW `brandNight` tailwind slot
+     (`dark.colorPrimary`), because the light brand on the dark well is
+     ~2:1 and §111.3's parenthetical names both values. The slot is
+     deliberately NOT a re-map of `brand`: every existing `text-brand`
+     accent in the app keeps its current dark rendering — §111.3's scope
+     is the type-icon set (plus PinGlyph/CopyGlyph, the same row
+     furniture family); a whole-app dark-brand sweep is its own decision
+     if the owner asks. Document groups now carry their own glyph
+     everywhere the row knows its kind (Library rows, the sheet's rows
+     via a QuickRow `isDocument` lookup, the trash rows); the §88 emoji
+     still overrides.
+  9. **§111.4 — the copy glyph's scope.** The material two-page mark
+     (CopyGlyph) replaces the COPY text affordances: the Library row's
+     trailing button, the group-detail member rows, and the sheet's
+     group rows (their a11y labels stay). The primary CTAs — "Copy
+     value" / "Copy all as markdown" / "Copy document" — keep their
+     full-sentence labels: they are the app's core action buttons, not
+     COPY chips, and the owner's words ("Instead of COPY button…")
+     name the small row affordances. The copied state stays the ✓ it
+     always was.
+  10. **§111.5 — the ActionCard extraction.** The sheet's long-press
+      card moved move-only into `ui/ActionCard.tsx` (ActionCard +
+      ActionCardHeader + ActionRow); the Library's rows reuse it with
+      the same four actions (copy / pin / edit / delete — folders are
+      chips in the Library, so no category case), back closes the card
+      first, and `onTogglePin` went structural so both row types share
+      it. NOTE (reported, not fixed — out of scope): the SHEET's action
+      card does not hide its write actions in read-only vaults (a
+      pre-existing §103 behavior; the dispatches refuse with the
+      banner's error). The Library card mirrors the sheet for parity —
+      the same behavior, deliberately.
+  **Verified this session (the six gates, on the final tree):** typecheck
+  (4 workspaces) · ESLint · `test:core` **278/278** (22 files — 20 new:
+  the wire readers, the merge/replace summaries over collision fixtures
+  [added/updated/skipped exact; the newer side wins both directions;
+  nothing the phone added is lost; the pre-import backup lands and
+  RESTORES the phone's world back], restore-by-name round-trip, the
+  derivation, and the wiring scans for every §111 item) · `lint:tokens`
+  clean · `check:contrast` 30/30 AA · `check:version` OK — v0.12.0 /
+  versionCode 13 (NO bump: the version rides the release commit per the
+  ritual, D52). **NOT verified (the honest ledger):** anything on a
+  device — the import sheet's choreography over the picker cycle, the
+  backups list's restore, the OS share targets actually receiving the
+  backup file, the glyph set's look, the long-press card (all ride the
+  v0.13.0 checklist, items 2–4 and 11–14); the §3.5 numbers (still
+  unmeasured, §110's debt — the v0.13.0 build ships instrumented); no
+  APK was built (the phase releases at its end under §78; the SDK
+  remains absent from the reset sandbox). **Housekeeping note:**
+  `detail.shareItem` / `detail.shareGroup` were already unreferenced at
+  HEAD (pre-existing §88 leftovers) — left alone this session (scope
+  guard), candidates for the next strings tidy.

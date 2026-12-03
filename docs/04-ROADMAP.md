@@ -150,16 +150,18 @@ open until it is green** (roadmap §1's sequencing rule; §107).
 **Rows: M-20 (tab bar), M-46 (Trash), M-49 (import), M-57 (Reset), M-56 (backups list),
 M-25 (dirty-close guard).**
 
-**STATUS (Build Session 19, 2026-12-03): OPENED.** The owner's v0.12.0
-device report is in (§110): items 1, 2, 5, 6, 7 confirmed pass; items 3–4
-came back "not sure" — carried into this phase's checklist below (items
-8–9) for re-confirmation; no failure described, so no §81.3 cycle. The §3.5
-numbers were not taken; the owner's explicit "go next" opens the phase with
-the measurement debt carried (§110) — the v0.13.0 build ships instrumented
-again and its checklist re-requests the numbers (item 10); a failed budget
-at that gate reactivates §100's block ahead of Phase 3. Session 1 (the bar
-+ the Trash view) built in Build Session 19 (§112); the polish pack rides
-sessions 2–3 (§111).
+**STATUS (Build Session 20, 2026-12-03): session 2 of ~3 BUILT.** The
+owner's v0.12.0 device report is in (§110): items 1, 2, 5, 6, 7 confirmed
+pass; items 3–4 came back "not sure" — carried into this phase's checklist
+below (items 8–9) for re-confirmation; no failure described, so no §81.3
+cycle. The §3.5 numbers were not taken; the owner's explicit "go next"
+opens the phase with the measurement debt carried (§110) — the v0.13.0
+build ships instrumented again and its checklist re-requests the numbers
+(item 10); a failed budget at that gate reactivates §100's block ahead of
+Phase 3. Session 1 (the bar + the Trash view) built in Build Session 19
+(§112); session 2 (the in-Settings import + the backups list + the §111
+polish pack) built in Build Session 20 (§113); session 3 remains — Start
+from scratch, the dirty-close guard, and the release ritual.
 
 **Work items:**
 - The bottom tab bar per SPEC §3.1: **Library / Trash / Settings** (Shared joins in

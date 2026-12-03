@@ -3,6 +3,47 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 20 — 2026-12-03 — Phase 2 session 2: the in-Settings import, the backups list, the §111 polish pack (no release — mid-phase)
+
+- **Settings → Data tools grew Import backup** (§113): the document
+  picker → the preview sheet (the counts, "Replacing discards your
+  current N items and N groups. Merging keeps both sides.", and the
+  pre-import-backup note) → **Merge** or **Replace everything** → the
+  full "Imported — added N, updated N, skipped N." summary. Fragments
+  merge only; the core's errors surface verbatim; the picked file lives
+  at App level so the picker's background cycle can never drop it (the
+  §83 lesson), and the flow reopens the session itself on return.
+- **The Backups list** (§113): Settings shows the vault's sealed
+  snapshots (name · date · size) with per-backup **Restore** —
+  `restoreBackup` by name, "Backup “{name}” restored.", and every
+  surface re-reads afterwards. Desktop parity, mobile-shaped (a flat
+  column, no nested scroll).
+- **The §111 polish pack** (the owner's six requests, sessions 2–3 —
+  this is session 2's half): **ONE share affordance** per item/group —
+  Android's own share menu (the separate Email / Messaging buttons are
+  gone); **Share backup** through the same OS sheet (Save to Drive and
+  Telegram Saved Messages arrive as native targets — the no-Internet
+  promise intact: the OS sends, Clavis never holds the permission); the
+  **stroke type-icon set** in the brand blue (distinct single-item /
+  group / document-group / folder marks, dark theme included; the
+  owner-picked emoji still wins); the **material Android copy icon**
+  replacing the COPY text buttons (the Library rows, the member rows,
+  the sheet's group rows); and **long-press row actions in the Library**
+  itself — copy / pin / edit / delete, the sheet's action card reused.
+- **Suite 258 → 278** (20 new tests: the import wire readers; merge and
+  replace summaries over collision fixtures — added/updated/skipped
+  exact, the newer side wins, nothing local is lost, the pre-import
+  backup lands and restores the phone's world back; the restore-by-name
+  round-trip; the wiring scans for every §111 item). **Six gates green**
+  (typecheck, ESLint, test:core 278/278, lint:tokens, contrast 30/30,
+  check:version v0.12.0/13 — no bump, the version rides the release
+  session per the ritual).
+- **Remaining for Phase 2's close** (session 3): Start from scratch
+  (keepSettings, backups erased first), the dirty-close guard, then the
+  full release ritual — v0.13.0 / versionCode 14, instrumented again
+  (the §3.5 numbers are still owed), the 14-item owner checklist as the
+  release notes.
+
 ## Build Session 19 — 2026-12-03 — Phase 2 OPENS: the report processed, the tab bar + the Trash view built (no release — mid-phase)
 
 - **The owner's v0.12.0 device report arrived at last** (DECISIONS §110):

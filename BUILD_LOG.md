@@ -1263,3 +1263,106 @@ no APK built (mid-phase; the SDK is absent from the reset sandbox — the
 Session-11 recipe when the release session needs it); iOS (§63) as ever.
 Everything buildable was built and gate-verified; the suite, the guards,
 and the scans ran green on the final tree.
+
+## Build Session 20 — 2026-12-03 — Phase 2 session 2: the in-Settings import + the backups list + the §111 polish pack (no release — mid-phase)
+
+Phase 2's second build session (§113), on Session 19's tab shell: the
+data-safety half the roadmap names for this phase (import + backups) and
+the §111 polish pack's owner asks. No APK (the phase releases at its end
+under §78; the SDK is still absent from the reset sandbox — the
+Session-11 recipe when the release session needs it).
+
+**What was built (§113, commit 6e0dd73):**
+
+- `ui/ImportSheet.tsx` (new) — the desktop's Import backup dialog,
+  mobile-shaped: the preview (counts, the Replace warning naming what is
+  replaced, the pre-import-backup note), Merge / Replace everything
+  (fragments merge only), and the full "Imported — added N, updated N,
+  skipped N." summary. The core's pinned errors surface verbatim.
+- `core/backupImport.ts` — the picker module grows the flow's node-pure
+  half: the `ImportDraft` type (fileName / text / pickError /
+  appliedSummary), and `parseImportPreview` / `parseImportSummary` (the
+  dispatch envelopes read into honest shapes — tested beside the source,
+  the sheet never re-parses the wire inline).
+- `App.tsx` — the draft lives HERE (§83's lesson: the picker backgrounds
+  the app, the mask unmounts every screen; the picked bytes must
+  survive). `handleSettingsImport` runs the pick, then
+  `reopenAfterPicker` re-adopts the session (no re-key — a pick touches
+  nothing on disk; the §82 landing check is deliberately not re-run),
+  and the mask→active boot is suppressed while the flow holds
+  `settingsImportBusyRef` (the §83 race class, now named for both
+  pickers). The applied summary is written INTO the draft — a background
+  cycle after the apply can never resurrect the choice buttons.
+- `ui/TabShell.tsx` — the ImportSheet mount (conditionally, per draft —
+  the EditorSheet pattern), the Settings seam (onImportStart /
+  importBusy / onVaultMutation), and the applied wrapper (refresh +
+  the draft's summary).
+- `ui/SettingsScreen.tsx` — Data tools grows Import backup (read-only
+  hides it — it writes) and the §111.2 rename: Share backup (the export
+  flow was ALWAYS the OS sheet carrying the file; the row now says so —
+  Save to Drive / Telegram Saved Messages are native targets, D9
+  INTACT). The Backups section: name · ISO date · the desktop's
+  formatBytes · per-backup Restore (`restoreBackup` by name, the
+  desktop's toast, the shell's refresh heals every surface). A FLAT
+  column — no nested scroller, so the §89 census stays 10. The Toast
+  surface joins Settings (the fourth sharer).
+- `core/libraryModel.ts` — `backups` on the model (BackupRow: name /
+  takenAt / sizeBytes, T3-clean) and `isDocument` on TrashRow.
+- `ui/ActionCard.tsx` (new) — the sheet's long-press card extracted
+  move-only (ActionCard + ActionCardHeader + ActionRow); the Library
+  reuses it.
+- `ui/LibraryHome.tsx` — §111.5: long-press on any row opens the action
+  card (copy / pin / edit / delete; back closes the card first), and
+  §111.4: the trailing COPY text becomes the material CopyGlyph (the ✓
+  feedback stays). `onTogglePin` went structural so both row types
+  share it.
+- `ui/EntryDetail.tsx` — §111.1: ONE share affordance (RN Share →
+  Android's own sheet); the Email/Messaging mailto/sms buttons and
+  their four strings retire. The member rows' COPY text → CopyGlyph.
+- `ui/TypeGlyph.tsx` — §111.3: the stroke set in the brand pair
+  (secret key / text lines / group's stacked cards / the NEW document
+  page / the folder), the `brandNight` tailwind slot for dark (#65ABFF
+  — the light brand is ~2:1 on the dark well), EntryTile's isDocument,
+  and CopyGlyph itself.
+- `core/quickSheetModel.ts` — QuickRow.isDocument (the rowById lookup;
+  the Go-shaped search index does not carry the group mode).
+- Strings (app-side seam): `dataTools.*` (desktop-verbatim import +
+  backups sentences), the share/email/message retirements, and the
+  Share backup rename (the dead "Export backup"/"Backup shared." keys
+  go with it).
+
+**Tests: 258 → 278** (21 → 22 files). New `core/settingsData.test.ts`
+(20): the wire readers (a full backup's counts, a fragment's scope, the
+pinned invalid message, malformed envelopes), the import MERGE into a
+live vault over collision fixtures (added 2 / updated 1 / skipped 1
+exact; the newer side wins both directions; nothing the phone added is
+lost; the pre-import backup lands), import REPLACE (the summary counts
+everything; the vault becomes the backup's world; the pre-import
+snapshot RESTORES the phone's world back — checklist item 3's proof),
+restore-by-name (the derivation, the import→regret→restore round-trip,
+the unknown-name refusal), and the wiring scans (every §111 item + the
+App/shell seams). The §89 census stays 10 (the flat backups column adds
+no scroller).
+
+**Gates (the final tree):** typecheck (4 workspaces) · ESLint ·
+`test:core` 278/278 · `lint:tokens` clean · `check:contrast` 30/30 AA ·
+`check:version` OK (v0.12.0 / versionCode 13 — NO bump mid-phase; the
+version rides the release commit per the ritual, D52).
+
+**Honest ledger:** nothing verified on a device — the sheet's
+choreography over the real picker cycle, the restore, the OS share
+targets receiving the file, the glyph set's look, and the long-press
+card all ride the v0.13.0 checklist (items 2–4, 11–14); the §3.5
+numbers remain unmeasured (§110's debt — the v0.13.0 build ships
+instrumented). One pre-existing gap REPORTED, not fixed (scope guard):
+the Quick sheet's action card does not hide its write actions in
+read-only vaults (§103 behavior; the dispatches refuse with the
+banner's error) — the Library's new card mirrors it for parity.
+
+**Next (session 3, the phase's close):** Start from scratch
+(keepSettings, backups erased first — D§47), the dirty-close guard
+("Discard changes?" — the §8.2 string), then the FULL §3 ritual:
+v0.13.0 / versionCode 14 (five places, D52), the INSTRUMENTED §78 build
+(`EXPO_PUBLIC_CLAVIS_PERF=1`), the GitHub Release with the 14-item
+checklist as notes, push. The Android SDK needs its Session-11 recipe
+reinstall first.
