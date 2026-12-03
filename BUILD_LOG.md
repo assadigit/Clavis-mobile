@@ -1518,3 +1518,17 @@ sandbox's own disk janitor, and the record is the honest one):**
 v0.13.0 14-item checklist in the release notes is the verification;
 the §3.5 numbers (the Diagnostics card ships; the owner reads them);
 iOS (§63) as ever.
+
+**The release verified live (post-publish, appended):** the GitHub
+Release is live at
+`github.com/assadigit/Clavis-mobile/releases/tag/v0.13.0` (id 467400801)
+— title "Clavis Mobile v0.13.0 — data safety & movement", not a draft,
+not a prerelease; the asset `clavis-mobile-v0.13.0.apk` (id 826120162)
+state "uploaded", 28,341,704 bytes; read back via the API, and the asset
+DOWNLOADED BACK through the channel — md5
+`e7f58ca8077b97ea5d00a5b5700c75b8`, byte-identical to the local
+`artifacts/Clavis-v0.13.0-rc1.apk`. The tag `v0.13.0` + `main` pushed
+(`01e89a6` on the remote, both — verified by `ls-remote`) with
+`check:version --require-tag` green ("v0.13.0, versionCode 14, tag
+v0.13.0"). The notes carry the 14-item v0.13.0 device-gate checklist +
+the §3.5 measurement protocol + the CHANGELOG/BUILD_LOG pointers.
