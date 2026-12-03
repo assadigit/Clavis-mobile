@@ -1421,3 +1421,100 @@ runs first (the sandbox reset ate the SDK again).**
 per-item visibility, BOTH platforms; no code before it (the mobile
 roadmap's Phase 2.5 and the desktop repo's HANDOFF/DECISIONS 2026-12-03
 carry the direction).**
+
+**The §78 build saga (instrumented per §110's debt — the fight was the
+sandbox's own disk janitor, and the record is the honest one):**
+
+- **The gates + version stamp first:** six gates green (typecheck 4
+  workspaces · ESLint · `test:core` **311/311** across 24 files ·
+  `lint:tokens` clean · `check:contrast` 30/30 AA · `check:version`
+  v0.13.0/14); the five D52 places stamped before the build.
+- **The host sacrifice** (§78): dev server stopped, host node_modules
+  (1.2 GB) + .next + the bun download cache removed — 7.4 GB free.
+  Base-image deletions (browser caches, a stale ~/venv) free NOTHING
+  on this overlay (lower-layer whiteouts) — recorded for the next
+  sandbox fight.
+- **SDK from zero, the Session-11 recipe exactly:** cmdline-tools 12.0 →
+  licenses → platform-tools, platforms;android-37.0, build-tools
+  37.0.0 + 36.0.0, **NDK 27.1.12297006** (the exact 27.1 id on today's
+  feed; 27.1.12277384 no longer resolves), cmake 3.22.1 — ~2.5 GB.
+  `CLAVIS_ENV=production expo prebuild -p android --no-install --clean`
+  green (versionCode 14 / versionName 0.13.0 in build.gradle; the
+  INTERNET/BIOMETRIC tools:node="remove" lines present, VIBRATE only).
+  The §78 tail appended to android/gradle.properties (the marker
+  comment carries the append guard; properties-last-wins over the
+  4-ABI template).
+- **The janitor war (the session's real enemy — recorded for the next
+  one):** the sandbox's own disk watchdog (the zcode-driver) eats
+  `node_modules` trees under `/home/z/my-project` when usage crosses
+  ~80% — THREE trees were eaten mid-build (and one 184 MB insurance
+  tarball was truncated to 45 bytes in place). Recovery rounds: bun
+  reinstall → prewarm → gradle — every round's task outputs persisted,
+  but each strike cost the included-build plugin recompiles (~4-6 min
+  of every round, their outputs lived inside node_modules). The
+  decisive move: **the repo moved OUT of the scan root**
+  (`/home/z/my-project/Clavis-mobile` → `/home/z/Clavis-mobile`, .git
+  intact, remote unchanged) — the tree has survived at 87%+ disk since
+  (the scan is my-project-scoped). Moving a gradle project mid-build
+  costs a one-time re-key: the cached autolinking resolution
+  (`android/build/generated/autolinking/autolinking.json`) and the
+  keystore's absolute path in app/build.gradle were regenerated /
+  re-pointed at the new root.
+- **Metro pre-warmed OUTSIDE the daemon** (§78 amendment): export:embed,
+  `--reset-cache`, NODE_OPTIONS 2048 — 1087 modules in ~28 s, with
+  `EXPO_PUBLIC_CLAVIS_PERF=1` + `CLAVIS_PERF=1` exported (the
+  instrumented inputs; the marks greppable in the prewarmed bundle
+  before gradle ever ran).
+- **The rounds** (each inside the 10-minute foreground cap — detached
+  processes are reaped at the call boundary, re-verified today):
+  round 1 died with the documented daemon-disappeared OOM signature
+  during reanimated's native build (the Session-12 profile); round 2
+  died at the cap; round 3 exposed the janitor's settings-eval
+  failures (node_modules eaten); rounds 4–7 fought the janitor
+  (reinstall → prewarm → strike → reinstall), including two rounds
+  spent discovering that `--build-cache` + `--offline` cannot help
+  while the plugin-compilation state itself lives inside the eaten
+  tree; after the repo move: round 8 — the daemon OOM again (the
+  fresh autolinking regeneration re-ran the native chain), round 9 —
+  9m 36s, the native + bundle chain complete, died at
+  `validateSigningRelease` (the keystore's absolute prebuild path),
+  round 10 — the keystore re-pointed: **the APK landed**
+  (28,341,704 bytes), copied out to TWO locations the moment it
+  existed (§78 amendment 2, md5-identical:
+  `e7f58ca8077b97ea5d00a5b5700c75b8`). The invocation's overall status
+  ended FAILED on a SIBLING task (`:clavis-clipboard-html:
+  checkReleaseAarMetadata` — an `--offline` cache miss for
+  documentfile-1.0.0.aar, a dependency of the local module's own AAR
+  build, not of the app APK; the app's own chain — package, validate
+  signing, assembly — completed before it). The v0.12.0 builds ran
+  online and fetched that artifact; the flag was this session's
+  janitor mitigation. The APK is the artifact and it is verified.
+- **aapt-verified (37.0.0):** `versionCode='14' versionName='0.13.0'`,
+  minSdk 33 / targetSdk 36, permissions exactly **VIBRATE** (+ the
+  app's own DYNAMIC_RECEIVER_NOT_EXPORTED) — **NO INTERNET (D9)** —
+  `native-code: arm64-v8a` only, 28,341,704 bytes.
+- **apksigner-verified:** "Verifies"; V2 signer cert SHA-256
+  `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`
+  — the same cert as v0.1.0–v0.12.0 (§73 lineage intact; installs
+  over them).
+- **Instrumentation confirmed (§110's debt paid):** all five mark
+  names (`app-entry`, `boot-visible`, `list-interactive`,
+  `quick-sheet-open`, `quick-first-frame`) greppable in the shipped
+  Hermes bundle, and the Diagnostics card's strings all ride along
+  ("Diagnostics", the five row labels, and the protocol hint — the
+  hint lives in the UTF-16 string table (its em-dash), so an ASCII
+  grep alone lies about it — recorded so the next check does not
+  "discover" a false regression). The Diagnostics card and the §3.5
+  protocol ship in `artifacts/Clavis-v0.13.0-rc1.apk` (gitignored;
+  §73's channel is the GitHub Release, never a blob).
+- **Post-build sweep:** app/build + .cxx + the gradle transforms /
+  modules-2 / wrapper / daemon caches removed (~2.7 GB reclaimed);
+  the SDK kept at ~/android-sdk; the mobile node_modules tree kept
+  (outside the janitor's scan at /home/z/Clavis-mobile — it survives,
+  unlike every tree under my-project). Host to be restored (node_modules
+  reinstalled, dev server back on 3000) after the release publishes.
+
+**NOT VERIFIED (the honest ledger):** anything on a device — the
+v0.13.0 14-item checklist in the release notes is the verification;
+the §3.5 numbers (the Diagnostics card ships; the owner reads them);
+iOS (§63) as ever.

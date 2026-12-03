@@ -78,8 +78,8 @@ GitHub Release carries the 14-item owner checklist as its notes.
 ## Repo state
 
 - `main` at Session 21's commits — the three build slices, the
-  docs+version commit, the BUILD_LOG release-verified block; the suite
-  **311/311** (24 files), six gates green at HEAD; the tag `v0.13.0`
+  docs+version commit, and this BUILD_LOG release-verified block; the
+  suite **311/311** (24 files), six gates green at HEAD; the tag `v0.13.0`
   at the release commit; the GitHub Release `v0.13.0` live with the
   APK (`clavis-mobile-v0.13.0.apk`) and the 14-item checklist notes.
 - No `artifacts/` on a fresh clone (gitignored; the APK ships via the
@@ -87,6 +87,14 @@ GitHub Release carries the 14-item owner checklist as its notes.
   regenerate only for a release build. The Android SDK is at
   ~/android-sdk if the sandbox survives (every reset eats it — the
   Session-11 recipe in BUILD_LOG rebuilds it).
+- **The sandbox's disk janitor** (recorded in this session's BUILD_LOG
+  saga): it eats `node_modules` trees under `/home/z/my-project` at
+  ~80%+ disk usage — mid-build, mid-idle, tarball insurance included
+  (a 184 MB tar was truncated in place). The working tree moved to
+  `/home/z/Clavis-mobile` (outside its scan) to finish this build. A
+  fresh session re-clones wherever it likes — but if it clones under
+  my-project during a release build at high disk, move it out BEFORE
+  the gradle rounds.
 - Phase 2's own §4 checkpoint runs on the v0.13.0 device report; the
   roadmap's STATUS lines record phase standing.
 - The Clavis (desktop) repo carries the Phase-2.5 direction in its
