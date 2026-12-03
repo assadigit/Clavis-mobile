@@ -3,6 +3,40 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 23, continued — 2026-12-03 (late) — the owner's five answers land: §116; the specs collapse, the versions are named, the implementation OPENS (docs only)
+
+- **The owner answered all five questions as recommended**, minutes after
+  the empty prompt was dispositioned, in the same conversation: Q1 A
+  (additive `omitempty` fields, `schemaVersion` stays 1), Q2 A
+  (lockstep: both apps learn the fields — and the desktop learns §88's
+  `icon` — before any fields-carrying vault crosses devices), Q3 A
+  (vault-stored per-item visibility), Q4 A (the editor sections + the
+  three-way control; the postal-code case needs no extra mechanism), Q5 A
+  (secret-class field values + the full-visibility envelope exception;
+  the copy semantics confirmed, markdown settled as one
+  `field.<name>: <value>` line per field). DECISIONS §116 records the
+  letter-for-letter mapping — including where the spec's own option
+  letters differ from the question letters (custom-fields Decision 5 is
+  its option C, folded into the presented Q4-A).
+- **Both specs collapsed to one option per decision** (status lines →
+  DECIDED; each decision's rejected options kept as one-line "considered
+  and not chosen" notes; the first checklist items checked).
+- **The phase's version numbers named (§116.6): the desktop v1.17.0 +
+  the mobile v0.14.0 / versionCode 15 — a lockstep pair.** Later roadmap
+  phases re-label +1 per the roadmap's own shift rule (Phase 3 →
+  v0.15.0/16 … Phase 8 → v0.20.0/21; §98's record keeps its v0.19.0-era
+  label as history).
+- **The sequencing re-checked and confirmed:** the desktop implementation
+  runs in the Clavis repo under its own AGENTS.md first (its HANDOFF
+  gains an answers-landed block — a docs-only commit there, its own §5/§10
+  pattern), then the mobile port + UI here; the parity reference stays
+  the desktop's tag `v1.16.0` (`194648b`) until its implementation
+  session names the new one. The next-session prompts (the desktop build
+  session, then the mobile port session) are in HANDOFF.
+- Docs only — no code, no version stamps, no release; v0.13.0 stands.
+  The v0.13.0 device-report thread is unchanged; Phase 3 stays gated on
+  it (Phase 2.5's implementation is not).
+
 ## Build Session 23 — 2026-12-03 (late) — the implementation-opening prompt arrived with its answers slot unfilled: the gate held
 
 - The Phase 2.5 implementation-opening prompt arrived announcing "the

@@ -2,8 +2,12 @@
 
 > Agents: read AGENTS.md in the repo root first, and follow it for this whole task.
 
-Status: **DESIGN — awaiting the owner's answers (§115).** No implementation
-before they land. Roadmap Phase 2.5 (§111.6); audit:
+Status: **DECIDED — the owner answered (§116, all five as recommended);
+every open decision below is collapsed to its confirmed option.** The
+implementation opens per §116.7: the desktop repo first (its own session
+under its own AGENTS.md — its v1.17.0 learns `fields` + `visibility` +
+the §88 `icon`), then the mobile port + UI here (v0.14.0 /
+versionCode 15). Roadmap Phase 2.5 (§111.6); audit:
 `docs/audits/2026-12-03-phase-2.5-vault-models.md`.
 
 ## Goal
@@ -57,95 +61,70 @@ round-trips.
   crosses into state **unless the redaction copy strips it**; the mobile
   port must emit the same shape.
 
-## Decision 1 — schema approach (OPEN; owner Q1)
+## Decision 1 — schema approach (DECIDED — owner Q1 = A, §116)
 
-- **A) Additive `omitempty` field, `schemaVersion` stays 1** —
-  `fields?: Array<{ name: string; value: string }> ` on Item (Go:
-  `Fields []CustomField `json:"fields,omitempty"``; TS: optional). Precedent:
-  §40/§44/§51/§88. Byte rule: vaults without fields stay byte-identical.
-  Cost: an **old reader silently strips the field on re-save** — the hazard
-  is managed by release sequencing (decision 2), never by the file. D3 keeps
-  its letter as written. **(Recommended: the established pattern; the cost is
-  process, not format, and the only users are the owner's two devices.)**
-- **B) `schemaVersion` 2 + migration** — old readers refuse writes (their
-  read-only guard fires: "This data was created by a newer version…"), so
-  nothing strips silently. Cost: a coordinated major event (§52: mobile
-  2.0.0, import-only migration, D3 amendment, both repos' version gates, the
-  parity fixtures `desktop-v1.16.0-export.json`), a real migration code path
-  for a first growth, and a permanently heavier format.
-- **C) A now, B reserved** — additive today with an explicit note in
-  DECISIONS that a second format growth (or any per-field security need)
-  triggers the version-bump conversation. (A with a named tripwire.)
+**The additive `omitempty` field, `schemaVersion` stays 1** —
+`fields?: Array<{ name: string; value: string }>` on Item (Go:
+`Fields []CustomField `json:"fields,omitempty"``; TS: optional). Precedent:
+§40/§44/§51/§88. Byte rule: vaults without fields stay byte-identical.
+The old-reader strip hazard is managed by release sequencing (decision 2),
+never by the file; D3 keeps its letter as written. Considered and not
+chosen: the `schemaVersion` 2 bump + migration (old readers would refuse
+writes instead of stripping, but it is a coordinated 2.0.0 major event by
+§52, a real migration path for a first growth, and a permanently heavier
+format) and the A-now-B-reserved tripwire variant.
 
-## Decision 2 — release sequencing (OPEN; owner Q2)
+## Decision 2 — release sequencing (DECIDED — owner Q2 = A, §116)
 
-Both readers strip (audit §7); the field is data, not paint.
+**The lockstep window:** desktop v1.17.0 and the mobile release that
+learns fields (v0.14.0 / versionCode 15, §116.6) ship before any vault
+carrying fields crosses devices; both releases carry the same feature
+note. The owner is the only vault-mover — "lockstep" = update both
+apps, then use the feature. Considered and not chosen: desktop-first
+with a gap (between the releases the phone strips desktop-written fields
+on re-save — the same shape as the live §88 icon hazard, but data) and
+mobile-first (rejected by the recorded direction, §111.6).
 
-- **A) Lockstep window** — desktop v1.17.0 and the mobile release that
-  learns fields ship before any vault carrying fields crosses devices;
-  both releases carry the same feature note. The owner simply updates both
-  before using the feature. **(Recommended: the owner is the only
-  vault-mover; "lockstep" = update both apps, then use the feature.)**
-- **B) Desktop-first, mobile right behind** — the desktop owns the format;
-  its release lands, the mobile follows in its next release. Between the
-  two, the phone strips desktop-written fields on re-save (same shape as
-  the live §88 icon hazard, but data).
-- **C) Mobile-first** — rejected by the recorded direction (§111.6: "the
-  desktop must learn new fields before or lockstep with the mobile") —
-  listed for completeness.
-- Standing hazard to surface with whichever choice: **the desktop at
-  v1.16.0 does not know the mobile's §88 `icon` field and strips icons
-  today**. The desktop release that learns `fields` should learn `icon` in
-  the same version (one sequencing fix, not two).
+**The standing hazard, folded into v1.17.0:** the desktop at v1.16.0
+does not know the mobile's §88 `icon` field and strips icons today — the
+desktop release that learns `fields` learns `icon` in the same version
+(one sequencing fix, not two).
 
-## Decision 3 — the D12 envelope's treatment of custom field values (OPEN; owner Q5)
+## Decision 3 — the D12 envelope's treatment of custom field values (DECIDED — owner Q5 = A, §116)
 
-Custom field values may hold secrets (an account number is a credential).
+**Secret-class: redact + on-demand read.** State carries NO field values;
+the item's state view carries only `fieldsCount` (and the field NAMES,
+which are metadata like `name`/`note` are — names cross in state unredacted,
+same as the item's own `name`/`key`/`note` today). The editor's
+once-per-mount read grows to return the item's value + its fields (or a
+sibling on-demand read — settled at implementation). No per-field last4
+hints in v1 (rows don't show fields; the hint has no consumer). D12's
+letter holds. Considered and not chosen: metadata-class values crossing
+in state (any leaked snapshot — logs, screenshots, JS-heap dumps — would
+carry secret-shaped data; rejected on the roadmap's own threat-model
+line) and the per-field secret flag (strictly more schema + more UI;
+revisit only if per-field masking granularity is wanted). The +1
+(visibility also governing field values) was NOT invoked — field values
+follow this rule, visibility governs the item's value only.
 
-- **A) Secret-class: redact + on-demand read** — state carries NO field
-  values; the item's state view carries only `fieldsCount` (and the field
-  NAMES, which are metadata like `name`/`note` are — names cross in state
-  unredacted, same as the item's own `name`/`key`/`note` today). The
-  editor's once-per-mount read grows to return the item's value + its
-  fields (or a sibling on-demand read). No per-field last4 hints in v1
-  (rows don't show fields; the hint has no consumer). **(Recommended:
-  D12's letter holds — the envelope invariant survives untouched.)**
-- **B) Metadata-class: values cross in state** — simpler UI (detail rows
-  could show field values without fetches), but any state snapshot that
-  leaks (logs, screenshots, memory dumps of the JS heap) carries secret-
-  shaped data the envelope exists to keep out. Rejected on the
-  threat-model line the roadmap itself draws ("the threat model for new
-  secret-bearing fields against the D12 redaction envelope").
-- **C) Per-field secret flag** — `{name, value, isSecret}` with mixed
-  redaction; strictly more schema + more UI; revisit only if the owner
-  wants per-field masking granularity.
+## Decision 4 — editor UI (DECIDED — owner Q4 = A, §116)
 
-## Decision 4 — editor UI (OPEN; owner Q4)
+**A "Custom fields" section in both editors** — under Note: rows of
+(name input, value input, remove); "+ Add field" appends; order is the
+array order (drag-to-reorder later, not v1). Considered and not chosen:
+category templates (categories define field-name templates — more
+structure, more sessions, later first value) and a free-form parsed
+text area (cheapest, but unstructured: no per-field copy, no validation).
 
-- **A) A "Custom fields" section in both editors** — under Note: rows of
-  (name input, value input, remove); "+ Add field" appends; order is the
-  array order (drag-to-reorder later, not v1); the Key row becomes
-  collapsible/hidden per item? — no: the Key row STAYS (it has real copy
-  semantics), but see decision 5 for the postal-code presentation.
-  **(Recommended.)**
-- **B) Category templates** — categories define field-name templates;
-  items inherit. More structure, more sessions, first value is later.
-- **C) A free-form "fields" text area** (`Name: value` lines, parsed) —
-  cheapest, but unstructured (no per-field copy, no validation, the quick
-  parser already exists in the paste box).
+## Decision 5 — the postal-code presentation (DECIDED — the presented Q4-A; this spec's option C, §116)
 
-## Decision 5 — the postal-code presentation, separately (OPEN; owner Q4's second half)
-
-"Key is not relevant here" is a **UI-clutter complaint**, not a format gap.
-
-- **A) Keep Key in the model; the desktop inline editor hides the Key row
-  when the item has none and no group uses it** (too clever — no; see C).
-- **B) Do nothing** — Key already tolerates `""`; the row is one small
-  field.
-- **C) Custom fields make it harmless** — with fields in place, a postal
-  code is "Name: Postal code", "Value: 4656757", Key left empty, and the
-  editor's Key row stays where it is. **(Recommended: no extra mechanism;
-  the custom-fields section IS the option the owner asked for.)**
+**Custom fields make it harmless.** A postal code is "Name: Postal code",
+"Value: 4656757", Key left empty, and the editor's Key row stays where
+it is — no extra mechanism; the custom-fields section IS the option the
+owner asked for. (Letter mapping, recorded so it is never collapsed
+wrongly: the presented Q4-A folded this spec's Decision 4 A + Decision 5
+**C** + the visibility spec's Decision 2 A — §116.4. This decision's own
+option A was the rejected hide-the-Key-row variant.)
 
 ## Decisions settled in this spec (mine to make, cheap/reversible)
 
@@ -159,21 +138,19 @@ Custom field values may hold secrets (an account number is a credential).
 - The dirty-close guard (mobile) compares fields by sequence equality;
   the desktop guard compares its draft the same way.
 
-## Copy semantics (recommendation, rides owner Q5's answer)
+## Copy semantics (CONFIRMED — riding owner Q5 = A, §116)
 
 - **Item Copy** stays exactly "copy the value" (one tap, the core action —
   no change).
 - **Group dotenv copy**: custom fields ride the block as extra lines after
   the item's own line — `FIELDNAME=value` (the field name uppercased +
   deduped through the existing `_2` suffix rule; an empty field name
-  becomes `FIELD`). *(This is a recommendation, not yet owner-confirmed —
-  flagged in Q4/Q5.)*
+  becomes `FIELD`).
 - **Markdown export**: item `.md` gains one header line per field
-  (`field.<name>: <value>`) or a fields section — needs a byte-format
-  decision when implementation opens; import tolerates the absence (old
-  exports keep working).
+  (`field.<name>: <value>`) — the byte format settled by §116.5's rider;
+  import tolerates the absence (old exports keep working).
 
-## Step-by-step plan (post-answers; both platforms, desktop repo first per decision 2)
+## Step-by-step plan (both platforms; the desktop repo first — Q2 = A lockstep, §116)
 
 1. **Desktop repo (its own spec/session per its AGENTS §3):** model +
    normalize (fields, learn `icon` too) → redaction decision wiring →
@@ -194,8 +171,8 @@ Custom field values may hold secrets (an account number is a credential).
 
 ## Done-criteria checklist (to check one by one when built)
 
-- [ ] Owner's answers to Q1–Q5 recorded in DECISIONS (the spec's decision
-      sections collapse to one option each).
+- [x] Owner's answers to Q1–Q5 recorded in DECISIONS (§116 — the spec's
+      decision sections collapse to one option each).
 - [ ] Desktop implementation session completed under the desktop AGENTS.md
       (its own audit/spec per its §3 if anything new surfaces).
 - [ ] A vault with fields round-trips phone → desktop → phone byte-exact

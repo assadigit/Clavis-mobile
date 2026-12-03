@@ -2222,3 +2222,100 @@ VERIFIED (§63).
      per §100/§110. The next session (mobile or desktop) opens on the
      owner's answers; the specs collapse to one option per decision and
      the implementation slices version-number from there.
+
+## Build Session 23 (§116) — 2026-12-03 (late, continued) — the owner's five answers land: all five as recommended; the specs collapse, the phase's version numbers are named, the implementation opens (docs only)
+
+- **§116 — The five owner questions are ANSWERED — all five as the
+  recommended options, given in the Session-23 conversation minutes after
+  the empty prompt was dispositioned (the gate opens; §115's lock
+  lifts).** The mapping is recorded letter-for-letter (the presented
+  Q-forms → the specs' decision sections; note the two spots where the
+  spec's own option letters differ from the question letters):
+  1. **Q1 = A** → custom-fields Decision 1 A: the **additive `omitempty`
+     field on Item, `schemaVersion` stays 1** — Go
+     `Fields []CustomField `json:"fields,omitempty"``, TS optional; the
+     §40/§44/§51/§88 precedent; vaults without fields stay
+     byte-identical; the old-reader strip hazard is managed by release
+     sequencing (Q2), never by the file; D3 keeps its letter as written.
+     B (the version-2 bump) and C (the tripwire) were not chosen.
+  2. **Q2 = A** → custom-fields Decision 2 A: the **lockstep window** —
+     desktop v1.17.0 and the mobile release that learns fields ship
+     before any vault carrying fields crosses devices; both releases
+     carry the same feature note; the owner is the only vault-mover, so
+     "lockstep" = update both apps, then use the feature. The standing
+     hazard is folded in: the desktop at v1.16.0 strips the phone's §88
+     icons today, so **the desktop release that learns `fields` +
+     `visibility` learns `icon` in the same version (v1.17.0) — one
+     sequencing fix, not two.**
+  3. **Q3 = A** → per-item-visibility Decision 1 A: **vault-stored, per
+     item** — e.g. `visibility?: "partial" | "full"` (omitempty; absent
+     = today's behavior = the masked-with-showLast4 rules); set once,
+     both platforms honor it; the schema work rides the same Q1 additive
+     pattern and the same Q2 release window. B (app-local) and C
+     (global default + override) were not chosen.
+  4. **Q4 = A** → the editor UI, all as recommended: custom-fields
+     Decision 4 A (**a "Custom fields" section in both editors** — rows
+     of name input, value input, remove; "+ Add field" appends; order =
+     array order; drag-to-reorder later) + per-item-visibility Decision
+     2 A (**three levels masked/partial/full; `showLast4` stays the
+     global master gate for the partial hint** — off = no hints
+     anywhere) + custom-fields Decision 5 **C** (the postal-code
+     presentation: **no extra mechanism** — a postal code is Name
+     "Postal code", Value "4656757", Key left empty, the Key row stays
+     where it is). *The letter mapping matters: the presented Q4-A folds
+     spec Decision 4 A + Decision 5 C + visibility Decision 2 A —
+     recorded here so no future reader collapses Decision 5 to "A" (its
+     A is the rejected hide-the-Key-row variant).*
+  5. **Q5 = A** → the D12 treatment, both halves as recommended:
+     custom-fields Decision 3 A (**custom field values are secret-class**
+     — state carries NO field values, only `fieldsCount` + the field
+     NAMES, metadata like `name`/`key`/`note` today; the editor's
+     once-per-mount on-demand read grows to return the item's value +
+     its fields; no per-field last4 in v1) + per-item-visibility
+     Decision 3 A (**the full-visibility envelope exception** — the
+     state carries the value ONLY for items the owner marked
+     full-visibility; a deliberate, owner-chosen amendment spelled into
+     SPEC §0.9.4: "values never cross in state, except items the owner
+     marked full-visibility"; the invariant stays testable — state
+     values are `""` OR the item is visibility-full). The +1 (visibility
+     also governing field values) was NOT invoked: visibility governs the
+     item's value; field values follow the custom-fields spec's own
+     secret-class rule. **The copy semantics ride Q5-A as presented and
+     confirmed:** group dotenv copy gains `FIELDNAME=value` lines (the
+     field name uppercased, deduped through the existing `_2` suffix
+     rule; an empty field name becomes `FIELD`); markdown export gains
+     one header line per field (`field.<name>: <value>` — the byte
+     format settled here, per the confirmed rider; import tolerates
+     absence so old exports keep working); **Item Copy stays exactly
+     "copy the value."**
+  6. **The phase's version numbers, named:** the desktop **v1.17.0** (the
+     release that learns `fields` + `visibility` + the §88 `icon`) and
+     the mobile **v0.14.0 / versionCode 15** (the release that first
+     carries them) — a lockstep pair (Q2 = A), both changelogs note them
+     as a pair when they ship. Per the roadmap's own shift rule, the
+     later phases re-label +1: Phase 3 → v0.15.0/16, Phase 4 →
+     v0.16.0/17, Phase 5 → v0.17.0/18, Phase 6 → v0.18.0/19, Phase 7 →
+     v0.19.0/20, Phase 8 → v0.20.0/21 (the §98 record keeps its
+     v0.19.0-era label as history; the roadmap is the live plan).
+  7. **The sequencing, re-checked and confirmed:** the desktop
+     implementation runs **in the Clavis repo under its own AGENTS.md**
+     (its HANDOFF carries the direction at c77cf3b and now the
+     answers-landed block; its own spec per its AGENTS §3 if anything
+     new surfaces; its v1.17.0 also learns the §88 icon field), **then
+     the mobile port + UI follow in this repo** (the 1:1 core port +
+     the parity fixtures, then the app UI). The parity reference stays
+     the desktop's tag `v1.16.0` (commit `194648b`) until the desktop
+     implementation session updates it (once its v1.17.0 lands, the
+     mobile port session builds from that release tag — named in the
+     desktop repo's own handoff then). Both releases ship before the
+     owner creates the first fields-carrying vault.
+  8. **The honest ledger:** docs only again (DECISIONS §116; both specs
+     collapsed to one option per decision; the roadmap's Phase 2.5
+     STATUS + the later-phase relabel; HANDOFF/CHANGELOG; the desktop
+     repo's HANDOFF gains the answers-landed block — a docs-only commit
+     there, its own §5/§10 pattern). No code, no version stamps, no
+     release this session; v0.13.0 stands. Nothing was built, so nothing
+     was run; the six gates stand green on Session 21's record. The
+     v0.13.0 device-report thread is unchanged and still open; Phase 3
+     stays gated on it per §100/§110 (Phase 2.5's implementation is not
+     gated on it).

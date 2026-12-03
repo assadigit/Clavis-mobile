@@ -2,8 +2,11 @@
 
 > Agents: read AGENTS.md in the repo root first, and follow it for this whole task.
 
-Status: **DESIGN — awaiting the owner's answers (§115).** No implementation
-before they land. Roadmap Phase 2.5 (§111.6); audit:
+Status: **DECIDED — the owner answered (§116, all as recommended);
+every open decision below is collapsed to its confirmed option.** The
+implementation opens per §116.7: the desktop repo first (its v1.17.0
+learns `visibility` + `fields` + the §88 `icon`), then the mobile port +
+UI here (v0.14.0 / versionCode 15). Roadmap Phase 2.5 (§111.6); audit:
 `docs/audits/2026-12-03-phase-2.5-vault-models.md`. Sibling spec:
 `custom-fields.md` (same release window, same envelope questions).
 
@@ -61,63 +64,43 @@ same vault file round-trips.
   PER-ENTRY display state (the pinned boolean is the structural precedent
   for per-entry presentation flags).
 
-## Decision 1 — where the preference lives (OPEN; owner Q3)
+## Decision 1 — where the preference lives (DECIDED — owner Q3 = A, §116)
 
-- **A) Vault-stored, per item** — e.g. `visibility?: "partial" | "full"`
-  (omitempty; absent = today's behavior = masked-with-showLast4 rules).
-  Syncs with the vault file: set once, both platforms honor it. Cost:
-  schema work on BOTH platforms + the same release-sequencing question as
-  custom fields (old readers strip it — cosmetic data this time, but the
-  strip is silent). **(Recommended: the owner asked for a per-item choice
-  on both platforms; only the vault carries per-item data across them, and
-  the pair ships in the same window as custom fields anyway.)**
-- **B) App-local, per item** — a display-preferences store outside the
-  vault (the phone's app sandbox; a new local file on the desktop — one
-  does not exist today; even the desktop's window bounds live in the
-  vault's settings block). No schema work, no sequencing, no stripping.
-  Cost: **no sync** (an item can be full on the phone, masked on the
-  desktop), and a brand-new desktop-side persistence surface — more new
-  machinery, not less, once both platforms are counted.
-- **C) Vault-stored, global default + per-item override** —
-  `settings.defaultVisibility` + optional per-item override. Most
-  flexible; more UI than the owner asked for; revisit later.
+**Vault-stored, per item** — e.g. `visibility?: "partial" | "full"`
+(omitempty; absent = today's behavior = masked-with-showLast4 rules).
+Syncs with the vault file: set once, both platforms honor it; the schema
+work rides the same additive pattern and the same lockstep release window
+as custom fields (§116.1–2). Considered and not chosen: app-local (no
+sync — an item can be full on the phone, masked on the desktop — plus a
+brand-new desktop-side persistence surface; even the desktop's window
+bounds live in the vault's settings block today) and global-default +
+per-item-override (most flexible, more UI than the owner asked for;
+revisit later if wanted).
 
-## Decision 2 — the levels and the global setting's role (OPEN; owner Q4)
+## Decision 2 — the levels and the global setting's role (DECIDED — owner Q4 = A, §116)
 
-- **A) Three levels: masked / partial / full; `showLast4` stays the global
-  master gate for the partial hint** — off = no hints anywhere (the existing
-  privacy switch keeps its meaning); on + item `partial` = the hint;
-  item `full` = the value itself. **(Recommended: one new concept, the
-  per-item level; the global keeps its job.)**
-- **B) Three levels; `showLast4` demoted/renamed** — cleaner matrix, more
-  churn (a settings migration question), the owner did not ask.
-- **C) Two levels only (masked / full), drop "partial"** — but the owner's
-  own words say "show only part of it in app or full" — partial is IN the
-  ask.
+**Three levels: masked / partial / full; `showLast4` stays the global
+master gate for the partial hint** — off = no hints anywhere (the existing
+privacy switch keeps its meaning); on + item `partial` = the hint; item
+`full` = the value itself (per decision 3's envelope exception). One new
+concept, the per-item level; the global keeps its job. Considered and not
+chosen: demoting/renaming `showLast4` (cleaner matrix, more churn than the
+ask — a settings migration question the owner did not raise) and
+two-levels-only (the owner's own words put "show only part of it" IN the
+ask).
 
-## Decision 3 — the envelope's treatment of `full` (OPEN; owner Q5)
+## Decision 3 — the envelope's treatment of `full` (DECIDED — owner Q5 = A, §116)
 
-This is the D12 question for this spec. Today values NEVER cross in state
-(only the last-4 hint, gated). A `full` item shown in rows needs its value
-at render time.
-
-- **A) The envelope carries the value for `full` items only** — a
-  deliberate, per-item, owner-chosen exception to D12's letter, spelled
-  into SPEC §0.9.4 as an amendment: "values never cross in state, except
-  items the owner marked full-visibility." The invariant stays testable
-  (state values are `""` OR the item is visibility-full). **(Recommended:
-  the exception is the feature — 'full in app' cannot be built any other
-  way without per-row on-demand fetches, which would hammer the seam and
-  the state-cache.)**
-- **B) `full` means editor + detail surfaces only** (both fetch
-  on-demand already or can): rows keep the hint. D12's letter survives
-  untouched, but "full" is weaker than the owner's words ("show… full" in
-  the app, not just in the editor — and the mobile editor already shows
-  everything per §96; on mobile this option would mean almost nothing
-  changes).
-- **C) Per-row on-demand fetch on desktop, envelope exception on mobile**
-  — the desktop's React list could fetch lazily and cache; two different
-  mechanisms for one feature; rejected as two implementations of one rule.
+**The envelope carries the value for `full` items only** — a deliberate,
+per-item, owner-chosen exception to D12's letter, spelled into SPEC §0.9.4
+as an amendment: "values never cross in state, except items the owner
+marked full-visibility." The invariant stays testable (state values are
+`""` OR the item is visibility-full). Considered and not chosen:
+editor+detail-only "full" (weaker than the owner's words — "show… full"
+in the app, not just in the editor; on mobile, where the editor already
+shows everything per §96, it would mean almost nothing changes) and
+per-row on-demand fetch on desktop (two different mechanisms for one
+feature — rejected as two implementations of one rule).
 
 ## Decisions settled in this spec (mine to make, cheap/reversible)
 
@@ -135,14 +118,13 @@ at render time.
   secrets unless the level says partial/full (the level relaxes the
   editor's masking on desktop, matching the mobile behavior — one rule).
 
-## Interaction with custom fields (sibling spec)
+## Interaction with custom fields (sibling spec — settled by §116.5)
 
-- If custom fields land (they ship in the same window), the visibility
-  level applies to the **item's value**; custom field values follow the
-  custom-fields spec's own envelope decision (recommended: redacted, on
-  demand in the editor). If the owner wants visibility to also govern
-  field values, that is a +1 on Q5's answer (say so and the specs merge
-  the rule).
+Custom fields land in the same window; the visibility level applies to
+the **item's value** only. Custom field values follow the custom-fields
+spec's own envelope decision (secret-class: redacted, fetched on demand
+in the editor). The +1 — visibility also governing field values — was not
+invoked.
 
 ## Step-by-step plan (post-answers; both platforms, desktop repo first per the sequencing answer)
 
@@ -160,7 +142,7 @@ at render time.
 
 ## Done-criteria checklist (to check one by one when built)
 
-- [ ] Owner's answers to Q3–Q5 recorded in DECISIONS; the decision
+- [x] Owner's answers to Q3–Q5 recorded in DECISIONS (§116); the decision
       sections collapse to one option each.
 - [ ] Desktop implementation session completed under the desktop
       AGENTS.md.
