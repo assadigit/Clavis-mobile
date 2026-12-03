@@ -1596,3 +1596,116 @@ v0.13.0 device report (the 14-item checklist; items 8–9 re-confirm
 budget re-blocks Phase 3 per §100/§110), and Phase 2.5's design
 session (custom fields + per-item visibility, BOTH platforms; a spec +
 owner questions, NO implementation code before it).
+
+## Build Session 24 — 2026-12-03 (night) — the Phase 2.5 mobile slice: the v0.14.0 release (the §78 build, four rounds)
+
+**What shipped (§117 — the mobile half of Phase 2.5, ported 1:1 from the
+desktop's tag v1.17.0):**
+
+- **The core port (M1-M4):** `CustomField` + Item `fields`/`visibility`
+  (the Go struct order — `shared < fields < visibility < pinned` — pinned
+  by the mirrored tests as the D3 byte-compat contract; `icon` rides
+  after `name`, this app's own §88 position the desktop finally adopts);
+  normalize coercion (junk visibility → the absent key, junk field
+  entries skipped, `fields: []` re-marshals absent); the store's
+  fields/visibility wiring (`NewItem`/`ItemPatch` present=replace/
+  []=clear + present=set/""=clears; `cleanFields` — name-trim,
+  fully-empty rows dropped, always a fresh slice; `ItemValueFields` —
+  the editor's one-round-trip value+fields read; split/duplicate/
+  delete-snapshot deep-copy their own arrays; `membersToCopyPairs` —
+  the copy block gains `FIELDNAME=value` lines through `FieldKey`
+  (AutoKey with a FIELD empty fallback), the whole block deduping
+  through the one `_2` rule, lineCount counting every line, the
+  .txt/.md exports keeping the plain member block); the envelope
+  (UIItem's name-only `fields` shadow + `fieldsCount`, field VALUES
+  never crossing state, the one §59 owner-chosen exception —
+  visibility-full items carry their value in state, `valueLast4` empty
+  for them, `showLast4` still the master gate for every hint);
+  `getValue` returns value+fields; search gains field NAMES (values
+  never — the rule extends); markdown `.md` gains
+  `field.<name>: <value>` header lines (dotenv-quoted round-trips,
+  case-preserving ordered import, absence tolerated) and the import
+  carries fields into created items (own backing arrays).
+- **The app UI (M5):** EditorSheet's Custom fields section (name/value/
+  remove rows + "+ Add field"; the values arriving through the grown
+  getValue read, never the state) + the three-way visibility control
+  (Masked/Partial/Full, the desktop's labels and notes); the guard's
+  draft grows fields+visibility (sequence-equality comparison + the
+  level); the consumers — Library row preview, Quick-sheet rowPreview,
+  group member rows, the detail's value block (full → the value in the
+  open, no reveal button) and the new Custom-fields card (names always,
+  values only through the on-demand read; the card's own Reveal for
+  full items); strings first (§8.2 discipline, the proposed-keys
+  pattern).
+- **Tests: 339/339 across 26 files** (+28: the desktop's
+  customfields_test/envelope_fields_test/search_test mirrored — the
+  phone-style canonical vault round-trips byte-exact, the key order,
+  the envelope invariants across every dispatch response, the copy
+  block + FieldKey rule + md round-trip + field-free group exports,
+  the field-name search matches/value non-matches; the app side — the
+  draft's fields/visibility seeds + dirty matrix incl. sequence
+  equality and reorder, the row columns incl. the full-value
+  exception, the three preview levels).
+- **Gates:** typecheck (4 workspaces) · ESLint · `test:core` 339/339 ·
+  `lint:tokens` clean · `check:contrast` 30/30 AA · `check:version`
+  — **v0.14.0 / versionCode 15 stamped in the five D52 places**.
+  SPEC §4/§5.2/§5.4/§5.8 amended; DECISIONS §117; CHANGELOG; the
+  roadmap's Phase 2.5 STATUS line.
+
+**The §78 build (four rounds, the documented pattern — no new war):**
+the host sacrifice first (dev server stopped, my-project node_modules +
+.next + the bun cache removed → 7.4 GB free); SDK from zero the
+Session-11 recipe (cmdline-tools 12.0 → licenses → platform-tools,
+platforms;android-37.0, build-tools 37.0.0 + 36.0.0, NDK 27.1.12297006,
+cmake 3.22.1 — 2.7 GB); `CLAVIS_ENV=production expo prebuild -p
+android --no-install --clean` green (versionCode 15 / versionName
+0.14.0; the INTERNET/BIOMETRIC tools:node="remove" lines present,
+VIBRATE only); the §78 tail re-appended to android/gradle.properties
+(the append-guard marker; properties-last-wins). **Round 1** failed on
+the missing SDK location (`local.properties` — fresh prebuild; one
+line). **Round 2** landed the ~2.9 GB dependency fetch and died with
+the documented daemon-disappeared OOM signature during reanimated's
+native build (the KotlinCompileDaemon zombies were killed first; the
+~500 MB gradle-downloaded JDK-17 toolchain + wrapper zips freed after
+it — disk was at 85%). **Round 3** died at the 10-minute foreground
+cap at `minifyReleaseWithR8` (361 tasks' outputs persisted). **Round 4:
+BUILD SUCCESSFUL in 5m 5s** (414 tasks: 140 executed, 274 up-to-date).
+The APK was copied out to TWO locations the moment it existed (§78
+amendment 2; md5 `6378481ed0a90ecad370e98e6219d9c6`).
+
+**aapt-verified (37.0.0):** `versionCode='15' versionName='0.14.0'`,
+minSdk 33 / targetSdk 36, permissions exactly **VIBRATE** (+ the app's
+own DYNAMIC_RECEIVER_NOT_EXPORTED) — **NO INTERNET (D9)** —
+`native-code: arm64-v8a` only, 28,352,436 bytes.
+
+**apksigner-verified:** "Verifies"; V2 signer cert SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`
+— the same cert as v0.1.0–v0.13.0 (§73 lineage intact; installs over
+them).
+
+**Instrumentation confirmed:** all five §3.5 mark names greppable in
+the shipped Hermes bundle, the Diagnostics card's strings ride along
+(the protocol hint in the UTF-16 string table — the ASCII-grep-lies
+note stands), and the new §59 strings ("Custom fields", "Add field",
+"Value visibility") are in the bundle. The Diagnostics card ships in
+`artifacts/Clavis-v0.14.0-rc1.apk` (gitignored; §73's channel is the
+GitHub Release).
+
+**Post-build sweep:** app/build + .cxx + the gradle transforms/
+modules-2 / wrapper / daemon caches removed (99% → 75%); the SDK freed
+after the release publishes (the Session-21 pattern — the host restore
+buys its margin back); the mobile node_modules tree never eaten this
+session (the repo lives at /home/z/clavis-mobile, outside the
+my-project scan root; the janitor's threshold was touched at 93-99%
+during rounds 3-4 but the tree survived).
+
+**NOT VERIFIED (the honest ledger):** a live cross-repo
+phone→desktop→phone execution (no Go toolchain in this sandbox — the
+byte-compat is proven by the mirrored tests on both sides: the same
+canonical phone-style vault round-trips byte-exact in each repo's own
+suite, and the key-order pins agree); anything on a device (the
+release notes' checklist is the verification — the §3.5 numbers and
+the items 8-9 re-confirmations are still the v0.13.0 thread); iOS
+(§63). The host restore (my-project node_modules reinstalled, the dev
+server back on 3000) follows the release publish, per the Session-21
+pattern.
