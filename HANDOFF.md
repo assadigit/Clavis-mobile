@@ -1,4 +1,18 @@
-# Handoff — Clavis Mobile (Build Session 23 — the owner's five answers land: §116; the specs collapse, the versions are named, the implementation OPENS, 2026-12-03 late)
+# Handoff — Clavis Mobile (Build Session 24 — the Phase 2.5 mobile slice: the 1:1 core port + the app UI, v0.14.0, 2026-12-03 night)
+
+> **Session 24's goal (AGENTS §2.6, written before coding):** implement the
+> mobile half of Phase 2.5 — custom fields + per-item visibility — from the
+> desktop's tag `v1.17.0` (commit `02b1d0a`, released and verified — the
+> parity reference per §116.7), releasing as **v0.14.0 / versionCode 15**
+> (the lockstep pair). Milestones: M1 the core model/normalize port
+> (CustomField, Item.fields/visibility, byte-identity + round-trip tests) →
+> M2 the redaction envelope + getValue's grown read + dispatch wiring → M3
+> copy/markdown (FieldKey, the field-bearing copy block, `field.<name>:`
+> .md lines) → M4 search (field names match, values never) → M5 the app UI
+> (EditorSheet's Custom fields section + the three-way visibility control,
+> strings first; row/detail/Quick-sheet/group-member consumers; the guard's
+> fields comparison) → M6 the six gates → M7 the version stamp (five D52
+> places), docs, tag `v0.14.0`, release, push.
 
 Read this first, then DECISIONS.md §115–§116 (the design record, then the
 answers record), then the two collapsed specs (`docs/specs/custom-fields.md`,

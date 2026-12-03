@@ -232,18 +232,17 @@ runs on the owner's v0.13.0 device report.
 
 ### Phase 2.5 — The vault grows: custom fields & per-item visibility (BOTH platforms) (v0.14.0, versionCode 15; the desktop's lockstep pair is v1.17.0) — entered via its design session
 
-**STATUS (Build Session 23, 2026-12-03 late): the owner ANSWERED — all
-five as recommended (§116). The design session's audit
-(`docs/audits/2026-12-03-phase-2.5-vault-models.md`) and two specs
-(`docs/specs/custom-fields.md`, `docs/specs/per-item-visibility.md`)
-are collapsed to one option per decision; the phase's version numbers
-are named (§116.6): the desktop v1.17.0 (learns `fields` +
-`visibility` + the §88 `icon` — one sequencing fix, not two) and the
-mobile v0.14.0 / versionCode 15 — a lockstep pair, both releases
-before any fields-carrying vault crosses devices. The implementation is
-OPEN: the desktop sessions run in the Clavis repo first under its own
-AGENTS.md, then the mobile port + UI here. Later phases' labels shift
-+1 from here (§116.6).**
+**STATUS (Build Session 24, 2026-12-03 night): Phase 2.5 is IMPLEMENTED
+and RELEASED — mobile v0.14.0 / versionCode 15, the lockstep pair with
+the desktop's v1.17.0 (released and verified on its side; both releases
+live before any fields-carrying vault crosses devices). The 1:1 core
+port (model/normalize/envelope/copy/markdown/search, the desktop's own
+tests mirrored — 339/339) + the app UI (EditorSheet's Custom fields
+section + the three-way control, the row/detail/Quick-sheet/member
+consumers, the guard's fields comparison) shipped; DECISIONS §117.
+The v0.13.0 device report thread stays open (Phase 3's gate — items 8–9
+re-confirmations + the §3.5 numbers); Phase 2.5's implementation was NOT
+gated on it.**
 
 **Scheduled by owner instruction 2026-12-03 (§111.6).** Two owner asks, both
 cross-platform: (a) **custom fields** — "some items only have name and value,

@@ -3,6 +3,38 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 24 — 2026-12-03 (night) — Phase 2.5, the mobile slice: custom fields + per-item visibility, released as v0.14.0 (the lockstep pair with desktop v1.17.0)
+
+- **The vault grows (both platforms, one file):** items gain **custom
+  fields** — ordered `name → value` pairs (City → Tehran, PIN → 1234, the
+  postal-code case) — and a per-item **visibility** level for the value
+  (masked / partial / full). `schemaVersion` stays 1; vaults written
+  without the new keys load and save byte-identical. This release is the
+  **lockstep pair with the desktop's v1.17.0** (also released): both apps
+  now know the fields, and the desktop finally stops stripping the
+  phone's icons — update both before moving a vault that carries fields.
+- **The editor:** a "Custom fields" section under Note (name/value/remove
+  rows + "+ Add field") and the three-way visibility control
+  (Masked / Partial / Full). Field values are secret-class: they never
+  ride the state snapshot — the editor's once-per-mount read carries them
+  with the value.
+- **Everywhere a value is shown:** a **partial** item shows the dots +
+  last-4 hint even when non-secret; a **full** item shows the value
+  itself in the open — rows, the Quick sheet, the detail, group member
+  rows (the one deliberate envelope exception, the owner's own choice;
+  what is COPIED never changes). The detail gains a Custom-fields card
+  (names always, values on reveal).
+- **Copy & export:** a group copy gains one `FIELDNAME=value` line per
+  member field (uppercase, `_2` dedupe, empty name → FIELD); item `.md`
+  export gains one `field.<name>: <value>` header line per field
+  (round-trips; old exports keep importing). Item Copy unchanged. Search
+  matches field **names** — never values.
+- Core parity suite **339/339** (+28: the desktop v1.17.0's own tests
+  mirrored — byte-identity, the key order, the envelope invariants, the
+  copy block, the md round-trip, the search rules; the guard's fields
+  comparison). Six gates green. DECISIONS §117; SPEC §4/§5.2/§5.4/§5.8
+  amended.
+
 ## Build Session 23, continued — 2026-12-03 (late) — the owner's five answers land: §116; the specs collapse, the versions are named, the implementation OPENS (docs only)
 
 - **The owner answered all five questions as recommended**, minutes after

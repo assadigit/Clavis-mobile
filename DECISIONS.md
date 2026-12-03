@@ -2319,3 +2319,82 @@ VERIFIED (§63).
      v0.13.0 device-report thread is unchanged and still open; Phase 3
      stays gated on it per §100/§110 (Phase 2.5's implementation is not
      gated on it).
+
+## Build Session 24 (§117) — 2026-12-03 (night) — the Phase 2.5 mobile slice: the 1:1 core port from the desktop's v1.17.0 + the app UI, released as v0.14.0 (versionCode 15) — the lockstep pair
+
+- **§117 — Phase 2.5's mobile half is IMPLEMENTED and RELEASED (v0.14.0 /
+  versionCode 15, the lockstep pair with the desktop's v1.17.0 — both
+  releases now live before any fields-carrying vault crosses devices).**
+  The parity reference was the desktop's tag `v1.17.0` (commit `02b1d0a`,
+  released and verified; the reference the §116.7 sequencing named). The
+  port is 1:1 from the desktop's own implementation commits (M1-M6 there
+  → the mobile's M1-M5+M7 here): the vault model (CustomField, Item
+  `fields`/`visibility`/`icon` positions), the redaction envelope (the
+  name-only fields shadow + fieldsCount, the full-visibility value
+  exception, getValue's grown read), the copy/markdown/search semantics
+  (FieldKey + the field-bearing copy block, `field.<name>:` md lines,
+  field names in the index — values never), and the app UI (EditorSheet's
+  Custom fields section + the three-way control, the row/detail/
+  Quick-sheet/group-member consumers, the guard's fields comparison).
+  The desktop's own tests were mirrored as the mobile's parity suite
+  (customfields.test.ts + envelope-fields.test.ts + the search/md/copy
+  additions): the phone-style canonical vault round-trips byte-exact and
+  the JSON key order `shared < fields < visibility < pinned` is pinned
+  on both sides — the D3 contract.
+1. **No new audit or spec was needed (AGENTS §3's "if anything new
+   surfaces" gate — it did not):** the design was fully settled by the
+   collapsed specs (§115-§116) and the desktop's own v1.17.0 spec was the
+   implementation reference; nothing surfaced that changed the design.
+   The mobile-specific presentation decisions below are the
+   implementation-level, cheap-and-reversible kind — recorded here.
+2. **The mobile's own §59 UI decisions (mine, cheap/reversible):**
+   (a) the editor's Custom fields section renders each row as a bordered
+   card (name input + remove button in a row, the mono value input
+   below — the desktop's single-line triple doesn't fit a phone's width);
+   (b) the three-way control is three buttons in one row
+   (`accessibilityRole="radio"`, the desktop's labels and notes, the
+   non-masked hint line below); (c) **the detail surface's fields card**
+   (the mobile-only surface the collapsed spec named): the NAMES always
+   visible (state metadata, like the note), the VALUES shown only when
+   the detail is revealed — and for visibility-FULL items the card
+   carries its own Reveal (the value block needs none — the value is
+   already in the open); one `getValue` fetch carries both payloads
+   either way; (d) the Library row preview keeps its own
+   pre-existing mobile format (`. key · ••••• hint`) with the levels
+   honored on top: full → the value (standing alone when no meta),
+   partial → dots + the gated hint even when non-secret, masked →
+   today's; the Quick sheet's rowPreview is the desktop's derive rule
+   verbatim (full → value, partial → maskFromLast4, masked →
+   isSecret ? mask : nothing).
+3. **One structural typing decision:** `UIItem` shadows `fields` with the
+   name-only view (`UIField[]`), so it no longer extends the store's
+   `Item` on that key — the search module's builders
+   (`BuildEntries`/`buildSearchEntries`) now take the structural
+   `IndexableVault` union (the store's data OR the redacted envelope):
+   the index reads names/keys/notes/tags/field-NAMES only, so both
+   inputs are index-identical — the app-side callers that pass the state
+   envelope gained an honest signature instead of the prior structural
+   subtyping luck. The core's Go-parity behavior is unchanged (the
+   store's data remains the canonical input; its tests pass unchanged).
+4. **The strings (§8.2 discipline):** `editorFields.customFields*` /
+   `fieldName*` / `addField` / `removeField` / `visibility*` (the
+   desktop's labels and notes verbatim) and `detail.fields` — the
+   proposed-§8.2-keys pattern every mobile surface uses (§85/§86/§114
+   candidates).
+5. **The honest ledger:** the six gates green at the release commit —
+   `typecheck` (4 workspaces), ESLint clean, `test:core` **339/339
+   across 26 files** (+28 over Session 21's 311: 18 core parity tests —
+   the desktop's customfields/envelope/search mirrors; 10 app-side — the
+   guard's fields/visibility dirty matrix incl. sequence equality and
+   reorder, the row columns incl. the full-value exception, the three
+   preview levels), `lint:tokens` clean, `check:contrast` 30/30 AA,
+   `check:version` v0.14.0/15. The §78 build, the aapt/apksigner
+   verification, and the live Release checks are recorded in
+   BUILD_LOG's Session 24 entry. NOT verified here: a live cross-repo
+   phone→desktop→phone execution (no Go toolchain in this sandbox — the
+   byte-compat is proven by the mirrored tests on both sides: the same
+   canonical phone-style vault round-trips byte-exact in each repo's own
+   suite, and the key-order pins agree); anything on a device (the
+   release notes' checklist is the verification, as ever); iOS (§63).
+   The v0.13.0 device-report thread stays open and unchanged; Phase 3
+   stays gated on it (§100/§110).

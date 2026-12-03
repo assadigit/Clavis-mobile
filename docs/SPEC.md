@@ -158,6 +158,19 @@ The vault's plaintext is the desktop's file, byte for byte (D3): `VaultData` wit
 group `isSecret` write no key when falsy). Full shapes, constants, and semantics:
 01-ANALYSIS §1–§3 and §5.
 
+**The v0.14.0 additive fields (Phase 2.5, desktop v1.17.0 DECISIONS §59 — the
+lockstep pair):** Item gains `icon` (after `name` — this app's own §88 field, which
+the desktop's v1.17.0 finally learns so it STOPS STRIPPING the phone's icons),
+`fields` (after `shared`; ordered custom `name → value` pairs, `omitempty`,
+duplicate names allowed — the dotenv dedupe applies at copy time, not storage time)
+and `visibility` (after `fields`; `"partial"` or `"full"`, absent = today's masked
+rules — the vault-stored per-item display level). All three are `omitempty`: vaults
+written without them stay byte-identical through load+save, and older builds ignore
+the unknown keys on load (§4.2 lenient loading) — but strip them on re-save, which
+is why desktop v1.17.0 and mobile v0.14.0 ship as a lockstep pair: both apps learn
+the fields before any fields-carrying vault crosses devices. `schemaVersion`
+stays 1.
+
 At rest, the plaintext never touches disk (D6/D32): the app seals it into
 `vault/clavis-mobile-envelope` — `{format: "clavis-mobile-envelope", envelopeVersion: 1,
 appVersion, nonce, ciphertext}` — AES-256-GCM over the byte-exact `clavis-data.json`,
@@ -199,6 +212,37 @@ metadata only (D12; 01-ANALYSIS §4.6): item → the value; items-group → the 
 Masking: `valueLast4` hint per 01-ANALYSIS §4.2; non-secrets show **nothing** instead of
 lying dots. Clipboard privacy + 60 s auto-clear: §6.3.
 
+**The redaction envelope (amended v0.14.0 — desktop §59's letter, the mobile's
+D12 form).** Values never cross to the app in the state snapshot — the UI receives
+`""` plus the `valueLast4` hint under the rule above, and full values cross only
+through the on-demand reads (`getValue` for the editor and the detail's reveal,
+`getGroupDocument`, `getGroupCopyText`). Two owner-chosen amendments (§116.5) spell
+the Phase 2.5 additions:
+1. **Custom field values are secret-class:** the state view of an item's custom
+   fields carries the field NAMES and a `fieldsCount` only, never the values; the
+   editor's on-demand read (`getValue`) returns the item's value AND its fields in
+   one round trip.
+2. **The full-visibility exception:** an item the owner marked `visibility: "full"`
+   carries its value in state — "values never cross in state, except items the owner
+   marked full-visibility." Every in-app surface may render it directly; the OS
+   clipboard stays governed by `isSecret` as always.
+
+**The per-item visibility levels (v0.14.0 — desktop §59):** `masked` (absent —
+today's rules: secrets show the gated masked preview, non-secrets show nothing) ·
+`partial` (the masked preview with the last-4 hint, shown even for non-secrets —
+the owner asked to see part of it) · `full` (the value itself). `showLast4` stays
+the global master gate for every hint — off = no hints anywhere; it never gates the
+full level's value (that is the exception above). The levels change only what is
+SHOWN; they never change what is copied or the clipboard-privacy verdict.
+
+**The group copy's field lines (v0.14.0):** a group COPY gains one `FIELDNAME=value`
+line per member custom field, after the member's own line (the field name
+uppercased through the key rules; an empty name becomes `FIELD`; the whole block —
+member keys and field keys together — dedupes with `_2` suffixes). The group
+`.md`/`.txt` file exports keep the plain member block — field lines ride the
+interactive copy only (their importers would otherwise read field lines as
+members).
+
 ### §5.3 List & rows
 
 Mixed items+groups list, arrow-key-equivalent focus (keyboard attachments on tablets),
@@ -215,6 +259,20 @@ previews, and the Quick sheet always mask). Enter saves / Ctrl+Enter newline
 becomes keyboard-attachment behavior on devices with hardware keyboards; the
 on-screen form has Save / Cancel / Copy / Duplicate / Delete in the anchored
 action bar (desktop D§37 layout, stacked).
+
+**Custom fields (v0.14.0 — desktop §59):** a "Custom fields" section under Note —
+rows of (name input, value input, remove) with a "+ Add field" button; order is
+the array order (drag-to-reorder later). The VALUES arrive through the
+once-per-mount `getValue` read (secret-class in the state snapshot — names +
+count only). Empty rows (no name AND no value) are dropped on save; duplicate
+names are allowed.
+
+**Value visibility (v0.14.0 — desktop §59):** a three-way control — **Masked**
+(today's rules), **Partial** (the last-4 hint in rows and the Quick sheet, gated
+by Settings' "Show last 4"), **Full** (the value shown in the open everywhere
+in-app). The choice is vault-stored per item and syncs with the vault file; it
+never changes copy behavior. The editor field stays plaintext regardless
+(deviation 5.4-D1 — §96 unchanged).
 
 **Deviations:**
 
@@ -271,7 +329,13 @@ and any visible undo toast (D18).
 **§5.8.1 What moves.** Full backup JSON (replace/merge, fragments auto-detected and
 always merged), per-item/group `.md` and `.txt`, fragments, backup restore by name,
 reset (keepSettings). Formats, front-matter, quoting, `SafeFilename`, and every error
-string: 01-ANALYSIS §3 (actions 31–36) and the desktop SPEC §5.8.
+string: 01-ANALYSIS §3 (actions 31–36) and the desktop SPEC §5.8. Item `.md` export
+gains one `field.<name>: <value>` header line per custom field, after `secret:`, in
+field order (v0.14.0 — desktop §59; values needing it are dotenv-quoted so they
+round-trip); import reads them back in order with the name case preserved and
+tolerates their absence (old exports keep working); field names containing `:` do not
+round-trip through `.md` (the JSON backup does). Group `.md`/`.txt` exports keep the
+plain member block — the field lines ride the group COPY only (§5.2).
 
 **§5.8.2 How files move (D23).** Export → OS share sheet with the desktop's exact file
 names (`clavis-backup-YYYYMMDD-HHMMSS.json`, `clavis-item|group-<safe>-YYYYMMDD-HHMM.json`,
