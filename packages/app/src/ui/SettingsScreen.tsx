@@ -21,6 +21,15 @@
  *   (`restoreBackup` by name — the desktop's Backups list, mobile-shaped:
  *   name · date · size; a flat column inside the screen's own scroller,
  *   no nested scroll to fight the thumb). Metadata only (T3).
+ * - Start from scratch (§114, Roadmap Phase 2 session 3 — the desktop D§47
+ *   reset card, mobile-shaped): a danger-zone section between Backups and
+ *   About; "Erase all data…" opens the small centered confirmation (the
+ *   bullets naming exactly what dies — the entries, the deletion memory,
+ *   every automatic backup — the "Also reset app settings" switch, and
+ *   §8.2's exact warning sentence). The dispatch is the core's own
+ *   `resetAllData` (backups erased FIRST, then the world — D§47's
+ *   semantics ride the core); read-only vaults hide the section (the
+ *   LibraryHome/TrashView precedent — a write affordance).
  * - About: the honest counts + the D52 version stamp (device reports).
  *
  * Desktop DNA: uppercase micro section headers, surface cards with hairline
@@ -43,12 +52,13 @@ import { APP_VERSION } from "@clavis/core";
 import type { ExportOutcome } from "../core/backupExport";
 import type { BackupRow, LibraryModel } from "../core/libraryModel";
 import { perfDelta, perfEnabled } from "../core/perf";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { DispatchFn } from "./EntryDetail";
 import { Toast, useToast } from "./Toast";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
-import { appName, dataTools, perf as perfStrings, settingsContent, settingsLock, strings } from "../strings";
+import { appName, dataTools, perf as perfStrings, resetData, settingsContent, settingsLock, strings } from "../strings";
 
 /** One settings section: the uppercase micro header + its card. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -97,6 +107,12 @@ export function SettingsScreen({
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  /* §114: the reset's confirmation state — the dialog, the "Also reset app
+   * settings" switch (desktop parity: default OFF, the settings stay),
+   * and the working flag that defers the buttons while the erase runs. */
+  const [resetOpen, setResetOpen] = useState(false);
+  const [alsoResetSettings, setAlsoResetSettings] = useState(false);
+  const [resetWorking, setResetWorking] = useState(false);
   /* §89: the measured top-pin (the rule is default-top everywhere). */
   const top = useTopAlignedScroll();
   /* §113: the restore's result toast (the fourth surface sharing the
@@ -141,6 +157,34 @@ export function SettingsScreen({
       show(typeof r["error"] === "string" ? (r["error"] as string) : dataTools.restoreFailed);
     } catch {
       show(dataTools.restoreFailed);
+    }
+  };
+
+  /** §114: Start from scratch — the core's `resetAllData` (backups erased
+   *  FIRST, then the world; keepSettings rides the switch's inverse — the
+   *  desktop's payload shape). A success re-reads THIS screen's model (the
+   *  About counts, the now-empty backups list), heals every other surface
+   * through the shell's refresh, and confirms with the desktop's toast
+   * sentence; a refusal surfaces the core's error verbatim (§8.1/D38). */
+  const runReset = () => {
+    if (resetWorking) {
+      return;
+    }
+    setResetWorking(true);
+    try {
+      const r = dispatch("resetAllData", { keepSettings: !alsoResetSettings });
+      if (r["ok"] === true) {
+        setResetOpen(false);
+        setModel(getModel());
+        onVaultMutation();
+        show(resetData.erasedToast);
+        return;
+      }
+      show(typeof r["error"] === "string" ? (r["error"] as string) : resetData.resetFailed);
+    } catch {
+      show(resetData.resetFailed);
+    } finally {
+      setResetWorking(false);
     }
   };
 
@@ -287,6 +331,32 @@ export function SettingsScreen({
             )}
           </Section>
 
+          {/* ── Start from scratch (§114, the desktop D§47 danger zone —
+           *  between Backups and About, the desktop's own order; a write
+           *  affordance, so read-only vaults hide it) ── */}
+          {model.readOnly ? null : (
+            <Section title={strings.settings.reset.title}>
+              <View className="gap-2 px-4 py-3">
+                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                  {resetData.description}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={resetData.eraseButton}
+                  onPress={() => {
+                    setAlsoResetSettings(false);
+                    setResetOpen(true);
+                  }}
+                  className="min-h-11 self-start items-center justify-center rounded-lg bg-danger px-4 active:opacity-80"
+                >
+                  <Text className="text-base font-medium text-onBrand">
+                    {resetData.eraseButton}
+                  </Text>
+                </Pressable>
+              </View>
+            </Section>
+          )}
+
           {/* ── About ── */}
           <Section title={settingsContent.about}>
             <View className="gap-1 px-4 py-3">
@@ -342,6 +412,60 @@ export function SettingsScreen({
         </ScrollView>
       </View>
       <Toast toast={toast} onDismiss={dismiss} />
+      {/* §114: the erase-everything confirmation — the §8.2 warning sentence,
+       *  the three bullets naming what dies, and the settings switch. The
+       *  scrim and system back are Cancel (never the destructive side). */}
+      {resetOpen ? (
+        <ConfirmDialog
+          dark={dark}
+          title={resetData.modalTitle}
+          cancelLabel={strings.editor.cancel}
+          confirmLabel={resetData.confirmButton}
+          disabled={resetWorking}
+          onCancel={() => {
+            if (!resetWorking) setResetOpen(false);
+          }}
+          onConfirm={runReset}
+        >
+          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+            {resetData.erasesTitle}
+          </Text>
+          <View className="gap-1">
+            {(
+              [
+                resetData.bulletEntries,
+                resetData.bulletDeletionMemory,
+                resetData.bulletBackups(model.backups.length),
+              ] as const
+            ).map((bullet) => (
+              <Text
+                key={bullet}
+                className="text-sm text-ink-muted dark:text-ink-muted-night"
+              >
+                {"• "}
+                {bullet}
+              </Text>
+            ))}
+          </View>
+          <View className="gap-1">
+            <Text className="text-sm text-ink dark:text-ink-night">{resetData.keepLine}</Text>
+            <View className="flex-row items-center justify-between gap-3">
+              <Text className="flex-1 text-sm text-ink-muted dark:text-ink-muted-night">
+                {resetData.alsoResetSettings}
+              </Text>
+              <TokenSwitch
+                value={alsoResetSettings}
+                onValueChange={setAlsoResetSettings}
+                dark={dark}
+                label={resetData.alsoResetSettings}
+              />
+            </View>
+          </View>
+          <Text className="text-xs text-dangerText dark:text-dangerText-night">
+            {strings.settings.reset.confirm}
+          </Text>
+        </ConfirmDialog>
+      ) : null}
     </View>
   );
 }

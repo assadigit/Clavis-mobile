@@ -1,0 +1,98 @@
+/**
+ * The small centered confirm (§114, Roadmap Phase 2 session 3 — the
+ * desktop's small stacked modals, mobile-shaped). The desktop D§47 reset
+ * card and the §53 dirty-close guard are both small confirm modals over
+ * their screens; one shape serves both (reuse before creating — the
+ * §112.3 Toast extraction's own rule).
+ *
+ * A transparent RN Modal: the scrim (tap = cancel), then the centered
+ * card — title, free-form body children, and the two-button row (ghost
+ * Cancel + danger-filled confirm, the EntryDetail confirm's voices).
+ * System back dismisses the dialog itself through RN Modal's own back
+ * channel (onRequestClose = cancel — "Keep editing"/"Cancel" semantics,
+ * never the destructive side).
+ *
+ * §87: the carrier fills the Modal root and carries the dark class (an
+ * RN Modal is its own native root). §81 discipline: button/header/alert
+ * roles only. Tokens only. No scroller (the §89 census does not move).
+ */
+
+import { Modal, Pressable, View } from "react-native";
+import { AppText as Text } from "./AppText";
+
+export function ConfirmDialog({
+  dark,
+  title,
+  cancelLabel,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+  disabled = false,
+  children,
+}: {
+  /** §86/§87: the carrier carries the dark class (a separate native root). */
+  dark: boolean;
+  /** The card's header line. */
+  title: string;
+  /** The cancel side (ghost) — the scrim and system back agree with it. */
+  cancelLabel: string;
+  /** The confirm side (danger fill). */
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+  /** True while the confirm's action runs (both buttons defer). */
+  disabled?: boolean;
+  /** The body: free-form children between the title and the buttons. */
+  children: React.ReactNode;
+}) {
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
+      {/* §87: the carrier must fill the Modal's root (flex-1, always). */}
+      <View className={dark ? "dark flex-1" : "flex-1"}>
+        <Pressable
+          accessibilityLabel={cancelLabel}
+          className="absolute inset-0 bg-scrim dark:bg-scrim-night"
+          onPress={onCancel}
+        />
+        <View className="flex-1 items-center justify-center px-6">
+          <View
+            accessibilityRole="alert"
+            className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
+          >
+            <Text
+              accessibilityRole="header"
+              className="text-lg font-semibold text-ink dark:text-ink-night"
+            >
+              {title}
+            </Text>
+            {children}
+            <View className="flex-row gap-2">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={cancelLabel}
+                onPress={onCancel}
+                disabled={disabled}
+                className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              >
+                <Text className="text-base font-medium text-ink dark:text-ink-night">
+                  {cancelLabel}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={confirmLabel}
+                onPress={onConfirm}
+                disabled={disabled}
+                className={`min-h-11 flex-1 items-center justify-center rounded-lg bg-danger px-4 active:opacity-80 ${
+                  disabled ? "opacity-50" : ""
+                }`}
+              >
+                <Text className="text-base font-medium text-onBrand">{confirmLabel}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}

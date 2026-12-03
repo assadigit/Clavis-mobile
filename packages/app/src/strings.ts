@@ -252,6 +252,63 @@ export const dataTools = {
 } as const;
 
 /**
+ * The Start-from-scratch reset (§114 candidate, Roadmap Phase 2 session 3 —
+ * the desktop's D§47 "Start from scratch" card, mobile-shaped: the §8.2 pins
+ * `settings.reset.title` + `settings.reset.confirm` ride @clavis/strings;
+ * everything else is desktop-verbatim where the desktop has the words
+ * (settings/reset-data.tsx at v1.16.0), mobile-voiced only where the
+ * platform's affordances differ: the first bullet speaks this app's rows
+ * (items, groups, folders — not "credential … category"), and the two
+ * settings parentheticals name the ONE vault-carried setting this app
+ * surfaces (Show last 4 — the desktop's shortcut / Start with Windows /
+ * window-bounds words name Windows settings that do not exist here; the
+ * app-local Appearance choice lives outside the vault either way).
+ * Proposed §8.2 keys: `reset.*`.
+ */
+export const resetData = {
+  /** The card's description (desktop-verbatim). */
+  description:
+    "Erase everything and begin with the empty first-run state — nothing is left that could bring deleted or previous-version credentials back.",
+  /** The danger button that opens the confirmation (desktop-verbatim). */
+  eraseButton: "Erase all data…",
+  /** The confirmation's title (desktop-verbatim). */
+  modalTitle: "Start from scratch?",
+  /** The confirmation's lead-in (desktop-verbatim). */
+  erasesTitle: "This erases, permanently:",
+  /** The three bullets — entries, the deletion memory, the backups
+   * (the backups line carries the count, desktop-verbatim both ways). */
+  bulletEntries: "Every item, group and folder — the Trash, recent and pinned state too",
+  bulletDeletionMemory: "The deletion memory (what keeps deleted entries deleted)",
+  bulletBackups: (n: number) =>
+    n === 0
+      ? "The automatic backups (none exist yet — and none will survive this)"
+      : `All ${n} automatic ${n === 1 ? "backup" : "backups"} — nothing old is left anywhere to restore from`,
+  /** The keep line + the checkbox (mobile-voiced — see the block note). */
+  keepLine: "Your app settings stay (Show last 4 characters)",
+  alsoResetSettings: "Also reset app settings (Show last 4 characters)",
+  /** The confirm button (desktop-verbatim). */
+  confirmButton: "Erase everything",
+  /** The success toast (desktop-verbatim). */
+  erasedToast: "Everything was erased. Starting fresh.",
+  /** The honest fallback when the core's error string is unusable. */
+  resetFailed: "Could not erase. Try again.",
+} as const;
+
+/**
+ * The dirty-close guard's own words (§114 candidate, Roadmap Phase 2
+ * session 3 — the desktop §53 guard, mobile-shaped). The TITLE is §8.2's
+ * `editor.dirtyCloseTitle` (rides @clavis/strings — "Discard changes?"); the
+ * body is the desktop's sentence verbatim, the buttons desktop-verbatim
+ * (Keep editing / Discard changes — item-editor.tsx at v1.16.0).
+ * Proposed §8.2 keys: `editorDirty.*`.
+ */
+export const editorDirty = {
+  body: (name: string) => `“${name}” has unsaved changes. Closing the editor discards them.`,
+  keepEditing: "Keep editing",
+  discard: "Discard changes",
+} as const;
+
+/**
  * The Quick sheet (§16 candidate, Roadmap Phase 1 — the desktop popup's
  * mobile heir, SPEC §3.3; DECISIONS §103). Proposed §8.2 keys: `quick.*`.
  * Desktop-verbatim where the desktop has the words (section headers, the
