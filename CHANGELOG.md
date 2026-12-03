@@ -3,6 +3,31 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 23 — 2026-12-03 (late) — the implementation-opening prompt arrived with its answers slot unfilled: the gate held
+
+- The Phase 2.5 implementation-opening prompt arrived announcing "the
+  owner answered the design questions… Record them in DECISIONS, collapse
+  each spec's open decisions to one option, name the phase's version
+  numbers…" — but its answers paste slot held the literal placeholder
+  `<PASTE ANSWERS HERE>`, not answers. Per the phase's own lock (§115 and
+  Session 22's close: "NO code before the answers — if they are missing,
+  stop and ask"), the placeholder was dispositioned as **answers not
+  given**: nothing was recorded in DECISIONS, no spec collapsed to one
+  option, no version numbers named, no code opened — and NOT even the
+  marked recommendations were assumed.
+- State re-verified on fresh re-clones (the PAT — used, not stored): mobile
+  `main` at `f637948` (Session 22's close, clean tree), tag `v0.13.0` at
+  `01e89a6`; the desktop `main` at `c77cf3b` (the vault-grows direction
+  note), tag `v1.16.0` at `194648b` — the read-only parity reference. The
+  answers exist nowhere in the record: no commits after Session 22's
+  close, no issues or PRs in either repo.
+- The five questions were re-presented to the owner (A/B/C/D forms,
+  recommendations marked — the same forms Session 22's closing report
+  and the two specs carry). They remain the only open input to Phase
+  2.5's implementation half; the v0.13.0 device-report thread and Phase
+  3's gate are unchanged.
+- Docs only — no code, no version bump, no release; v0.13.0 stands.
+
 ## Build Session 22 — 2026-12-03 (late) — Phase 2.5 OPENS as a design session: the vault-model audit, the two specs, the owner's five questions (no code)
 
 - **Custom fields + per-item visibility are specced, not built.** The
