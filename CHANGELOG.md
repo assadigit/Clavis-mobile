@@ -3,6 +3,30 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 18, continued — 2026-12-03 (early hours) — the gate opens empty a SECOND time: the report is still awaited
+
+- **The continuation prompt arrived as Session 17's next-session template
+  again — the 7-item checklist and the §3.5 protocol restated as literal
+  ellipsis placeholders, no verdict, no numbers** (DECISIONS §109). The
+  release APK's download count is **still 1** (the §106 verification
+  round-trip itself, re-checked live this session), so the v0.12.0
+  install — the only place the Diagnostics card exists — has not
+  happened yet. The §102/§108 precedent holds: **the gate stays shut,
+  Phase 2 stays blocked, nothing builds** — no code, no version bump,
+  no release.
+- **State re-verified end to end on a second fresh re-clone** (the
+  sandbox reset again): both repos re-cloned with the PAT (used
+  ephemerally, never printed, never committed); `main` 3d0b817 =
+  remote; tag `v0.12.0` live at 81f1678; the GitHub Release + asset
+  read back intact; the six gates green at HEAD — typecheck, ESLint,
+  `test:core` **247/247**, `lint:tokens`, `check:contrast` 30/30 AA,
+  `check:version` (v0.12.0 / versionCode 13).
+- **Waiting on the owner (unchanged, the only input that matters):** the
+  v0.12.0 report — one line per checklist item or "all pass", plus the
+  §3.5 numbers (5 runs; median + worst per budget). A fill-in reply
+  template rides the session report; the full protocol rides the
+  release notes.
+
 ## Build Session 18 — 2026-12-02 (night) — the device gate HOLDS: no report attached, Phase 2 stays blocked
 
 - **The v0.12.0 device-gate session opened with no owner report

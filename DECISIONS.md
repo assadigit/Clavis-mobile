@@ -1631,3 +1631,76 @@ VERIFIED (§63).
   line per item or "all pass" + the numbers. Until the report is in:
   the §4 checkpoint's item 1 stays OPEN, Phase 0's §3.5 item stays
   open, and Phase 2 (v0.13.0 / versionCode 14) does not open.
+
+## Build Session 18, continued (§109) — 2026-12-03 (early hours) — the gate opens EMPTY a second time: the template returns unfilled; the gate holds, Phase 2 stays blocked
+
+- **§109 — The continuation prompt is Session 17's next-session template
+  AGAIN, unfilled — the §108 disposition re-applies verbatim: the gate
+  holds, nothing builds.** The message self-labels "Build Session 18
+  (continued)" and restates the gate: the 7-item checklist compressed to
+  literal ellipsis placeholders ("1. … 2. … … 7. …"), the §3.5 line as
+  "cold start … ms; visible → list interactive … ms; quick sheet first
+  frame … ms" — protocol, not measurements — plus the branch table (the
+  template's processing rule for a report yet to arrive). No owner
+  voice, no verdict, no numbers. The §108 five-point evidence framework,
+  re-run this session, each piece re-checked: (a) the seven items sit in
+  the checklist's own affirmative mood with placeholders — an actual
+  report carries the owner's voice, however terse (§85 "they just show",
+  §87 "a blank dark page with offsetted chips", §105 "Lets assume, they
+  all work" — the owner's directives come in the owner's words, never as
+  an unfilled form); (b) the §3.5 section restates the measurement
+  instructions and budgets, not results; (c) the branch table is the
+  rule for processing a report, not a report; (d) the release asset
+  `clavis-mobile-v0.12.0.apk` reads download_count **STILL 1** (checked
+  live 2026-12-03 ~01:05 UTC via the API — the §106 round-trip itself),
+  so the v0.12.0 install has not happened; the Diagnostics card that the
+  protocol reads exists only in that install, so the numbers cannot
+  exist yet; (e) no report in any repo channel: 0 issues, 0 pull
+  requests, branches = `main` only (no new commits after 3d0b817), the
+  Release's notes and assets untouched since publish (updated_at
+  2026-12-02T21:13:01Z). Disposition (the D-rules; the roadmap governs):
+  §1's sequencing rule, §4's item 1 ("The owner's device report is in"),
+  and §100's budget rule ("the budgets are design targets, not
+  aspirations" — measured numbers, median + worst, recorded in
+  BUILD_LOG, are the gate's substance) all hold Phase 2 shut. The
+  gate's patience rule, now twice-tested: a repeated empty template does
+  not erode the gate — §105's precedent kept exactly this item open even
+  under the owner's explicit "assume they all work" directive, so an
+  unfilled form cannot close it either. The session's scope guard
+  ("nothing else without recording it as a decision") is honored: the
+  only acts are the state verification below, this record, and the
+  CHANGELOG/HANDOFF updates that carry it.
+- **State verified on the second fresh re-clone (the sandbox reset
+  again — never assume):** both repos re-cloned with the owner's PAT
+  **used ephemerally** (never printed, never committed — the staged diff
+  scanned for it before the commit); mobile at `main` 3d0b817 =
+  `origin/main` (verified by fetch after clone); the desktop reference
+  re-cloned and pinned at tag `v1.16.0` (commit 194648b, read-only,
+  untouched); tag `v0.12.0` live on the remote at 81f1678 (the release
+  commit); the GitHub Release read back live — title "Clavis Mobile
+  v0.12.0 — the Quick sheet", not a draft, asset state "uploaded"
+  (28,312,944 bytes, sha256 f80be95e…d0a5cb, download_count 1), notes
+  carrying the checklist + protocol intact. The six gates re-run green
+  on the fresh clone at HEAD (3d0b817, one docs-commit past the tag —
+  `--require-tag` not run, per §108's same expectation): typecheck (4
+  workspaces) · ESLint · `test:core` **247/247** (20 files, 3.39 s) ·
+  `lint:tokens` clean · `check:contrast` 30/30 AA · `check:version` OK
+  — v0.12.0 / versionCode 13. The Android SDK remains absent
+  (~/android-sdk gone with the reset; rebuild-only concern — the
+  Session-11 BUILD_LOG recipe if the failure branch ever opens; the
+  release channel (§73) is unaffected).
+- **No §8 tidy this time:** the repo root re-checked and clean — the
+  only stray file was filed by §108; nothing to move, nothing to
+  record.
+- **The owner's ask, restated (unchanged — the only owner input that
+  opens Phase 2):** install v0.12.0 from the GitHub Release
+  (`github.com/assadigit/Clavis-mobile/releases/tag/v0.12.0` —
+  `clavis-mobile-v0.12.0.apk`, installs directly over v0.1.0–v0.11.1),
+  run the 7-item checklist and the §3.5 protocol (force-stop → reopen →
+  Settings → Diagnostics, five times; median + worst per budget), and
+  reply one line per item or "all pass" + the three numbers (cold
+  start; screen visible → list interactive; quick sheet first frame).
+  A fill-in reply template is provided in the session report so the
+  answer can be pasted directly. Until the report is in: the §4
+  checkpoint's item 1 stays OPEN, Phase 0's §3.5 item stays open, and
+  Phase 2 (v0.13.0 / versionCode 14) does not open.

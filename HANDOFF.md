@@ -1,16 +1,17 @@
-# Handoff — Clavis Mobile (Build Session 18 — the device gate HOLDS: the report is awaited, 2026-12-02 night)
+# Handoff — Clavis Mobile (Build Session 18 + its continuation — the device gate HOLDS: the report is still awaited, 2026-12-03 early hours)
 
-Read this first, then DECISIONS.md (§108 is this session's; §105–§107
-the release), then `docs/04-ROADMAP.md` (§4's checkpoint, Phase 2's
-work items, §3's release ritual). **v0.12.0 — the Quick sheet release —
-is OUT (tag `v0.12.0`, GitHub Release live with
-`clavis-mobile-v0.12.0.apk`). The device gate is OPEN but EMPTY: the
-owner's report (the 7-item checklist below + the §3.5 numbers) has not
-arrived — Session 18's prompt was Session 17's next-session template
-restating the gate, not a filled-in report (§108; the APK's
-download_count is 1 — the §106 round-trip itself — so the install
-likely hasn't happened yet). The report is the only thing between the
-project and Phase 2.**
+Read this first, then DECISIONS.md (§109 is the latest — the second
+empty gate; §108 the first; §105–§107 the release), then
+`docs/04-ROADMAP.md` (§4's checkpoint, Phase 2's work items, §3's
+release ritual). **v0.12.0 — the Quick sheet release — is OUT (tag
+`v0.12.0`, GitHub Release live with
+`clavis-mobile-v0.12.0.apk`). The device gate is OPEN but EMPTY —
+twice now: Session 18's prompt AND its continuation both arrived as
+Session 17's next-session template restating the gate, not a filled-in
+report (§108–§109; the APK's download_count is STILL 1 — the §106
+round-trip itself, re-checked live 2026-12-03 — so the install has
+not happened yet). The report is the only thing between the project
+and Phase 2.**
 
 ## The gate this project waits on (the owner's side, on the NEW v0.12.0 install)
 
@@ -65,10 +66,30 @@ under §78, re-run the ritual, and request one line of re-verification
    v0.8.0 device-report screenshot filed from the repo root into
    `docs/assets/2026-12-01-v0.8.0-device-report-chip-glitch.jpg`.
 
+## What the continuation session did (§109 — the second empty gate)
+
+1. **Verified state again, end to end, on a second fresh re-clone**
+   (the sandbox reset again): both repos re-cloned with the PAT (used
+   ephemerally, never printed, never committed); `main` 3d0b817 =
+   remote; tag `v0.12.0` live at 81f1678; the Release + asset read
+   back intact via the API (download_count **still 1** — the §106
+   round-trip; the owner's install is still pending). The six gates
+   re-run green at HEAD: typecheck · ESLint · `test:core` **247/247** ·
+   `lint:tokens` · `check:contrast` 30/30 · `check:version` (v0.12.0 /
+   versionCode 13).
+2. **Determined the continuation prompt AGAIN carried no report** (the
+   §108 five-point evidence framework re-run: literal-ellipsis
+   placeholders, protocol restated not measured, the branch table as
+   processing rule, download_count 1, and zero report channels — 0
+   issues, 0 PRs, `main` the only branch, no commits after 3d0b817) →
+   **the gate holds, Phase 2 stays blocked**, nothing built.
+3. **No §8 tidy available** — the root is clean (§108 filed the only
+   stray file).
+
 ## For the next session (or this session's continuation — the report may arrive as a reply at any moment)
 
 1. Read AGENTS.md (the desktop repo's rules govern this project too),
-   this file, DECISIONS §105–§108, the roadmap's Phase 2 + §4. Re-clone
+   this file, DECISIONS §105–§109, the roadmap's Phase 2 + §4. Re-clone
    both repos with the PAT (expect sandbox resets): mobile at
    github.com/assadigit/Clavis-mobile; the desktop reference at tag
    v1.16.0 (commit 194648b) — read-only. Verify state, never assume.
@@ -96,10 +117,11 @@ under §78, re-run the ritual, and request one line of re-verification
 
 ## Repo state
 
-- `main` at the Session-18 docs commit (5e2968b + §108 + this HANDOFF +
-  the asset tidy); tag `v0.12.0` at 81f1678 on the remote; the suite
-  **247/247** re-verified on the fresh clone; the GitHub Release live
-  with `clavis-mobile-v0.12.0.apk` (download_count 1 — the §106
+- `main` at the Session-18-continuation docs commit (3d0b817 + §109 +
+  this HANDOFF); tag `v0.12.0` at 81f1678 on the remote; the suite
+  **247/247** re-verified twice on fresh clones (§108, §109); the
+  GitHub Release live with `clavis-mobile-v0.12.0.apk`
+  (download_count still 1, re-checked 2026-12-03 — the §106
   round-trip; the owner's install is pending).
 - No `artifacts/` (gone with the reset, gitignored anyway); no
   ~/android-sdk; `packages/app/android/` is prebuild-generated
