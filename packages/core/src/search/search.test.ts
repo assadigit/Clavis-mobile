@@ -197,4 +197,32 @@ describe("search", () => {
     const got = ids(Search("ghtk", BuildEntries(v)));
     expect(got.length === 1, "spec example failed").toBe(true);
   });
+
+  it("TestFieldNamesMatchNeverValues", () => {
+    // v1.17.0 §59: custom-field NAMES join the index (prefix and fuzzy like
+    // note); field VALUES are never matched.
+    const v = vault((vd) => {
+      vd.items.push({
+        id: "i1",
+        name: "Postal",
+        key: "",
+        value: "4656757",
+        note: "",
+        categoryId: null,
+        tags: [],
+        isSecret: true,
+        fields: [{ name: "Expiry city", value: "xyzzy-plaintext" }],
+        pinned: false,
+        useCount: 0,
+        lastUsedAt: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        deletedAt: null,
+      });
+    });
+    const entries = BuildEntries(v);
+    expect(ids(Search("expiry", entries)).length).toBe(1);
+    expect(ids(Search("ec", entries)).length).toBe(1);
+    expect(ids(Search("xyzzy", entries)).length).toBe(0);
+  });
 });

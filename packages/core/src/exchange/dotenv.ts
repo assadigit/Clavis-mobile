@@ -357,6 +357,21 @@ function itoa(n: number): string {
  * (dotenv.go:270)
  */
 export function AutoKey(name: string): string {
+  return autoKeyWithFallback(name, "KEY");
+}
+
+/**
+ * FieldKey is the dotenv key of one custom field (desktop v1.17.0 §59): the
+ * same transformation as AutoKey, but an EMPTY transformed name becomes
+ * FIELD (a field literally named "key" still maps to KEY — the fallback
+ * applies only when the transformation eats the whole name, e.g. a
+ * non-ASCII name). (dotenv.go, the autoKeyWithFallback refactor.)
+ */
+export function FieldKey(name: string): string {
+  return autoKeyWithFallback(name, "FIELD");
+}
+
+function autoKeyWithFallback(name: string, emptyFallback: string): string {
   const key = goToUpper(name);
   let b = "";
   let prev = false;
@@ -376,7 +391,7 @@ export function AutoKey(name: string): string {
   }
   const out = b.replace(/^_+|_+$/g, ""); // strings.Trim(out, "_") — dotenv.go:284
   if (out === "") {
-    return "KEY";
+    return emptyFallback;
   }
   return out;
 }

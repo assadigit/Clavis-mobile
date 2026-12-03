@@ -22,6 +22,7 @@
 import {
   CurrentSchemaVersion,
   type Category,
+  type CustomField,
   type EntryKind,
   type Group,
   GroupModeDocument,
@@ -36,6 +37,7 @@ import {
   ExportGroupText,
   ExportItemMarkdown,
   ExportItemText,
+  type Field,
   type Imported,
   KindGroup as ExKindGroup,
   KindItem as ExKindItem,
@@ -90,6 +92,28 @@ export type ParseImportFileResult =
   | { readonly ok: false; readonly error: string };
 
 /**
+ * mdFields converts the store's custom fields to the markdown-exchange view
+ * (desktop v1.17.0 §59, import.go's mdFields).
+ */
+function mdFields(fields: CustomField[] | undefined): Field[] {
+  if (fields === undefined || fields.length === 0) {
+    return [];
+  }
+  return fields.map((f) => ({ name: f.name, value: f.value }));
+}
+
+/**
+ * customFieldsOf converts parsed markdown field lines back to the store's
+ * model (desktop v1.17.0 §59, import.go's customFieldsOf).
+ */
+function customFieldsOf(imp: Field[]): CustomField[] | undefined {
+  if (imp.length === 0) {
+    return undefined;
+  }
+  return imp.map((f) => ({ name: f.name, value: f.value }));
+}
+
+/**
  * ExportEntryMarkdown renders an item/group as Clavis Markdown (§5.8B,
  * import.go:31). Document groups (§40) export the pasted file itself,
  * verbatim, with a "mode: document" header so the import round-trips.
@@ -123,6 +147,7 @@ export function ExportEntryMarkdown(s: Store, kind: EntryKind, id: string): Expo
             categoryId: item.categoryId,
             tags: item.tags,
             isSecret: item.isSecret,
+            fields: mdFields(item.fields), // v1.17.0 §59
           } satisfies MdItem,
           catName(item.categoryId),
         ),
@@ -247,6 +272,7 @@ export function ExportAllMarkdown(s: Store): ExportAllFile[] {
         categoryId: item.categoryId,
         tags: item.tags,
         isSecret: item.isSecret,
+        fields: mdFields(item.fields), // v1.17.0 §59
       } satisfies MdItem,
       catName(item.categoryId),
     );
@@ -511,6 +537,7 @@ export function ImportFilesApply(s: Store, files: ImportedFile[], res: ImportRes
     categoryID: string | null,
     tags: string[],
     isSecret: boolean,
+    fields: CustomField[] | undefined, // v1.17.0 §59
     reuse: boolean,
   ): string => {
     if (reuse) {
@@ -535,6 +562,10 @@ export function ImportFilesApply(s: Store, files: ImportedFile[], res: ImportRes
       }
     }
     const now = NowISO(s.now());
+    // v1.17.0 §59: own slice, never alias the parsed file (Go's
+    // `itemFields = append([]CustomField{}, fields...)`).
+    const itemFields =
+      fields !== undefined && fields.length > 0 ? fields.map((f) => ({ name: f.name, value: f.value })) : undefined;
     const item: Item = {
       id: s.newID(),
       name,
@@ -544,6 +575,7 @@ export function ImportFilesApply(s: Store, files: ImportedFile[], res: ImportRes
       categoryId: categoryID,
       tags,
       isSecret,
+      fields: itemFields,
       pinned: false,
       useCount: 0,
       lastUsedAt: null,
@@ -610,6 +642,7 @@ export function ImportFilesApply(s: Store, files: ImportedFile[], res: ImportRes
         resolveCategory(imp.imported.categoryName),
         imp.imported.tags,
         imp.imported.isSecret,
+        customFieldsOf(imp.imported.fields), // v1.17.0 §59
         choice === "reuse",
       );
       continue;
@@ -661,6 +694,7 @@ export function ImportFilesApply(s: Store, files: ImportedFile[], res: ImportRes
             categoryID,
             imp.imported.tags,
             imp.imported.isSecret,
+            undefined, // v1.17.0 §59: dotenv member lines carry no fields
             memberChoice === "reuse",
           );
           if (!containsStr(existing.itemIds, itemID)) {
@@ -697,6 +731,7 @@ export function ImportFilesApply(s: Store, files: ImportedFile[], res: ImportRes
         categoryID,
         imp.imported.tags,
         imp.imported.isSecret,
+        undefined, // v1.17.0 §59: dotenv member lines carry no fields
         memberChoice === "reuse",
       );
       if (!containsStr(group.itemIds, itemID)) {

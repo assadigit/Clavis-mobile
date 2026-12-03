@@ -155,6 +155,7 @@ describe("exchange", () => {
         categoryId: null,
         tags: ["a", "b"],
         isSecret: true,
+        fields: [], // v1.17.0 §59
       };
       const body = ExportItemMarkdown(item, "Credentials");
       const res = ParseMarkdown("test-item.md", body);
@@ -301,6 +302,7 @@ describe("exchange", () => {
       categoryId: null,
       tags: ["فارسی"],
       isSecret: true,
+      fields: [], // v1.17.0 §59
     };
     const body = ExportItemMarkdown(item, "Prompts");
     const res = ParseMarkdown("farsi.md", body);

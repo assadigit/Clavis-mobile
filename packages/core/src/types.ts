@@ -26,7 +26,7 @@
  * declaration). The same "do not port a phantom" rule 01-ANALYSIS §3's
  * count note applies to the stale WriteClipboard.
  */
-import type { BackupInfo, Category, EntryKind, ManagerBounds, Settings } from "./store/model";
+import type { BackupInfo, Category, CustomField, EntryKind, ManagerBounds, Settings } from "./store/model";
 import { CurrentSchemaVersion, GroupModeDocument } from "./store/model";
 import type { ImportConflict, ImportSummary, FilesPreview } from "./store/store";
 import type { SharedDuplicateCluster, SharedDuplicateMember } from "./store/shared";
@@ -38,7 +38,7 @@ export { APP_VERSION } from "./version";
 
 /* ---- wire shapes (store/model.ts, byte-pinned by D3) ---- */
 
-export type { BackupInfo, Category, EntryKind, ManagerBounds, Settings };
+export type { BackupInfo, Category, CustomField, EntryKind, ManagerBounds, Settings };
 /** Desktop's CURRENT_SCHEMA_VERSION constant, aliased to the core's. */
 export { CurrentSchemaVersion as CURRENT_SCHEMA_VERSION };
 /** The only document-mode value (§40). */
@@ -127,8 +127,13 @@ export interface ApiResult {
   /** "copy"/"getGroupCopyText": the store's §5.2 privacy verdict. */
   containsSecret?: boolean;
   /** "getValue" / "getGroupDocument" / "getGroupCopyText": on-demand
-   *  payloads for the edit form and the manual-copy fallback. */
+   *  payloads for the edit form and the manual-copy fallback. getValue's
+   *  payload grew in desktop v1.17.0 (§59): the item's custom fields ride
+   *  along with the value (field values are secret-class in state, fetched
+   *  here — one round trip). */
   value?: string;
+  /** getValue's grown payload (§59): the item's custom fields. */
+  fields?: CustomField[];
   document?: string;
   text?: string;
   /** importBackup/importFilesApply: the merge report. */

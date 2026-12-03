@@ -80,8 +80,10 @@ import {
   DailyKeep,
   GroupModeDocument,
   IsDocumentGroup,
+  NormalizeVisibility,
   type BackupInfo,
   type Category,
+  type CustomField,
   type EntryKind,
   type Group,
   type Item,
@@ -99,7 +101,7 @@ import {
 import { NormalizeVault, NewUUID } from "./normalize";
 import { marshalJSON } from "./json";
 import { DocumentPlainText, IsRichDocument } from "./richdoc";
-import { AutoKey, DedupeKeys, FormatGroupBlock, ParseCredentialBlock } from "../exchange/dotenv";
+import { AutoKey, DedupeKeys, FieldKey, FormatGroupBlock, ParseCredentialBlock } from "../exchange/dotenv";
 import type { Member as ExchangeMember } from "../exchange/dotenv";
 import type { FragmentScope } from "./fragment";
 import {
@@ -184,6 +186,12 @@ export interface NewItem {
   isSecret?: boolean;
   shared?: boolean;
   pinned?: boolean;
+  /** Custom fields (desktop v1.17.0 §59): cleanFields trims names and
+   *  drops fully-empty rows. */
+  fields?: CustomField[];
+  /** Per-item visibility (§59): "" / undefined = masked (the default) |
+   *  "partial" | "full" (NormalizeVisibility coerces junk). */
+  visibility?: string;
 }
 
 /**
@@ -206,6 +214,14 @@ export interface ItemPatch {
   isSecret?: boolean;
   shared?: boolean;
   pinned?: boolean;
+  /** Custom fields (desktop v1.17.0 §59): present = replace the whole
+   *  list ([] = clear — cleanFields([]) yields the absent key), absent /
+   *  undefined = keep — the JSON present/absent convention, mirroring
+   *  Go's `Fields *[]CustomField`. */
+  fields?: CustomField[];
+  /** Visibility (§59): present = set ("" clears back to masked), absent /
+   *  undefined = keep — the icon ""-clears precedent. */
+  visibility?: string;
 }
 
 /**
@@ -334,6 +350,13 @@ export type GroupResult = { readonly ok: true; readonly group: Group } | { reado
 export type CategoryResult = { readonly ok: true; readonly category: Category } | { readonly ok: false; readonly error: string };
 export type TokenResult = { readonly ok: true; readonly token: string } | { readonly ok: false; readonly error: string };
 export type ValueResult = { readonly ok: true; readonly value: string } | { readonly ok: false; readonly error: string };
+/** ItemValueFields (desktop v1.17.0 §59): the editor's single on-demand
+ *  read — the item's value AND its custom fields (their values are
+ *  secret-class in the state snapshot, so the once-per-mount fetch carries
+ *  both payloads in one round trip; the caller gets its own array). */
+export type ValueFieldsResult =
+  | { readonly ok: true; readonly value: string; readonly fields: CustomField[] }
+  | { readonly ok: false; readonly error: string };
 export type DocumentResult = { readonly ok: true; readonly document: string } | { readonly ok: false; readonly error: string };
 export type MembersResult = { readonly ok: true; readonly members: Member[] } | { readonly ok: false; readonly error: string };
 export type CopyResultUnion = { readonly ok: true; readonly copy: CopyResult } | { readonly ok: false; readonly error: string };
@@ -1010,6 +1033,23 @@ export class Store {
   }
 
   /**
+   * ItemValueFields is the editor's single on-demand read (desktop v1.17.0
+   * §59, store.go's ItemValueFields): the item's value AND its custom
+   * fields — field values are secret-class in the state snapshot (names +
+   * count only), so the editor's once-per-mount fetch carries both payloads
+   * in one round trip. The caller gets its OWN array (never the store's
+   * backing reference).
+   */
+  ItemValueFields(id: string): ValueFieldsResult {
+    const item = this.findItem(id);
+    if (item === undefined || item.deletedAt !== null) {
+      return { ok: false, error: notFound("Item", id) };
+    }
+    const fields = item.fields !== undefined ? item.fields.map((f) => ({ name: f.name, value: f.value })) : [];
+    return { ok: true, value: item.value, fields };
+  }
+
+  /**
    * GroupDocument returns the verbatim document of a live document group
    * (store.go:767). The UI state snapshot is redacted (documents stripped,
    * like item values); the group editor fetches the document on demand.
@@ -1070,6 +1110,9 @@ export class Store {
       isSecret,
       // omitempty: false stays absent (model.ts header).
       shared: input.shared || undefined,
+      // v1.17.0 §59: the additive custom fields + the per-item visibility.
+      fields: cleanFields(input.fields),
+      visibility: NormalizeVisibility(input.visibility ?? ""),
       pinned: input.pinned ?? false,
       useCount: 0,
       lastUsedAt: null,
@@ -1138,6 +1181,9 @@ export class Store {
       tags: cleanTags(input.tags ?? []),
       isSecret,
       shared: input.shared || undefined,
+      // v1.17.0 §59: the additive custom fields + the per-item visibility.
+      fields: cleanFields(input.fields),
+      visibility: NormalizeVisibility(input.visibility ?? ""),
       pinned: input.pinned ?? false,
       useCount: 0,
       lastUsedAt: null,
@@ -1191,6 +1237,11 @@ export class Store {
     // like this spread shares the tags reference; nothing mutates a tags
     // array in place (patches assign fresh arrays), so the sharing is safe.
     const copyItem: Item = { ...item };
+    // v1.17.0 §59: the copy gets its OWN fields backing array (the Tags
+    // deep-copy precedent) — patch.fields may replace the header, but a
+    // keep-the-fields patch must never leave the two items aliasing one
+    // slice. (Go: `copyItem.Fields = append([]CustomField{}, item.Fields...)`.)
+    copyItem.fields = item.fields !== undefined ? item.fields.map((f) => ({ ...f })) : undefined;
     applyItemPatch(copyItem, patch);
     // (Go re-applies the name trim a second time at store.go:1008 — same
     // value, no behavioral difference.)
@@ -1225,6 +1276,8 @@ export class Store {
     const copyItem: Item = { ...item };
     copyItem.id = this.newID();
     copyItem.name = item.name + " (copy)";
+    // v1.17.0 §59: own backing array (the Tags deep-copy precedent).
+    copyItem.fields = item.fields !== undefined ? item.fields.map((f) => ({ ...f })) : undefined;
     copyItem.useCount = 0;
     copyItem.lastUsedAt = null;
     const now = NowISO(this.now());
@@ -1535,6 +1588,9 @@ export class Store {
         return { ok: false, error: notFound("Item", id) };
       }
       const snapshot: Item = { ...item, tags: [...item.tags] }; // Go: struct copy + tags copy
+      // v1.17.0 §59: the undo ring keeps its own copy of the fields (RAM
+      // only, like the value itself — Go's append-copy precedent).
+      snapshot.fields = item.fields !== undefined ? item.fields.map((f) => ({ ...f })) : undefined;
       const memberships: Membership[] = [];
       for (const g of this.data.groups) {
         if (g.deletedAt !== null) {
@@ -2065,7 +2121,10 @@ export class Store {
     if (!members.ok) {
       return members;
     }
-    const block = FormatGroupBlock(membersToPairs(members.members));
+    // v1.17.0 §59: field lines ride the copy block (membersToCopyPairs) and
+    // lineCount counts every emitted line (member lines + field lines).
+    const pairs = membersToCopyPairs(members.members);
+    const block = FormatGroupBlock(pairs);
     let containsSecret = false;
     for (const m of members.members) {
       if (m.item.isSecret) {
@@ -2073,7 +2132,7 @@ export class Store {
         break;
       }
     }
-    return { ok: true, copy: { text: block, lineCount: members.members.length, containsSecret } };
+    return { ok: true, copy: { text: block, lineCount: pairs.length, containsSecret } };
   }
 
   /**
@@ -2108,7 +2167,9 @@ export class Store {
         break;
       }
     }
-    return { ok: true, text: FormatGroupBlock(membersToPairs(members.members)), containsSecret: secret };
+    // v1.17.0 §59: the manual-copy fallback returns EXACTLY what a Copy
+    // would have written — field lines included.
+    return { ok: true, text: FormatGroupBlock(membersToCopyPairs(members.members)), containsSecret: secret };
   }
 
   /**
@@ -2399,6 +2460,30 @@ function cleanTags(tags: string[]): string[] {
   return out;
 }
 
+/**
+ * cleanFields (desktop v1.17.0 §59, store.go's cleanFields): copies a
+ * field list and drops rows that are entirely empty (no name AND no value —
+ * the "+ Add field" affordance makes them easy to leave behind). Name/value
+ * strings pass through verbatim (only whitespace around the NAME is
+ * trimmed, like the item key), and the result is always a FRESH slice, so
+ * callers can never alias the store's backing array. An empty result is
+ * undefined so omitempty keeps the key absent.
+ */
+function cleanFields(fields: CustomField[] | undefined): CustomField[] | undefined {
+  if (fields === undefined) {
+    return undefined;
+  }
+  const out: CustomField[] = [];
+  for (const f of fields) {
+    const name = trimSpace(f.name);
+    if (name === "" && f.value === "") {
+      continue;
+    }
+    out.push({ name, value: f.value });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 /** applyItemPatch (store.go:940): nil-pointer fields (absent properties)
  *  keep the current value. The categoryId semantics follow Go's *string:
  *  null and undefined keep, "" clears. */
@@ -2438,11 +2523,51 @@ function applyItemPatch(item: Item, patch: ItemPatch): void {
   if (patch.pinned !== undefined) {
     item.pinned = patch.pinned;
   }
+  // v1.17.0 §59: present = replace the whole list ([] = clear),
+  // absent = keep; visibility: present = set ("" clears), absent = keep.
+  if (patch.fields !== undefined) {
+    item.fields = cleanFields(patch.fields);
+  }
+  if (patch.visibility !== undefined) {
+    item.visibility = NormalizeVisibility(patch.visibility);
+  }
 }
 
-/** membersToPairs (store.go:1974). */
-function membersToPairs(members: Member[]): ExchangeMember[] {
-  return members.map((m) => ({ key: m.key, value: m.item.value }));
+/**
+ * membersToPairs (store.go:1974) — the plain member block the .txt/.md
+ * EXPORTS render. Its TS twin lives in import.ts (the private-twin
+ * precedent — Go shares the function across the package's files; the
+ * export call sites are all there), so it is not re-declared here.
+ */
+
+/**
+ * membersToCopyPairs renders the GROUP COPY block (desktop v1.17.0 §59):
+ * each member's own KEY=value line followed by its custom-field lines
+ * (FIELDNAME=value). The whole key sequence — member keys and field keys
+ * together, in block order — dedupes through the one _2 rule, first come
+ * first served, so a field named like a later member's key gets the suffix,
+ * never the other way around. The .txt/.md EXPORTS keep the plain member
+ * block (membersToPairs): their importers parse KEY=value lines as members,
+ * so field lines would inflate a re-import; the interactive copy is the
+ * convenience path, the item .md and the JSON backup the lossless ones.
+ * (Go membersToCopyPairs, store.go.)
+ */
+function membersToCopyPairs(members: Member[]): ExchangeMember[] {
+  const rows: string[] = [];
+  const rawKeys: string[] = [];
+  for (const m of members) {
+    const key = trimSpace(m.item.key) !== "" ? trimSpace(m.item.key) : AutoKey(m.item.name);
+    rawKeys.push(key);
+    rows.push(m.item.value);
+    if (m.item.fields !== undefined) {
+      for (const f of m.item.fields) {
+        rawKeys.push(FieldKey(f.name));
+        rows.push(f.value);
+      }
+    }
+  }
+  const keys = DedupeKeys(rawKeys);
+  return rows.map((row, i) => ({ key: keys[i]!, value: row }));
 }
 
 /** containsStr (store.go:1270). */

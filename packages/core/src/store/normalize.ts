@@ -11,7 +11,9 @@ import {
   DefaultSettings,
   GroupModeDocument,
   MaxCategoryDepth,
+  NormalizeVisibility,
   type Category,
+  type CustomField,
   type Group,
   type Item,
   type VaultData,
@@ -44,6 +46,27 @@ function normStrArr(v: unknown): string[] {
     }
   }
   return out;
+}
+
+/**
+ * normCustomFields coerces an item's `fields` array (desktop v1.17.0 §59):
+ * each entry keeps its name/value strings (non-strings → ""), order is
+ * preserved, duplicates are allowed. A missing or non-array value yields
+ * undefined — the omitempty key stays absent, so old vaults re-save
+ * byte-exact. (Go normCustomFields, normalize.go.)
+ */
+function normCustomFields(v: unknown): CustomField[] | undefined {
+  if (!Array.isArray(v)) {
+    return undefined;
+  }
+  const out: CustomField[] = [];
+  for (const x of v) {
+    if (!isRecord(x)) {
+      continue; // a junk entry is skipped, not coerced (Go's map-assert)
+    }
+    out.push({ name: normStr(x["name"]), value: normStr(x["value"]) });
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 // Go map[string]any (parsed JSON) ⇔ a plain object.
@@ -193,6 +216,10 @@ export function NormalizeVault(
       // omitempty (model.go:93): absent unless true — Go drops false on
       // marshal; undefined keeps the key out of JSON.stringify output.
       shared: normBool(it["shared"], false) || undefined,
+      // v1.17.0 §59: the additive custom fields + the per-item visibility
+      // level (Go's struct order — shared < fields < visibility < pinned).
+      fields: normCustomFields(it["fields"]),
+      visibility: NormalizeVisibility(normStr(it["visibility"])),
       pinned: normBool(it["pinned"], false),
       useCount: num(it["useCount"]),
       lastUsedAt: normStrPtr(it["lastUsedAt"]) ?? null,

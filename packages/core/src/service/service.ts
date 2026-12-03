@@ -84,6 +84,7 @@
 import {
   type BackupInfo,
   type Category,
+  type CustomField,
   type Encryption,
   type EntryKind,
   type Group,
@@ -93,6 +94,7 @@ import {
   type ManagerBounds,
   type Settings,
   type State,
+  VisibilityFull,
 } from "../store/model";
 import {
   type BackupPreview,
@@ -157,19 +159,39 @@ export interface StateEnvelope {
 }
 
 /**
+ * UIField is the redacted state view of one custom field (desktop v1.17.0
+ * §59): the NAME only. Names are metadata — same class as the item's own
+ * name/key/note — so they cross unredacted; VALUES never do. (Go uiField.)
+ */
+export interface UIField {
+  name: string;
+}
+
+/**
  * UIItem is the frontend view of an item (service.go:51): the store Item's
  * fields pass through, but `value` is shadowed to "" (the key stays present —
  * no omitempty, service.go:53) and `valueLast4` carries the masked hint.
- * Exported because StateEnvelope's public surface references it (Go keeps
- * it unexported; the structural-surface argument store.ts gives for its
- * public members).
+ * The outer `fields` (v1.17.0 §59) SHADOWS the inherited slice the same way
+ * the value shadow works — the redacted, name-only view crosses instead of
+ * the secret-bearing original; `fieldsCount` rides along as the spec'd
+ * companion. Exported because StateEnvelope's public surface references it
+ * (Go keeps it unexported; the structural-surface argument store.ts gives
+ * for its public members).
  */
-export interface UIItem extends Item {
-  /** Always "" in state (D12 §1). */
+export interface UIItem extends Omit<Item, "fields"> {
+  /** "" in state (D12 §1) — except visibility-FULL items, the one §59
+   *  owner-chosen exception. */
   value: string;
   /** Masked hint (§5.2): last 4 UTF-16 units, only when showLast4 is on and
-   *  the value is ≥ 12 units; absent (omitempty) when "". */
+   *  the value is ≥ 12 units; absent (omitempty) when "". Empty for
+   *  visibility-full items (the value itself is in `value`). */
   valueLast4?: string;
+  /** Custom fields, NAMES ONLY (§59) — field values are secret-class and
+   *  never cross in the state snapshot; the editor fetches them on demand
+   *  through getValue. */
+  fields?: UIField[];
+  /** The item's field count (companion of fields; §59). */
+  fieldsCount?: number;
 }
 
 /**
@@ -239,8 +261,9 @@ function last4PerRule(value: string, show: boolean): string {
 function redactState(st: State, transparencyOn: boolean): StateEnvelope {
   const items: UIItem[] = st.data.items.map((it) => {
     const v = it.value;
+    const fields = it.fields;
     const last4 = last4PerRule(v, st.data.settings.showLast4);
-    return {
+    const ui: UIItem = {
       id: it.id,
       name: it.name,
       // Icon (§88): omitempty pass-through — absent stays absent.
@@ -252,6 +275,9 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
       isSecret: it.isSecret,
       // omitempty pass-through: absent/false stays absent (model.ts header).
       ...(it.shared ? { shared: it.shared } : {}),
+      // v1.17.0 §59: the per-item visibility level passes through (the
+      // embedded struct's position — after shared, before pinned).
+      ...(it.visibility ? { visibility: it.visibility } : {}),
       pinned: it.pinned,
       useCount: it.useCount,
       lastUsedAt: it.lastUsedAt,
@@ -260,7 +286,25 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
       deletedAt: it.deletedAt,
       value: "", // D12 §1: values never cross to the UI
       ...(last4 !== "" ? { valueLast4: last4 } : {}),
+      /* v1.17.0 §59: field names cross (metadata), values never — the
+       * name-only shadow, emitted in the trailing shadowing positions
+         (Go's uiItem declaration order: value, valueLast4, fields,
+         fieldsCount). */
+      ...(fields !== undefined && fields.length > 0
+        ? { fields: fields.map((f) => ({ name: f.name })), fieldsCount: fields.length }
+        : {}),
     };
+    /* v1.17.0 §59 — the one owner-chosen envelope exception: a
+       visibility-FULL item carries its value in state ("values never cross
+       in state, except items the owner marked full-visibility"); rows and
+       the Quick sheet render it directly. Full items need no last4 hint
+       (the value is already there); showLast4 stays the master gate for
+       every HINT, untouched by the exception. */
+    if (it.visibility === VisibilityFull) {
+      ui.value = v;
+      ui.valueLast4 = undefined;
+    }
+    return ui;
   });
   const groups: UIGroup[] = st.data.groups.map((g) => {
     const doc = g.document ?? ""; // capture before redaction…
@@ -497,6 +541,8 @@ export class Service {
           isSecret: getBool(input, "isSecret"),
           shared: deref(getBool(input, "shared")), // v1.6.0 §44
           pinned: deref(getBool(input, "pinned")),
+          fields: customFieldsOf(input, "fields"), // v1.17.0 §59
+          visibility: getStr(input, "visibility"), // v1.17.0 §59
         });
         if (!r.ok) {
           return FailErr(r.error);
@@ -516,6 +562,8 @@ export class Service {
           isSecret: getBool(patch, "isSecret"),
           shared: getBool(patch, "shared"), // v1.6.0 §44
           pinned: getBool(patch, "pinned"),
+          fields: fieldsPtrOf(patch), // v1.17.0 §59
+          visibility: strPtrOf(getStr(patch, "visibility"), jsonPresent(patch, "visibility")), // §59 — "" clears
         });
         if (!r.ok) {
           return FailErr(r.error);
@@ -535,6 +583,8 @@ export class Service {
           isSecret: getBool(patch, "isSecret"),
           shared: getBool(patch, "shared"), // v1.6.0 §44
           pinned: getBool(patch, "pinned"),
+          fields: fieldsPtrOf(patch), // v1.17.0 §59
+          visibility: strPtrOf(getStr(patch, "visibility"), jsonPresent(patch, "visibility")), // §59 — "" clears
         });
         if (!r.ok) {
           return FailErr(r.error);
@@ -632,6 +682,8 @@ export class Service {
           tags: getStrArr(input, "tags"),
           isSecret: getBool(input, "isSecret"),
           shared: deref(getBool(input, "shared")), // v1.6.0 §44
+          fields: customFieldsOf(input, "fields"), // v1.17.0 §59
+          visibility: getStr(input, "visibility"), // v1.17.0 §59
         });
         if (!r.ok) {
           return FailErr(r.error);
@@ -822,11 +874,14 @@ export class Service {
       case "getValue": {
         // One-item value fetch for the edit form (the state snapshot is
         // redacted; §5.4 reveal/edit needs exactly this one value).
-        const r = this.store.ItemValue(getStr(p, "id"));
+        // v1.17.0 §59: the same once-per-mount read carries the item's
+        // custom fields (their values are secret-class in state, so the
+        // editor fetches them here, with the value — one round trip).
+        const r = this.store.ItemValueFields(getStr(p, "id"));
         if (!r.ok) {
           return FailErr(r.error);
         }
-        return { ok: true, value: r.value };
+        return { ok: true, value: r.value, fields: r.fields };
       }
       case "importBackupPreview": {
         const preview: BackupPreview = ImportBackupPreview(this.store, getStr(p, "json"));
@@ -1176,6 +1231,40 @@ function tagsPtrOf(patch: Record<string, unknown>): string[] | undefined {
     return undefined; // the key is absent (JSON never yields undefined)
   }
   return getStrArr(patch, "tags") ?? [];
+}
+
+/**
+ * customFieldsOf parses an input/patch `fields` array ([]{name, value})
+ * (desktop v1.17.0 §59, service.go's customFieldsOf): present-but-malformed
+ * entries coerce (non-strings → ""), a non-array value yields undefined.
+ */
+function customFieldsOf(p: Record<string, unknown>, key: string): CustomField[] | undefined {
+  const v = p[key];
+  if (!Array.isArray(v)) {
+    return undefined;
+  }
+  const out: CustomField[] = [];
+  for (const x of v) {
+    if (typeof x !== "object" || x === null || Array.isArray(x)) {
+      continue; // Go's map-assert: junk entries are skipped
+    }
+    const m = x as Record<string, unknown>;
+    out.push({ name: getStr(m, "name"), value: getStr(m, "value") });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+/**
+ * fieldsPtrOf is the patch convention (§59, service.go's fieldsPtrOf): the
+ * key present = replace the whole list ([] included — clear), absent = keep.
+ * (Go's `*[]CustomField` — `[]` must be distinguishable from nil, so the
+ * returned value is never normalized to undefined when present-but-empty.)
+ */
+function fieldsPtrOf(patch: Record<string, unknown>): CustomField[] | undefined {
+  if (patch["fields"] === undefined) {
+    return undefined; // the key is absent (JSON never yields undefined)
+  }
+  return customFieldsOf(patch, "fields") ?? [];
 }
 
 /** managerBoundsOf (service.go:935): Go's (*ManagerBounds, bool) — absent

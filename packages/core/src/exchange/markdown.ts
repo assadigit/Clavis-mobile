@@ -31,7 +31,7 @@
  * The body is written verbatim after the closing fence line + its one
  * newline; no trailing newline is appended.
  */
-import { FormatGroupBlock, LooksLikeDotenv, ParseDotenvLine } from "./dotenv";
+import { DotenvEscape, FormatGroupBlock, LooksLikeDotenv, NeedsDotenvQuoting, ParseDotenvLine, ParseDotenvValue } from "./dotenv";
 import type { Member } from "./dotenv";
 
 /**
@@ -45,6 +45,17 @@ export const ErrNotClavisMarkdown = "not a Clavis markdown file";
  */
 export const KindItem = "item";
 export const KindGroup = "group";
+
+/**
+ * Field is the markdown-exchange view of one custom field (desktop v1.17.0
+ * §59): a name→value pair on an item. The store keeps its own CustomField
+ * (the vault model); the two convert at the import/export call sites.
+ * (markdown.go's exchange.Field.)
+ */
+export interface Field {
+  name: string;
+  value: string;
+}
 
 /**
  * Imported is the parse result of one .md/.txt file. (markdown.go:47)
@@ -65,6 +76,12 @@ export interface Imported {
    */
   mode: string;
   document: string;
+  /**
+   * Fields are the item's custom fields parsed from `field.<name>:
+   * <value>` header lines (desktop v1.17.0 §59, items only) — in file
+   * order, name case preserved. Empty on old exports (tolerated).
+   */
+  fields: Field[];
 }
 
 /**
@@ -79,6 +96,11 @@ export interface MdItem {
   categoryId: string | null; // Go *string
   tags: string[];
   isSecret: boolean;
+  /**
+   * Fields ride the header as one `field.<name>: <value>` line each
+   * (desktop v1.17.0 §59), after `secret:`, in order.
+   */
+  fields: Field[];
 }
 
 /**
@@ -122,6 +144,20 @@ function tagsField(tags: string[]): string {
 }
 
 /**
+ * fieldHeaderValue renders one `field.<name>: <value>` header line (desktop
+ * v1.17.0 §59). Values that contain a newline, double quote, backslash or
+ * edge whitespace are written dotenv-quoted so they round-trip (the import
+ * unquotes through the same rule). (markdown.go's fieldHeaderValue.)
+ */
+function fieldHeaderValue(f: Field): string {
+  let v = f.value;
+  if (NeedsDotenvQuoting(v)) {
+    v = `"` + DotenvEscape(v) + `"`;
+  }
+  return "field." + f.name + ": " + v;
+}
+
+/**
  * ExportItemMarkdown renders an item as Clavis Markdown. (markdown.go:105)
  */
 export function ExportItemMarkdown(item: MdItem, categoryName: string): string {
@@ -133,8 +169,12 @@ export function ExportItemMarkdown(item: MdItem, categoryName: string): string {
     headerValue("category", categoryName),
     "tags: " + tagsField(item.tags),
     "secret: " + boolField(item.isSecret),
-    "---",
   ];
+  // v1.17.0 §59: one header line per custom field, in order, after `secret:`.
+  for (const f of item.fields) {
+    lines.push(fieldHeaderValue(f));
+  }
+  lines.push("---");
   return lines.join("\n") + "\n" + item.value;
 }
 
@@ -240,6 +280,10 @@ export function ParseMarkdown(
     pos = firstNewline + 1;
   }
   const header = new Map<string, string>();
+  // v1.17.0 §59: `field.<name>: <value>` lines are collected IN ORDER with
+  // the name's case preserved (the map lowercases keys, which would mangle
+  // "City" → "city" and lose duplicate names). (Go's `var fields []Field`.)
+  const fields: Field[] = [];
   let closed = false;
   while (pos <= text.length) {
     const nlAbs = text.indexOf("\n", pos);
@@ -261,6 +305,13 @@ export function ParseMarkdown(
         const key = trimSpace(line.slice(0, colon).toLowerCase());
         const val = trimSpace(line.slice(colon + 1));
         header.set(key, val);
+        // v1.17.0 §59: the field lines — the lowercase key carries the
+        // prefix check, the raw left side preserves the name's case, and the
+        // value round-trips through the dotenv unquoting rule.
+        if (key.startsWith("field.") && key.length > "field.".length) {
+          const name = trimSpace(line.slice(0, colon).slice("field.".length));
+          fields.push({ name, value: ParseDotenvValue(val) });
+        }
       }
     }
     if (nlAbs === -1) {
@@ -313,6 +364,7 @@ export function ParseMarkdown(
         lines: [],
         mode: "",
         document: "",
+        fields, // v1.17.0 §59 (empty on old exports — tolerated)
       },
     };
   }
@@ -334,6 +386,7 @@ export function ParseMarkdown(
         lines: [],
         mode: ModeDocument,
         document: body,
+        fields: [],
       },
     };
   }
@@ -361,6 +414,7 @@ export function ParseMarkdown(
       lines,
       mode: "",
       document: "",
+      fields: [],
     },
   };
 }
@@ -413,6 +467,7 @@ export function ParseText(fileName: string, content: string): Imported {
       lines,
       mode: "",
       document: "",
+      fields: [],
     };
   }
   return {
@@ -426,6 +481,7 @@ export function ParseText(fileName: string, content: string): Imported {
     lines: [],
     mode: "",
     document: "",
+    fields: [],
   };
 }
 

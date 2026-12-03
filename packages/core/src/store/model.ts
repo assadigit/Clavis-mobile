@@ -45,6 +45,43 @@ export const MaxCategoryDepth = 8;
  */
 export const GroupModeDocument = "document";
 
+/**
+ * VisibilityPartial / VisibilityFull are the two non-default per-item
+ * visibility levels (desktop v1.17.0 DECISIONS §59 — Phase 2.5, the owner's
+ * "not all data are sensitive" ask; mobile §116): "partial" = the last-4
+ * hint (gated by settings.showLast4), "full" = the value shown in the open
+ * (the one §5.2 envelope exception). Absent/"" = masked = today's rules.
+ * NormalizeVisibility coerces everything else to "".
+ */
+export const VisibilityPartial = "partial";
+export const VisibilityFull = "full";
+
+/**
+ * NormalizeVisibility keeps only the two spelled levels (§59); everything
+ * else — missing, "", a hand-edited value — is the default (masked, today's
+ * behavior). (Go model.go's twin; the undefined return is the omitempty
+ * mirror: "" marshals as the absent key.)
+ */
+export function NormalizeVisibility(v: string): string | undefined {
+  if (v === VisibilityPartial || v === VisibilityFull) {
+    return v;
+  }
+  return undefined;
+}
+
+/**
+ * CustomField is one user-defined name→value pair on an item (desktop
+ * v1.17.0 DECISIONS §59 — Phase 2.5; mobile §116): the postal-code case and
+ * friends. Insertion order is the editor's order; duplicate names are
+ * allowed (the dotenv dedupe applies at copy time, not storage time — the
+ * `key` philosophy). Field VALUES are secret-class in the state envelope
+ * (names + count only — see the service's UIItem).
+ */
+export interface CustomField {
+  name: string;
+  value: string;
+}
+
 /** Encryption is the hook for a future master password (always off in v1). */
 export interface Encryption {
   enabled: boolean;
@@ -126,6 +163,26 @@ export interface Item {
    * Clavis builds simply ignore the unknown key (§4.2 lenient loading).
    */
   shared?: boolean;
+  /**
+   * Fields are the user-defined name→value pairs (desktop v1.17.0 DECISIONS
+   * §59 — Phase 2.5; mobile §116). omitempty keeps vaults written by older
+   * versions byte-identical, and older Clavis builds simply ignore the
+   * unknown key (§4.2 lenient loading) — until they re-save, which is why
+   * the lockstep release rule exists (§116.2). Declaration order: after
+   * `shared`, before `visibility` (the Go struct's position — the JSON keys
+   * emit in struct order and this order is the byte-compat contract with
+   * the desktop's v1.17.0). Field VALUES are secret-class in the state
+   * envelope (names + count only — see the service's UIItem).
+   */
+  fields?: CustomField[];
+  /**
+   * Visibility is the per-item display level (desktop v1.17.0 DECISIONS
+   * §59): "partial" | "full" (NormalizeVisibility coerces the rest to
+   * absent = masked = today's behavior). A display preference only — it
+   * never changes what is copied, and isSecret keeps driving the
+   * clipboard-privacy verdict. After `fields` in the Go struct order.
+   */
+  visibility?: string;
   pinned: boolean;
   useCount: number;
   lastUsedAt: string | null;

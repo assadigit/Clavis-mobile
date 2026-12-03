@@ -66,6 +66,12 @@ export interface SearchEntry {
    */
   parentId: string;
   tags: string[];
+  /**
+   * The item's custom-field NAMES (desktop v1.17.0 §59) — matched like
+   * note. Field VALUES are never part of the index (the
+   * values-never-matched rule extends to them).
+   */
+  fieldNames: string[];
   pinned: boolean;
   useCount: number;
   lastUsedAt: number; // epoch ms; 0 when never used
@@ -106,6 +112,8 @@ export function BuildEntries(data: VaultData): Entry[] {
       categoryName,
       parentId: "",
       tags: it.tags,
+      // v1.17.0 §59: names only — values never enter the index.
+      fieldNames: it.fields !== undefined ? it.fields.map((f) => f.name) : [],
       pinned: it.pinned,
       useCount: it.useCount,
       lastUsedAt: epochMillis(it.lastUsedAt),
@@ -125,6 +133,7 @@ export function BuildEntries(data: VaultData): Entry[] {
       categoryName,
       parentId: "",
       tags: g.tags,
+      fieldNames: [],
       pinned: g.pinned,
       useCount: g.useCount,
       lastUsedAt: epochMillis(g.lastUsedAt),
@@ -154,6 +163,7 @@ export function buildSearchEntries(data: VaultData): SearchEntry[] {
       categoryName: "",
       parentId: c.parentId ?? "",
       tags: [],
+      fieldNames: [],
       pinned: c.pinned ?? false,
       useCount: 0,
       lastUsedAt: 0,
@@ -292,6 +302,8 @@ function wordTier(word: string, e: SearchEntry): number {
     e.note.toLowerCase(),
     e.categoryName.toLowerCase(),
     ...e.tags.map((t) => t.toLowerCase()),
+    // v1.17.0 §59: custom-field NAMES match like note; values never do.
+    ...e.fieldNames.map((f) => f.toLowerCase()),
   ];
   for (const f of fields) {
     if (f.startsWith(word) || IsSubsequence(word, f)) {
