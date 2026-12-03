@@ -24,19 +24,40 @@
  * the service dispatch (§9.2) — the core validates (empty names, duplicate
  * keys) and its error string renders verbatim under the header.
  *
+ * §114 (Roadmap Phase 2 session 3): the DIRTY-CLOSE GUARD — every close
+ * path (the Cancel button, system back) funnels through one requestClose:
+ * a dirty draft opens the small "Discard changes?" confirm (Keep editing /
+ * Discard changes — the §8.2 title + the desktop §53's sentences), a clean
+ * draft closes directly. The machine is core/editorGuard.ts (tested there);
+ * the once-per-mount getValue fetch (T3) now also seeds the guard's initial
+ * snapshot, and the Pinned switch seeds from the row for editItem too (the
+ * §113 extraction had seeded it for editGroup only — editing a pinned item
+ * silently unpinned it on save, and the guard would have asked on an
+ * untouched pinned item forever after).
+ *
  * §81 discipline: accessibilityRole button/header/alert only. Tokens only.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { EmojiPickerLevel } from "./EmojiPicker";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
+import {
+  createDraft,
+  groupEditDraft,
+  isDraftDirty,
+  itemEditDraft,
+  nextGuardState,
+  type EditorDraft,
+  type GuardState,
+} from "../core/editorGuard";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { editorFields, editorToasts, strings } from "../strings";
+import { editorDirty, editorFields, editorToasts, strings } from "../strings";
 
 /* ── the targets ────────────────────────────────────────────────────────── */
 
@@ -102,41 +123,74 @@ export function EditorSheet({
   const isItem = target.mode === "newItem" || target.mode === "editItem" || target.mode === "newMember";
   const isFolder = target.mode === "newFolder";
 
-  const [name, setName] = useState(() =>
-    target.mode === "editItem" || target.mode === "editGroup" ? target.row.name : "",
-  );
+  /* §114: the initial draft snapshot + the once-per-mount getValue fetch
+   * (T3) — the same dispatch the value field always did, hoisted so the
+   * guard's dirty computation shares the exact bytes the sheet opened
+   * with. The seeds mirror the machine's own three draft constructors
+   * (core/editorGuard.ts — pinned seeds from the row for editItem too:
+   * the §113 extraction had seeded it for editGroup only). */
+  const initial = useMemo<EditorDraft>(() => {
+    if (target.mode === "editItem") {
+      let fetched = "";
+      try {
+        const r = dispatch("getValue", { id: target.row.id });
+        fetched = r["ok"] === true && typeof r["value"] === "string" ? (r["value"] as string) : "";
+      } catch {
+        fetched = "";
+      }
+      return itemEditDraft(target.row, fetched);
+    }
+    if (target.mode === "editGroup") {
+      return groupEditDraft(target.row);
+    }
+    return createDraft();
+  }, [target, dispatch]);
+
+  const [name, setName] = useState(() => initial.name);
   /* §88: the owner-picked emoji ("" = none — the type glyph). */
-  const [icon, setIcon] = useState(() =>
-    target.mode === "editItem" || target.mode === "editGroup" ? target.row.icon : "",
-  );
+  const [icon, setIcon] = useState(() => initial.icon);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
-  const [key, setKey] = useState(() => (target.mode === "editItem" ? target.row.key : ""));
+  const [key, setKey] = useState(() => initial.key);
   // §86/T3: the edited item's value, fetched ON DEMAND (getValue) — the only
   // value in this sheet, and it dies with the sheet (like ItemDetail's reveal).
-  const [value, setValue] = useState(() => {
-    if (target.mode !== "editItem") {
-      return "";
+  const [value, setValue] = useState(() => initial.value);
+  const [note, setNote] = useState(() => initial.note);
+  const [categoryId, setCategoryId] = useState<string | null>(() => initial.categoryId);
+  const [tagsText, setTagsText] = useState(() => initial.tagsText);
+  const [isSecret, setIsSecret] = useState(() => initial.isSecret);
+  const [pinned, setPinned] = useState(() => initial.pinned);
+
+  /* §114: the dirty-close guard's state (core/editorGuard.ts — the machine
+   * is pure and tested there). */
+  const [guard, setGuard] = useState<GuardState>("editing");
+
+  /** The live draft — what the dirty comparison reads. */
+  const draft: EditorDraft = {
+    name,
+    icon,
+    key,
+    value,
+    note,
+    categoryId,
+    tagsText,
+    isSecret,
+    pinned,
+  };
+
+  /** §114 (desktop §53): every close path funnels here — a clean draft
+   *  closes directly, a dirty draft asks "Discard changes?" first. */
+  const requestClose = () => {
+    setGuard((g) => nextGuardState(g, { type: "requestClose", dirty: isDraftDirty(initial, draft) }));
+  };
+
+  /* "closing" is the machine's exit — fire the parent's close once. The
+   * parent unmounts the sheet (editor=null), so the guard state dies with
+   * the component it guarded. */
+  useEffect(() => {
+    if (guard === "closing") {
+      onClose();
     }
-    try {
-      const r = dispatch("getValue", { id: target.row.id });
-      return r["ok"] === true && typeof r["value"] === "string" ? (r["value"] as string) : "";
-    } catch {
-      return "";
-    }
-  });
-  const [note, setNote] = useState(() => (target.mode === "editItem" ? target.row.note : ""));
-  const [categoryId, setCategoryId] = useState<string | null>(() =>
-    target.mode === "editItem" || target.mode === "editGroup" ? target.row.categoryId : null,
-  );
-  const [tagsText, setTagsText] = useState(() =>
-    target.mode === "editItem" || target.mode === "editGroup" ? target.row.tags.join(", ") : "",
-  );
-  const [isSecret, setIsSecret] = useState(() =>
-    target.mode === "editItem" ? target.row.isSecret : true,
-  );
-  const [pinned, setPinned] = useState(() =>
-    target.mode === "editGroup" ? target.row.pinned : false,
-  );
+  }, [guard, onClose]);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -230,7 +284,7 @@ export function EditorSheet({
   };
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal animationType="slide" onRequestClose={requestClose} statusBarTranslucent>
       {/* §86: the carrier holds the dark class (dark: variants are
        *  descendant-scoped under the class strategy, and an RN Modal is
        *  its own native root — the app's carrier does not reach it).
@@ -243,7 +297,8 @@ export function EditorSheet({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={strings.editor.cancel}
-            onPress={onClose}
+            /* §114: Cancel is a close path — it funnels through the guard. */
+            onPress={requestClose}
             className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-base font-medium text-brand">{strings.editor.cancel}</Text>
@@ -462,6 +517,25 @@ export function EditorSheet({
           </ScrollView>
         )}
         </View>
+        {/* §114: the dirty-close guard — a dirty draft's "Discard changes?"
+            * (§8.2's title), stacked on top as its own transparent Modal;
+            * the scrim and system back are "Keep editing" (never the
+            * destructive side). The body names the draft — the typed name
+            * if there is one, else the sheet's own title. */}
+        {guard === "confirming" ? (
+          <ConfirmDialog
+            dark={dark}
+            title={strings.editor.dirtyCloseTitle}
+            cancelLabel={editorDirty.keepEditing}
+            confirmLabel={editorDirty.discard}
+            onCancel={() => setGuard((g) => nextGuardState(g, { type: "keepEditing" }))}
+            onConfirm={() => setGuard((g) => nextGuardState(g, { type: "discard" }))}
+          >
+            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+              {editorDirty.body(name.trim() !== "" ? name.trim() : title)}
+            </Text>
+          </ConfirmDialog>
+        ) : null}
       </View>
     </Modal>
   );
