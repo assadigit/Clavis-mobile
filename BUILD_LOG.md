@@ -1197,3 +1197,69 @@ standing disposition — the static aapt proof stands); iOS (§63).
 Everything else this session was run and verified: the six gates, the
 artifact checks (aapt/apksigner/md5 round-trip), the tag, the push, the
 release, the asset.
+
+## Build Session 19 — 2026-12-03 — Phase 2 opens: the tab bar + the Trash view (no release — mid-phase)
+
+The owner's v0.12.0 device report landed (5 pass, 2 "not sure", zero
+failures; the §3.5 numbers not taken — the owner's explicit "go next"
+opened the phase with the debt carried, DECISIONS §110), and the message
+carried six new requests, each dispositioned in §111 (four into Phase 2's
+polish pack; custom fields + per-item visibility into the new Phase 2.5
+design gate — cross-platform, no code before that session).
+
+**What was built (§112, commit 25679c1):**
+
+- `ui/TabShell.tsx` — SPEC §3.1's bottom bar (Library / Trash / Settings,
+  X-04's confirmed shape; Shared joins Phase 3), the §99 key affordance
+  (the Quick sheet summons from ANY tab; the header button stays), the
+  hoisted QuickSheet + EditorSheet mounts (a modal never depends on a
+  hidden parent), the model re-reads, and the vaultVersion counter that
+  heals the Library's model + detail stack after shell-side mutations.
+  Back is tab-shaped: Trash/Settings → the Library; the Library root →
+  the existing handler → out.
+- `ui/TrashView.tsx` — M-46: soft-deleted rows (name, type, deleted
+  date, the §88 icon; T3-clean — no values cross), per-row Restore /
+  Delete forever, the header's Empty trash, §8.2's exact toasts, the §89
+  top-pin, read-only-aware.
+- `ui/Toast.tsx` — the toast surface extracted (component + `useToast`);
+  the Library, the shell, and the Trash share it.
+- `core/libraryModel.ts` — `trashRows` on the model (items + groups,
+  most-recently-deleted first, id-stable sort).
+- `ui/LibraryHome.tsx` / `ui/SettingsScreen.tsx` — reshaped into tab
+  children (the Settings header button + App's swap-over state retire;
+  the editor opens through `onOpenEditor`; the stack self-heals on
+  `vaultVersion`).
+- `ui/QuickSheet.tsx` — the optional `onOpenLibrary` (the footer's
+  "Open Clavis" lands on the Library from any tab).
+- Strings: `tabs.*` + `trashView.*` (app-side seam, the §8.2 pattern).
+
+**Tests: 247 → 258** (20 → 21 files). New `core/trashView.test.ts` (11):
+the derivation (deleted-only, both kinds, the sort, T3), the real-core
+round-trips (deleteEntry lands, restoreEntry revives, purgeEntry is
+final — a later restore is refused, emptyTrash clears without touching
+the live world), and the wiring scans (the three dispatches + the exact
+toasts, the §89 wiring, the shell's bar/affordance/hoists, the back
+rule). The §89 census moved 9→10 (the Trash list); the quickSheet
+summon pins now cover BOTH buttons (header + bar) and the shell's mount.
+The §85 fixture's time bomb was defused (far-future deletedAt — the
+store's 30-day load purge would have eaten the 2026-11-20 fixtures after
+2026-12-20 and broken the gate; §112.7).
+
+**Gates (the final tree):** typecheck (4 workspaces) · ESLint ·
+`test:core` 258/258 · `lint:tokens` clean · `check:contrast` 30/30 AA ·
+`check:version` OK (v0.12.0 / versionCode 13 — no bump mid-phase; the
+v0.13.0 bump + the §78 instrumented APK + the Release ride the phase's
+final session per the §3 ritual, and §110's debt means that build ships
+with `EXPO_PUBLIC_CLAVIS_PERF=1` again).
+
+**§3.5 status (the honest ledger):** still UNMEASURED — the owner's "go
+next" carried the debt to the v0.13.0 gate (§110); the checklist item 10
+re-requests the numbers there, and a failed budget re-blocks Phase 3.
+
+**NOT VERIFIED (the honest ledger at session close):** everything on a
+device — the tab bar, the Trash view, the sheet summoned from a
+non-Library tab, the back choreography (all ride the v0.13.0 checklist);
+no APK built (mid-phase; the SDK is absent from the reset sandbox — the
+Session-11 recipe when the release session needs it); iOS (§63) as ever.
+Everything buildable was built and gate-verified; the suite, the guards,
+and the scans ran green on the final tree.

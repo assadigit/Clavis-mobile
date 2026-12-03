@@ -3,6 +3,47 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 19 — 2026-12-03 — Phase 2 OPENS: the report processed, the tab bar + the Trash view built (no release — mid-phase)
+
+- **The owner's v0.12.0 device report arrived at last** (DECISIONS §110):
+  items 1, 2, 5, 6, 7 confirmed pass; items 3–4 "not sure" (carried to
+  the v0.13.0 checklist for re-confirmation — no failure described, so
+  no fix cycle); the §3.5 numbers were not taken, and the owner's
+  explicit "go next" opened Phase 2 with the measurement debt carried
+  (the v0.13.0 build ships instrumented again; its checklist re-requests
+  the numbers; a failed budget then re-blocks Phase 3).
+- **The six owner requests, each dispositioned** (§111): the consolidated
+  share pack (ONE share button → Android's native share menu; the
+  Email/Messaging buttons retire), Share backup through the same OS
+  sheet (Save to Drive + Telegram Saved Messages as native targets —
+  **the no-Internet promise intact: the OS sends, Clavis never holds the
+  permission**), the stroke type-icon set in the brand blue, the
+  conventional Android copy glyph, and long-press row actions in the
+  Library — all in **Phase 2's polish pack** (sessions 2–3); **custom
+  fields + per-item visibility** (both platforms, the owner's
+  postal-code case) go to the NEW **Phase 2.5** — a cross-platform
+  design session first (the vault format is the desktop's; old readers
+  strip unknown fields), no code before it. The desktop direction is
+  recorded in the Clavis repo.
+- **Phase 2 session 1 built** (§112): the bottom tab bar
+  (Library/Trash/Settings per SPEC §3.1), the §99 key button in the bar
+  (the Quick sheet from ANY tab; the header button stays), and the Trash
+  view (Restore / Delete forever / Empty trash, §8.2's exact sentences).
+  The editor and the Quick sheet moved to the tab shell (they overlay
+  any tab now); Settings is a tab (the old header button + swap-over
+  screen are gone); back returns to the Library from the other tabs.
+  Suite **247 → 258** (the trash derivation + the real-core
+  restore/purge/empty round-trips + the wiring scans); the §89 census
+  9→10; a latent time bomb in the §85 fixture defused (its 2026-11-20
+  trash dates would have been eaten by the 30-day purge after 2026-12-20
+  and broken the gate).
+- **Six gates green** (typecheck, ESLint, `test:core` 258/258,
+  `lint:tokens`, `check:contrast` 30/30, `check:version` v0.12.0/13 —
+  the v0.13.0 bump rides the release session per the ritual). **No
+  release this session** — Phase 2 continues: import + the backups list +
+  the polish pack (session 2), reset + the dirty-close guard + the
+  ritual (session 3).
+
 ## Build Session 18, continued — 2026-12-03 (early hours) — the gate opens empty a SECOND time: the report is still awaited
 
 - **The continuation prompt arrived as Session 17's next-session template

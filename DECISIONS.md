@@ -1826,3 +1826,79 @@ VERIFIED (§63).
      recorded in the Clavis repo this session (HANDOFF + DECISIONS,
      the Phase-8 lock pattern; no code, v1.16.0 stands). **No code
      before that session.**
+- **§112 — Phase 2 session 1 BUILT (the tab bar + the Trash view; six
+  gates green 258/258; no release — mid-phase).** The architecture, one
+  decision per structural choice:
+  1. **The tab shell owns the modals.** `TabShell.tsx` (SPEC §3.1's bar —
+     Library/Trash/Settings, X-04's §95 shape; Shared joins Phase 3)
+     mounts the Quick sheet AND the editor: a sheet summoned from the
+     Trash/Settings tabs and an edit started from its action card must
+     overlay whatever tab is active, and an RN Modal must never depend on
+     a hidden or unmounted parent (the always-mounted-hidden alternative
+     was rejected on exactly that unverified-risk ground — display:none
+     parents hosting native modal windows is behavior this sandbox cannot
+     exercise). Inactive tabs unmount (a tab switch resets the Library's
+     search/detail position — standard, predictable, and the v0.13.0
+     checklist only demands "back behavior is sane in each").
+  2. **The vaultVersion counter.** The Library (mounted only on its tab)
+     must follow shell-side mutations: the shell bumps the counter after
+     every one (editor saves, sheet copies/deletes/pins, trash actions);
+     the Library re-reads its model and heals its detail stack by id
+     (§86's handleEditorSaved rebuild, relocated — no stale detail rows,
+     no stale list). The alternative (props threading each mutation
+     individually) was rejected as N-seams-vs-one.
+  3. **The toast surface extracted** (`ui/Toast.tsx` — the component
+     moved verbatim from LibraryHome + `useToast` owning the timer):
+     three surfaces need it (the Library, the shell, the Trash view);
+     duplication ×3 loses.
+  4. **The Trash view** (`ui/TrashView.tsx`, M-46): rows derive from the
+     model's new `trashRows` (most-recently-deleted first; name, kind,
+     deleted date, the §88 emoji icon, the category — and nothing else:
+     T3 holds, no value/valueLast4 ever crosses); per-row Restore /
+     Delete forever, the header's Empty trash; §8.2's exact sentences via
+     `strings.trash.*`; NO confirmations (§5.7's letter — everything here
+     is already in the trash; the tombstones are the point); read-only
+     vaults hide every write affordance (the LibraryHome precedent); the
+     §89 measured top-pin wired (both halves, same element — the census
+     moves 9→10).
+  5. **SettingsScreen and LibraryHome become tab children**: the Settings
+     header Back button + App's swap-over state retire (the bar
+     navigates); the Library header's Settings button retires with them;
+     the header key button STAYS (the roadmap's letter: "Phase 1's
+     header button stays", §103.8) and now sets the shell's state; the
+     Quick sheet's footer "Open Clavis" lands on the Library from any
+     tab (new optional `onOpenLibrary` prop — from the Library it is the
+     same close as ever).
+  6. **Back, tab-shaped** (§3.2): on Trash/Settings, hardware back
+     returns to the Library; on the Library it falls through to
+     LibraryHome's own handler (details, the + sheet) and out; open
+     Modals keep winning through RN Modal's own back channel, with
+     LibraryHome declining while the (now shell-hosted) editor is open —
+     the `editorOpen` flag travels in as a prop, preserving the existing
+     re-registration interplay exactly.
+  7. **The §85 fixture's time bomb, defused** (recorded here, not
+     silently): `libraryModel.test.ts` seeded its two trashed items with
+     `deletedAt: "2026-11-20"` — the store's 30-day purge runs at every
+     load (`finishLoadLocked` → `purgeTrashLocked`), so after 2026-12-20
+     the fixture's entries would have been purged at import and
+     `trashCount === 2` would fail the gate. The dates move to 2999
+     (never inside the 30-day window); the new trashView fixtures use
+     far-future dates for the same reason. One variable, test-only, no
+     product change.
+  **Verified this session (the six gates, on the final tree):** typecheck
+  (4 workspaces) · ESLint · `test:core` **258/258** (21 files — 11 new:
+  the derivation, the real-core restore/purge/empty round-trips incl.
+  the tombstone-refuses-restore pin, and the wiring scans) ·
+  `lint:tokens` clean · `check:contrast` 30/30 AA · `check:version` OK —
+  v0.12.0 / versionCode 13 (NO bump: the version rides the release
+  commit per the ritual, D52). **NOT verified (the honest ledger):**
+  anything on a device — the tab bar, the Trash view, the sheet from a
+  non-Library tab, the back choreography (all ride the v0.13.0 checklist
+  at the phase's release gate); the §3.5 numbers (still unmeasured,
+  §110's debt); no APK was built (the phase releases at its end under
+  §78; the SDK remains absent from the reset sandbox — the Session-11
+  recipe when the release session needs it). **Phase 2 remaining**
+  (sessions 2–3 per the roadmap): in-Settings import (Merge + Replace
+  everything), the backups list, Start from scratch, the dirty-close
+  guard, the §111 polish pack, then the ritual (v0.13.0, versionCode 14,
+  instrumented again per §110).
