@@ -2031,3 +2031,123 @@ VERIFIED (§63).
   `detail.shareItem` / `detail.shareGroup` were already unreferenced at
   HEAD (pre-existing §88 leftovers) — left alone this session (scope
   guard), candidates for the next strings tidy.
+
+## Build Session 21 (§114) — 2026-12-03 — Phase 2 session 3, the phase's close: Start from scratch, the dirty-close guard, the release ritual (v0.13.0 / versionCode 14, instrumented per §110)
+
+- **§114 — Phase 2 session 3 BUILT; the phase is CLOSED.** The
+  architecture, one entry per structural choice:
+  1. **The reset's confirmation is a small centered dialog, shared.**
+     `ui/ConfirmDialog.tsx` (transparent RN Modal, scrim + system back =
+     the cancel side, ghost cancel + danger-fill confirm — the
+     EntryDetail confirm's voices): BOTH the desktop D§47 reset modal
+     and the desktop §53 dirty-close guard are small stacked confirms,
+     and one shape serves both (the §112.3 Toast-extraction rule: three
+     surfaces sharing a shape extract, two is not a coincidence either).
+     The §87 carrier fills the Modal root; no scroller (the §89 census
+     stays 10). The reset's payload stays the desktop's shape exactly:
+     `resetAllData` with `keepSettings` = NOT alsoResetSettings (the
+     desktop's checkbox inverts into the switch the same way).
+  2. **The reset's words: desktop-verbatim where the desktop has them,
+     mobile-voiced where the platform's affordances differ.** §8.2 pins
+     `settings.reset.title` + `settings.reset.confirm` (both already in
+     @clavis/strings — the UI is the work); the description, the button,
+     the modal's title/lead-in/bullets, the confirm button, and the
+     toast are reset-data.tsx at v1.16.0 verbatim. Two adaptations,
+     recorded: the first bullet speaks this app's rows ("Every item,
+     group and folder — the Trash, recent and pinned state too"; the
+     desktop says "credential … category" — words this app's UI never
+     uses), and the settings parentheticals name the ONE vault-carried
+     setting this app surfaces ("Show last 4 characters"; the desktop's
+     shortcut / Start with Windows / window-bounds words name Windows
+     settings that do not exist here — the app-local Appearance choice
+     lives outside the vault either way, untouched by any reset).
+  3. **The read-only hide, not the desktop's disable.** Desktop disables
+     the button in read-only mode; this app's read-only surfaces HIDE
+     write affordances (the LibraryHome/TrashView/Settings-import
+     precedent, standing since §86/§113) — the section hides, belt and
+     braces over a core that refuses anyway (the refusal surfaces
+     verbatim if it is ever reached, tested).
+  4. **The guard's machine is node-pure and tested (the roadmap's own
+     line).** `core/editorGuard.ts`: three draft constructors
+     (createDraft — everything empty, Secret ON, so an untouched create
+     is CLEAN; itemEditDraft — row + fetched value; groupEditDraft —
+     metadata only, the item fields neutralized so a dead field can
+     never compute dirty), `isDraftDirty` over the RAW text (not the
+     trimmed save payload — a typed change is a change), and
+     `nextGuardState`: "editing" | "confirming" | "closing", where every
+     ILLEGAL event (a discard with no dialog, a second requestClose
+     while the dialog is up, a keepEditing from rest, anything after
+     closing) leaves the state unchanged — nothing may surprise-close
+     the editor. The EditorSheet wires: the Cancel button AND the
+     Modal's own back channel funnel through one requestClose; the
+     "closing" effect fires the parent's onClose once; the dialog
+     (ConfirmDialog again) renders the §8.2 title `editor.dirtyCloseTitle`
+     — wired at last — with the desktop §53's Keep editing / Discard
+     changes + body verbatim; the body names the draft (the typed name,
+     else the sheet's own title — the desktop names the stored item; a
+     create target has none, and the sheet title is the honest stand-in).
+  5. **The desktop's "create mode is always dirty" is NOT ported —
+     deliberately.** The desktop item-editor computes `if (!item) return
+     true` (create is always dirty), but §53's own letter keeps create
+     mode inline-only there — the modal variant (the only one with the
+     guard) is edit-only, so the always-dirty line is unreachable in the
+     guarded surface. Mobile's sheet serves both create and edit, and an
+     untouched New-item sheet asking "Discard changes?" would nag the
+     owner who opened it by accident. The mobile rule: dirty = the draft
+     differs from what the sheet opened with — untouched is clean,
+     anything typed asks (the toggle-alone cases included, tested).
+  6. **One deliberate deviation from §53's letter, recorded: read-only
+     editors still ask when dirty.** The desktop closes directly in
+     read-only because it DISABLES every field there — a dirty draft is
+     impossible by construction. This app's read-only story is
+     dispatch-refusal; the editor's fields stay editable, so a
+     read-only draft CAN be dirty, and silently dropping it would lose
+     the owner's typing. Asking costs a tap; losing the work costs the
+     work. The guard checks dirty, not readOnly.
+  7. **The guard exposed a real pre-existing bug — fixed, one variable,
+     tested.** The Pinned switch was seeded only for editGroup
+     (`target.mode === "editGroup" ? target.row.pinned : false`) while
+     the switch RENDERS for editItem and updateItem's patch carries
+     `pinned`: editing a pinned item showed Pinned OFF and saving
+     silently UNPINNED it. The guard made it visible twice over (an
+     untouched pinned item would compute dirty on open; comparing
+     against the row would ask on a clean close). The fix rides the
+     machine's constructor (`itemEditDraft` seeds pinned from the row —
+     the same fix `groupEditDraft` always had), pinned by a behavioral
+     test, and the once-per-mount getValue fetch (T3) moved into the
+     initial-draft memo so the guard shares the exact opening bytes.
+  8. **The two "reported, not fixed" ledger items, decided by the
+     owner's delegation this session (the prompt's own ask), both
+     built:** (a) the read-only action card — both cards (the Quick
+     sheet's and the Library's §111.5 mirror) now hide Pin / Edit /
+     Delete behind the read-only guard; Copy stays (it is a read); a
+     read-only folder's long-press never opens the card (its only
+     action is the pin write) — the one-rule-every-surface precedent
+     (LibraryHome/TrashView/Settings) at last covers the last
+     outlier, and the dispatch-refusal behavior stays as the backstop
+     it always was; (b) the dead §88 strings
+     (`detail.shareItem`/`shareGroup`, unreferenced since §113's
+     share consolidation) retired from the strings module — the
+     §113 housekeeping note's own candidates, closed.
+  9. **The phase's ritual, run in full:** six gates green (typecheck 4
+     workspaces · ESLint · test:core **311/311** across 24 files — 33
+     new: 12 reset, 18 guard, 3 ledger · lint:tokens clean · check:contrast
+     30/30 AA · check:version v0.13.0/14); version **v0.13.0 /
+     versionCode 14** in the five D52 places (root package.json,
+     core version.ts, app.config.ts version + versionCode/buildNumber,
+     the v0.13.0 tag on the release commit); the §78 INSTRUMENTED build
+     (EXPO_PUBLIC_CLAVIS_PERF=1 + CLAVIS_PERF=1 — §110's debt: the
+     Diagnostics card ships again, and the checklist's item 10 re-requests
+     the three §3.5 numbers; a failed budget at the gate re-blocks Phase 3
+     per §100); the GitHub Release with the 14-item owner checklist as
+     the notes (§73's channel — the APK never a git blob); push (D48).
+     NEVER committed: the PAT (used ephemerally), the APK (artifacts/,
+     gitignored), the android/ tree (CNG, D51).
+  10. **NOT VERIFIED (the honest ledger):** anything on a device — the
+      reset's choreography (the bullets, the switch, the erase, the
+      toast, the §82 empty-vault landing on the next cold start), the
+      guard's ask/keep/discard on hardware back specifically, the
+      read-only card hiding (all ride the v0.13.0 checklist, items 5–7
+      and 14); the §3.5 numbers (still unmeasured — §110's debt; the
+      build ships instrumented and the checklist's item 10 re-requests
+      them); iOS (§63) as ever.

@@ -1366,3 +1366,58 @@ v0.13.0 / versionCode 14 (five places, D52), the INSTRUMENTED §78 build
 (`EXPO_PUBLIC_CLAVIS_PERF=1`), the GitHub Release with the 14-item
 checklist as notes, push. The Android SDK needs its Session-11 recipe
 reinstall first.
+
+## Build Session 21 — 2026-12-03 — Phase 2 session 3, the phase's close: reset + guard + the v0.13.0 release ritual
+
+**What shipped (§114, the code half):**
+
+- `ui/ConfirmDialog.tsx` — the small centered confirm (transparent RN
+  Modal; scrim + system back = the cancel side; ghost cancel + danger
+  confirm; the §87 carrier fills the root; no scroller — the §89
+  census stays 10). Shared by the reset's confirmation and the editor's
+  dirty-close guard.
+- **Start from scratch** — SettingsScreen's danger zone between Backups
+  and About (read-only hides it; "Erase all data…" opens the dialog:
+  the three bullets — items/groups/folders, the deletion memory, ALL N
+  automatic backups with the live count — the "Also reset app settings
+  (Show last 4 characters)" switch, §8.2's exact warning sentence); the
+  dispatch is the core's `resetAllData` with keepSettings = NOT
+  alsoResetSettings; the desktop's "Everything was erased. Starting
+  fresh." toast; the model re-read + the shell's refresh heal every
+  surface. The words: desktop D§47-verbatim where the desktop has them;
+  the entries bullet mobile-voiced (this app's rows), the settings
+  parentheticals mobile-voiced (the one vault-carried setting) — the
+  adaptations are recorded in DECISIONS §114.2.
+- **The dirty-close guard** — `core/editorGuard.ts` (the node-pure
+  machine: three draft constructors, `isDraftDirty` over the raw text,
+  `nextGuardState` with every illegal event unchanged) + the EditorSheet
+  wiring (Cancel + system back funnel through one requestClose; "Discard
+  changes?" — §8.2's `editor.dirtyCloseTitle`, wired at last — Keep
+  editing / Discard changes, the desktop §53 sentences; clean closes
+  directly). **The guard exposed and fixed the editItem Pinned-seed
+  bug** (§114.7): the switch was seeded only for editGroup, so editing
+  a pinned item silently unpinned it on save — it seeds from the row
+  now, behavioral test included.
+- **The two ledger decisions built** (§114.8): the read-only action card
+  (both cards hide Pin/Edit/Delete, Copy stays; a read-only folder's
+  long-press never opens the card) + the dead §88 strings retired
+  (`detail.shareItem`/`shareGroup`).
+- Tests: **311/311 across 24 files** (12 new settingsReset — the
+  real-core round-trips incl. every-backup-erased + keepSettings both
+  ways + the read-only refusal verbatim, and the wiring scans; 18 new
+  editorGuard — the constructors incl. the pinned seed, the machine's
+  legal + illegal transitions, the dirty matrix, the wiring scans; 3 new
+  quickSheet ledger scans).
+- Gates: typecheck (4 workspaces) · ESLint · `test:core` 311/311 ·
+  `lint:tokens` clean · `check:contrast` 30/30 AA · `check:version` —
+  **v0.13.0 / versionCode 14** stamped in the five D52 places (the tag
+  rides the release commit).
+
+**The §78 build saga (instrumented, §110's debt) appends below once
+the SDK is rebuilt and the artifact is verified — the Session-11 recipe
+runs first (the sandbox reset ate the SDK again).**
+
+**Next (Phase 2.5): the cross-platform design session — custom fields +
+per-item visibility, BOTH platforms; no code before it (the mobile
+roadmap's Phase 2.5 and the desktop repo's HANDOFF/DECISIONS 2026-12-03
+carry the direction).**

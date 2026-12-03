@@ -3,6 +3,53 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 21 — 2026-12-03 — Phase 2 CLOSES: Start from scratch, the dirty-close guard, release v0.13.0 (instrumented — the §110 debt)
+
+- **Start from scratch** (§114, the desktop D§47 reset card, mobile-shaped):
+  Settings grew the danger-zone section between Backups and About —
+  "Erase all data…" opens the small centered confirmation: the three
+  bullets naming exactly what dies (every item, group and folder; the
+  deletion memory; ALL N automatic backups — the count rides the list),
+  the "Also reset app settings (Show last 4 characters)" switch, and
+  §8.2's exact warning ("This cannot be undone. If you might want
+  anything back, export a backup first."). The dispatch is the core's
+  own `resetAllData` — backups erased FIRST, then the world; keepSettings
+  is the switch's inverse; read-only vaults hide the section; the desktop's
+  "Everything was erased. Starting fresh." toast confirms, and every
+  surface re-reads through the shell's refresh.
+- **The dirty-close guard on EditorSheet** (§114, the desktop §53 guard):
+  every close path — the Cancel button and system back — funnels through
+  one requestClose: a dirty draft opens the small "Discard changes?"
+  confirm (§8.2's `editor.dirtyCloseTitle` finally wired; Keep editing /
+  Discard changes, the desktop's sentences), a clean draft closes
+  directly. The state machine is node-pure (`core/editorGuard.ts`) and
+  tested (the roadmap's own line); the once-per-mount value fetch (T3)
+  now also seeds the guard's opening snapshot. **The guard exposed and
+  fixed a real bug**: the Pinned switch was seeded only for editGroup —
+  editing a pinned item silently unpinned it on save; it now seeds from
+  the row for editItem too. One deliberate deviation, recorded: read-only
+  editors still ask when dirty (the desktop skips its guard only because
+  it disables the fields; this app's read-only is dispatch-refusal, the
+  fields stay editable).
+- **The two "reported, not fixed" ledger decisions, decided and built**
+  (§114): the Quick sheet's action card AND the Library's mirror now
+  hide their write rows (Pin / Edit / Delete) in read-only vaults — Copy
+  stays (it is a read), and a read-only folder's long-press never opens
+  the card; and the dead §88 strings (`detail.shareItem`/`shareGroup`,
+  unreferenced since the share consolidation) are retired.
+- **Suite 278 → 311** (33 new tests: the reset's real-core round-trips —
+  the world empties including EVERY backup, keepSettings both ways, the
+  read-only refusal verbatim; the reset + dialog wiring scans; the
+  guard's constructors incl. the pinned seed, its state machine's legal
+  and illegal transitions, the dirty matrix one field at a time, the
+  wiring scans; the ledger wiring scans). **Six gates green**, version
+  **v0.13.0 / versionCode 14** in all five places (D52), the §78
+  **instrumented** build (EXPO_PUBLIC_CLAVIS_PERF=1 — the Diagnostics
+  card ships again per §110's debt), the GitHub Release carries the
+  14-item owner checklist as its notes.
+- **Phase 2 is CLOSED.** Next: Phase 2.5's cross-platform design session
+  (custom fields + per-item visibility — no code before it).
+
 ## Build Session 20 — 2026-12-03 — Phase 2 session 2: the in-Settings import, the backups list, the §111 polish pack (no release — mid-phase)
 
 - **Settings → Data tools grew Import backup** (§113): the document
