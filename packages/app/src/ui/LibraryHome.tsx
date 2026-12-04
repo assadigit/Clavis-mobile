@@ -43,14 +43,12 @@ import {
   BackHandler,
   FlatList,
   Pressable,
-  ScrollView,
   View,
   type LayoutChangeEvent,
 } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import {
   filterAndRank,
-  type LibraryFilter,
   type LibraryModel,
   type LibraryRow,
 } from "../core/libraryModel";
@@ -58,10 +56,12 @@ import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
+import { EntryRow } from "./EntryRow";
 import { KeyGlyph } from "./KeyGlyph";
 import { NewSheet } from "./NewSheet";
 import { onTogglePin } from "./QuickSheet";
-import { CopyGlyph, EntryTile, PinGlyph, SearchGlyph } from "./TypeGlyph";
+import { TreeList } from "./TreeList";
+import { SearchGlyph } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
@@ -103,7 +103,6 @@ export function LibraryHome({
 }) {
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<LibraryFilter>({ view: "all" });
   const [detailStack, setDetailStack] = useState<LibraryRow[]>([]);
   /* §89: the measured top-pin — the frame's own height as the content
    * container's minHeight (the v0.11.0 report: a justify alone left a
@@ -144,7 +143,10 @@ export function LibraryHome({
     setModel(getModel());
   }, [getModel]);
 
-  const rows = useMemo(() => filterAndRank(model, filter, query), [model, filter, query]);
+  /* §118 (v0.15.0): with an empty query the list IS the tree — the chips
+   *  are retired (folders render as disclosure rows); a query keeps today's
+   *  flat ranked list exactly. The query is the toggle (desktop parity). */
+  const rows = useMemo(() => filterAndRank(model, { view: "all" }, query), [model, query]);
 
   /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
   const showUndoToast = useCallback(
@@ -326,20 +328,6 @@ export function LibraryHome({
 
   /* ── the list ─────────────────────────────────────────────────────────── */
 
-  const chipActive = (candidate: LibraryFilter): boolean => {
-    if (filter.view === "all" && candidate.view === "all") {
-      return true;
-    }
-    if (filter.view === "uncategorized" && candidate.view === "uncategorized") {
-      return true;
-    }
-    return (
-      filter.view === "category" &&
-      candidate.view === "category" &&
-      filter.categoryId === candidate.categoryId
-    );
-  };
-
   return (
     <View className="flex-1">
       <View className="flex-1 gap-3 px-4 py-4">
@@ -434,37 +422,10 @@ export function LibraryHome({
               )}
             </View>
 
-            {/* the chips: All + categories (subtree counts) + Uncategorized.
-             *  §86: FIXED-HEIGHT pills in a height-bounded scroller — the
-             *  v0.8.0 stretch blow-up cannot reoccur (h-11 beats stretch;
-             *  the ScrollView cannot hand its children a taller box). */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              className="h-11 shrink-0"
-              contentContainerStyle={{ gap: 8, height: 44 }}
-            >
-              <Chip
-                label={`${library.all} (${model.totalLive})`}
-                active={chipActive({ view: "all" })}
-                onPress={() => setFilter({ view: "all" })}
-              />
-              {model.categories.map((category) => (
-                <Chip
-                  key={category.id}
-                  label={`${category.name} (${category.entryCount})`}
-                  active={chipActive({ view: "category", categoryId: category.id })}
-                  onPress={() => setFilter({ view: "category", categoryId: category.id })}
-                />
-              ))}
-              {model.uncategorizedCount > 0 ? (
-                <Chip
-                  label={`${library.uncategorized} (${model.uncategorizedCount})`}
-                  active={chipActive({ view: "uncategorized" })}
-                  onPress={() => setFilter({ view: "uncategorized" })}
-                />
-              ) : null}
-            </ScrollView>
+            {/* §118 (v0.15.0): the chips are RETIRED — the empty-query
+             *  list IS the tree now (folders render as disclosure rows; the
+             *  desktop's v1.18.0 lockstep pair, the owner's Q1=A). A query
+             *  keeps the flat ranked list; the query is the toggle. */}
           </>
         )}
 
@@ -506,6 +467,24 @@ export function LibraryHome({
               </View>
             )}
           </View>
+        ) : query === "" ? (
+          /* §118 (v0.15.0): the empty-query Library renders the TREE — the
+           * folders, groups with their members, drag-and-drop moves, and
+           * the nested-folder sheet; the §89 top-align + §100 list-interactive
+           * marks carry through TreeList's own FlatList. */
+          <TreeList
+            model={model}
+            dispatch={dispatch}
+            readOnly={model.readOnly}
+            dark={dark}
+            copiedId={copiedId}
+            onOpenRow={openDetail}
+            onCopyRow={copyEntry}
+            onLongPressRow={(row) => setActionRow(row)}
+            onModelChanged={refresh}
+            showToast={showToast}
+            top={top}
+          />
         ) : (
           <FlatList
             data={rows}
@@ -631,132 +610,5 @@ export function LibraryHome({
         }}
       />
     </View>
-  );
-}
-
-/* ── the pieces ─────────────────────────────────────────────────────────── */
-
-/**
- * One filter chip — a FIXED-HEIGHT pill (§86). Selected = the desktop
- * sidebar's tinted selected state (brandSoft fill, brand border, brand
- * text — the BW primary-100 recipe); unselected = surface + 1px line.
- * The fixed h-11 is the §86 chip-glitch fix: an explicit height cannot be
- * stretched by the ScrollView's cross-axis layout, and the label keeps
- * its 44 dp touch target.
- */
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className={`h-11 items-center justify-center rounded-full border px-3.5 active:opacity-80 ${
-        active
-          ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
-          : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
-      }`}
-    >
-      <Text
-        className={
-          active ? "text-sm font-medium text-brand" : "text-sm text-ink dark:text-ink-night"
-        }
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** One row — the desktop's anatomy: EntryTile, name + meta, pin, the
- *  copy glyph (§111.4). §111.5: long-press opens the action card. */
-function EntryRow({
-  row,
-  copied,
-  onOpen,
-  onCopy,
-  onLongPress,
-}: {
-  row: LibraryRow;
-  copied: boolean;
-  onOpen: () => void;
-  onCopy: () => void;
-  onLongPress: () => void;
-}) {
-  // The meta line — desktop row anatomy (entry-list-row.tsx), mobile-voiced:
-  // items show their key label + masked hint; groups show member counts or
-  // document stats; everyone shows their category when set.
-  const meta = useMemo(() => {
-    const parts: string[] = [];
-    if (row.kind === "group") {
-      if (row.isDocument) {
-        parts.push(strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0));
-      } else {
-        parts.push(library.memberCount(row.memberCount ?? 0));
-      }
-    } else if (row.key !== "") {
-      parts.push(row.key);
-    }
-    if (row.categoryName !== "") {
-      parts.push(row.categoryName);
-    }
-    return parts.join(" · ");
-  }, [row]);
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={row.name}
-      onPress={onOpen}
-      onLongPress={onLongPress}
-      className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-    >
-      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
-      <View className="min-w-0 flex-1 gap-1">
-        <View className="flex-row items-center gap-1.5">
-          {row.pinned ? <PinGlyph active /> : null}
-          <Text numberOfLines={1} className="flex-shrink text-base font-medium text-ink dark:text-ink-night">
-            {row.name}
-          </Text>
-          {row.shared ? (
-            <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
-              <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-                {strings.shared.tab}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
-          {meta}
-          {/* §59: the row preview honors the per-item visibility level — a
-           * full item shows its value (the one envelope exception — state
-           * carries it; standing alone when there is no meta line), a
-           * partial shows the dots + gated hint even when non-secret,
-           * masked keeps today's hint-when-present meta. */}
-          {row.kind === "item"
-            ? row.visibility === "full"
-              ? meta !== ""
-                ? ` · ${row.value}`
-                : row.value
-              : row.valueLast4 !== ""
-                ? ` · ••••• ${row.valueLast4}`
-                : row.visibility === "partial"
-                  ? ` · •••••`
-                  : ""
-              : ""}
-        </Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copied ? strings.copy.label : detail.copyAction}
-        onPress={onCopy}
-        className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
-      >
-        {copied ? (
-          <Text className="text-base font-medium text-success dark:text-success-night">✓</Text>
-        ) : (
-          <CopyGlyph />
-        )}
-      </Pressable>
-    </Pressable>
   );
 }

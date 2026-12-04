@@ -273,7 +273,33 @@ version-numbered then (later phases' version labels shift from there).
 
 ---
 
-### Phase 3 — Shared items complete (v0.15.0, versionCode 16)
+### Phase 2.6 — The Library tree + drag-and-drop (BOTH platforms) (v0.15.0, versionCode 16; the desktop's lockstep pair is v1.18.0) — the owner's ask, answered Q1=A/Q2=A/Q3=C
+
+**STATUS (Build Session 25, 2026-12-04): Phase 2.6 is IMPLEMENTED and
+RELEASED — mobile v0.15.0 / versionCode 16, the lockstep pair with the
+desktop's v1.18.0 (released first as the reference). The tree renders in
+the Library (the chips retired), the drag-and-drop rides the existing
+verbs with zero new dependencies (PanResponder + the row registry), and
+the nested-folder creation gap closed ("New subfolder in …"); 355/355
+tests, six gates green, DECISIONS §118. The owner's device checklist
+rides the v0.15.0 Release notes.**
+
+**Scheduled by owner instruction 2026-12-04.** "A tree like structure for
+items and groups and folders … use can be able to open them in
+tree-like" — the Library list becomes the tree (the chips retire), every
+row drags (item → folder/group, group → folder, folder → folder, any →
+the top-level strip), and the nested-folder creation gap closes ("New
+subfolder here" from a folder's action card). Zero vault-format change
+(the model already encodes the tree); the drag carries NO new dependency
+(PanResponder + Animated + the row registry). Design docs: the audit
+`docs/audits/2026-12-04-library-tree-drag-drop.md`, the spec
+`docs/specs/library-tree-drag-drop.md`, DECISIONS §118; the desktop's
+twin is its DECISIONS §61 (v1.18.0, released first as the reference).
+Later phases relabel +1 from here (their content unchanged).
+
+---
+
+### Phase 3 — Shared items complete (v0.16.0, versionCode 17)
 
 **Rows: M-40 (Shared tab), M-41/M-42 (§5.6 sheets), M-43 (scan/merge home).**
 
@@ -292,7 +318,7 @@ version-numbered then (later phases' version labels shift from there).
 - New tests: the sheet's three-choice state machine; group-context plumbing; cluster-card
   derivation; refusal paths surfaced verbatim.
 
-**Owner device-gate checklist (v0.15.0):**
+**Owner device-gate checklist (v0.16.0):**
 1. Shared tab lists every shared item with the shared chip.
 2. Edit a shared item from inside a group (≥2 groups) → the three buttons appear with
    exact wording; "Only for this group" leaves every other group untouched (verify by
@@ -306,7 +332,7 @@ version-numbered then (later phases' version labels shift from there).
 
 ---
 
-### Phase 4 — Groups & editors complete (v0.16.0, versionCode 17)
+### Phase 4 — Groups & editors complete (v0.17.0, versionCode 18)
 
 **Rows: M-29 (manage members), M-32/M-33 (document editing), M-24 (Duplicate + per-entry
 copy actions), M-23 (Used-in), M-28 (member well parity).**
@@ -329,7 +355,7 @@ always-visible (§96, deviation 5.4-D1) — no masking work.)*
 - New tests: membership mutations round-trip; document save byte-exactness at the app
   seam; duplicate naming; used-in derivation.
 
-**Owner device-gate checklist (v0.16.0):**
+**Owner device-gate checklist (v0.17.0):**
 1. Remove a member from a group: the item survives as a standalone entry (All view).
 2. Reorder members; "Copy all as markdown" respects the new order.
 3. Add existing items to a group via search; create a new item inside the group.
@@ -340,7 +366,7 @@ always-visible (§96, deviation 5.4-D1) — no masking work.)*
 
 ---
 
-### Phase 5 — Findability polish (v0.17.0, versionCode 18)
+### Phase 5 — Findability polish (v0.18.0, versionCode 19)
 
 **Rows: M-06 (tags filter), M-05 (Pinned view), M-04 (Recent view), M-17 (row pin
 toggle), M-07 (tap-to-create), M-16 (shared count + tags in row meta).**
@@ -357,7 +383,7 @@ toggle), M-07 (tap-to-create), M-16 (shared count + tags in row meta).**
   the name prefilled (desktop §5.1 Enter behavior).
 - New tests: view derivations; prefill wiring; the pin toggle's dispatch.
 
-**Owner device-gate checklist (v0.17.0):**
+**Owner device-gate checklist (v0.18.0):**
 1. Filter by a tag from a list (no typing `#`); combine with a category chip.
 2. Pinned view shows exactly the pinned entries; Recent shows the 10 last-used.
 3. Pin/unpin straight from a row; the list re-ranks immediately.
@@ -365,7 +391,7 @@ toggle), M-07 (tap-to-create), M-16 (shared count + tags in row meta).**
 
 ---
 
-### Phase 6 — Rich text documents (v0.18.0, versionCode 19)
+### Phase 6 — Rich text documents (v0.19.0, versionCode 20)
 
 **Rows: M-34 (dual-mode editor + Copy formatted).** The engine (C-12) and the clipboard
 HTML flavor (`modules/clipboard-html` `write(text, html, …)`) are already shipped — this
@@ -383,7 +409,7 @@ phase is UI only.
 - New tests: sanitize pins (reuse `richdoc.test.ts` rules at the UI seam), mode-switch
   round-trips, formatted-copy payload.
 
-**Owner device-gate checklist (v0.18.0):**
+**Owner device-gate checklist (v0.19.0):**
 1. Flip a plain document to rich; add bold + a list + an emoji; save; the desktop import
    renders the same formatting.
 2. Copy formatted → paste into Gmail/Docs keeps the styling; Copy document stays plain.
@@ -393,7 +419,7 @@ phase is UI only.
 
 ---
 
-### Phase 7 — Files in, files out (v0.19.0, versionCode 20)
+### Phase 7 — Files in, files out (v0.20.0, versionCode 21)
 
 **Rows: M-50 (per-entry export), M-52 (.md/.txt import + conflicts), M-37 (paste →
 group), M-87 (open link).**
@@ -410,7 +436,7 @@ group), M-87 (open link).**
 - New tests: preview/apply round-trips with conflicts; the paste-preview parser wiring;
   export filename format.
 
-**Owner device-gate checklist (v0.19.0):**
+**Owner device-gate checklist (v0.20.0):**
 1. Export one item as .md and one group as .txt; import each on the desktop — byte-faithful.
 2. Multi-select three .md files with one name conflict on the phone → Reuse/Keep both
    (with apply-all) resolves exactly as the desktop would.
@@ -420,7 +446,7 @@ group), M-87 (open link).**
 
 ---
 
-### Phase 8 — The lock, BOTH PLATFORMS (v0.20.0, versionCode 21) — SCHEDULED (§98)
+### Phase 8 — The lock, BOTH PLATFORMS (v0.21.0, versionCode 22) — SCHEDULED (§98)
 
 **Rows: M-72 (the lock), plus the DESKTOP's first lock (new work in the Clavis
 repo).** Scheduled by owner instruction 2026-12-02 (Q5: "create a lock for both
@@ -444,7 +470,7 @@ recorded in the desktop repo's docs/HANDOFF.md 2026-12-02). Same opt-in
 posture; UX semantics aligned with the mobile design where the platforms
 allow. Desktop sessions run under the desktop repo's own ritual.
 
-**Owner device-gate checklist (v0.20.0): drafted at the design mini-session.**
+**Owner device-gate checklist (v0.21.0): drafted at the design mini-session.**
 
 ---
 

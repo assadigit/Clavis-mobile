@@ -78,6 +78,9 @@ export const library = {
   memberCount: (n: number) => `${n} ${n === 1 ? "member" : "members"}`,
   kindDocument: "Document",
   noResultsPlain: "Nothing found.",
+  /* §118 (v0.15.0): the drag engine's failure fallbacks (the dispatch
+   * refused or threw — the resolveDrop toasts carry everything else). */
+  moveFailed: "Could not move. Try again.",
 } as const;
 
 /** The entry detail screens (§85 candidate). Proposed §8.2 keys: `detail.*`. */
@@ -130,6 +133,31 @@ export const newMenu = {
   item: "New item",
   group: "New group",
   folder: "New folder",
+} as const;
+
+/**
+ * The Library tree (v0.15.0, DECISIONS §118 — the lockstep pair with the
+ * desktop's v1.18.0). Proposed §8.2 keys: `tree.*`. The move toasts
+ * themselves live in the pure `libraryTree.ts` (byte-parity with the
+ * desktop's v1.18.0 strings); these are the surfaces' own words.
+ */
+export const tree = {
+  /** The drag grip's a11y label (the row's name rides in). */
+  dragGrip: (name: string) => `Drag ${name}`,
+  expand: (name: string) => `Expand ${name}`,
+  collapse: (name: string) => `Collapse ${name}`,
+  /** The folder row's count line (the §41 subtree count). */
+  folderCount: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
+  /** The drag-only "move to top level" strip at the list's foot. */
+  rootDrop: "Drop here to move to the top level",
+  /** §118: the nested-folder creation (the gap closed through the tree). */
+  newSubfolderTitle: (name: string) => `New subfolder in “${name}”`,
+  subfolderPlaceholder: "Folder name",
+  subfolderCreate: "Create subfolder",
+  subfolderCancel: "Cancel",
+  subfolderCreated: (name: string, parent: string) => `Created “${name}” inside “${parent}”.`,
+  subfolderFailed: "Could not create the subfolder. Try again.",
+  subfolderNameEmpty: "Name the subfolder first.",
 } as const;
 
 /** The editor sheet's field labels (desktop item-editor.tsx parity). */

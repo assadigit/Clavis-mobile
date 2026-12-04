@@ -133,8 +133,25 @@ drill-down stack; back on the root dismisses the sheet. Deep link `clavis://impo
 ### §3.4 Library home
 
 - Instant search (no debounce, desktop parity), list of items + groups with the desktop's
-  row anatomy (shared marker, instant copy, pin toggle), category drawer with the
-  collapsible tree (subtree counts, pin, new subcategory), tags filter.
+  row anatomy (shared marker, instant copy, pin toggle), tags filter.
+- **The tree (v0.15.0, DECISIONS §118 — the owner's Q1=A, the lockstep pair with the
+  desktop's v1.18.0):** with an empty query, the list renders as the **tree** — the
+  category chips are retired; folders are disclosure rows (tap toggles expand/collapse;
+  the subtree count line; folder rows never open a detail), groups open to their member
+  items in the group's own `itemIds` order, and an item appears under its folder AND under
+  every group referencing it (reference semantics — the owner's sketch). Segment order
+  per folder: subfolders (`sortOrder`, name) → groups → loose items (today's empty-query
+  rank); root level: top folders → root groups → uncategorized loose entries. Expand
+  state is session-only, starts fully expanded, nothing written to the vault. Any
+  non-empty query keeps today's flat ranked list exactly — the query is the toggle.
+  **Drag-and-drop (the owner's Q3=C):** every row (entries and folders) carries a drag
+  grip; long-press to lift (PanResponder + Animated — no new dependency), the hovered
+  drop target highlights, release moves through the existing verbs (item → folder/group,
+  group → folder, folder → folder, any → the "move to top level" strip that renders
+  while dragging) with confirm/no-op/refusal toasts (the store's exact messages);
+  read-only hides the grips. A folder's long-press action card offers **"New subfolder
+  here"** (`createCategory` with `parentId` — the nested-folder gap closed through the
+  tree).
 - Long lists virtualized (D29).
 
 ### §3.5 Performance budgets (D25; gates defined in §11.2)
@@ -248,6 +265,15 @@ members).
 Mixed items+groups list, arrow-key-equivalent focus (keyboard attachments on tablets),
 shared chip, instant copy, pin toggle, full-editor launch button (desktop D§55) —
 all ≥ 44 dp targets (D28).
+
+**The tree rows (v0.15.0, §118):** with an empty query the same rows render as the
+tree (indented by depth — a leading inset per level, tokens only): folder disclosure
+rows (chevron + name + subtree count, tap toggles), the existing entry rows under
+their folder, group rows with their member item rows beneath in `itemIds` order, an
+entry appearing once per referencing context. Each row carries a drag grip (a labeled
+44 dp button on the row's leading edge); long-press lifts it for drag-and-drop
+(§3.4's rules); read-only hides the grips. A search query renders the flat ranked
+list — same rows, no indent, no grips.
 
 ### §5.4 Item editor
 

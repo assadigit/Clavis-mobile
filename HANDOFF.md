@@ -1,90 +1,77 @@
-# Handoff — Clavis Mobile (Build Session 24 — Phase 2.5 mobile: custom fields + per-item visibility, v0.14.0 released — the lockstep pair, 2026-12-03 night)
+# Handoff — Clavis Mobile (Build Session 25 — Phase 2.6: the Library tree + drag-and-drop, v0.15.0 — the lockstep pair with desktop v1.18.0, 2026-12-04)
 
-Read this first, then DECISIONS.md §115–§117 (the design record, the
-answers record, this session's record), then the two collapsed specs
-(`docs/specs/custom-fields.md`, `docs/specs/per-item-visibility.md`) and
-the audit under them (`docs/audits/2026-12-03-phase-2.5-vault-models.md`),
-then `docs/04-ROADMAP.md` (Phase 2.5's STATUS line — IMPLEMENTED and
-RELEASED — and Phase 3's gate).
+Read this first, then DECISIONS.md §118 (this session's record — the
+owner's Q1=A/Q2=A/Q3=C answers, the design decisions, the verification
+ledger), then the spec (`docs/specs/library-tree-drag-drop.md`) and the
+audit under it (`docs/audits/2026-12-04-library-tree-drag-drop.md`), then
+`docs/04-ROADMAP.md` (Phase 2.6's STATUS line — IMPLEMENTED and
+RELEASED — and the re-labelled phases 3–8).
 
-**Where the project stands: Phase 2.5 is CLOSED — the mobile half is
-implemented, tested (339/339), and RELEASED as v0.14.0 / versionCode 15,
-the lockstep pair with the desktop's v1.17.0 (also released and verified
-on its side). Both apps now know `fields` + `visibility` + `icon`; both
-releases are live before any fields-carrying vault crosses devices.**
-v0.13.0's device-report thread stays open (items 8–9 re-confirmations +
-the §3.5 numbers — Phase 3's gate, not Phase 2.5's).
+**Where the project stands: Phase 2.6 is IMPLEMENTED — the mobile half
+of the owner's tree ask, tested (355/355) and stamped v0.15.0 /
+versionCode 16, the lockstep pair with the desktop's v1.18.0 (built,
+harness-verified and released first as the reference).** The Library
+list is the tree now (the chips retired); drag-and-drop rides the
+existing verbs with no new dependency; the nested-folder creation gap
+is closed. The release ritual (the §78 build + the GitHub Release) is
+recorded in BUILD_LOG's Session 25 entry.
 
-## What Session 24 did (the mobile slice, §117)
+## What Session 25 did (§118)
 
-- **The 1:1 core port from the desktop's tag `v1.17.0` (commit
-  `02b1d0a`)**: model/normalize (CustomField, Item `fields`/
-  `visibility`; the JSON key order `shared < fields < visibility <
-  pinned` pinned by the mirrored tests — the D3 contract), the
-  redaction envelope (name-only fields shadow + fieldsCount; field
-  values never in state; the one owner-chosen exception —
-  visibility-full items carry their value; getValue grows to
-  value+fields), the copy/markdown/search semantics (FieldKey + the
-  field-bearing copy block; `field.<name>: <value>` .md lines; field
-  NAMES in the search index, values never), all mirrored from the
-  desktop's own implementation commits and tests.
-- **The app UI**: EditorSheet's Custom fields section + the three-way
-  visibility control (strings first); the row/detail/Quick-sheet/
-  group-member consumers honor the levels; the guard's isDraftDirty
-  compares fields by sequence equality + the level; the detail gains a
-  Custom-fields card (names always, values through the on-demand read).
-- **The release ritual**: six gates green; the five D52 places stamped;
-  the §78 build (four rounds, BUILD_LOG's Session 24 entry); aapt +
-  apksigner verified (same §73 cert lineage, versionCode 15, NO
-  INTERNET, arm64-v8a, instrumented); tag `v0.14.0` + the GitHub
-  Release with the APK (the checklist notes below).
-- Docs: SPEC §4/§5.2/§5.4/§5.8 amended (the desktop §59 amendments,
-  mobile-voiced), DECISIONS §117 (incl. the no-new-audit finding —
-  nothing surfaced that changed the design; the mobile's own
-  presentation decisions recorded), CHANGELOG, the roadmap STATUS.
+- **The pure half** — `packages/app/src/core/libraryTree.ts`:
+  `buildTreeRows` (nesting, segment order subfolders → groups → items,
+  members in `itemIds` order, reference semantics, session-only
+  collapse) + `resolveDrop` (the five verbs / no-ops / the store's
+  exact refusal strings) + `hitTestRow`; `libraryModel.ts` grew the
+  tree's inputs additively (`categoryNodes`, row `lastUsedAt`).
+- **The UI** — `ui/TreeList.tsx` (folder disclosure rows + the
+  PanResponder drag engine + the drag-only top-level strip + the
+  "New subfolder in …" sheet closing the gap) and `ui/EntryRow.tsx`
+  (the row anatomy extracted, gaining the tree hooks); the chips are
+  retired; a query keeps the flat ranked list (the query is the
+  toggle). Zero vault-format change.
+- **The gates:** typecheck ×4, 355/355 vitest (+16), ESLint, token
+  lint, AA contrast, the D52 guard — all green on this session's
+  record.
 
 ## For the next sessions
 
-1. **The v0.13.0 device report thread is the gate to Phase 3** (items
-   8–9 re-confirmations + the §3.5 numbers, median + worst of 5 — the
-   instrumented build ships in v0.14.0 too; Settings → Diagnostics).
-   A failed budget re-blocks Phase 3 per §100/§110.
-2. **The v0.14.0 device checklist rides the GitHub Release notes** —
-   the Phase 2.5 smoke test (fields + visibility + the group copy + a
-   cross-device vault move while both apps are current). The owner's
-   reply is the thread's input.
-3. **Phase 3 opens on the device report** per the roadmap (the
-   re-labelled phases: Phase 3 → v0.15.0/16 … Phase 8 → v0.20.0/21,
-   §116.6). Read its roadmap section + the relevant DECISIONS before
-   planning.
-4. **The honest ledger, carried:** the §103-era notes stand (the
-   Diagnostics card exists only in instrumented builds, D53; the
-   desktop's shortcut/autostart settings ride the vault untouched —
-   format parity). New this session: a live cross-repo
-   phone→desktop→phone byte-execution was NOT run (no Go toolchain in
-   this sandbox — the mirrored canonical-vault tests on both sides are
-   the proof; the first real cross-device move happens on the owner's
-   machines through the release checklist).
+1. **The v0.15.0 device checklist rides the GitHub Release notes**
+   (the tree renders + expand/collapse, each drag verb, the cycle
+   refusal toast, the top-level strip, the subfolder creation). The
+   owner's reply is the thread's input — same as the standing v0.14.0
+   checklist.
+2. **The v0.13.0 device-report thread stays the gate to Phase 3**
+   (items 8–9 re-confirmations + the §3.5 numbers; a failed budget
+   re-blocks per §100/§110). The phases re-labelled: Phase 3 →
+   v0.16.0/versionCode 17 … Phase 8 → v0.21.0/versionCode 22 —
+   done in this session's docs.
+3. **The desktop repo:** `main` at its v1.18.0 (the tree + drag-and-drop
+   — this feature's reference; its DECISIONS §61 + its spec
+   `docs/specs/library-tree-drag-drop.md` are the design twins of
+   ours).
+4. **The honest ledger, carried:** the PanResponder gesture itself is
+   the owner's device checklist (the node-pure rules carry the logic;
+   no RN drag test harness exists here — same honest ledger as ever).
+   The §103-era notes stand (Diagnostics instrumented-builds-only,
+   D53; the desktop's shortcut/autostart settings ride the vault
+   untouched — format parity).
 5. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT,
    the APK, or the android/ tree (gitignored CNG, D51).
 
 ## Repo state
 
-- `main` at Session 24's commits: the core port (M1-M4, `4949771`),
-  the app UI (M5, `96c2f10`), the docs+version release commit, then
-  the tag `v0.14.0` on it; the six gates green on this session's record
-  (suite 339/339 across 26 files). The GitHub Release carries the APK
-  (`clavis-mobile-v0.14.0.apk`, 28,352,436 bytes, md5
-  `6378481ed0a90ecad370e98e6219d9c6`) + the device checklist.
+- `main` at Session 25's commits: the docs set (audit + spec +
+  DECISIONS §118 + the roadmap slice + SPEC §3.4/§5.3 amendments),
+  the implementation (libraryTree + EntryRow + TreeList + the
+  LibraryHome swap), the docs+version release commit, then the tag
+  `v0.15.0` on it; the six gates green on this session's record
+  (suite 355/355 across 27 files).
 - No `artifacts/` on a fresh clone (gitignored; the APK ships via the
   Release); `packages/app/android/` is prebuild CNG — regenerate only
-  for a release build. The Android SDK was freed after the release
-  (the Session-21 pattern; the Session-11 recipe in BUILD_LOG rebuilds
-  it). The host (my-project node_modules + the dev server on 3000) is
-  restored after the release publishes.
-- The Clavis (desktop) repo: `main` at its v1.17.0+ docs commits
-  (released, public, CI green — its own repo's record). The parity
-  reference for future sessions stays **the desktop's tag `v1.17.0`**
-  until a desktop session supersedes it.
-- Phase 2's §4 checkpoint runs on the v0.13.0 device report; the
-  roadmap's STATUS lines record phase standing.
+  for a release build (the §78 recipe in BUILD_LOG). The Android SDK
+  was freed after the release (the standing pattern; the Session-11
+  recipe rebuilds it).
+- The Clavis (desktop) repo: `main` at its v1.18.0 commits (released;
+  its own repo's record). The parity reference for future sessions
+  is **the desktop's tag `v1.18.0`**.

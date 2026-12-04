@@ -449,14 +449,16 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     expect(glyphs).toContain("isDocument?: boolean");
     const tailwind = src("../../tailwind.config.ts");
     expect(tailwind).toContain('brandNight: "dark.colorPrimary"');
-    // The callers that know the document distinction pass it.
-    expect(src("../ui/LibraryHome.tsx")).toContain("isDocument={row.isDocument}");
+    // The callers that know the document distinction pass it. (v0.15.0
+    // §118: the Library's row anatomy lives in ui/EntryRow.tsx now — the
+    // extraction the tree demanded; the scan follows the wiring.)
+    expect(src("../ui/EntryRow.tsx")).toContain("isDocument={row.isDocument}");
     expect(src("../ui/QuickSheet.tsx")).toContain("isDocument={actionRow.isDocument}");
     expect(src("../ui/TrashView.tsx")).toContain("isDocument={row.isDocument}");
   });
 
   it("§111.4: the material copy glyph replaces the COPY text affordances", () => {
-    expect(src("../ui/LibraryHome.tsx")).toContain("<CopyGlyph />");
+    expect(src("../ui/EntryRow.tsx")).toContain("<CopyGlyph />");
     expect(src("../ui/EntryDetail.tsx")).toContain("<CopyGlyph />");
     expect(src("../ui/QuickSheet.tsx")).toContain("<CopyGlyph />");
     // The glyph itself is the two-page mark, in the brand pair.
@@ -465,8 +467,11 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
   });
 
   it("§111.5: long-press row actions in the Library — the sheet's card reused, all four actions wired", () => {
+    // (v0.15.0 §118: the row's own long-press wiring lives in ui/EntryRow.tsx
+    // after the extraction; the card and its actions stay in the home.)
     const home = src("../ui/LibraryHome.tsx");
-    expect(home).toContain("onLongPress={onLongPress}");
+    const row = src("../ui/EntryRow.tsx");
+    expect(row).toContain("onLongPress={onLongPress}");
     expect(home).toContain("<ActionCard ");
     expect(home).toContain("quick.actionCopy");
     expect(home).toContain("onTogglePin(dispatch, actionRow)");

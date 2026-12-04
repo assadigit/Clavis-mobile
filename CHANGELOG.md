@@ -3,6 +3,28 @@
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primary source.
 
+## Build Session 25 — 2026-12-04 — Phase 2.6: the Library tree + drag-and-drop, released as v0.15.0 (the lockstep pair with desktop v1.18.0)
+
+- **The Library list is a tree.** With an empty query, folders nest and
+  expand (tap toggles; the subtree count line; a folder long-press opens
+  "New subfolder in …" — the nested-folder creation gap closed), groups
+  open to their member items in the group's own order, and an item
+  appears under its folder **and** under every group referencing it
+  (reference semantics — the owner's sketch). The category chips are
+  retired; uncategorized entries are the root level's loose rows. Any
+  search query keeps today's ranked flat list — the query is the toggle.
+- **Full drag-and-drop, zero new dependencies:** every row carries a drag
+  grip; long-press lifts it (PanResponder + the rows' measured
+  rectangles); the hovered target highlights; release moves through the
+  existing verbs — item → folder/group, group → folder, folder → folder,
+  any → the "top level" strip — with confirm/no-op/refusal toasts (the
+  store's exact messages). Read-only hides the grips.
+- Zero vault-format change (the model already encoded the tree); the pure
+  derivation + drop resolution are pinned node-pure (16 new tests,
+  355/355); the gesture is the owner's device checklist.
+- Version v0.15.0 / versionCode 16 — the lockstep pair with desktop
+  v1.18.0; the roadmap's later phases relabel +1.
+
 ## Build Session 24 — 2026-12-03 (night) — Phase 2.5, the mobile slice: custom fields + per-item visibility, released as v0.14.0 (the lockstep pair with desktop v1.17.0)
 
 - **The vault grows (both platforms, one file):** items gain **custom

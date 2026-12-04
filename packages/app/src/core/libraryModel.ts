@@ -78,6 +78,10 @@ export interface LibraryRow {
   readonly note: string;
   /** Copy/use counter (ranking + the detail's stats line). */
   readonly useCount: number;
+  /** §118 (v0.15.0): last use (ISO-8601, null = never) — the tree's entry
+   *  segments rank pinned → useCount → lastUsedAt → name (desktop parity).
+   *  Items and groups both carry it in the envelope. */
+  readonly lastUsedAt: string | null;
   /* Group-only fields (undefined/absent on items). */
   /** §40 document group (whole file, not members). */
   readonly isDocument: boolean;
@@ -96,6 +100,22 @@ export interface LibraryCategory {
   readonly id: string;
   readonly name: string;
   /** Live entries in this category's whole subtree (items + groups). */
+  readonly entryCount: number;
+}
+
+/**
+ * One category node for the Library tree (v0.15.0, §118 — the owner's
+ * Q1=A): the folder's placement fields alongside the §41 subtree count.
+ * Flat (the tree derives nesting through parentId); the desktop's
+ * `categoryTree` mirror over the same raw categories.
+ */
+export interface LibraryCategoryNode {
+  readonly id: string;
+  readonly name: string;
+  /** null = top level (the envelope's omitempty parentId). */
+  readonly parentId: string | null;
+  readonly sortOrder: number;
+  /** Live entries in this folder's whole subtree (items + groups). */
   readonly entryCount: number;
 }
 
@@ -142,6 +162,9 @@ export interface LibraryModel {
    *  folder-less index, unchanged). */
   readonly searchIndex: ReadonlyArray<SearchEntry>;
   readonly categories: ReadonlyArray<LibraryCategory>;
+  /** §118 (v0.15.0): the folders as flat nodes (parentId/sortOrder + the
+   *  subtree counts) — `buildTreeRows`'s nesting input. */
+  readonly categoryNodes: ReadonlyArray<LibraryCategoryNode>;
   /** categoryId → its subtree's ids (itself + descendants) — the §41 test. */
   readonly subtreeByCategory: ReadonlyMap<string, ReadonlySet<string>>;
   /** Live entries with no category (or a dangling one) — items AND groups. */
@@ -275,6 +298,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
         fieldsCount: it.fieldsCount ?? (it.fields ?? []).length,
         note: it.note,
         useCount: it.useCount,
+        lastUsedAt: it.lastUsedAt ?? null,
         isDocument: false,
         memberCount: undefined,
         docChars: undefined,
@@ -302,6 +326,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
       fieldsCount: 0,
       note: "",
       useCount: g.useCount,
+      lastUsedAt: g.lastUsedAt ?? null,
       isDocument: isDoc(g),
       // Desktop parity (entry-list.tsx:126): classic groups count LIVE
       // members only; document groups have none. The map holds exactly the
@@ -352,6 +377,17 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
     return { id: c.id, name: c.name, entryCount: items + groups };
   });
 
+  /* §118 (v0.15.0): the flat category nodes — the tree's nesting input
+   * (the envelope's categories carry parentId/sortOrder verbatim; the
+   * counts are the §41 subtree ones above). */
+  const categoryNodes: LibraryCategoryNode[] = data.categories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    parentId: c.parentId ?? null,
+    sortOrder: c.sortOrder ?? 0,
+    entryCount: categories.find((k) => k.id === c.id)?.entryCount ?? 0,
+  }));
+
   /* Uncategorized: null OR dangling categoryId (a hand-edited file can
    * carry dangling references; the desktop shows those only under All —
    * mobile's chip counts them so every entry has a visible home). */
@@ -371,6 +407,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
     // sheet's pool (buildTopEntries/homeEntries operate over it verbatim).
     searchIndex: buildSearchEntries(data),
     categories,
+    categoryNodes,
     subtreeByCategory,
     uncategorizedCount,
     totalLive: rows.length,
