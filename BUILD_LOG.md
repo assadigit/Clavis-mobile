@@ -1739,3 +1739,36 @@ node_modules reinstalled, dev server live on 3000, HTTP 200).
 - `ui/LibraryHome.tsx`: the chips are RETIRED (Q1=A — the tree IS the category navigation; uncategorized entries are the root level's loose rows); the empty query renders TreeList; any non-empty query keeps today's flat ranked list exactly (the query is the toggle); the toolbar/search/+New, the detail stack, the action card, and the NewSheet are untouched. The Quick sheet, Trash, Settings untouched.
 - Tests: 339 → **355/355** (+16: `libraryTree.test.ts` pins the derivation — nesting, segment order, member order, reference contexts, the collapsed set, the rank, tombstoned members, document groups — and the resolution — the five verbs, the exact refusal strings, the no-ops, the hit-test; the §113 wiring scans follow the EntryRow extraction). typecheck ×4 packages, eslint, token lint, AA contrast, the D52 version guard all green. The PanResponder gesture itself is the owner's device checklist (node-pure rules carry the logic; jsdom-style drag tests do not exist for RN here — same honest ledger as ever).
 - Version v0.15.0 / versionCode 16 / buildNumber 16 stamped in the D52 five places (root package.json, `packages/core/src/version.ts`, `app.config.ts` version + versionCode + buildNumber); the tag `v0.15.0` follows the docs commit; the roadmap's Phase 3–8 relabel +1 from here (done in the same session's docs commit).
+
+**The release (the §78 ritual, 2026-12-04):** the host sacrifice first
+(my-project's node_modules 1.2 GB + .next 93 MB + bun's install cache
+739 MB freed → 7.0 GB); the SDK rebuilt from zero (cmdline-tools →
+licenses → platform-tools, platforms;android-37.0, build-tools 37.0.0 +
+36.0.0, ndk;27.1.12297006, cmake;3.22.1); `CLAVIS_ENV=production expo
+prebuild -p android --no-install`; local.properties written
+(`sdk.dir`). Round 1 (default flags) failed twice — the four-ABI default
+built x86/x86_64 CXX (disk to 95%, Kotlin "No such file or directory"),
+the §78 tail was NOT yet appended (fresh prebuild tree — the append
+guard's whole point). The janitor pass (kill the Kotlin daemons, sweep
+every .cxx + both build trees → 1.5 GB) + the §78 tail
+(`reactNativeArchitectures=arm64-v8a`, last-wins) + the canonical §78
+command (foreground, --no-daemon --max-workers=1, in-process Kotlin,
+768 MB heap, UTF-8 locale): **BUILD SUCCESSFUL in 4m 42s** (414 tasks:
+94 executed, 320 up-to-date — round 1's progress persisted, the §78
+amendment kept). The APK copied out the moment it existed (both
+locations) → `artifacts/clavis-mobile-v0.15.0.apk` (28,369,400 bytes,
+md5 `4df8a78fa661e4249acf0d4cc1c89b61`). **aapt-verified:**
+versionCode='16' versionName='0.15.0', minSdk 33 / targetSdk 36,
+permissions exactly `VIBRATE` (plus the app's own
+DYNAMIC_RECEIVER_NOT_EXPORTED) — still NO INTERNET (D9), arm64-v8a
+only. **apksigner-verified:** V2, same cert lineage since v0.1.0
+(CN=Clavis Mobile, O=assadigit, C=DE; SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`).
+The tag `v0.15.0` + the GitHub Release (id 468739871) with the APK
+asset + the v0.15.0 device checklist (the tree, every drag verb, the
+refusal toast, the subfolder creation) on the notes; the asset
+downloaded back **md5-identical**. Post-release: the build trees
+swept, the SDK + ~/.gradle freed, the host restored (my-project
+node_modules reinstalled, 4.6 GB free). The desktop's v1.18.0 Release
+workflow + CI both green, both artifacts published (its own repo's
+record) — the lockstep pair is live.

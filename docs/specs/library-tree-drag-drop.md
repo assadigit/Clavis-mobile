@@ -150,7 +150,7 @@ list. Released as **v0.15.0 / versionCode 16**.
       (`createCategory` with `parentId`) from a folder's action card.
 - [x] `libraryTree.test.ts` green with the suite; typecheck, lint,
       token lint, contrast, the version guard all green.
-- [x] v0.15.0 / versionCode 16 stamped in the D52 five places. **Pending
-      at this writing:** the tag push, the §78 APK build, the GitHub
-      Release and the device checklist riding its notes — verified in
-      BUILD_LOG/HANDOFF at session close.
+- [x] v0.15.0 / versionCode 16 in the D52 five places; the tag pushed;
+      the §78 APK built and verified (aapt + apksigner); the GitHub
+      Release live with the device checklist on its notes (BUILD_LOG's
+      Session 25 release record).

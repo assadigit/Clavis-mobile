@@ -7,10 +7,10 @@ audit under it (`docs/audits/2026-12-04-library-tree-drag-drop.md`), then
 `docs/04-ROADMAP.md` (Phase 2.6's STATUS line — IMPLEMENTED and
 RELEASED — and the re-labelled phases 3–8).
 
-**Where the project stands: Phase 2.6 is IMPLEMENTED — the mobile half
-of the owner's tree ask, tested (355/355) and stamped v0.15.0 /
-versionCode 16, the lockstep pair with the desktop's v1.18.0 (built,
-harness-verified and released first as the reference).** The Library
+**Where the project stands: Phase 2.6 is IMPLEMENTED and RELEASED —
+mobile v0.15.0 / versionCode 16 published (release id 468739871, the
+APK downloaded back md5-identical), the lockstep pair with the
+desktop's v1.18.0 (its Release workflow green, both artifacts live).** The Library
 list is the tree now (the chips retired); drag-and-drop rides the
 existing verbs with no new dependency; the nested-folder creation gap
 is closed. The release ritual (the §78 build + the GitHub Release) is
