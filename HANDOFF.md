@@ -2,7 +2,9 @@
 
 Read this first, then DECISIONS.md §118 (this session's record — the
 owner's Q1=A/Q2=A/Q3=C answers, the design decisions, the verification
-ledger), then the spec (`docs/specs/library-tree-drag-drop.md`) and the
+ledger), then item 6 under "For the next sessions" below (the repo-structure
+mirror: the two repos stay two — desktop D§63), then the spec
+(`docs/specs/library-tree-drag-drop.md`) and the
 audit under it (`docs/audits/2026-12-04-library-tree-drag-drop.md`), then
 `docs/04-ROADMAP.md` (Phase 2.6's STATUS line — IMPLEMENTED and
 RELEASED — and the re-labelled phases 3–8).
@@ -58,6 +60,23 @@ recorded in BUILD_LOG's Session 25 entry.
    untouched — format parity).
 5. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT,
    the APK, or the android/ tree (gitignored CNG, D51).
+6. **Repo structure, settled (2026-12-04 evening, recorded from the
+   Clavis repo's session): the two repos stay two** — the owner's
+   "for now: A" on the merge question (the desktop repo asked whether
+   the two repos should merge; the record of decision is its DECISIONS
+   §63). The deciding constraint is repo VISIBILITY: the desktop repo
+   must stay public (free Actions minutes — its §60 going-public
+   cleared the billing block that once left its v1.17.0 tagged but
+   unpublished) while this repo stays private (the §73 release
+   keystore lives here; the source and full history stay closed). One
+   repo cannot be both. Consequences for this repo's sessions: do not
+   propose merging into the desktop repo; the read-only desktop-clone
+   parity reference stands. Revisit triggers: the owner open-sourcing
+   the mobile app, or GitHub billing permanently resolved. A CHANGELOG
+   interstitial entry for this note is deferred — the private
+   changelog could not be byte-verified through this session's
+   API-display tooling; add it in a PAT-enabled session (the wording
+   rides the desktop repo's DECISIONS §63).
 
 ## Repo state
 
