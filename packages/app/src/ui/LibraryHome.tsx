@@ -58,6 +58,7 @@ import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryRow } from "./EntryRow";
 import { KeyGlyph } from "./KeyGlyph";
+import { IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
 import { onTogglePin } from "./QuickSheet";
 import { TreeList } from "./TreeList";
@@ -127,9 +128,9 @@ export function LibraryHome({
   }, [getModel]);
 
   /* §112: the editor and the Quick sheet live at the tab shell — their
-   *  saves, copies, and deletes mutate the vault out there. The shell's
-   *  version counter follows: re-read the model and heal the detail stack
-   *  (each row re-read by id — §86's rebuild, relocated). */
+   * saves, copies, and deletes mutate the vault out there. The shell's
+   * version counter follows: re-read the model and heal the detail stack
+   * (each row re-read by id — §86's rebuild, relocated). */
   useEffect(() => {
     if (vaultVersion === 0) {
       return;
@@ -290,7 +291,7 @@ export function LibraryHome({
     [dispatch, refresh, showToast, showUndoToast],
   );
 
-  /* ── the detail stack renders instead of the list when non-empty ─────── */
+  /* ── the detail stack renders instead of the list when non-empty ───── */
 
   if (detailStack.length > 0) {
     const top = detailStack[detailStack.length - 1]!;
@@ -320,13 +321,13 @@ export function LibraryHome({
             onEdit={() => onOpenEditor({ mode: "editItem", row: top })}
             onDelete={() => handleDelete(top)}
           />
-        )}
+        )
         <Toast toast={toast} onDismiss={dismiss} />
       </View>
     );
   }
 
-  /* ── the list ─────────────────────────────────────────────────────────── */
+  /* ── the list ───────────────────────────────────────────────────── */
 
   return (
     <View className="flex-1">
@@ -383,7 +384,10 @@ export function LibraryHome({
               onPress={onDismissImportNotice}
               className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
             >
-              <Text className="text-base text-ink-muted dark:text-ink-muted-night">×</Text>
+              <IcX
+                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                accessibilityElementsHidden
+              />
             </Pressable>
           </View>
         ) : null}
@@ -417,7 +421,7 @@ export function LibraryHome({
                   onPress={() => setNewSheetOpen(true)}
                   className="h-12 w-12 items-center justify-center rounded-lg bg-brand active:opacity-80"
                 >
-                  <Text className="text-2xl font-medium leading-8 text-onBrand">+</Text>
+                  <IcPlus className="h-6 w-6 text-onBrand" accessibilityElementsHidden />
                 </Pressable>
               )}
             </View>
