@@ -128,9 +128,9 @@ export function LibraryHome({
   }, [getModel]);
 
   /* §112: the editor and the Quick sheet live at the tab shell — their
-   * saves, copies, and deletes mutate the vault out there. The shell's
-   * version counter follows: re-read the model and heal the detail stack
-   * (each row re-read by id — §86's rebuild, relocated). */
+   *  saves, copies, and deletes mutate the vault out there. The shell's
+   *  version counter follows: re-read the model and heal the detail stack
+   *  (each row re-read by id — §86's rebuild, relocated). */
   useEffect(() => {
     if (vaultVersion === 0) {
       return;
@@ -291,7 +291,7 @@ export function LibraryHome({
     [dispatch, refresh, showToast, showUndoToast],
   );
 
-  /* ── the detail stack renders instead of the list when non-empty ───── */
+  /* ── the detail stack renders instead of the list when non-empty ─────── */
 
   if (detailStack.length > 0) {
     const top = detailStack[detailStack.length - 1]!;
@@ -321,13 +321,13 @@ export function LibraryHome({
             onEdit={() => onOpenEditor({ mode: "editItem", row: top })}
             onDelete={() => handleDelete(top)}
           />
-        )
+        )}
         <Toast toast={toast} onDismiss={dismiss} />
       </View>
     );
   }
 
-  /* ── the list ───────────────────────────────────────────────────── */
+  /* ── the list ─────────────────────────────────────────────────────────── */
 
   return (
     <View className="flex-1">
