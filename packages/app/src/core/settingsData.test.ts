@@ -33,7 +33,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 /* ── the mocks: the picker's two native seams (D36 — the module must load
- * under plain Node; the parse helpers under test never call them) ─────── */
+ * under plain Node; the parse helpers under test never call them) ──────── */
 
 vi.mock("expo-document-picker", () => ({
   getDocumentAsync: vi.fn(async () => ({ canceled: true, assets: [] })),
