@@ -37,8 +37,8 @@ phase's re-audit checkpoint (§4) is green.
 
 ## 2. The phases
 
-Thirteen shipped versions (v0.1.0→v0.11.1) built the boot flows, the library, the read
-surface, the basic write surface, and backup export. The program below closes the parity
+Seventeen shipped versions (v0.1.0→v0.16.0) built the boot flows, the library, the read
+surface, the basic write surface, and backup export; the icon language is unified (Phase 2.7). The program below closes the parity
 matrix. Each phase is independently shippable and sized for 1–3 build sessions.
 
 ---
@@ -299,7 +299,31 @@ Later phases relabel +1 from here (their content unchanged).
 
 ---
 
-### Phase 3 — Shared items complete (v0.16.0, versionCode 17)
+### Phase 2.7 — The icon language unified: the Lucide pack (BOTH platforms, one pack) (v0.16.0, versionCode 17; the desktop's lockstep pair is v1.19.0) — the polish line, the owner's verdict
+
+**STATUS (Build Session 28, 2026-12-06): Phase 2.7 is IMPLEMENTED and
+RELEASED — mobile v0.16.0 / versionCode 17, the lockstep pair with the
+desktop's v1.19.0 (that repo needed zero code — fully Lucide since its
+v1.11.0). The §111.3/§111.4 drawn-View families and every text
+pseudo-glyph stand-in are retired; every mark renders the pack's
+component through `ui/icons.tsx` (the seam); 356/356 tests, six gates
+green on the full clone, DECISIONS §119. The owner's device checklist
+(the icons) rides the v0.16.0 Release notes. Phase 3–8 relabel +1 from
+here (their content unchanged).**
+
+**Scheduled by owner verdict 2026-12-05** — "poorly designed hand-made
+svg icons" — answered 2026-12-06 with the release order ("Release them
+as new versions"): the marks become the desktop's own official pack
+(Lucide; lucide-react-native 0.525.0 + react-native-svg 15.16.0, the
+fifteen marks deep-imported per icon through the one cssInterop seam —
+D26/D61 discipline, the brand pair as the stroke color in both themes),
+one icon language across both clients. Zero vault-format change, zero
+core change, zero new permissions — an app-UI-only polish release that
+installs over v0.15.0.
+
+---
+
+### Phase 3 — Shared items complete (v0.17.0, versionCode 18)
 
 **Rows: M-40 (Shared tab), M-41/M-42 (§5.6 sheets), M-43 (scan/merge home).**
 
@@ -318,7 +342,7 @@ Later phases relabel +1 from here (their content unchanged).
 - New tests: the sheet's three-choice state machine; group-context plumbing; cluster-card
   derivation; refusal paths surfaced verbatim.
 
-**Owner device-gate checklist (v0.16.0):**
+**Owner device-gate checklist (v0.17.0):**
 1. Shared tab lists every shared item with the shared chip.
 2. Edit a shared item from inside a group (≥2 groups) → the three buttons appear with
    exact wording; "Only for this group" leaves every other group untouched (verify by
@@ -332,7 +356,7 @@ Later phases relabel +1 from here (their content unchanged).
 
 ---
 
-### Phase 4 — Groups & editors complete (v0.17.0, versionCode 18)
+### Phase 4 — Groups & editors complete (v0.18.0, versionCode 19)
 
 **Rows: M-29 (manage members), M-32/M-33 (document editing), M-24 (Duplicate + per-entry
 copy actions), M-23 (Used-in), M-28 (member well parity).**
@@ -355,7 +379,7 @@ always-visible (§96, deviation 5.4-D1) — no masking work.)*
 - New tests: membership mutations round-trip; document save byte-exactness at the app
   seam; duplicate naming; used-in derivation.
 
-**Owner device-gate checklist (v0.17.0):**
+**Owner device-gate checklist (v0.18.0):**
 1. Remove a member from a group: the item survives as a standalone entry (All view).
 2. Reorder members; "Copy all as markdown" respects the new order.
 3. Add existing items to a group via search; create a new item inside the group.
@@ -366,7 +390,7 @@ always-visible (§96, deviation 5.4-D1) — no masking work.)*
 
 ---
 
-### Phase 5 — Findability polish (v0.18.0, versionCode 19)
+### Phase 5 — Findability polish (v0.19.0, versionCode 20)
 
 **Rows: M-06 (tags filter), M-05 (Pinned view), M-04 (Recent view), M-17 (row pin
 toggle), M-07 (tap-to-create), M-16 (shared count + tags in row meta).**
@@ -383,7 +407,7 @@ toggle), M-07 (tap-to-create), M-16 (shared count + tags in row meta).**
   the name prefilled (desktop §5.1 Enter behavior).
 - New tests: view derivations; prefill wiring; the pin toggle's dispatch.
 
-**Owner device-gate checklist (v0.18.0):**
+**Owner device-gate checklist (v0.19.0):**
 1. Filter by a tag from a list (no typing `#`); combine with a category chip.
 2. Pinned view shows exactly the pinned entries; Recent shows the 10 last-used.
 3. Pin/unpin straight from a row; the list re-ranks immediately.
@@ -391,7 +415,7 @@ toggle), M-07 (tap-to-create), M-16 (shared count + tags in row meta).**
 
 ---
 
-### Phase 6 — Rich text documents (v0.19.0, versionCode 20)
+### Phase 6 — Rich text documents (v0.20.0, versionCode 21)
 
 **Rows: M-34 (dual-mode editor + Copy formatted).** The engine (C-12) and the clipboard
 HTML flavor (`modules/clipboard-html` `write(text, html, …)`) are already shipped — this
@@ -409,7 +433,7 @@ phase is UI only.
 - New tests: sanitize pins (reuse `richdoc.test.ts` rules at the UI seam), mode-switch
   round-trips, formatted-copy payload.
 
-**Owner device-gate checklist (v0.19.0):**
+**Owner device-gate checklist (v0.20.0):**
 1. Flip a plain document to rich; add bold + a list + an emoji; save; the desktop import
    renders the same formatting.
 2. Copy formatted → paste into Gmail/Docs keeps the styling; Copy document stays plain.
@@ -419,7 +443,7 @@ phase is UI only.
 
 ---
 
-### Phase 7 — Files in, files out (v0.20.0, versionCode 21)
+### Phase 7 — Files in, files out (v0.21.0, versionCode 22)
 
 **Rows: M-50 (per-entry export), M-52 (.md/.txt import + conflicts), M-37 (paste →
 group), M-87 (open link).**
@@ -436,7 +460,7 @@ group), M-87 (open link).**
 - New tests: preview/apply round-trips with conflicts; the paste-preview parser wiring;
   export filename format.
 
-**Owner device-gate checklist (v0.20.0):**
+**Owner device-gate checklist (v0.21.0):**
 1. Export one item as .md and one group as .txt; import each on the desktop — byte-faithful.
 2. Multi-select three .md files with one name conflict on the phone → Reuse/Keep both
    (with apply-all) resolves exactly as the desktop would.
@@ -446,7 +470,7 @@ group), M-87 (open link).**
 
 ---
 
-### Phase 8 — The lock, BOTH PLATFORMS (v0.21.0, versionCode 22) — SCHEDULED (§98)
+### Phase 8 — The lock, BOTH PLATFORMS (v0.22.0, versionCode 23) — SCHEDULED (§98)
 
 **Rows: M-72 (the lock), plus the DESKTOP's first lock (new work in the Clavis
 repo).** Scheduled by owner instruction 2026-12-02 (Q5: "create a lock for both
@@ -470,7 +494,7 @@ recorded in the desktop repo's docs/HANDOFF.md 2026-12-02). Same opt-in
 posture; UX semantics aligned with the mobile design where the platforms
 allow. Desktop sessions run under the desktop repo's own ritual.
 
-**Owner device-gate checklist (v0.21.0): drafted at the design mini-session.**
+**Owner device-gate checklist (v0.22.0): drafted at the design mini-session.**
 
 ---
 

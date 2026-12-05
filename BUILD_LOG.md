@@ -1772,3 +1772,32 @@ swept, the SDK + ~/.gradle freed, the host restored (my-project
 node_modules reinstalled, 4.6 GB free). The desktop's v1.18.0 Release
 workflow + CI both green, both artifacts published (its own repo's
 record) — the lockstep pair is live.
+
+## Build Session 28 (v0.16.0) — 2026-12-06 — the icon-language release: the LUCIDE polish line ships (the lockstep pair with the desktop's v1.19.0)
+
+- The owner's word: "Release them as new versions." The swap Sessions 26–27
+  left on `main` (code-complete, clean — DECISIONS §119) ships as
+  v0.16.0 / versionCode 17 / buildNumber 17, the lockstep pair with the
+  desktop's v1.19.0 (that repo needed zero code — fully Lucide since its
+  v1.11.0; its Release workflow builds the pair's reference artifacts).
+- **The PAT-gated half closed in full (the Session-27 HANDOFF's list):**
+  the big docs pushed from a full clone with git — DECISIONS §119 (the
+  swap's decision record), the CHANGELOG's Session 26/27/28 entries + the
+  repo-structure interstitial (the deferred desktop D§63 mirror), this
+  entry, the HANDOFF rewrite, the roadmap's Phase 2.7 slice + Phase 3–8
+  relabel +1; byte-exact by construction (git content addressing — the
+  a31d1fe API-push precedent and its stray-restore cost retired).
+- **The bun.lock refresh:** a real `bun install` over the five
+  package.jsons + the lock — a clean +30-line diff (exactly
+  `lucide-react-native 0.525.0` + `react-native-svg 15.16.0` and their
+  lock entries; nothing else moved; the tree was clean before and after).
+- **The six gates on the full clone** (the first full-tree run since the
+  swap landed): typecheck ×4 packages, **356/356** vitest (Session 26's
+  §119 wiring pin included), ESLint, token lint, AA contrast 30/30, the
+  D52 version guard — all green at the v0.16.0 stamp, tag present.
+- Version stamped in the D52 five places (root package.json,
+  `packages/core/src/version.ts`, `app.config.ts` version + versionCode +
+  buildNumber); the tag `v0.15.0`→`v0.16.0` follows this commit. The
+  release ledger (the §78 build + the aapt/apksigner verification + the
+  GitHub Release) is appended below in this session's verification
+  commit, the v0.15.0 precedent (daeeb7c).
