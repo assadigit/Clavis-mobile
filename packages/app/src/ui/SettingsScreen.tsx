@@ -481,7 +481,7 @@ export function SettingsScreen({
   );
 }
 
-/* ── the pieces ─────────────────────────────────────────────────── */
+/* ── the pieces ─────────────────────────────────────────────────────────── */
 
 /**
  * One sealed snapshot: the name (the restore key), the date (ISO date —
