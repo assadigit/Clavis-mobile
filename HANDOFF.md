@@ -32,9 +32,15 @@ signing key).
   ESLint, token lint, AA contrast 30/30, the D52 guard, all green.
 - **The release:** v0.16.0 / versionCode 17 / buildNumber 17 stamped in
   the D52 five places; the tag follows the docs+version commit; the §78
-  APK build, the aapt/apksigner verification, and the GitHub Release
-  (APK asset + the v0.16.0 device checklist on the notes) — the ledger
-  in BUILD_LOG's Session 28 entry, the v0.15.0 ritual step by step.
+  APK build (three rounds — a NEW §78 finding: this sandbox's system
+  Java was a JRE, the JDK unpacked locally; then the documented
+  disk-full round; BUILD SUCCESSFUL in 5m 58s), the aapt/apksigner
+  verification (VIBRATE only, NO INTERNET, arm64-v8a only, V2 same
+  cert lineage), and the GitHub Release (id 470716933) with the APK
+  asset downloaded back **md5-identical** — the ledger in BUILD_LOG's
+  Session 28 entry, the v0.15.0 ritual step by step. The desktop's
+  v1.19.0 published the same session (its Release workflow green, both
+  artifacts live) — the lockstep pair is live.
 
 ## What REMAINS
 
@@ -60,8 +66,10 @@ signing key).
 
 - `main` at Session 28's docs+version commit (the tag `v0.16.0`) with
   the release-verification docs commit on top (the v0.15.0 pattern:
-  d26ad4e then daeeb7c). The lock refreshed; the tree otherwise exactly
-  Session 27's restore state (every intended blob stood clean).
+  d26ad4e then daeeb7c — this pair: b7b8ec4 then this commit). The
+  release is live and verified (id 470716933, the asset md5-checked
+  back); the lock refreshed; the tree otherwise exactly Session 27's
+  restore state (every intended blob stood clean).
 - No `artifacts/` on a fresh clone (gitignored; the APK ships via the
   Release); `packages/app/android/` is prebuild CNG — regenerate only
   for a release build (the §78 recipe in BUILD_LOG, Session 25/28's

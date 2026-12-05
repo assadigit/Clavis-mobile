@@ -1801,3 +1801,74 @@ record) — the lockstep pair is live.
   release ledger (the §78 build + the aapt/apksigner verification + the
   GitHub Release) is appended below in this session's verification
   commit, the v0.15.0 precedent (daeeb7c).
+
+**The release (the §78 ritual, 2026-12-06 — the verification append):**
+the environment was the familiar class (9.9 GB disk / 4.1 GB RAM / 2
+cores, JDK 21 present — but JRE-ONLY, a new finding below); the repo
+cloned with the PAT and **moved out of the my-project scan root before
+the build** (the Session-24 decisive move — the disk watchdog never got
+the tree). The janitor pass first (the prior sessions' scratch dirs +
+bun's install cache, ~1 GB freed → 7.0 GB); the SDK rebuilt from zero
+(the Session-25 profile: platform-tools, platforms;android-37.0,
+build-tools;37.0.0, ndk;27.1.12297006, cmake;3.22.1 — 2.6 GB);
+`CLAVIS_ENV=production expo prebuild -p android --no-install --clean`
+green (versionCode 17 / versionName 0.16.0; the signing wired by the
+plugin to `keys/release.jks`; the INTERNET/BIOMETRIC
+tools:node="remove" lines present, VIBRATE only); `local.properties`
++ the §78 tail appended (arm64-v8a last-wins over the template's 4-ABI
+line, -Xmx768m, in-process Kotlin, workers=1). The Metro cache
+pre-warmed OUTSIDE the daemon (export:embed --reset-cache,
+NODE_OPTIONS 2048: 1221 modules in 29.3 s).
+
+**Round 1 — a NEW §78 finding: the sandbox's system Java 21 is a
+JRE** (no javac — `Toolchain installation … does not provide the
+required capabilities: [JAVA_COMPILER]` at :react-native-svg's task
+creation — the FIRST release build with react-native-svg in the tree,
+the pack's own carrier; every earlier §78 build predates the dep).
+The fix, no root needed: `apt-get download openjdk-21-jdk-headless` +
+`dpkg -x`, merged over a copy of the system JRE → javac 21.0.13.1.
+(gradle's auto-fetched JDK-17 in ~/.gradle/jdks was never needed —
+freed in the round-2 janitor, the Session-5 finding again.) **Round
+2:** 200 tasks, died DISK FULL (100%) at :app:checkReleaseDuplicateClasses
+(the transforms could not create dirs — the documented signature);
+the janitor freed the jdk/jdks + wrapper zips + cmdline-tools +
+platform-tools → 1.1 GB; the Kotlin daemons killed between rounds.
+**Round 3: BUILD SUCCESSFUL in 5m 58s** (448 tasks: 265 executed, 183
+up-to-date — the rounds' outputs persisted, the §78 promise). The APK
+copied out the MOMENT it existed (two locations, amendment 2):
+**30,221,049 bytes, md5 `1a8e8293b9472e77f7210e54f95e7cdd`**
+(arm64-v8a only; ~1.9 MB over v0.15.0 — react-native-svg's native
+carrier plus the fifteen marks, the pack's price).
+
+**aapt-verified (37.0.0):** `versionCode='17' versionName='0.16.0'`,
+minSdk 33 / targetSdk 36, permissions exactly **VIBRATE** (plus the
+app's own DYNAMIC_RECEIVER_NOT_EXPORTED) — **NO INTERNET (D9)** —
+`native-code: arm64-v8a` only. **apksigner-verified:** "Verifies"; V2
+signer cert SHA-256
+`71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`
+— the same cert as v0.1.0–v0.15.0 (§73 lineage intact; installs over
+them). The Hermes bundle ships as bytecode (0xC61FBC03 magic) with
+the svg/nativewind markers greppable in the string table — the §119
+wiring's artifact-side echo.
+
+**The release verified live:** the GitHub Release (id 470716933) —
+title "Clavis Mobile v0.16.0 — one icon language, both clients", not
+a draft, not a prerelease; the asset `clavis-mobile-v0.16.0.apk` (id
+838551284) state "uploaded", 30,221,049 bytes, sha256
+`dc04ac2f5d7843a16df5ca193d9938bba1c7ac36d7c6ddc0fd1ac6e26d80f66f`;
+downloaded back through the API's octet-stream route — **md5
+`1a8e8293b9472e77f7210e54f95e7cdd`, byte-identical**. The notes carry
+the v0.16.0 device checklist (the icons: the same strokes both
+clients, the brand pair in both themes, the grip + disclosure pair in
+the tree). The desktop's v1.19.0: the Release workflow green (run
+47576542682), the release (id 470702649) published with both
+artifacts (Clavis-Portable-1.19.0.exe 13,901,312 + Clavis-Setup-1.19.0.exe
+7,544,669, the exact names the self-updater expects) — **the lockstep
+pair is live.** Post-release: the build trees swept; the SDK +
+~/.gradle freed after this commit (the Session-21 host-restore
+pattern).
+
+**NOT VERIFIED (the honest ledger):** anything on a device (the
+owner's install IS the device test — the notes' checklist); the §3.5
+cold-start numbers (unmeasured, no device session — the per-icon deep
+imports are the budget's structural guard, not the proof); iOS (§63).
