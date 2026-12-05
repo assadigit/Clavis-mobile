@@ -165,8 +165,8 @@ export function SettingsScreen({
    *  FIRST, then the world; keepSettings rides the switch's inverse — the
    *  desktop's payload shape). A success re-reads THIS screen's model (the
    *  About counts, the now-empty backups list), heals every other surface
-   *  through the shell's refresh, and confirms with the desktop's toast
-   *  sentence; a refusal surfaces the core's error verbatim (§8.1/D38). */
+   * through the shell's refresh, and confirms with the desktop's toast
+   * sentence; a refusal surfaces the core's error verbatim (§8.1/D38). */
   const runReset = () => {
     if (resetWorking) {
       return;
