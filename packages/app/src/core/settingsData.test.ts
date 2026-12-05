@@ -33,7 +33,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 /* ── the mocks: the picker's two native seams (D36 — the module must load
- * under plain Node; the parse helpers under test never call them) ──────── */
+ * under plain Node; the parse helpers under test never call them) ─────── */
 
 vi.mock("expo-document-picker", () => ({
   getDocumentAsync: vi.fn(async () => ({ canceled: true, assets: [] })),
@@ -491,5 +491,34 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     expect(home).toContain("if (actionRow !== null) {");
     // The card is shared with the sheet (one component, two surfaces).
     expect(src("../ui/QuickSheet.tsx")).toContain('<ActionCard closeLabel={quick.close}');
+  });
+
+  it("§119 (Session 26 part 2): the consumers' text pseudo-glyphs are retired — every drawn-character stand-in (‹ › × ✓ + ▾ ▸ ≡) renders the pack's marks, imported by name from ui/icons.tsx", () => {
+    // The swap's second half: the rows, sheets, tree and settings no
+    // longer render text characters as icons — each consumer imports
+    // the pack's components through the one seam (D36: the wiring is
+    // pinned where it lives).
+    expect(src("../ui/QuickSheet.tsx")).toContain('from "./icons"');
+    expect(src("../ui/EditorSheet.tsx")).toContain('from "./icons"');
+    expect(src("../ui/EntryDetail.tsx")).toContain('from "./icons"');
+    expect(src("../ui/EntryRow.tsx")).toContain('from "./icons"');
+    expect(src("../ui/LibraryHome.tsx")).toContain('from "./icons"');
+    expect(src("../ui/SettingsScreen.tsx")).toContain('from "./icons"');
+    expect(src("../ui/TreeList.tsx")).toContain('from "./icons"');
+    // And no rendered pseudo-glyph remains in any consumer: a JSX text
+    // child (‹ › × ✓ + ▾ ▸ ≡ between tags), not a comment's prose.
+    for (const view of [
+      "../ui/QuickSheet.tsx",
+      "../ui/EditorSheet.tsx",
+      "../ui/EntryDetail.tsx",
+      "../ui/EntryRow.tsx",
+      "../ui/LibraryHome.tsx",
+      "../ui/SettingsScreen.tsx",
+      "../ui/TreeList.tsx",
+    ]) {
+      for (const glyph of [">✓<", ">‹<", ">›<", ">×<", ">▾<", ">▸<", ">≡<"]) {
+        expect(src(view)).not.toContain(glyph);
+      }
+    }
   });
 });
