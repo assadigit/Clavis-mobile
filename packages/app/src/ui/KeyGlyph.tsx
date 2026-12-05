@@ -1,29 +1,27 @@
 /**
  * The key glyph — the app's visual mark, used on the lock screen and the
- * app-switcher mask (D18: "logo, nothing else").
+ * app-switcher mask (D18: "logo, nothing else"), the Library header's
+ * summon (§103.8) and the tab bar's (§99/§112).
  *
- * Built from plain Views: the generated brand assets (D54, tools/gen-assets
- * from the desktop's build/appicon.svg) land with the build track and will
- * replace this — no image assets exist yet. Decorative only: hidden from
+ * Lucide's Key now — the official pack's strokes at the SAME 48dp
+ * footprint the drawn interim held (the tab bar's scale-75 carrier is
+ * untouched), §111.3's brand pair in both themes (the drawn mark was
+ * light-brand-only — barely a 2:1 whisper on the dark mask; the pair
+ * fixes it). The drawn-Views interim is retired per the owner's verdict
+ * ("poorly designed hand-made svg icons"); the generated brand assets
+ * (D54, tools/gen-assets from the desktop's build/appicon.svg) still
+ * replace this when that track lands. Decorative only: hidden from
  * accessibility (screens label themselves).
  */
 
-import { View } from "react-native";
+import { IcKey } from "./icons";
 
 export function KeyGlyph() {
   return (
-    <View
-      className="relative h-12 w-12"
+    <IcKey
+      className="h-12 w-12 text-brand dark:text-brandNight"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-    >
-      {/* The bow (head) of the key. */}
-      <View className="absolute left-0 top-2 h-7 w-7 rounded-full border-4 border-brand" />
-      {/* The shaft. */}
-      <View className="absolute left-6 top-5 h-1 w-6 rounded-full bg-brand" />
-      {/* The two teeth. */}
-      <View className="absolute left-8 top-5 h-3 w-1 bg-brand" />
-      <View className="absolute left-10 top-5 h-2 w-1 bg-brand" />
-    </View>
+    />
   );
 }

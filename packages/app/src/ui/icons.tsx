@@ -1,0 +1,99 @@
+/**
+ * CLAVIS — the icon pack seam (Build Session 26): **Lucide**, the desktop's
+ * own official set (lucide-react on its React front end since v1.11.0),
+ * rendered on native through lucide-react-native + react-native-svg — one
+ * icon language across both clients, the §111.3/§111.4 drawn-View families
+ * retired per the owner's verdict on them ("poorly designed hand-made svg
+ * icons"). The marks keep their seams (TypeGlyph / KeyGlyph / CopyGlyph /
+ * the row chevrons); the pixels become the pack's.
+ *
+ * Sizing and color ride NativeWind classes exactly like every other view
+ * (D26/D61 discipline — classes only, never a hex/px literal):
+ *   - size: the Tailwind scale (`h-4 w-4` = the old drawn glyphs' box)
+ *   - color: the token slots (`text-brand dark:text-brandNight` — §111.3's
+ *     pair, the STROKE color now, not the border)
+ * The cssInterop wrapper maps the resolved className style onto the Lucide
+ * props (width/height → `size`, color → the stroke color) — NativeWind's
+ * documented bridge for third-party components; the `dark:` variants
+ * resolve through the same appearance runtime every other class already
+ * rides (§86/§88 — setColorScheme drives it app-wide).
+ *
+ * The per-icon deep imports (dist/esm/icons/<name>) are deliberate: the
+ * package's root entry re-exports all 1,600+ icons and Metro does not
+ * tree-shake the barrel — the fifteen marks below keep the bundle and the
+ * §3.5 cold-start budget where they were. The version is pinned EXACT in
+ * package.json because the deep paths are a dist-layout contract; the
+ * shapes are declared in src/lucide-icons.d.ts (the package ships types
+ * only at its root — the emoji-data.d.ts precedent).
+ *
+ * No icon font, no raster asset: react-native-svg (Expo 58's own pinned
+ * 15.16.0) draws the identical official strokes on every device.
+ *
+ * Decorative marks only — the rows, buttons and tabs are labeled by their
+ * text and a11y labels; the icons hide themselves (SvgProps extends
+ * ViewProps, so the hiding props ride the icon directly).
+ */
+
+import { cssInterop } from "nativewind";
+import type { LucideIcon } from "lucide-react-native";
+import AlignLeft from "lucide-react-native/dist/esm/icons/align-left";
+import Check from "lucide-react-native/dist/esm/icons/check";
+import ChevronDown from "lucide-react-native/dist/esm/icons/chevron-down";
+import ChevronLeft from "lucide-react-native/dist/esm/icons/chevron-left";
+import ChevronRight from "lucide-react-native/dist/esm/icons/chevron-right";
+import Copy from "lucide-react-native/dist/esm/icons/copy";
+import FileText from "lucide-react-native/dist/esm/icons/file-text";
+import Folder from "lucide-react-native/dist/esm/icons/folder";
+import GripVertical from "lucide-react-native/dist/esm/icons/grip-vertical";
+import Key from "lucide-react-native/dist/esm/icons/key";
+import Layers from "lucide-react-native/dist/esm/icons/layers";
+import Pin from "lucide-react-native/dist/esm/icons/pin";
+import Plus from "lucide-react-native/dist/esm/icons/plus";
+import Search from "lucide-react-native/dist/esm/icons/search";
+import X from "lucide-react-native/dist/esm/icons/x";
+
+/** The Lucide ↔ NativeWind bridge: a className's resolved style becomes
+ *  the icon's `size` (width/height) and stroke `color`. Registered once
+ *  per mark, HERE — every icon the app renders flows through this module,
+ *  so the bridge is one seam, greppable, not fifteen. */
+function withClasses(Icon: LucideIcon) {
+  return cssInterop(Icon, {
+    className: {
+      target: "style",
+      nativeStyleToProp: { color: true, height: "size", width: "size" },
+    },
+  });
+}
+
+/* ── the pack: the desktop's own set + the marks its rows already speak ── */
+
+/** The secret item's key — and the app's own mark (the desktop's Key). */
+export const IcKey = withClasses(Key);
+/** The plain single item: the three strokes (the desktop's AlignLeft). */
+export const IcAlignLeft = withClasses(AlignLeft);
+/** The classic group: the stacked cards (the desktop's Layers). */
+export const IcLayers = withClasses(Layers);
+/** The §40 document group: the page (mobile's own distinction, §111.3's). */
+export const IcFileText = withClasses(FileText);
+/** The category: the tab + body (the desktop's Folder). */
+export const IcFolder = withClasses(Folder);
+/** The pinned mark (the desktop's Pin — brand when active). */
+export const IcPin = withClasses(Pin);
+/** The search field's leading mark (the desktop's Search). */
+export const IcSearch = withClasses(Search);
+/** The material copy mark (§111.4 — the two-page Android icon). */
+export const IcCopy = withClasses(Copy);
+/** The copied beat (the desktop's Check — the ✓ glyph's replacement). */
+export const IcCheck = withClasses(Check);
+/** Back / drill-out chevron. */
+export const IcChevronLeft = withClasses(ChevronLeft);
+/** Forward / drill-in chevron (rows and settings rows). */
+export const IcChevronRight = withClasses(ChevronRight);
+/** The tree's disclosure chevron (the desktop tree-row's own pair). */
+export const IcChevronDown = withClasses(ChevronDown);
+/** Close / dismiss / remove. */
+export const IcX = withClasses(X);
+/** Create / add (the + affordances). */
+export const IcPlus = withClasses(Plus);
+/** The drag grip (the desktop tree-row's GripVertical). */
+export const IcGripVertical = withClasses(GripVertical);
