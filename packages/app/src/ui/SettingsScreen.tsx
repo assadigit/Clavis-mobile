@@ -48,6 +48,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { ChevronRightIcon } from "./Icon";
 import { APP_VERSION } from "@clavis/core";
 import type { ExportOutcome } from "../core/backupExport";
 import type { BackupRow, LibraryModel } from "../core/libraryModel";
@@ -164,8 +165,8 @@ export function SettingsScreen({
    *  FIRST, then the world; keepSettings rides the switch's inverse — the
    *  desktop's payload shape). A success re-reads THIS screen's model (the
    *  About counts, the now-empty backups list), heals every other surface
-   * through the shell's refresh, and confirms with the desktop's toast
-   * sentence; a refusal surfaces the core's error verbatim (§8.1/D38). */
+   *  through the shell's refresh, and confirms with the desktop's toast
+   *  sentence; a refusal surfaces the core's error verbatim (§8.1/D38). */
   const runReset = () => {
     if (resetWorking) {
       return;
@@ -276,9 +277,11 @@ export function SettingsScreen({
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">
                   {dataTools.importBackup}
                 </Text>
-                <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-                  {importBusy ? "…" : "›"}
-                </Text>
+                {importBusy ? (
+                  <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
+                ) : (
+                  <ChevronRightIcon />
+                )}
               </Pressable>
             )}
             <Pressable
@@ -291,9 +294,11 @@ export function SettingsScreen({
               <Text className="flex-1 text-base text-ink dark:text-ink-night">
                 {dataTools.shareBackup}
               </Text>
-              <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-                {exporting ? "…" : "›"}
-              </Text>
+              {exporting ? (
+                <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
+              ) : (
+                <ChevronRightIcon />
+              )}
             </Pressable>
           </Section>
           <Text className="px-1 text-xs text-ink-muted dark:text-ink-muted-night">
@@ -470,7 +475,7 @@ export function SettingsScreen({
   );
 }
 
-/* ── the pieces ─────────────────────────────────────────────────────────── */
+/* ── the pieces ───────────────────────────────────────────────────────────────── */
 
 /**
  * One sealed snapshot: the name (the restore key), the date (ISO date —
