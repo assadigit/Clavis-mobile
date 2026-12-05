@@ -1,96 +1,102 @@
-# Handoff — Clavis Mobile (Build Session 25 — Phase 2.6: the Library tree + drag-and-drop, v0.15.0 — the lockstep pair with desktop v1.18.0, 2026-12-04)
+# Handoff — Clavis Mobile (Build Session 26 — THE LUCIDE SWAP: the drawn era retires, one icon language across both clients, 2026-12-05)
 
-Read this first, then DECISIONS.md §118 (this session's record — the
-owner's Q1=A/Q2=A/Q3=C answers, the design decisions, the verification
-ledger), then item 6 under "For the next sessions" below (the repo-structure
-mirror: the two repos stay two — desktop D§63), then the spec
-(`docs/specs/library-tree-drag-drop.md`) and the
-audit under it (`docs/audits/2026-12-04-library-tree-drag-drop.md`), then
-`docs/04-ROADMAP.md` (Phase 2.6's STATUS line — IMPLEMENTED and
-RELEASED — and the re-labelled phases 3–8).
+Read this first, then DECISIONS.md §119 (this session's record —
+PART-2 half pending below, the byte-verification deferral), then the
+§111.3/§111.4 entries it amends (the glyph families this swap
+retired), then `docs/04-ROADMAP.md` (unchanged this session — no
+version bump, no release: an app-UI polish slice on top of v0.15.0).
 
-**Where the project stands: Phase 2.6 is IMPLEMENTED and RELEASED —
-mobile v0.15.0 / versionCode 16 published (release id 468739871, the
-APK downloaded back md5-identical), the lockstep pair with the
-desktop's v1.18.0 (its Release workflow green, both artifacts live).** The Library
-list is the tree now (the chips retired); drag-and-drop rides the
-existing verbs with no new dependency; the nested-folder creation gap
-is closed. The release ritual (the §78 build + the GitHub Release) is
-recorded in BUILD_LOG's Session 25 entry.
+**Where the project stands: Session 26's LUCIDE SWAP is CODE-COMPLETE
+on `main` — every drawn-View glyph family and every text-character
+stand-in (‹ › × ✓ + ▾ ▸ ≡) is retired; the app renders the desktop's
+own official pack (lucide-react on the desktop since v1.11.0, rendered
+here through lucide-react-native 0.525.0 + react-native-svg 15.16.0)
+through ONE seam, `ui/icons.tsx`.** The desktop repo needed NOTHING
+(already fully Lucide — 38 files import lucide-react, zero hand-drawn
+SVG in its frontend source) — the swap's whole work was here. No
+vault-format change, no version bump (the polish line; the next
+release folds it in).
 
-## What Session 25 did (§118)
+## What Session 26 did
 
-- **The pure half** — `packages/app/src/core/libraryTree.ts`:
-  `buildTreeRows` (nesting, segment order subfolders → groups → items,
-  members in `itemIds` order, reference semantics, session-only
-  collapse) + `resolveDrop` (the five verbs / no-ops / the store's
-  exact refusal strings) + `hitTestRow`; `libraryModel.ts` grew the
-  tree's inputs additively (`categoryNodes`, row `lastUsedAt`).
-- **The UI** — `ui/TreeList.tsx` (folder disclosure rows + the
-  PanResponder drag engine + the drag-only top-level strip + the
-  "New subfolder in …" sheet closing the gap) and `ui/EntryRow.tsx`
-  (the row anatomy extracted, gaining the tree hooks); the chips are
-  retired; a query keeps the flat ranked list (the query is the
-  toggle). Zero vault-format change.
-- **The gates:** typecheck ×4, 355/355 vitest (+16), ESLint, token
-  lint, AA contrast, the D52 guard — all green on this session's
-  record.
+- **Part 1 (3f6182d, 02f4af0)** — the pack seam: `ui/icons.tsx` (NEW;
+the fifteen marks deep-imported per icon — Metro does not tree-shake
+the 1,600-icon barrel, the §3.5 cold-start budget refuses it —
+bridged once through NativeWind `cssInterop`: className → size +
+stroke color, D26/D61 class discipline, zero hex/px literals);
+`TypeGlyph.tsx` rewritten (Key/AlignLeft/Layers/FileText/Folder — the
+§111.3 five-kind set, the brand pair as the STROKE color:
+`text-brand dark:text-brandNight`); `KeyGlyph.tsx` (Lucide's Key at
+the same 48dp footprint, the brand pair in BOTH themes);
+`src/lucide-icons.d.ts` (the deep-import type shims);
+`package.json` +lucide-react-native +react-native-svg, pinned EXACT
+(the deep paths are a dist-layout contract); the §111.3 test pins
+amended (the six deep-import pins).
+- **Part 2 (2e4f97e → 94794b30, seven commits)** — the consumers'
+text pseudo-glyphs retired: EntryRow (the copied ✓ beat → IcCheck) +
+TreeList (the drag grip ≡ → IcGripVertical, the disclosure ▾/▸ pair →
+IcChevronDown/IcChevronRight) [2a]; QuickSheet (the drill back ‹, the
+input close ×, the copied ✓, the drill ›) [2b]; LibraryHome (the
+import notice's ×, the "+ New" FAB's +) [2c]; EntryDetail (the detail
+back ‹, the add-member +) [2d]; SettingsScreen (the two data-tools
+rows' › — the busy "…" stays TEXT by design) [2e]; EditorSheet (the
+two picker rows' ›, the field-remove ×, the add-field +, the picker
+back ‹, the selected ✓) [2f]; and the closing guard — settingsData.
+test.ts's §119 wiring pin [2g]: the seven consumers each import from
+`./icons` BY NAME, and none renders a JSX text child of ‹ › × ✓ +
+▾ ▸ ≡ (the masked "•••••" and the busy "…" stay text — content and
+state, not marks).
+- **Verification:** the iconpack harness typecheck (tsc strict — the
+fifteen marks' shapes through the d.ts shims) green; every §111.3/
+§111.4/§111.5/§113 wiring pin re-checked against the new files; each
+push's commit patch inspected (the API-rendered diff — the icon
+hunks landed exactly as intended).
 
 ## For the next sessions
 
-1. **The v0.15.0 device checklist rides the GitHub Release notes**
-   (the tree renders + expand/collapse, each drag verb, the cycle
-   refusal toast, the top-level strip, the subfolder creation). The
-   owner's reply is the thread's input — same as the standing v0.14.0
-   checklist.
-2. **The v0.13.0 device-report thread stays the gate to Phase 3**
-   (items 8–9 re-confirmations + the §3.5 numbers; a failed budget
-   re-blocks per §100/§110). The phases re-labelled: Phase 3 →
-   v0.16.0/versionCode 17 … Phase 8 → v0.21.0/versionCode 22 —
-   done in this session's docs.
-3. **The desktop repo:** `main` at its v1.18.0 (the tree + drag-and-drop
-   — this feature's reference; its DECISIONS §61 + its spec
-   `docs/specs/library-tree-drag-drop.md` are the design twins of
-   ours).
-4. **The honest ledger, carried:** the PanResponder gesture itself is
-   the owner's device checklist (the node-pure rules carry the logic;
-   no RN drag test harness exists here — same honest ledger as ever).
-   The §103-era notes stand (Diagnostics instrumented-builds-only,
-   D53; the desktop's shortcut/autostart settings ride the vault
-   untouched — format parity).
-5. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT,
-   the APK, or the android/ tree (gitignored CNG, D51).
-6. **Repo structure, settled (2026-12-04 evening, recorded from the
-   Clavis repo's session): the two repos stay two** — the owner's
-   "for now: A" on the merge question (the desktop repo asked whether
-   the two repos should merge; the record of decision is its DECISIONS
-   §63). The deciding constraint is repo VISIBILITY: the desktop repo
-   must stay public (free Actions minutes — its §60 going-public
-   cleared the billing block that once left its v1.17.0 tagged but
-   unpublished) while this repo stays private (the §73 release
-   keystore lives here; the source and full history stay closed). One
-   repo cannot be both. Consequences for this repo's sessions: do not
-   propose merging into the desktop repo; the read-only desktop-clone
-   parity reference stands. Revisit triggers: the owner open-sourcing
-   the mobile app, or GitHub billing permanently resolved. A CHANGELOG
-   interstitial entry for this note is deferred — the private
-   changelog could not be byte-verified through this session's
-   API-display tooling; add it in a PAT-enabled session (the wording
-   rides the desktop repo's DECISIONS §63).
+1. **The byte-verification follow-ups (PAT-enabled session, the
+a31d1fe precedent):** (a) the big docs — DECISIONS §119, CHANGELOG,
+BUILD_LOG, and this HANDOFF's own interstitials — could not be
+byte-verified through the API-display tooling (the private files are
+large; a transcription slip re-flows comment lines); (b) the
+`bun.lock` refresh (package.json gained the two pinned deps; the lock
+still resolves without them — install-side only, no code impact);
+(c) the six gates on a full clone (the harness typecheck covered the
+touched files; the full suite/gates need the real tree); (d) the
+**comment-line strays**: the Session-26 API pushes re-flowed a few
+comment lines (section-rule dash counts, `*` continuation spaces) in
+QuickSheet, LibraryHome, EntryDetail, SettingsScreen, EditorSheet and
+settingsData.test.ts — cosmetic, zero functional impact, every wiring
+pin green — restore them from the pre-push blobs (QuickSheet
+9ff1c7b0, LibraryHome 4028c4d1, EntryDetail 4a72e075, SettingsScreen
+df26ce6a, EditorSheet b3f61e71, the test 27cb94b9) against the
+part-2 commits' patch minus-lines.
+2. **The v0.15.0 device checklist rides the GitHub Release notes**
+(unchanged); the v0.13.0 device-report thread stays the gate to Phase
+3 (§100/§110). Add to the next device pass: the icons — every mark
+the same official strokes both clients, the brand pair visible in
+both themes, the drag grip and disclosure chevrons in the tree.
+3. **The desktop repo:** `main` at its v1.18.0 — already the pack's
+own reference (fully Lucide since v1.11.0; zero hand-drawn SVG). No
+icon work needed there, ever again: both clients speak Lucide now.
+4. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT,
+the APK, or the android/ tree (gitignored CNG, D51).
+5. **Repo structure, settled (2026-12-04): the two repos stay two**
+(desktop D§63 — the visibility constraint: the desktop public for
+free Actions, this repo private for the §73 keystore). The
+CHANGELOG interstitial for that note rides the same PAT-enabled
+deferral as item 1.
 
 ## Repo state
 
-- `main` at Session 25's commits: the docs set (audit + spec +
-  DECISIONS §118 + the roadmap slice + SPEC §3.4/§5.3 amendments),
-  the implementation (libraryTree + EntryRow + TreeList + the
-  LibraryHome swap), the docs+version release commit, then the tag
-  `v0.15.0` on it; the six gates green on this session's record
-  (suite 355/355 across 27 files).
+- `main` at Session 26's commits: part 1 (3f6182d — the seam + the
+glyph rewrites; 02f4af0 — the test pin amendment), part 2 (2e4f97e,
+ba93639, 91a33c2, 7d62c8e1, 32dabaf4, 88ea5ac4 — the consumers, in
+six slices) and 94794b30 (the §119 pin), then this HANDOFF. The tag
+`v0.15.0` stands (no bump — polish line).
 - No `artifacts/` on a fresh clone (gitignored; the APK ships via the
-  Release); `packages/app/android/` is prebuild CNG — regenerate only
-  for a release build (the §78 recipe in BUILD_LOG). The Android SDK
-  was freed after the release (the standing pattern; the Session-11
-  recipe rebuilds it).
-- The Clavis (desktop) repo: `main` at its v1.18.0 commits (released;
-  its own repo's record). The parity reference for future sessions
-  is **the desktop's tag `v1.18.0`**.
+Release); `packages/app/android/` is prebuild CNG — regenerate only
+for a release build (the §78 recipe in BUILD_LOG).
+- The Clavis (desktop) repo: `main` at its v1.18.0 (released). The
+parity reference stays the desktop's tag `v1.18.0` — and its
+`lucide-react` is the icon-language twin of our seam.
