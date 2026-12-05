@@ -46,6 +46,7 @@ import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import { copyToastText, runCopy, type DispatchFn } from "./EntryDetail";
 import { CopyGlyph, EntryTile, PinGlyph } from "./TypeGlyph";
+import { IcCheck, IcChevronLeft, IcChevronRight, IcX } from "./icons";
 import { hapticSuccess } from "./haptic";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
@@ -90,14 +91,14 @@ export interface QuickSheetProps {
   dark: boolean;
   onClose: () => void;
   /** §112: the footer's "Open Clavis" — when the sheet summons over the
-   * Trash/Settings tabs, the affordance lands on the Library (the shell
-   * closes + switches); falls back to a plain close when not provided. */
+   *  Trash/Settings tabs, the affordance lands on the Library (the shell
+   *  closes + switches); falls back to a plain close when not provided. */
   onOpenLibrary?: () => void;
   /** The action card's Edit — the parent closes the sheet and opens the
-   * editor (one full-screen modal at a time, §103.5). */
+   *  editor (one full-screen modal at a time, §103.5). */
   onEditRow: (row: QuickRow) => void;
   /** The action card's Delete — the parent closes the sheet, dispatches,
-   * and shows the Library's §5.7 Undo toast beneath. */
+   *  and shows the Library's §5.7 Undo toast beneath. */
   onDeleteRow: (row: QuickRow) => void;
 }
 
@@ -150,7 +151,7 @@ export function QuickSheet({
     };
   }, [visible]);
 
-  /* ── the derived list ─────────────────────────────────────────────────── */
+  /* ── the derived list ───────────────────────────────────────────────── */
 
   const rows = useMemo(
     () =>
@@ -240,7 +241,7 @@ export function QuickSheet({
   }, []);
 
   /** The Modal's one back channel (system back = §3.2): the action card
-   * first, then one drill level, then the sheet itself. */
+   *  first, then one drill level, then the sheet itself. */
   const handleBack = useCallback(() => {
     if (actionRow !== null) {
       setActionRow(null);
@@ -283,7 +284,10 @@ export function QuickSheet({
                   onPress={pop}
                   className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
                 >
-                  <Text className="text-lg text-brand">‹</Text>
+                  <IcChevronLeft
+                    className="h-5 w-5 text-brand dark:text-brandNight"
+                    accessibilityElementsHidden
+                  />
                 </Pressable>
                 <Text
                   numberOfLines={1}
@@ -317,7 +321,10 @@ export function QuickSheet({
                   onPress={onClose}
                   className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
                 >
-                  <Text className="text-base text-ink-muted dark:text-ink-muted-night">×</Text>
+                  <IcX
+                    className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                    accessibilityElementsHidden
+                  />
                 </Pressable>
               </View>
             </View>
@@ -477,7 +484,7 @@ export function QuickSheet({
   );
 }
 
-/* ── the pieces ─────────────────────────────────────────────────────────── */
+/* ── the pieces ───────────────────────────────────────────────────────── */
 
 /** One sheet row — single-line, min-h-11 (D28's 44 dp floor; §103.3). */
 function SheetRow({
@@ -497,10 +504,13 @@ function SheetRow({
 }) {
   if (copied) {
     // The copied state (desktop rows.tsx clavis-copied): the row swaps to
-    // ✓ + the label — the sheet closes 500 ms later.
+    // the check beat + the label — the sheet closes 500 ms later.
     return (
       <View className="min-h-11 flex-row items-center justify-center gap-2 rounded-lg bg-surface px-3 dark:bg-surface-night">
-        <Text className="text-base font-medium text-success dark:text-success-night">✓</Text>
+        <IcCheck
+          className="h-4 w-4 text-success dark:text-success-night"
+          accessibilityElementsHidden
+        />
         <Text className="text-sm font-medium text-ink dark:text-ink-night">{copiedLabel}</Text>
       </View>
     );
@@ -550,7 +560,10 @@ function SheetRow({
       ) : null}
       {drills ? (
         <View className="min-h-11 min-w-11 items-center justify-center">
-          <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+          <IcChevronRight
+            className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+            accessibilityElementsHidden
+          />
         </View>
       ) : null}
     </Pressable>
@@ -560,7 +573,7 @@ function SheetRow({
 /** One action of the long-press card lives in ui/ActionCard.tsx (§111.5 —
  *  the Library's rows reuse the sheet's card). */
 
-/* ── helpers ─────────────────────────────────────────────────────────────── */
+/* ── helpers ───────────────────────────────────────────────────────────────── */
 
 /** The row's a11y label says what TAPPING does (§3.3's touch map). */
 function a11yLabelOf(row: QuickRow): string {
