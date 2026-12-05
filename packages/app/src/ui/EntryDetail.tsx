@@ -218,7 +218,7 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
   );
 }
 
-/* ── §88 → §111.1: the share row (per item and per group) ────────────── */
+/* ── §88 → §111.1: the share row (per item and per group) ──────────────── */
 
 /**
  * The share row (§88 built three transports; §111.1 consolidates to ONE):
@@ -305,7 +305,7 @@ function groupShareBody(dispatch: DispatchFn, id: string): string {
   return "";
 }
 
-/* ── the item detail ────────────────────────────────────────────────── */
+/* ── the item detail ────────────────────────────────────────────────────── */
 
 export function ItemDetail({
   row,
@@ -526,7 +526,7 @@ export function ItemDetail({
   );
 }
 
-/* ── the group detail ───────────────────────────────────────────────── */
+/* ── the group detail ───────────────────────────────────────────────────── */
 
 export function GroupDetail({
   row,
@@ -676,7 +676,7 @@ export function GroupDetail({
   );
 }
 
-/* ── the document group detail (§40) ────────────────────────────── */
+/* ── the document group detail (§40) ────────────────────────────────────── */
 
 function DocumentGroupDetail({
   row,
