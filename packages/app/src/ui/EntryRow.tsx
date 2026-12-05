@@ -16,6 +16,7 @@ import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import type { ReactNode } from "react";
 import { AppText as Text } from "./AppText";
+import { CheckIcon } from "./Icon";
 import type { LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile, PinGlyph } from "./TypeGlyph";
 import { detail, library, strings } from "../strings";
@@ -111,7 +112,7 @@ export function EntryRow({
                 : row.visibility === "partial"
                   ? ` · •••••`
                   : ""
-              : ""}
+            : ""}
         </Text>
       </View>
       <Pressable
@@ -120,11 +121,7 @@ export function EntryRow({
         onPress={onCopy}
         className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
       >
-        {copied ? (
-          <Text className="text-base font-medium text-success dark:text-success-night">✓</Text>
-        ) : (
-          <CopyGlyph />
-        )}
+        {copied ? <CheckIcon /> : <CopyGlyph />}
       </Pressable>
     </Pressable>
   );

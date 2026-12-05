@@ -30,6 +30,7 @@ import {
 import { AppText as Text } from "./AppText";
 import { EntryRow } from "./EntryRow";
 import { EntryTile } from "./TypeGlyph";
+import { ChevronDownIcon, ChevronRightIcon, GripIcon } from "./Icon";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import {
@@ -175,7 +176,7 @@ function DragGrip({
       className="min-h-11 min-w-11 items-center justify-center"
       {...handlers.panHandlers}
     >
-      <Text className="text-base text-ink-muted dark:text-ink-muted-night">≡</Text>
+      <GripIcon />
     </View>
   );
 }
@@ -375,9 +376,9 @@ export function TreeList(props: TreeListProps) {
             }`}
             style={isDragged ? { opacity: 0.6 } : undefined}
           >
-            <Text className="min-w-6 text-base text-ink-muted dark:text-ink-muted-night">
-              {item.expanded ? "▾" : "▸"}
-            </Text>
+            <View className="min-w-6 items-center justify-center">
+              {item.expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
+            </View>
             <EntryTile kind="category" isSecret={false} />
             <View className="min-w-0 flex-1 gap-1">
               <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
@@ -414,9 +415,7 @@ export function TreeList(props: TreeListProps) {
             onPress={() => toggle(row.id)}
             className="min-h-11 min-w-6 items-center justify-center"
           >
-            <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-              {item.expanded ? "▾" : "▸"}
-            </Text>
+            {item.expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
           </Pressable>
         ) : (
           <View className="min-w-6" />
