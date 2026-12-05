@@ -41,6 +41,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon } from "./Icon";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EmojiPickerLevel } from "./EmojiPicker";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
@@ -471,7 +472,7 @@ export function EditorSheet({
                       {editorFields.iconChangeHint}
                     </Text>
                   )}
-                  <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                  <ChevronRightIcon />
                 </Pressable>
               </View>
             )}
@@ -532,7 +533,7 @@ export function EditorSheet({
                     <Text className="text-base text-ink dark:text-ink-night">
                       {categoryName ?? editorFields.noneCategory}
                     </Text>
-                    <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                    <ChevronRightIcon />
                   </Pressable>
                 </View>
 
@@ -586,7 +587,7 @@ export function EditorSheet({
                           onPress={() => setFields((rows) => rows.filter((_, j) => j !== i))}
                           className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
                         >
-                          <Text className="text-xl text-ink-muted dark:text-ink-muted-night">×</Text>
+                          <CloseIcon size={20} />
                         </Pressable>
                       </View>
                       <TextInput
@@ -609,9 +610,10 @@ export function EditorSheet({
                   accessibilityRole="button"
                   accessibilityLabel={editorFields.addField}
                   onPress={() => setFields((rows) => [...rows, { name: "", value: "" }])}
-                  className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-11 flex-row items-center justify-center gap-1 rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
-                  <Text className="text-base font-medium text-brand dark:text-brand">+ {editorFields.addField}</Text>
+                  <PlusIcon size={16} />
+                  <Text className="text-base font-medium text-brand dark:text-brand">{editorFields.addField}</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -776,9 +778,10 @@ function CategoryPicker({
         accessibilityRole="button"
         accessibilityLabel={editorFields.pickCategory}
         onPress={onBack}
-        className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+        className="min-h-11 flex-row items-center gap-1 self-start rounded-lg px-3 active:opacity-80"
       >
-        <Text className="text-base font-medium text-brand">‹ {editorFields.pickCategory}</Text>
+        <ChevronLeftIcon size={18} />
+        <Text className="text-base font-medium text-brand">{editorFields.pickCategory}</Text>
       </Pressable>
 
       {error !== null ? (
@@ -871,7 +874,7 @@ function PickerRow({
       >
         {label}
       </Text>
-      {selected ? <Text className="text-base font-medium text-brand">✓</Text> : null}
+      {selected ? <CheckIcon tone="brand" /> : null}
     </Pressable>
   );
 }
