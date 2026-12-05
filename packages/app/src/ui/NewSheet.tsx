@@ -12,6 +12,7 @@ import { Modal, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryTile } from "./TypeGlyph";
+import { IcChevronRight } from "./icons";
 import { newMenu } from "../strings";
 
 export function NewSheet({
@@ -52,7 +53,10 @@ export function NewSheet({
               >
                 <EntryTile kind={row.kind} isSecret={false} />
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">{row.label}</Text>
-                <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                <IcChevronRight
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
               </Pressable>
             ))}
           </View>
