@@ -43,6 +43,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "./Icon";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import { copyToastText, runCopy, type DispatchFn } from "./EntryDetail";
 import { CopyGlyph, EntryTile, PinGlyph } from "./TypeGlyph";
@@ -90,14 +91,14 @@ export interface QuickSheetProps {
   dark: boolean;
   onClose: () => void;
   /** §112: the footer's "Open Clavis" — when the sheet summons over the
-   * Trash/Settings tabs, the affordance lands on the Library (the shell
-   * closes + switches); falls back to a plain close when not provided. */
+   *  Trash/Settings tabs, the affordance lands on the Library (the shell
+   *  closes + switches); falls back to a plain close when not provided. */
   onOpenLibrary?: () => void;
   /** The action card's Edit — the parent closes the sheet and opens the
-   * editor (one full-screen modal at a time, §103.5). */
+   *  editor (one full-screen modal at a time, §103.5). */
   onEditRow: (row: QuickRow) => void;
   /** The action card's Delete — the parent closes the sheet, dispatches,
-   * and shows the Library's §5.7 Undo toast beneath. */
+   *  and shows the Library's §5.7 Undo toast beneath. */
   onDeleteRow: (row: QuickRow) => void;
 }
 
@@ -240,7 +241,7 @@ export function QuickSheet({
   }, []);
 
   /** The Modal's one back channel (system back = §3.2): the action card
-   * first, then one drill level, then the sheet itself. */
+   *  first, then one drill level, then the sheet itself. */
   const handleBack = useCallback(() => {
     if (actionRow !== null) {
       setActionRow(null);
@@ -283,7 +284,7 @@ export function QuickSheet({
                   onPress={pop}
                   className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
                 >
-                  <Text className="text-lg text-brand">‹</Text>
+                  <ChevronLeftIcon />
                 </Pressable>
                 <Text
                   numberOfLines={1}
@@ -317,7 +318,7 @@ export function QuickSheet({
                   onPress={onClose}
                   className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
                 >
-                  <Text className="text-base text-ink-muted dark:text-ink-muted-night">×</Text>
+                  <CloseIcon />
                 </Pressable>
               </View>
             </View>
@@ -500,7 +501,7 @@ function SheetRow({
     // ✓ + the label — the sheet closes 500 ms later.
     return (
       <View className="min-h-11 flex-row items-center justify-center gap-2 rounded-lg bg-surface px-3 dark:bg-surface-night">
-        <Text className="text-base font-medium text-success dark:text-success-night">✓</Text>
+        <CheckIcon />
         <Text className="text-sm font-medium text-ink dark:text-ink-night">{copiedLabel}</Text>
       </View>
     );
@@ -550,7 +551,7 @@ function SheetRow({
       ) : null}
       {drills ? (
         <View className="min-h-11 min-w-11 items-center justify-center">
-          <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+          <ChevronRightIcon />
         </View>
       ) : null}
     </Pressable>
