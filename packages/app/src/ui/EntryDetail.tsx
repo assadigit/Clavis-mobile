@@ -28,6 +28,7 @@ import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
+import { IcChevronLeft, IcPlus } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { detail, library, strings } from "../strings";
 
@@ -103,7 +104,10 @@ function DetailShell({
           onPress={onBack}
           className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
         >
-          <Text className="text-lg text-brand">‹</Text>
+          <IcChevronLeft
+            className="h-5 w-5 text-brand dark:text-brandNight"
+            accessibilityElementsHidden
+          />
         </Pressable>
         {icon !== undefined && icon !== "" ? (
           <Text className="text-xl" accessibilityElementsHidden>
@@ -214,7 +218,7 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
   );
 }
 
-/* ── §88 → §111.1: the share row (per item and per group) ──────────────── */
+/* ── §88 → §111.1: the share row (per item and per group) ────────────── */
 
 /**
  * The share row (§88 built three transports; §111.1 consolidates to ONE):
@@ -301,7 +305,7 @@ function groupShareBody(dispatch: DispatchFn, id: string): string {
   return "";
 }
 
-/* ── the item detail ────────────────────────────────────────────────────── */
+/* ── the item detail ────────────────────────────────────────────────── */
 
 export function ItemDetail({
   row,
@@ -522,7 +526,7 @@ export function ItemDetail({
   );
 }
 
-/* ── the group detail ───────────────────────────────────────────────────── */
+/* ── the group detail ───────────────────────────────────────────────── */
 
 export function GroupDetail({
   row,
@@ -615,7 +619,7 @@ export function GroupDetail({
               onPress={onAddMember}
               className="min-h-9 items-center justify-center rounded-lg bg-brand px-3 active:opacity-80"
             >
-              <Text className="text-sm font-medium text-onBrand">+</Text>
+              <IcPlus className="h-4 w-4 text-onBrand" accessibilityElementsHidden />
             </Pressable>
           )}
         </View>
@@ -672,7 +676,7 @@ export function GroupDetail({
   );
 }
 
-/* ── the document group detail (§40) ────────────────────────────────────── */
+/* ── the document group detail (§40) ────────────────────────────── */
 
 function DocumentGroupDetail({
   row,
