@@ -91,14 +91,14 @@ export interface QuickSheetProps {
   dark: boolean;
   onClose: () => void;
   /** §112: the footer's "Open Clavis" — when the sheet summons over the
-   *  Trash/Settings tabs, the affordance lands on the Library (the shell
-   *  closes + switches); falls back to a plain close when not provided. */
+   * Trash/Settings tabs, the affordance lands on the Library (the shell
+   * closes + switches); falls back to a plain close when not provided. */
   onOpenLibrary?: () => void;
   /** The action card's Edit — the parent closes the sheet and opens the
-   *  editor (one full-screen modal at a time, §103.5). */
+   * editor (one full-screen modal at a time, §103.5). */
   onEditRow: (row: QuickRow) => void;
   /** The action card's Delete — the parent closes the sheet, dispatches,
-   *  and shows the Library's §5.7 Undo toast beneath. */
+   * and shows the Library's §5.7 Undo toast beneath. */
   onDeleteRow: (row: QuickRow) => void;
 }
 
@@ -151,7 +151,7 @@ export function QuickSheet({
     };
   }, [visible]);
 
-  /* ── the derived list ────────────────────────────────────────────────── */
+  /* ── the derived list ─────────────────────────────────────────────────── */
 
   const rows = useMemo(
     () =>
@@ -181,7 +181,7 @@ export function QuickSheet({
 
   const path = useMemo(() => quickPath(model, stack), [model, stack]);
 
-  /* ── the copy flow (§3.3's feedback; §103.4) ────────────────────── */
+  /* ── the copy flow (§3.3's feedback; §103.4) ───────────────────────────── */
 
   const copyRow = useCallback(
     (row: QuickRow) => {
@@ -222,7 +222,7 @@ export function QuickSheet({
     [dispatch, onClose, refresh],
   );
 
-  /* ── the drill stack (§3.2: back pops one level, root dismisses) ──── */
+  /* ── the drill stack (§3.2: back pops one level, root dismisses) ───────── */
 
   const drill = useCallback((row: QuickRow) => {
     if (row.kind === "category" || row.kind === "group") {
@@ -241,7 +241,7 @@ export function QuickSheet({
   }, []);
 
   /** The Modal's one back channel (system back = §3.2): the action card
-   *  first, then one drill level, then the sheet itself. */
+   * first, then one drill level, then the sheet itself. */
   const handleBack = useCallback(() => {
     if (actionRow !== null) {
       setActionRow(null);
@@ -254,7 +254,7 @@ export function QuickSheet({
     onClose();
   }, [actionRow, stack.length, pop, onClose]);
 
-  /* ── render ────────────────────────────────────────────────────────── */
+  /* ── render ───────────────────────────────────────────────────────────── */
 
   const drilling = stack.length > 0;
   const noData = model.totalLive === 0 && model.categories.length === 0;
@@ -484,7 +484,7 @@ export function QuickSheet({
   );
 }
 
-/* ── the pieces ────────────────────────────────────────────────── */
+/* ── the pieces ─────────────────────────────────────────────────────────── */
 
 /** One sheet row — single-line, min-h-11 (D28's 44 dp floor; §103.3). */
 function SheetRow({
@@ -573,7 +573,7 @@ function SheetRow({
 /** One action of the long-press card lives in ui/ActionCard.tsx (§111.5 —
  *  the Library's rows reuse the sheet's card). */
 
-/* ── helpers ────────────────────────────────────────────────── */
+/* ── helpers ─────────────────────────────────────────────────────────────── */
 
 /** The row's a11y label says what TAPPING does (§3.3's touch map). */
 function a11yLabelOf(row: QuickRow): string {
