@@ -66,10 +66,10 @@ import { editorDirty, editorFields, editorToasts, strings } from "../strings";
 
 export type EditorTarget =
   | { readonly mode: "newItem" }
-  | { readonly mode: "editItem"; row: LibraryRow }
+  | { readonly mode: "editItem"; readonly row: LibraryRow }
   | { readonly mode: "newGroup" }
-  | { readonly mode: "editGroup"; row: LibraryRow }
-  | { readonly mode: "newMember"; groupId: string }
+  | { readonly mode: "editGroup"; readonly row: LibraryRow }
+  | { readonly mode: "newMember"; readonly groupId: string }
   | { readonly mode: "newFolder" };
 
 export interface EditorSheetProps {
@@ -130,12 +130,12 @@ export function EditorSheet({
    * (T3) — the same dispatch the value field always did, hoisted so the
    * guard's dirty computation shares the exact bytes the sheet opened
    * with. §59 (Phase 2.5): the one fetch now carries the item's custom
-   * FIELDS with the value (their values are secret-class in state — only
-   * the names cross), so the reveal fetch brings them into memory with the
-   * value, and they die with the component exactly like it. The seeds mirror
-   * the machine's own three draft constructors (core/editorGuard.ts — pinned
-   * seeds from the row for editItem too: the §113 extraction had seeded it
-   * for editGroup only). */
+   * FIELDS with the value (their values are secret-class in state — the
+   * editor's once-per-mount read is the one place they cross; they die
+   * with the sheet like the value). The seeds mirror the machine's own
+   * three draft constructors (core/editorGuard.ts — pinned seeds from the
+   * row for editItem too: the §113 extraction had seeded it for editGroup
+   * only). */
   const initial = useMemo<EditorDraft>(() => {
     if (target.mode === "editItem") {
       let fetched = "";
@@ -408,7 +408,7 @@ export function EditorSheet({
           />
         ) : iconPickerOpen ? (
           /* §88: the emoji level — an in-sheet swap exactly like the
-           * CategoryPicker; the picked emoji lands in the icon state. */
+           *  CategoryPicker; the picked emoji lands in the icon state. */
           <EmojiPickerLevel
             selected={icon}
             onPick={(emoji) => {
