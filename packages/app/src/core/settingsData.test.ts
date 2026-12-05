@@ -442,11 +442,21 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     expect(src("../ui/SettingsScreen.tsx")).toContain("strings.export.plaintextWarning");
   });
 
-  it("§111.3: the stroke type set — five kinds, the brand pair, the document distinction", () => {
+  it("§111.3: the type set — five kinds, the brand pair, the document distinction (Build Session 26: the LUCIDE swap — the pack's marks flow through ui/icons.tsx, and the brand pair is the STROKE color now: dark:text-brandNight)", () => {
     const glyphs = src("../ui/TypeGlyph.tsx");
     expect(glyphs).toContain('"secret" | "text" | "group" | "document" | "folder"');
-    expect(glyphs).toContain("dark:border-brandNight");
+    expect(glyphs).toContain("dark:text-brandNight");
     expect(glyphs).toContain("isDocument?: boolean");
+    // The pack seam: the desktop's own Lucide marks, deep-imported (the
+    // §3.5 cold-start budget refuses the 1,600-icon barrel) and bridged
+    // once through NativeWind's cssInterop (className → size + stroke).
+    const pack = src("../ui/icons.tsx");
+    expect(pack).toContain('from "lucide-react-native/dist/esm/icons/key"');
+    expect(pack).toContain('from "lucide-react-native/dist/esm/icons/align-left"');
+    expect(pack).toContain('from "lucide-react-native/dist/esm/icons/layers"');
+    expect(pack).toContain('from "lucide-react-native/dist/esm/icons/file-text"');
+    expect(pack).toContain('from "lucide-react-native/dist/esm/icons/folder"');
+    expect(pack).toContain('from "lucide-react-native/dist/esm/icons/copy"');
     const tailwind = src("../../tailwind.config.ts");
     expect(tailwind).toContain('brandNight: "dark.colorPrimary"');
     // The callers that know the document distinction pass it. (v0.15.0
