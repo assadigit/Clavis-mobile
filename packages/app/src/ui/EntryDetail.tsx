@@ -25,6 +25,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { ChevronLeftIcon, PlusIcon } from "./Icon";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
@@ -103,7 +104,7 @@ function DetailShell({
           onPress={onBack}
           className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
         >
-          <Text className="text-lg text-brand">‹</Text>
+          <ChevronLeftIcon />
         </Pressable>
         {icon !== undefined && icon !== "" ? (
           <Text className="text-xl" accessibilityElementsHidden>
@@ -120,8 +121,8 @@ function DetailShell({
         {action}
       </View>
       {/* §89: onLayout measures the frame; the minHeight keeps the
-       * container frame-tall so short details (one-member groups, sparse
-       * items) stack from the top instead of floating mid-screen. */}
+       *  container frame-tall so short details (one-member groups, sparse
+       *  items) stack from the top instead of floating mid-screen. */}
       <ScrollView
         className="flex-1"
         onLayout={top.onLayout}
@@ -152,7 +153,7 @@ function StatsLine({ row }: { row: LibraryRow }) {
   );
 }
 
-/* ── §86: the header's Edit action + the delete confirm zone ────────────── */
+/* ── §86: the header's Edit action + the delete confirm zone ─────────── */
 
 function EditAction({ onPress }: { onPress: () => void }) {
   return (
@@ -214,7 +215,7 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
   );
 }
 
-/* ── §88 → §111.1: the share row (per item and per group) ──────────────── */
+/* ── §88 → §111.1: the share row (per item and per group) ─────────── */
 
 /**
  * The share row (§88 built three transports; §111.1 consolidates to ONE):
@@ -301,7 +302,7 @@ function groupShareBody(dispatch: DispatchFn, id: string): string {
   return "";
 }
 
-/* ── the item detail ────────────────────────────────────────────────────── */
+/* ── the item detail ───────────────────────────────────────────────────────────────── */
 
 export function ItemDetail({
   row,
@@ -522,7 +523,7 @@ export function ItemDetail({
   );
 }
 
-/* ── the group detail ───────────────────────────────────────────────────── */
+/* ── the group detail ───────────────────────────────────────────────────────── */
 
 export function GroupDetail({
   row,
@@ -615,7 +616,7 @@ export function GroupDetail({
               onPress={onAddMember}
               className="min-h-9 items-center justify-center rounded-lg bg-brand px-3 active:opacity-80"
             >
-              <Text className="text-sm font-medium text-onBrand">+</Text>
+              <PlusIcon size={16} tone="onBrand" />
             </Pressable>
           )}
         </View>
