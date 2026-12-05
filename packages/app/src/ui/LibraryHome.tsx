@@ -47,6 +47,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { CloseIcon, PlusIcon } from "./Icon";
 import {
   filterAndRank,
   type LibraryModel,
@@ -326,7 +327,7 @@ export function LibraryHome({
     );
   }
 
-  /* ── the list ─────────────────────────────────────────────────────────── */
+  /* ── the list ───────────────────────────────────────────────────────────────── */
 
   return (
     <View className="flex-1">
@@ -383,7 +384,7 @@ export function LibraryHome({
               onPress={onDismissImportNotice}
               className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
             >
-              <Text className="text-base text-ink-muted dark:text-ink-muted-night">×</Text>
+              <CloseIcon />
             </Pressable>
           </View>
         ) : null}
@@ -417,7 +418,7 @@ export function LibraryHome({
                   onPress={() => setNewSheetOpen(true)}
                   className="h-12 w-12 items-center justify-center rounded-lg bg-brand active:opacity-80"
                 >
-                  <Text className="text-2xl font-medium leading-8 text-onBrand">+</Text>
+                  <PlusIcon size={24} tone="onBrand" />
                 </Pressable>
               )}
             </View>
