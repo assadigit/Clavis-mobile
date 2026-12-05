@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { AppText as Text } from "./AppText";
 import type { LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile, PinGlyph } from "./TypeGlyph";
+import { IcCheck } from "./icons";
 import { detail, library, strings } from "../strings";
 
 export function EntryRow({
@@ -121,7 +122,10 @@ export function EntryRow({
         className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
       >
         {copied ? (
-          <Text className="text-base font-medium text-success dark:text-success-night">✓</Text>
+          <IcCheck
+            className="h-4 w-4 text-success dark:text-success-night"
+            accessibilityElementsHidden
+          />
         ) : (
           <CopyGlyph />
         )}
