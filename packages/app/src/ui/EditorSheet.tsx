@@ -57,6 +57,7 @@ import {
 } from "../core/editorGuard";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
+import { IcCheck, IcChevronLeft, IcChevronRight, IcPlus, IcX } from "./icons";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { editorDirty, editorFields, editorToasts, strings } from "../strings";
@@ -65,10 +66,10 @@ import { editorDirty, editorFields, editorToasts, strings } from "../strings";
 
 export type EditorTarget =
   | { readonly mode: "newItem" }
-  | { readonly mode: "editItem"; readonly row: LibraryRow }
+  | { readonly mode: "editItem"; row: LibraryRow }
   | { readonly mode: "newGroup" }
-  | { readonly mode: "editGroup"; readonly row: LibraryRow }
-  | { readonly mode: "newMember"; readonly groupId: string }
+  | { readonly mode: "editGroup"; row: LibraryRow }
+  | { readonly mode: "newMember"; groupId: string }
   | { readonly mode: "newFolder" };
 
 export interface EditorSheetProps {
@@ -129,12 +130,12 @@ export function EditorSheet({
    * (T3) — the same dispatch the value field always did, hoisted so the
    * guard's dirty computation shares the exact bytes the sheet opened
    * with. §59 (Phase 2.5): the one fetch now carries the item's custom
-   * FIELDS with the value (their values are secret-class in state — the
-   * editor's once-per-mount read is the one place they cross; they die
-   * with the sheet like the value). The seeds mirror the machine's own
-   * three draft constructors (core/editorGuard.ts — pinned seeds from the
-   * row for editItem too: the §113 extraction had seeded it for editGroup
-   * only). */
+   * FIELDS with the value (their values are secret-class in state — only
+   * the names cross), so the reveal fetch brings them into memory with the
+   * value, and they die with the component exactly like it. The seeds mirror
+   * the machine's own three draft constructors (core/editorGuard.ts — pinned
+   * seeds from the row for editItem too: the §113 extraction had seeded it
+   * for editGroup only). */
   const initial = useMemo<EditorDraft>(() => {
     if (target.mode === "editItem") {
       let fetched = "";
@@ -407,7 +408,7 @@ export function EditorSheet({
           />
         ) : iconPickerOpen ? (
           /* §88: the emoji level — an in-sheet swap exactly like the
-           *  CategoryPicker; the picked emoji lands in the icon state. */
+           * CategoryPicker; the picked emoji lands in the icon state. */
           <EmojiPickerLevel
             selected={icon}
             onPick={(emoji) => {
@@ -471,7 +472,10 @@ export function EditorSheet({
                       {editorFields.iconChangeHint}
                     </Text>
                   )}
-                  <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                  <IcChevronRight
+                    className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                    accessibilityElementsHidden
+                  />
                 </Pressable>
               </View>
             )}
@@ -532,7 +536,10 @@ export function EditorSheet({
                     <Text className="text-base text-ink dark:text-ink-night">
                       {categoryName ?? editorFields.noneCategory}
                     </Text>
-                    <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                    <IcChevronRight
+                      className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                      accessibilityElementsHidden
+                    />
                   </Pressable>
                 </View>
 
@@ -586,7 +593,10 @@ export function EditorSheet({
                           onPress={() => setFields((rows) => rows.filter((_, j) => j !== i))}
                           className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
                         >
-                          <Text className="text-xl text-ink-muted dark:text-ink-muted-night">×</Text>
+                          <IcX
+                            className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+                            accessibilityElementsHidden
+                          />
                         </Pressable>
                       </View>
                       <TextInput
@@ -609,9 +619,12 @@ export function EditorSheet({
                   accessibilityRole="button"
                   accessibilityLabel={editorFields.addField}
                   onPress={() => setFields((rows) => [...rows, { name: "", value: "" }])}
-                  className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-11 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
-                  <Text className="text-base font-medium text-brand dark:text-brand">+ {editorFields.addField}</Text>
+                  <IcPlus className="h-4 w-4 text-brand" accessibilityElementsHidden />
+                  <Text className="text-base font-medium text-brand dark:text-brand">
+                    {editorFields.addField}
+                  </Text>
                 </Pressable>
               </View>
             ) : null}
@@ -776,9 +789,15 @@ function CategoryPicker({
         accessibilityRole="button"
         accessibilityLabel={editorFields.pickCategory}
         onPress={onBack}
-        className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+        className="min-h-11 flex-row items-center gap-0.5 self-start rounded-lg px-3 active:opacity-80"
       >
-        <Text className="text-base font-medium text-brand">‹ {editorFields.pickCategory}</Text>
+        <IcChevronLeft
+          className="h-4 w-4 text-brand dark:text-brandNight"
+          accessibilityElementsHidden
+        />
+        <Text className="text-base font-medium text-brand dark:text-brandNight">
+          {editorFields.pickCategory}
+        </Text>
       </Pressable>
 
       {error !== null ? (
@@ -871,7 +890,12 @@ function PickerRow({
       >
         {label}
       </Text>
-      {selected ? <Text className="text-base font-medium text-brand">✓</Text> : null}
+      {selected ? (
+        <IcCheck
+          className="h-4 w-4 text-brand dark:text-brandNight"
+          accessibilityElementsHidden
+        />
+      ) : null}
     </Pressable>
   );
 }
