@@ -18,6 +18,7 @@
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { IcCheck, IcChevronLeft } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import dataByGroup from "unicode-emoji-json/data-by-group.json";
 import { emojiPicker, editorFields } from "../strings";
@@ -68,9 +69,15 @@ export function EmojiPickerLevel({
         accessibilityRole="button"
         accessibilityLabel={emojiPicker.title}
         onPress={onBack}
-        className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+        className="min-h-11 flex-row items-center gap-0.5 self-start rounded-lg px-3 active:opacity-80"
       >
-        <Text className="text-base font-medium text-brand">‹ {emojiPicker.title}</Text>
+        <IcChevronLeft
+          className="h-4 w-4 text-brand dark:text-brandNight"
+          accessibilityElementsHidden
+        />
+        <Text className="text-base font-medium text-brand dark:text-brandNight">
+          {emojiPicker.title}
+        </Text>
       </Pressable>
 
       {/* the "No icon" row — back to the entry-type glyph */}
@@ -94,7 +101,12 @@ export function EmojiPickerLevel({
         >
           {emojiPicker.none}
         </Text>
-        {selected === "" ? <Text className="text-base font-medium text-brand">✓</Text> : null}
+        {selected === "" ? (
+          <IcCheck
+            className="h-4 w-4 text-brand dark:text-brandNight"
+            accessibilityElementsHidden
+          />
+        ) : null}
       </Pressable>
 
       {/* the category tabs — Android's own categories, fixed-height pills

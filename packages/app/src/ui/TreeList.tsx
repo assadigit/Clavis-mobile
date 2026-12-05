@@ -30,6 +30,7 @@ import {
 import { AppText as Text } from "./AppText";
 import { EntryRow } from "./EntryRow";
 import { EntryTile } from "./TypeGlyph";
+import { IcChevronDown, IcChevronRight, IcGripVertical } from "./icons";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import {
@@ -175,7 +176,10 @@ function DragGrip({
       className="min-h-11 min-w-11 items-center justify-center"
       {...handlers.panHandlers}
     >
-      <Text className="text-base text-ink-muted dark:text-ink-muted-night">≡</Text>
+      <IcGripVertical
+        className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+        accessibilityElementsHidden
+      />
     </View>
   );
 }
@@ -210,7 +214,7 @@ export function TreeList(props: TreeListProps) {
     });
   }, []);
 
-  /* ── the drag engine ─────────────────────────────────────────────────── */
+  /* ── the drag engine ───────────────────────────────────────────────── */
 
   /** The drop target a hovered key maps to (folder/group rows; the root
    *  strip; null = an item row or a gap). */
@@ -311,7 +315,7 @@ export function TreeList(props: TreeListProps) {
     [model, dispatch, showToast, onModelChanged, targetOfKey],
   );
 
-  /* ── the subfolder sheet (§118: createCategory with parentId) ────────── */
+  /* ── the subfolder sheet (§118: createCategory with parentId) ───────── */
 
   const createSubfolder = useCallback(() => {
     if (subfolderOf === null) return;
@@ -375,9 +379,19 @@ export function TreeList(props: TreeListProps) {
             }`}
             style={isDragged ? { opacity: 0.6 } : undefined}
           >
-            <Text className="min-w-6 text-base text-ink-muted dark:text-ink-muted-night">
-              {item.expanded ? "▾" : "▸"}
-            </Text>
+            <View className="min-w-6 items-center justify-center">
+              {item.expanded ? (
+                <IcChevronDown
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              ) : (
+                <IcChevronRight
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              )}
+            </View>
             <EntryTile kind="category" isSecret={false} />
             <View className="min-w-0 flex-1 gap-1">
               <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
@@ -414,9 +428,17 @@ export function TreeList(props: TreeListProps) {
             onPress={() => toggle(row.id)}
             className="min-h-11 min-w-6 items-center justify-center"
           >
-            <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-              {item.expanded ? "▾" : "▸"}
-            </Text>
+            {item.expanded ? (
+              <IcChevronDown
+                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                accessibilityElementsHidden
+              />
+            ) : (
+              <IcChevronRight
+                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                accessibilityElementsHidden
+              />
+            )}
           </Pressable>
         ) : (
           <View className="min-w-6" />
