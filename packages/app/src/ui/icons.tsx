@@ -47,7 +47,10 @@ import FileText from "lucide-react-native/dist/esm/icons/file-text";
 import Folder from "lucide-react-native/dist/esm/icons/folder";
 import GripVertical from "lucide-react-native/dist/esm/icons/grip-vertical";
 import History from "lucide-react-native/dist/esm/icons/history";
-import Home from "lucide-react-native/dist/esm/icons/home";
+// The Home tab's mark: lucide renamed home→house — the deep path follows
+// the file (the type shim's wildcard cannot catch a dead path; the
+// bundler's resolution is the real gate).
+import Home from "lucide-react-native/dist/esm/icons/house";
 import Key from "lucide-react-native/dist/esm/icons/key";
 import Layers from "lucide-react-native/dist/esm/icons/layers";
 import Pin from "lucide-react-native/dist/esm/icons/pin";
