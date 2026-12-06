@@ -15,6 +15,9 @@
  * mid-frame). §81 discipline: button/header/alert roles only. Tokens
  * only. Read-only vaults hide every write affordance (the banners explain
  * why — the LibraryHome precedent).
+ *
+ * The library-UX round: the view's title rides its own strings section
+ * (trashView.title) — the retired nav tab no longer carries it.
  */
 
 import { useCallback } from "react";
@@ -24,7 +27,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { strings, tabs, trashView } from "../strings";
+import { strings, trashView } from "../strings";
 import type { LibraryModel, TrashRow } from "../core/libraryModel";
 
 export function TrashView({
@@ -42,7 +45,7 @@ export function TrashView({
   const { toast, show, dismiss } = useToast();
 
   /** One action, one toast — §8.2's sentences on success, the core's own
-   * error verbatim on refusal (the read-only banner explains the rest). */
+   *  error verbatim on refusal (the read-only banner explains the rest). */
   const run = useCallback(
     (
       action: "restoreEntry" | "purgeEntry" | "emptyTrash",
@@ -85,7 +88,7 @@ export function TrashView({
           accessibilityRole="header"
           className="text-xl font-semibold text-ink dark:text-ink-night"
         >
-          {tabs.trash}
+          {trashView.title}
         </Text>
         {model.trashRows.length > 0 && !model.readOnly ? (
           <Pressable
