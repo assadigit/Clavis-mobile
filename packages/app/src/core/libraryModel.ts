@@ -82,6 +82,10 @@ export interface LibraryRow {
    *  segments rank pinned → useCount → lastUsedAt → name (desktop parity).
    *  Items and groups both carry it in the envelope. */
   readonly lastUsedAt: string | null;
+  /** The library-UX round: creation time (ISO-8601, envelope-parity with
+   *  the desktop's Item/Group views) — the tree's "Recently added" sort
+   *  mode and the Recent view's day grouping read it. */
+  readonly createdAt: string;
   /* Group-only fields (undefined/absent on items). */
   /** §40 document group (whole file, not members). */
   readonly isDocument: boolean;
@@ -299,6 +303,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
         note: it.note,
         useCount: it.useCount,
         lastUsedAt: it.lastUsedAt ?? null,
+        createdAt: it.createdAt,
         isDocument: false,
         memberCount: undefined,
         docChars: undefined,
@@ -307,36 +312,39 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
         itemIds: [],
       }),
     ),
-    ...liveGroups.map((g): LibraryRow => ({
-      kind: "group",
-      id: g.id,
-      name: g.name,
-      icon: g.icon ?? "",
-      key: "",
-      categoryId: g.categoryId ?? null,
-      categoryName: categoryNameOf(g.categoryId ?? null, names),
-      tags: g.tags,
-      pinned: g.pinned,
-      shared: false,
-      isSecret: g.isSecret === true,
-      valueLast4: "",
-      value: "",
-      visibility: "",
-      fieldNames: [],
-      fieldsCount: 0,
-      note: "",
-      useCount: g.useCount,
-      lastUsedAt: g.lastUsedAt ?? null,
-      isDocument: isDoc(g),
-      // Desktop parity (entry-list.tsx:126): classic groups count LIVE
-      // members only; document groups have none. The map holds exactly the
-      // live items, so a missing/trashed id is not a member.
-      memberCount: isDoc(g) ? undefined : g.itemIds.filter((id) => liveItemById.has(id)).length,
-      docChars: g.docChars,
-      docLines: g.docLines,
-      docRich: g.docRich === true,
-      itemIds: g.itemIds,
-    })),
+    ...liveGroups.map(
+      (g): LibraryRow => ({
+        kind: "group",
+        id: g.id,
+        name: g.name,
+        icon: g.icon ?? "",
+        key: "",
+        categoryId: g.categoryId ?? null,
+        categoryName: categoryNameOf(g.categoryId ?? null, names),
+        tags: g.tags,
+        pinned: g.pinned,
+        shared: false,
+        isSecret: g.isSecret === true,
+        valueLast4: "",
+        value: "",
+        visibility: "",
+        fieldNames: [],
+        fieldsCount: 0,
+        note: "",
+        useCount: g.useCount,
+        lastUsedAt: g.lastUsedAt ?? null,
+        createdAt: g.createdAt,
+        isDocument: isDoc(g),
+        // Desktop parity (entry-list.tsx:126): classic groups count LIVE
+        // members only; document groups have none. The map holds exactly the
+        // live items, so a missing/trashed id is not a member.
+        memberCount: isDoc(g) ? undefined : g.itemIds.filter((id) => liveItemById.has(id)).length,
+        docChars: g.docChars,
+        docLines: g.docLines,
+        docRich: g.docRich === true,
+        itemIds: g.itemIds,
+      }),
+    ),
   ];
 
   /* Parent → children (top levels have no parent key), then every
@@ -448,8 +456,8 @@ export function membersOf(model: LibraryModel, row: LibraryRow): LibraryRow[] {
 /**
  * filterAndRank: view filter → the core's search engine → rows. The empty
  * query is the desktop's default ranking (pinned first, then most-used —
- * Search's own contract); a query is instant-search ranked exactly like the
- * desktop's list (no debounce, §3.4).
+ * Search's own contract); a query is instant-search ranked exactly like
+ * the desktop's list (no debounce, §3.4).
  */
 export function filterAndRank(
   model: LibraryModel,
