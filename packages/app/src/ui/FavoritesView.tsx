@@ -1,0 +1,207 @@
+/**
+ * The Favorites tab (the library-UX round): every starred entry — items,
+ * groups and document notes alike (folders browse in the tree) — the vault's
+ * `pinned` flag surfaced as the collection it always was. The desktop's
+ * Favorites view is the same flag under the same star: one concept, one
+ * glyph, both apps.
+ *
+ * Rows are the shared EntryRow anatomy over the model's live rows, A → Z,
+ * with the category breadcrumb riding the meta line. Tap opens the entry's
+ * detail on Home (the shell hands the row over and switches tabs); the copy
+ * button copies with the ✓ toast; long-press opens the action card (copy /
+ * favorite / edit / delete — the Library's own card).
+ *
+ * §81 discipline: button/header/alert roles only. Tokens only.
+ */
+
+import { useCallback, useMemo, useRef, useState } from "react";
+import { FlatList, View } from "react-native";
+import { AppText as Text } from "./AppText";
+import type { LibraryModel, LibraryRow } from "../core/libraryModel";
+import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
+import type { DispatchFn, ShowToastOpts } from "./EntryDetail";
+import { copyToastText, runCopy } from "./EntryDetail";
+import type { EditorTarget } from "./EditorSheet";
+import { EntryRow } from "./EntryRow";
+import { onTogglePin } from "./QuickSheet";
+import { Toast, useToast } from "./Toast";
+import { editorToasts, favorites, quick, strings } from "../strings";
+
+/** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
+const COPIED_FEEDBACK_MS = 1400;
+/** §5.7: the delete toast's Undo window (8 s, desktop parity). */
+const UNDO_MS = 8000;
+
+export function FavoritesView({
+  model,
+  dispatch,
+  onOpenRow,
+  onOpenEditor,
+  onModelChanged,
+}: {
+  model: LibraryModel;
+  dispatch: DispatchFn;
+  /** Opens the entry's detail on Home (the shell's hand-off). */
+  onOpenRow: (row: LibraryRow) => void;
+  onOpenEditor: (target: EditorTarget) => void;
+  /** After a favorite/delete from the action card — the model re-reads. */
+  onModelChanged: () => void;
+}) {
+  const { toast, show, dismiss } = useToast();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  /** The long-press action card's row (null = closed). */
+  const [actionRow, setActionRow] = useState<LibraryRow | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /* A → Z — the finding order for a hand-picked collection (the meta line
+   * carries the category breadcrumb). */
+  const rows = useMemo(
+    () => model.rows.filter((r) => r.pinned).sort((a, b) => a.name.localeCompare(b.name)),
+    [model],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimer.current !== null) {
+        clearTimeout(copiedTimer.current);
+      }
+    };
+  }, []);
+
+  const copyEntry = useCallback(
+    (row: LibraryRow) => {
+      const outcome = runCopy(dispatch, row.kind, row.id);
+      show(copyToastText(outcome), { check: outcome.ok });
+      if (outcome.ok) {
+        setCopiedId(row.id);
+        if (copiedTimer.current !== null) {
+          clearTimeout(copiedTimer.current);
+        }
+        copiedTimer.current = setTimeout(() => setCopiedId(null), COPIED_FEEDBACK_MS);
+      }
+    },
+    [dispatch, show],
+  );
+
+  /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
+  const showUndoToast = useCallback(
+    (text: string, undoToken: string) => {
+      show(text, {
+        actionLabel: strings.undo.toast("").action,
+        onAction: () => {
+          try {
+            dispatch("undoDelete", { undoToken });
+            onModelChanged();
+          } catch {
+            // An expired/failed undo lands as a no-op; the toast is gone.
+          }
+        },
+        duration: UNDO_MS,
+      });
+    },
+    [dispatch, onModelChanged, show],
+  );
+
+  const handleRowDelete = useCallback(
+    (row: LibraryRow) => {
+      setActionRow(null);
+      try {
+        const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
+        if (r["ok"] === true && typeof r["undoToken"] === "string") {
+          onModelChanged();
+          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          return;
+        }
+        if (r["ok"] === true) {
+          onModelChanged();
+          return;
+        }
+        show(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+      } catch {
+        show(editorToasts.deleteFailed);
+      }
+    },
+    [dispatch, onModelChanged, show, showUndoToast],
+  );
+
+  return (
+    <View className="flex-1">
+      <View className="flex-1 gap-3 px-4 py-4">
+        <Text
+          accessibilityRole="header"
+          className="text-xl font-semibold text-ink dark:text-ink-night"
+        >
+          {favorites.title}
+        </Text>
+        <FlatList
+          data={rows}
+          keyExtractor={(row) => row.id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+          renderItem={({ item }) => (
+            <EntryRow
+              row={item}
+              copied={copiedId === item.id}
+              onOpen={() => onOpenRow(item)}
+              onCopy={() => copyEntry(item)}
+              onLongPress={() => setActionRow(item)}
+            />
+          )}
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center gap-2 py-12">
+              <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+                {favorites.emptyHint}
+              </Text>
+            </View>
+          }
+        />
+      </View>
+      <Toast toast={toast} onDismiss={dismiss} />
+      {/* The long-press action card — the Library's own card (§111.5):
+       *  copy / favorite / edit / delete, the destructive one in the pastel
+       *  danger voice. */}
+      {actionRow !== null ? (
+        <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
+          <ActionCardHeader
+            kind={actionRow.kind}
+            isSecret={actionRow.isSecret}
+            isDocument={actionRow.isDocument}
+            icon={actionRow.icon}
+            name={actionRow.name}
+          />
+          <View className="pb-2">
+            <ActionRow
+              label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
+              onPress={() => {
+                const row = actionRow;
+                setActionRow(null);
+                copyEntry(row);
+              }}
+            />
+            {model.readOnly ? null : (
+              <>
+                <ActionRow
+                  label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                  onPress={() => {
+                    onTogglePin(dispatch, actionRow);
+                    setActionRow(null);
+                    onModelChanged();
+                  }}
+                />
+                <ActionRow
+                  label={quick.actionEdit}
+                  onPress={() => {
+                    const row = actionRow;
+                    setActionRow(null);
+                    onOpenEditor(row.kind === "group" ? { mode: "editGroup", row } : { mode: "editItem", row });
+                  }}
+                />
+                <ActionRow label={quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
+              </>
+            )}
+          </View>
+        </ActionCard>
+      ) : null}
+    </View>
+  );
+}

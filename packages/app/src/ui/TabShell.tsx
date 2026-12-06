@@ -1,29 +1,35 @@
 /**
- * The tab shell (§112, Roadmap Phase 2 session 1 — SPEC §3.1's bottom bar:
- * Library / Trash / Settings, X-04's owner-confirmed shape §95; Shared
- * joins in Phase 3). One bar, three tabs, and the §99 key affordance — the
- * persistent summon button so the Quick sheet opens from ANY tab (the
- * touch analog of the desktop's summon-from-anywhere hotkey; Phase 1's
- * Library header button stays, §103.8).
+ * The tab shell (§112, Roadmap Phase 2 session 1 — SPEC §3.1's bottom bar;
+ * the library-UX round reshapes it per the owner's 2026-12-06 answers):
+ * **Home / Favorites / Settings / Recent** — one bar, four icon-above-label
+ * tabs, and the §99 key affordance kept as the fifth slot (the Quick sheet
+ * opens from ANY tab — the touch analog of the desktop's
+ * summon-from-anywhere hotkey). The Trash tab is RETIRED: recovery lives
+ * inside Settings now (the "Trash & recovery" row, count badge and all),
+ * keeping the bar for the four everyday surfaces.
  *
  * The shell owns what must transcend tabs:
  * - the Quick sheet and the editor — both RN Modals mounted HERE, so a
- *   sheet summoned from the Trash tab and an edit started from its action
+ *   sheet summoned from any tab and an edit started from its action
  *   card overlay whatever tab is active (a modal must never depend on a
- *   hidden or unmounted parent);
+ *   hidden or unmounted parent); the same for the whole-document editor
+ *   (the library-UX round's §40 promise, kept);
  * - the model re-reads after every shell-side mutation (the sheet's pool
  *   stays fresh — the v0.12.0 report's "recently-copied first" depends
  *   on it);
  * - the vaultVersion counter, bumped on every shell-side mutation, which
  *   tells the Library (mounted only on its tab) to re-read its model and
- *   heal its detail stack (§86's rebuild, relocated).
+ *   heal its detail stack (§86's rebuild, relocated);
+ * - the favorites/recent hand-off (pendingRow): those tabs open an
+ *   entry's detail ON HOME — the shell switches the tab and hands the row
+ *   over; the Library pushes it once and reports back.
  *
- * Back semantics (§3.2 "pop one level", tab-shaped): on Trash/Settings,
- * system back returns to the Library; on the Library it falls through to
- * LibraryHome's own handler (the detail stack, the + sheet) and then out.
- * Any open Modal (the sheets, the editor) wins first through RN Modal's
- * own back channel, as ever; LibraryHome declines while the editor is
- * open (its editorOpen flag).
+ * Back semantics (§3.2 "pop one level", tab-shaped): inside Settings' trash
+ * sub-view, back returns to Settings; on any non-Home tab, back returns to
+ * Home; on Home it falls through to LibraryHome's own handler (the detail
+ * stack, the + sheet) and then out. Any open Modal (the sheets, the
+ * editors) wins first through RN Modal's own back channel, as ever;
+ * LibraryHome declines while the editor is open (its editorOpen flag).
  *
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
@@ -34,25 +40,30 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppText";
 import type { ExportOutcome } from "../core/backupExport";
 import type { ImportDraft, ImportSummary } from "../core/backupImport";
-import type { LibraryModel } from "../core/libraryModel";
+import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import type { QuickRow } from "../core/quickSheetModel";
 import type { DispatchFn } from "./EntryDetail";
+import { DocumentEditorSheet } from "./DocumentEditorSheet";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
+import { FavoritesView } from "./FavoritesView";
 import { ImportSheet } from "./ImportSheet";
 import { KeyGlyph } from "./KeyGlyph";
 import { LibraryHome } from "./LibraryHome";
 import { QuickSheet } from "./QuickSheet";
+import { RecentView } from "./RecentView";
 import { SettingsScreen } from "./SettingsScreen";
 import { Toast, useToast } from "./Toast";
 import { TrashView } from "./TrashView";
+import { IcHistory, IcHome, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
 import { editorToasts, quick, strings, tabs } from "../strings";
 
 /** §5.7: the delete toast's Undo window (8 s, desktop parity). */
 const UNDO_MS = 8000;
 
-/** The three tabs (SPEC §3.1; Shared joins in Phase 3). */
-type TabKind = "library" | "trash" | "settings";
+/** The four tabs (the library-UX round: Home / Favorites / Settings /
+ *  Recent — the Trash tab retired into Settings). */
+type TabKind = "home" | "favorites" | "settings" | "recent";
 
 export function TabShell({
   getModel,
@@ -96,7 +107,7 @@ export function TabShell({
   dark: boolean;
 }) {
   const [model, setModel] = useState<LibraryModel>(() => getModel());
-  const [activeTab, setActiveTab] = useState<TabKind>("library");
+  const [activeTab, setActiveTab] = useState<TabKind>("home");
   /** §112: bumped after every shell-side vault mutation — the Library (and
    *  anything holding a derived copy) re-reads and heals on the change. */
   const [vaultVersion, setVaultVersion] = useState(0);
@@ -105,6 +116,14 @@ export function TabShell({
   /** The editor (§103.5's one-full-screen-modal rule, hoisted: an edit from
    *  the sheet must open over whatever tab is active). */
   const [editor, setEditor] = useState<EditorTarget | null>(null);
+  /** The library-UX round: Settings' trash sub-view (the retired tab's
+   *  new home — back returns to Settings). */
+  const [trashOpen, setTrashOpen] = useState(false);
+  /** The library-UX round: the whole-document editor's target (§40). */
+  const [docEditor, setDocEditor] = useState<LibraryRow | null>(null);
+  /** The library-UX round: a row handed over from Favorites/Recent — Home
+   *  opens its detail once, then the hand-off is reported handled. */
+  const [pendingRow, setPendingRow] = useState<LibraryRow | null>(null);
   const { toast, show, dismiss } = useToast();
 
   /* The model follows the session (App re-render = a new getModel). */
@@ -205,25 +224,35 @@ export function TabShell({
     [refresh, show],
   );
 
+  /** The favorites/recent hand-off: open the row's detail ON HOME. */
+  const openRowAtHome = useCallback((row: LibraryRow) => {
+    setActiveTab("home");
+    setPendingRow(row);
+  }, []);
+
   /* ── back (§3.2, tab-shaped) ─────────────────────────────────────────── */
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (activeTab !== "library") {
-        setActiveTab("library");
+      if (activeTab === "settings" && trashOpen) {
+        setTrashOpen(false);
+        return true;
+      }
+      if (activeTab !== "home") {
+        setActiveTab("home");
         return true;
       }
       return false; // the Library's own handler (details, the + sheet) runs next
     });
     return () => sub.remove();
-  }, [activeTab]);
+  }, [activeTab, trashOpen]);
 
   /* ── render ───────────────────────────────────────────────────────────── */
 
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night" edges={["top", "bottom"]}>
       <View className="flex-1">
-        {activeTab === "library" ? (
+        {activeTab === "home" ? (
           <LibraryHome
             getModel={getModel}
             dispatch={dispatch}
@@ -234,8 +263,27 @@ export function TabShell({
             vaultVersion={vaultVersion}
             importNotice={importNotice}
             onDismissImportNotice={onDismissImportNotice}
+            pendingOpen={pendingRow}
+            onPendingOpenHandled={() => setPendingRow(null)}
+            onOpenDocEditor={setDocEditor}
           />
-        ) : activeTab === "trash" ? (
+        ) : activeTab === "favorites" ? (
+          <FavoritesView
+            model={model}
+            dispatch={dispatch}
+            onOpenRow={openRowAtHome}
+            onOpenEditor={setEditor}
+            onModelChanged={refresh}
+          />
+        ) : activeTab === "recent" ? (
+          <RecentView
+            model={model}
+            dispatch={dispatch}
+            onOpenRow={openRowAtHome}
+            onOpenEditor={setEditor}
+            onModelChanged={refresh}
+          />
+        ) : trashOpen ? (
           <TrashView model={model} dispatch={dispatch} onChanged={refresh} />
         ) : (
           <SettingsScreen
@@ -247,19 +295,15 @@ export function TabShell({
             onImportStart={onImportStart}
             importBusy={importBusy}
             onVaultMutation={refresh}
+            onOpenTrash={() => setTrashOpen(true)}
             dark={dark}
           />
         )}
         <Toast toast={toast} onDismiss={dismiss} />
       </View>
-      <TabBar
-        active={activeTab}
-        trashCount={model.trashCount}
-        onTab={setActiveTab}
-        onSummonQuick={() => setQuickOpen(true)}
-      />
+      <TabBar active={activeTab} onTab={setActiveTab} onSummonQuick={() => setQuickOpen(true)} />
       {/* §99: the sheet summons from ANY tab; the footer's "Open Clavis"
-       *  lands on the Library (whatever tab asked). */}
+       *  lands on the Home (whatever tab asked). */}
       <QuickSheet
         visible={quickOpen}
         model={model}
@@ -269,7 +313,7 @@ export function TabShell({
         onClose={() => setQuickOpen(false)}
         onOpenLibrary={() => {
           setQuickOpen(false);
-          setActiveTab("library");
+          setActiveTab("home");
         }}
         onEditRow={handleQuickEdit}
         onDeleteRow={handleQuickDelete}
@@ -281,6 +325,17 @@ export function TabShell({
           dispatch={dispatch}
           dark={dark}
           onClose={() => setEditor(null)}
+          onSaved={handleEditorSaved}
+        />
+      ) : null}
+      {/* The library-UX round: the whole-document editor (§40) — mounted
+       *  at the shell like its siblings, over whatever tab asked. */}
+      {docEditor !== null ? (
+        <DocumentEditorSheet
+          row={docEditor}
+          dispatch={dispatch}
+          dark={dark}
+          onClose={() => setDocEditor(null)}
           onSaved={handleEditorSaved}
         />
       ) : null}
@@ -307,36 +362,48 @@ export function TabShell({
 
 /* ── the bar ─────────────────────────────────────────────────────────────── */
 
+/** One icon mark's shape (the pack's marks all speak className — the
+ *  NativeWind bridge in ui/icons.tsx). */
+type TabIcon = React.ComponentType<{
+  className?: string;
+  accessibilityElementsHidden?: boolean;
+}>;
+
 /**
- * The bottom tab bar: three labels + the §99 key affordance. Active = brand
- * text + medium (the desktop sidebar's tinted-selected voice); the trash
- * count rides its label as a brandSoft badge; the key mark is the app's own
- * glyph, bare — the header summon's twin (§103.8), scaled to the bar.
+ * The bottom tab bar: four icon-above-label tabs (Home / Favorites /
+ * Settings / Recent) plus the §99 key affordance. Active = brand icon +
+ * medium label (the desktop sidebar's tinted-selected voice); the trash
+ * count moved to Settings' own row (the retired tab's badge, kept).
  */
 function TabBar({
   active,
-  trashCount,
   onTab,
   onSummonQuick,
 }: {
   active: TabKind;
-  trashCount: number;
   onTab: (tab: TabKind) => void;
   onSummonQuick: () => void;
 }) {
   return (
     <View className="flex-row items-center border-t border-line bg-surface dark:border-line-night dark:bg-surface-night">
-      <TabButton label={tabs.library} active={active === "library"} onPress={() => onTab("library")} />
+      <TabButton icon={IcHome} label={tabs.home} active={active === "home"} onPress={() => onTab("home")} />
       <TabButton
-        label={tabs.trash}
-        badge={trashCount}
-        active={active === "trash"}
-        onPress={() => onTab("trash")}
+        icon={IcStar}
+        label={tabs.favorites}
+        active={active === "favorites"}
+        onPress={() => onTab("favorites")}
       />
       <TabButton
+        icon={IcSettings}
         label={tabs.settings}
         active={active === "settings"}
         onPress={() => onTab("settings")}
+      />
+      <TabButton
+        icon={IcHistory}
+        label={tabs.recent}
+        active={active === "recent"}
+        onPress={() => onTab("recent")}
       />
       <Pressable
         accessibilityRole="button"
@@ -352,16 +419,15 @@ function TabBar({
   );
 }
 
-/** One tab: a text label, active in the brand color; the trash badge rides
- *  the label when non-zero (the meta-line's voice). */
+/** One tab: an icon above its label, active in the brand color. */
 function TabButton({
+  icon: Icon,
   label,
-  badge,
   active,
   onPress,
 }: {
+  icon: TabIcon;
   label: string;
-  badge?: number;
   active: boolean;
   onPress: () => void;
 }) {
@@ -371,22 +437,25 @@ function TabButton({
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      className="min-h-14 flex-1 items-center justify-center active:opacity-80"
+      className="min-h-14 flex-1 items-center justify-center gap-0.5 active:opacity-80"
     >
-      <View className="flex-row items-center gap-1.5">
-        <Text
-          className={
-            active ? "text-sm font-medium text-brand" : "text-sm text-ink-muted dark:text-ink-muted-night"
-          }
-        >
-          {label}
-        </Text>
-        {badge !== undefined && badge > 0 ? (
-          <View className="rounded-full bg-brandSoft px-1.5 py-0.5 dark:bg-brandSoft-night">
-            <Text className="text-xs font-medium text-brand">{badge}</Text>
-          </View>
-        ) : null}
-      </View>
+      <Icon
+        className={
+          active
+            ? "h-5 w-5 text-brand dark:text-brandNight"
+            : "h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+        }
+        accessibilityElementsHidden
+      />
+      <Text
+        className={
+          active
+            ? "text-xs font-medium text-brand dark:text-brandNight"
+            : "text-xs text-ink-muted dark:text-ink-muted-night"
+        }
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
