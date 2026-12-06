@@ -12,6 +12,10 @@
  * channel (onRequestClose = cancel — "Keep editing"/"Cancel" semantics,
  * never the destructive side).
  *
+ * The library-UX round re-voices the confirm side: the destructive button
+ * rests on the PASTEL danger fill (dangerSoft + dangerText — the owner's
+ * "filled with pastel red" ask; both AA) instead of the solid danger fill.
+ *
  * §87: the carrier fills the Modal root and carries the dark class (an
  * RN Modal is its own native root). §81 discipline: button/header/alert
  * roles only. Tokens only. No scroller (the §89 census does not move).
@@ -36,7 +40,7 @@ export function ConfirmDialog({
   title: string;
   /** The cancel side (ghost) — the scrim and system back agree with it. */
   cancelLabel: string;
-  /** The confirm side (danger fill). */
+  /** The confirm side (pastel danger fill). */
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void;
@@ -78,16 +82,20 @@ export function ConfirmDialog({
                   {cancelLabel}
                 </Text>
               </Pressable>
+              {/* The pastel danger resting fill (the "filled with pastel red"
+                  ask): dangerSoft surface + the deep dangerText voice. */}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={confirmLabel}
                 onPress={onConfirm}
                 disabled={disabled}
-                className={`min-h-11 flex-1 items-center justify-center rounded-lg bg-danger px-4 active:opacity-80 ${
+                className={`min-h-11 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night ${
                   disabled ? "opacity-50" : ""
                 }`}
               >
-                <Text className="text-base font-medium text-onBrand">{confirmLabel}</Text>
+                <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+                  {confirmLabel}
+                </Text>
               </Pressable>
             </View>
           </View>

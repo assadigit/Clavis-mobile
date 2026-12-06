@@ -9,19 +9,28 @@
  * Surfaces compose their own action toasts (the §5.7 Undo pattern) through
  * `show(text, { actionLabel, onAction, duration })`.
  *
+ * The library-UX round adds the `check` mark: copy confirmations pass
+ * `{ check: true }` and the toast leads with the ✓ glyph in the success
+ * color — the in-app confirmation the owner asked for (never only the OS
+ * clipboard hint).
+ *
  * §81 discipline: alert role only. Tokens only.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { IcCheck } from "./icons";
 
 /** The toast hold (desktop toast voice, §5.4 — 2.5 s on a phone). */
 const TOAST_MS = 2500;
 
-/** One toast: a sentence, and (deletes) an Undo action. */
+/** One toast: a sentence, an optional leading ✓ (copies), and (deletes) an
+ *  Undo action. */
 export interface ToastState {
   readonly text: string;
+  /** The copy-confirmation mark: a leading ✓ glyph in the success color. */
+  readonly check?: boolean;
   readonly actionLabel: string | null;
   readonly onAction: (() => void) | null;
   readonly duration: number;
@@ -39,6 +48,12 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
         accessibilityRole="alert"
         className="flex-row items-center gap-3 rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
       >
+        {toast.check === true ? (
+          <IcCheck
+            className="h-4 w-4 text-success dark:text-success-night"
+            accessibilityElementsHidden
+          />
+        ) : null}
         <Text className="flex-1 text-sm text-ink dark:text-ink-night">{toast.text}</Text>
         {toast.actionLabel !== null && toast.onAction !== null ? (
           <Pressable
@@ -86,9 +101,10 @@ export function useToast() {
     };
   }, []);
 
-  /** Show a toast — plain, or with an action (§5.7's Undo pattern). */
+  /** Show a toast — plain, with the ✓ mark, or with an action (§5.7's Undo
+   *  pattern). */
   const show = useCallback((text: string, opts?: Omit<Partial<ToastState>, "text">) => {
-    setToast({ text, actionLabel: null, onAction: null, duration: TOAST_MS, ...opts });
+    setToast({ text, check: false, actionLabel: null, onAction: null, duration: TOAST_MS, ...opts });
   }, []);
 
   const dismiss = useCallback(() => {

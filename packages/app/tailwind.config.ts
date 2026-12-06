@@ -64,6 +64,13 @@ const TOKEN_SLOTS = {
   "danger-night": "dark.colorDangerFill",
   dangerText: "light.colorDangerText",
   "dangerText-night": "dark.colorDangerText",
+  /* The library-UX round's two new recipe slots: the pastel danger resting
+   * fill (ConfirmDialog's confirm side, the delete zones — the desktop's
+   * --danger-soft-bg verbatim) and the faint drag-grip ink. */
+  dangerSoft: "light.dangerSoftBg",
+  "dangerSoft-night": "dark.dangerSoftBg",
+  "ink-faint": "light.textFaint",
+  "ink-faint-night": "dark.textFaint",
   /* §86: the modal/sheet scrim (an rgba token — RN backgrounds accept it). */
   scrim: "light.overlayScrim",
   "scrim-night": "dark.overlayScrim",
