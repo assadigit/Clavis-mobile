@@ -1894,3 +1894,60 @@ imports are the budget's structural guard, not the proof); iOS (§63).
   (the §78 build + the aapt/apksigner verification + the GitHub Release)
   is appended below in this session's verification commit, the v0.16.0
   precedent (fd479a2).
+
+**The release (the §78 ritual, 2026-12-07 — the verification append):**
+the environment was the familiar class (9.9 GB disk / 2 cores; JDK 21
+unpacked over the system JRE via apt-get download + dpkg -x — the
+Session-28 finding stands). The repo was cloned straight OUTSIDE the
+my-project scan root (/home/z/Clavis-mobile — the Session-24 decisive
+move; a mid-session sandbox recycle ate the first clone that lived under
+my-project, and never touched the scan-root-external one). A FIRST
+Metro pre-warm caught a real release-blocker before anything consumed
+the tag: the library-UX round's Home tab imported lucide's renamed mark
+by its old deep path (`dist/esm/icons/home` — 0.525.0 ships
+`house.js`); the type shim's wildcard had papered over the dead path
+(typecheck cannot see it). Fixed on main (db01101) with the tag
+`v0.17.0` moved to the fix. The SDK rebuilt from zero (the Session-25
+profile — platform-tools, platforms;android-37.0, build-tools;37.0.0,
+ndk;27.1.12297006, cmake;3.22.1 — 2.9 GB); `CLAVIS_ENV=production expo
+prebuild --no-install --clean` green (versionCode 18 / versionName
+0.17.0; the signing wired by the plugin to `keys/release.jks`); the §78
+tail appended; the Metro pre-warm green (1231 modules in 30.5 s —
+v0.16.0's 1221 + the new views). The build, three rounds: round 1 died
+at reanimated's native build (the documented daemon-disappeared
+signature), round 2 survived the native chain into the app tasks at
+the foreground cap, round 3 hit DISK FULL at 100% — on a SIBLING task
+(:expo-log-box:verifyReleaseResources), the app's own chain complete:
+**the APK landed (30,248,409 bytes, md5
+`28d800c9b55dfd86b5ffe2142b16fc69`, sha256
+`8c498f063ded2c4737ff45417002bbdb7cb752670213daa341feef94ff8821e1`)**,
+copied out the MOMENT it existed (two locations, md5-identical).
+
+**aapt-verified (37.0.0):** `versionCode='18' versionName='0.17.0'`,
+minSdk 33 / targetSdk 36, permissions exactly **VIBRATE** (plus the
+app's own DYNAMIC_RECEIVER_NOT_EXPORTED) — **NO INTERNET (D9)** —
+`native-code: arm64-v8a` only. **apksigner-verified:** V2 signer cert
+SHA-256 `71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359`
+— the same cert as v0.1.0–v0.16.0 (§73 lineage intact; installs over
+them). The Hermes bundle carries the round's markers (Favorites,
+bucketOf — greppable in the string table).
+
+**The release verified live:** the GitHub Release (id 471576111) —
+title "Clavis Mobile v0.17.0 — the library-UX overhaul, both clients",
+not a draft, not a prerelease; the asset `clavis-mobile-v0.17.0.apk`
+(id 842744051) state "uploaded", 30,248,409 bytes, GitHub's own
+server-side digest **sha256
+`8c498f063ded2c4737ff45417002bbdb7cb752670213daa341feef94ff8821e1` —
+byte-identical to the built artifact** (the digest match is the
+download-back check, cryptographically). The notes carry the v0.17.0
+device checklist. The desktop's v1.20.0: the Release workflow green on
+the tag push, the release (id 471556157) published with both artifacts
+(Clavis-Portable-1.20.0.exe 13,915,136 + Clavis-Setup-1.20.0.exe
+7,550,419, the exact names the self-updater expects) — **the lockstep
+pair is live.** Post-release: the build trees swept; the SDK +
+~/.gradle freed after this commit (the Session-21 host-restore
+pattern).
+
+**NOT VERIFIED (the honest ledger):** anything on a device (the
+owner's install IS the device test — the notes' checklist); the §3.5
+cold-start numbers (unmeasured, no device session); iOS (§63).

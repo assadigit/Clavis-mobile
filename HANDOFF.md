@@ -31,6 +31,12 @@ installs over v0.16.0 with the same signing key.
   typecheck gate's catch), the trash-view wiring scan re-pinned to the
   four-tab bar, and a stray react-hooks disable dropped (the lint gate's
   catch).
+- **The pre-warm's catch, fixed before anything consumed the tag**: the
+  library-UX round's Home tab imported lucide's renamed mark by its old
+  deep path (dist/esm/icons/home — 0.525.0 ships house.js); the type
+  shim's wildcard had papered over the dead path. Fixed on main
+  (db01101) with the tag v0.17.0 moved to the fix — the bundler's
+  resolution is the only gate that sees the real files.
 - **The release:** v0.17.0 / versionCode 18 / buildNumber 18 stamped in
   the D52 five places; the tag follows the docs+version commit; the §78
   APK build, the aapt/apksigner verification, and the GitHub Release with
@@ -38,7 +44,10 @@ installs over v0.16.0 with the same signing key.
   verification append — the v0.16.0 precedent). The desktop's v1.20.0
   released the same session (its PR #2 squash-merged with CI green; its
   Release workflow on the tag push builds both Windows artifacts) — the
-  lockstep pair.
+  lockstep pair. **Verified live: this repo's release id 471576111 (the
+  APK asset's server-side sha256 byte-identical to the built artifact,
+  8c498f06…), the desktop's release id 471556157 with both artifacts
+  up.**
 
 ## What REMAINS
 
