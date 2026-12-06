@@ -14,12 +14,12 @@
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
-import type { DispatchFn, ShowToastOpts } from "./EntryDetail";
+import type { DispatchFn } from "./EntryDetail";
 import { copyToastText, runCopy } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryRow } from "./EntryRow";

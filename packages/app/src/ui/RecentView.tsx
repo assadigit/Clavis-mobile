@@ -12,7 +12,7 @@
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
