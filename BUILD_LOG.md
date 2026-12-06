@@ -1872,3 +1872,25 @@ pattern).
 owner's install IS the device test — the notes' checklist); the §3.5
 cold-start numbers (unmeasured, no device session — the per-icon deep
 imports are the budget's structural guard, not the proof); iOS (§63).
+
+## Build Session 29 (v0.17.0) — 2026-12-07 — the library-UX overhaul ships (the lockstep pair with the desktop's v1.20.0)
+
+- The owner's word: "Release the new version, You didn't release yet." The
+  library-UX overhaul (PR #1, the owner's 11-point pass answered
+  2026-12-06) ships as v0.17.0 / versionCode 18 / buildNumber 18 in the
+  D52 five places, the lockstep pair with the desktop's v1.20.0 (its PR
+  #2: MoveCategory + the gap insertion line + the sort picker + Favorites
+  + pastel delete + the faint grip; its Release workflow builds both
+  Windows artifacts on the tag push).
+- The six gates on a full clone BEFORE the merge (the PR's own
+  verification ask): typecheck ×4, 356/356 vitest, ESLint, token lint, AA
+  contrast 30/30, the D52 guard — green after the round's finds were fixed
+  on the branch (the §89 top-pin in FavoritesView + RecentView, the dead
+  ScrollView ref in DocumentEditorSheet, the trash-view scan's four-tab
+  re-pin, the stray react-hooks disable).
+- Version stamped in the D52 five places (root package.json,
+  packages/core/src/version.ts, app.config.ts version + versionCode +
+  buildNumber); the tag `v0.17.0` follows this commit. The release ledger
+  (the §78 build + the aapt/apksigner verification + the GitHub Release)
+  is appended below in this session's verification commit, the v0.16.0
+  precedent (fd479a2).

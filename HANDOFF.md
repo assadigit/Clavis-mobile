@@ -1,80 +1,77 @@
-# Handoff — Clavis Mobile (Build Session 28 — v0.16.0 released, 2026-12-06)
+# Handoff — Clavis Mobile (Build Session 29 — v0.17.0 released, 2026-12-07)
 
-Read this first, then the pending list below (Session 26's record is its
-git-log block + DECISIONS §119; Session 27's record is the stray-restore
-commits of 2026-12-05; this session closed the PAT-gated half and shipped
-the release the owner ordered), then `docs/04-ROADMAP.md` (the Phase 2.7
-slice recorded, Phase 3–8 relabelled +1 — Phase 3 "Shared items complete"
-is next at v0.17.0/versionCode 18).
+Read this first, then the pending list below (Sessions 26–28's records live
+in the git log, DECISIONS §119 and the CHANGELOG entries — the LUCIDE swap
+line and its release), then `docs/04-ROADMAP.md` (Phase 3 "Shared items
+complete" is next at v0.18.0/versionCode 19).
 
-**Where the project stands: THE LUCIDE SWAP IS RELEASED — v0.16.0 /
-versionCode 17, the lockstep pair with the desktop's v1.19.0.** Both
-clients speak one icon language now (the desktop's own official pack
-since its v1.11.0; this app's marks through `ui/icons.tsx` —
-lucide-react-native 0.525.0 + react-native-svg 15.16.0, the fifteen
-marks deep-imported and cssInterop-bridged, the §119 wiring pin green).
-The owner's verdict that started it — "poorly designed hand-made svg
-icons" — is fully answered: the drawn-View families and every text
-pseudo-glyph stand-in are retired, and the release carries the swap as
-an app-UI-only polish release (zero vault-format change, zero core
-change, zero new permissions; installs over v0.15.0 with the same
-signing key).
+**Where the project stands: THE LIBRARY-UX OVERHAUL IS RELEASED — v0.17.0 /
+versionCode 18, the lockstep pair with the desktop's v1.20.0.** The owner's
+11-point pass over both clients (answered 2026-12-06) is fully live: the
+bar reads Home / Favorites / Settings / Recent (icon-above-label, the
+pack's marks), the Trash tab retired into Settings' "Trash & recovery"
+row; the Favorites and Recent tabs (the pinned flag as a collection;
+used+opened grouped Today/Yesterday/This week/Earlier); the tree's touch
+repairs (depth indent, the faint grip, the 600 ms rest-to-expand, the
+edge auto-scroll); the five-mode sort picker (per-device in SecureStore,
+never the vault; LibraryRow gained createdAt); in-app copy ✓ on every
+toast; document notes editable at last (the DocumentEditorSheet, §40's
+promise kept); the favorite star everywhere; and the pastel delete fill.
+Zero vault-format change, zero core change, zero new permissions —
+installs over v0.16.0 with the same signing key.
 
-## What Session 28 did
+## What Session 29 did
 
-- **The PAT-gated half, closed in full** (the Session-27 HANDOFF's
-  remaining list): the big docs (DECISIONS §119, the CHANGELOG's three
-  session entries + the repo-structure interstitial, BUILD_LOG, this
-  HANDOFF, the roadmap relabel) — pushed from a **full clone with git**,
-  byte-exact by construction; the **bun.lock refresh** — a real
-  `bun install` (a clean +30-line diff, exactly the two packs); the
-  **six gates on the full clone** — typecheck ×4, 356/356 vitest,
-  ESLint, token lint, AA contrast 30/30, the D52 guard, all green.
-- **The release:** v0.16.0 / versionCode 17 / buildNumber 17 stamped in
+- **The gates ran on a full clone before the merge** (the PR's own
+  verification ask): typecheck ×4, **356/356 vitest**, ESLint, token lint,
+  AA contrast 30/30, the D52 guard — green after the round's finds were
+  fixed on the branch: the §89 measured top-pin wired into FavoritesView +
+  RecentView (the topAlign gate's catch), DocumentEditorSheet's dead
+  ScrollView ref removed (RN's new instance typing had rejected it — the
+  typecheck gate's catch), the trash-view wiring scan re-pinned to the
+  four-tab bar, and a stray react-hooks disable dropped (the lint gate's
+  catch).
+- **The release:** v0.17.0 / versionCode 18 / buildNumber 18 stamped in
   the D52 five places; the tag follows the docs+version commit; the §78
-  APK build (three rounds — a NEW §78 finding: this sandbox's system
-  Java was a JRE, the JDK unpacked locally; then the documented
-  disk-full round; BUILD SUCCESSFUL in 5m 58s), the aapt/apksigner
-  verification (VIBRATE only, NO INTERNET, arm64-v8a only, V2 same
-  cert lineage), and the GitHub Release (id 470716933) with the APK
-  asset downloaded back **md5-identical** — the ledger in BUILD_LOG's
-  Session 28 entry, the v0.15.0 ritual step by step. The desktop's
-  v1.19.0 published the same session (its Release workflow green, both
-  artifacts live) — the lockstep pair is live.
+  APK build, the aapt/apksigner verification, and the GitHub Release with
+  the APK ride this session's ledger (BUILD_LOG's Session 29 entry, the
+  verification append — the v0.16.0 precedent). The desktop's v1.20.0
+  released the same session (its PR #2 squash-merged with CI green; its
+  Release workflow on the tag push builds both Windows artifacts) — the
+  lockstep pair.
 
 ## What REMAINS
 
-1. **The v0.16.0 device checklist rides the GitHub Release notes** (the
-   icons: every mark the same official strokes both clients, the brand
-   pair visible in BOTH themes, the drag grip and disclosure chevrons in
-   the tree). The owner's install is the device test, as ever.
-2. **The v0.13.0 device-report thread stays the Phase 3 gate**
-   (§100/§110) — unchanged by this polish release. Phase 3 "Shared
-   items complete" is next: v0.17.0 / versionCode 18 (the relabel),
-   the desktop's lockstep twin to follow its own session.
-3. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT,
-   the APK, or the android/ tree (gitignored CNG, D51). Prefer git
-   pushes from the clone over API contents pushes — git's content
-   addressing is the byte-verification (Session 27's stray-restore
-   cost is the lesson; the a31d1fe precedent is retired).
+1. **The v0.17.0 device checklist rides the GitHub Release notes** (the
+   bar, the Favorites/Recent tabs, the sort picker, the copy ✓, the
+   tree's indent + grip + rest-to-expand, the pastel delete). The owner's
+   install is the device test, as ever.
+2. **The insert-between gap reorder (`moveCategory` in the TS core)** is
+   the documented follow-up — the recipe rides PR #1's body; the desktop's
+   `internal/store/reorder.go` is the reference; TreeFolderRow's
+   parentId/siblingIndex anchors are already in. Phase 3 "Shared items
+   complete" follows at v0.18.0/versionCode 19.
+3. **PUSH AT THE END OF EVERY SESSION** (D48). Never commit the PAT, the
+   APK, or the android/ tree (gitignored CNG, D51). Prefer git pushes from
+   the clone over API contents pushes — git's content addressing is the
+   byte-verification. Do not let tab-expanding editors touch Go files (the
+   desktop's service.go and app.go incidents are the lesson — byte-safe
+   python patches for Go).
 4. **Repo structure, settled (2026-12-04): the two repos stay two**
-   (desktop D§63 — the visibility constraint). The CHANGELOG
-   interstitial for that note is in (this session); do not propose
-   merging.
+   (desktop D§63 — the visibility constraint). Do not propose merging.
 
 ## Repo state
 
-- `main` at Session 28's docs+version commit (the tag `v0.16.0`) with
-  the release-verification docs commit on top (the v0.15.0 pattern:
-  d26ad4e then daeeb7c — this pair: b7b8ec4 then this commit). The
-  release is live and verified (id 470716933, the asset md5-checked
-  back); the lock refreshed; the tree otherwise exactly Session 27's
-  restore state (every intended blob stood clean).
+- `main` at Session 29's docs+version commit (the tag `v0.17.0`) with the
+  release-verification docs commit on top (the v0.16.0 pattern: b7b8ec4
+  then fd479a2 — this pair: this commit then the verification append).
+  PR #1's squash-merge (3aa6e29) carries the overhaul; the gate-fix
+  commits rode the branch before it.
 - No `artifacts/` on a fresh clone (gitignored; the APK ships via the
-  Release); `packages/app/android/` is prebuild CNG — regenerate only
-  for a release build (the §78 recipe in BUILD_LOG, Session 25/28's
-  entries are the freshest walkthroughs).
-- The Clavis (desktop) repo: `main` at its v1.19.0 (the lockstep pair,
-  its Release workflow builds both Windows artifacts). The parity
-  reference stays the desktop's latest tag; its `lucide-react` is the
-  icon-language twin of our seam.
+  Release); `packages/app/android/` is prebuild CNG — regenerate only for
+  a release build (the §78 recipe in BUILD_LOG, Session 28/29's entries
+  are the freshest walkthroughs).
+- The Clavis (desktop) repo: `main` at its v1.20.0 (the lockstep pair —
+  its library-UX half: MoveCategory + the gap line + the sort picker +
+  Favorites + pastel delete + the faint grip). The parity reference stays
+  the desktop's latest tag.
