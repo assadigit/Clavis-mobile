@@ -20,10 +20,10 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import type { LibraryRow } from "../core/libraryModel";
-import type { DispatchFn, ShowToastOpts } from "./EntryDetail";
+import type { DispatchFn } from "./EntryDetail";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { docEditor, editorDirty, editorToasts, strings } from "../strings";
+import { docEditor, editorDirty, editorToasts, quick, strings } from "../strings";
 
 /** The save-failure fallback when the core's error string is unusable. */
 const SAVE_FAILED = "Could not save. Try again.";
@@ -128,7 +128,7 @@ export function DocumentEditorSheet({
       {/* §86/§87: the carrier holds the dark class and fills the root. */}
       <View className={dark ? "dark flex-1" : "flex-1"}>
         <View className="flex-1 bg-canvas dark:bg-canvas-night">
-          {/* header: Cancel | title | Save */}
+          {/* header: Cancel | title | Save (rich: Close) */}
           <View className="flex-row items-center justify-between gap-2 border-b border-line px-4 pb-3 pt-12 dark:border-line-night">
             <Pressable
               accessibilityRole="button"
@@ -143,16 +143,16 @@ export function DocumentEditorSheet({
               numberOfLines={1}
               className="flex-1 text-center text-lg font-semibold text-ink dark:text-ink-night"
             >
-              {isRich ? docEditor.title : docEditor.title}
+              {docEditor.title}
             </Text>
             {isRich ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={strings.copy.label}
+                accessibilityLabel={quick.close}
                 onPress={onClose}
                 className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
               >
-                <Text className="text-base font-medium text-brand">Close</Text>
+                <Text className="text-base font-medium text-brand">{quick.close}</Text>
               </Pressable>
             ) : (
               <Pressable
