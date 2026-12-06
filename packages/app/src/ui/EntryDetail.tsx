@@ -13,10 +13,18 @@
  *
  * Group detail: §40 document groups show the whole document (fetched via
  * getGroupDocument, rich docs as their plain text — the copy does the
- * same); classic groups list their LIVE members in a recessed well (the
+ * same) and — the library-UX round — an "Edit document" affordance (the
+ * DocumentEditorSheet; rich documents stay desktop-editable, the notice
+ * says so); classic groups list their LIVE members in a recessed well (the
  * desktop's member list), each copyable inline, each tappable into the
  * item detail (the parent's detail stack), plus §86's "Add member"
  * (createItemInGroup — the desktop quick-add's mobile shape).
+ *
+ * The library-UX round also lands: the favorite star in the header (the
+ * pinned flag — one star, one concept, both apps), the copy toasts' ✓
+ * mark (in-app confirmation, never only the OS clipboard hint), and the
+ * delete zone's pastel resting fill (dangerSoft — the "filled with pastel
+ * red" ask).
  *
  * §81 discipline: NO accessibilityRole beyond the Android whitelist
  * (button/header/alert only — list/listitem crash at mount).
@@ -28,12 +36,17 @@ import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
-import { IcChevronLeft, IcPlus } from "./icons";
+import { IcChevronLeft, IcPlus, IcStar } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { detail, library, strings } from "../strings";
 
 /** The dispatch seam (session.dispatch — §9.2). */
 export type DispatchFn = (action: string, payload: Record<string, unknown>) => Record<string, unknown>;
+
+/** The toast options the detail surfaces pass (the ✓ mark for copies). */
+export interface ShowToastOpts {
+  readonly check?: boolean;
+}
 
 /** What a copy attempt reports back (the service's `copy` response). */
 export interface CopyOutcome {
@@ -76,6 +89,7 @@ function DetailShell({
   icon,
   onBack,
   action,
+  favoriteAction,
   children,
 }: {
   title: string;
@@ -84,6 +98,8 @@ function DetailShell({
   onBack: () => void;
   /** §86: the header's right action (Edit on the details). */
   action?: React.ReactNode;
+  /** The library-UX round: the favorite star, beside the Edit action. */
+  favoriteAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   /* §89: the measured top-pin — the shell's scroll frame measured and
@@ -121,6 +137,7 @@ function DetailShell({
         >
           {title}
         </Text>
+        {favoriteAction}
         {action}
       </View>
       {/* §89: onLayout measures the frame; the minHeight keeps the
@@ -156,7 +173,7 @@ function StatsLine({ row }: { row: LibraryRow }) {
   );
 }
 
-/* ── §86: the header's Edit action + the delete confirm zone ────────────── */
+/* ── §86: the header's Edit action + the favorite star ──────────────────── */
 
 function EditAction({ onPress }: { onPress: () => void }) {
   return (
@@ -171,8 +188,40 @@ function EditAction({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** The favorite toggle (the pinned flag — one star, one concept, both
+ *  apps): the header's quiet action, brand-filled when favorited. */
+function StarAction({
+  name,
+  favorite,
+  onToggle,
+}: {
+  name: string;
+  favorite: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={favorite ? `${detail.unfavorite} ${name}` : `${detail.favorite} ${name}`}
+      onPress={onToggle}
+      className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+    >
+      <IcStar
+        className={
+          favorite
+            ? "h-5 w-5 text-brand dark:text-brandNight"
+            : "h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+        }
+        accessibilityElementsHidden
+      />
+    </Pressable>
+  );
+}
+
 /** The delete zone: a quiet destructive row that flips into a two-step
- *  confirm (the desktop's destructive-menu pattern, inline — no modal). */
+ *  confirm (the desktop's destructive-menu pattern, inline — no modal).
+ *  The library-UX round fills BOTH states with the pastel danger surface
+ *  (dangerSoft + dangerText — the "filled with pastel red" ask). */
 function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false);
   if (confirming) {
@@ -196,9 +245,11 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
             accessibilityRole="button"
             accessibilityLabel={detail.deleteAction}
             onPress={onDelete}
-            className="min-h-11 flex-1 items-center justify-center rounded-lg bg-danger px-4 active:opacity-80"
+            className="min-h-11 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
           >
-            <Text className="text-base font-medium text-onBrand">{detail.deleteAction}</Text>
+            <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+              {detail.deleteAction}
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -209,7 +260,7 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
       accessibilityRole="button"
       accessibilityLabel={detail.deleteAction}
       onPress={() => setConfirming(true)}
-      className="min-h-11 items-center justify-center rounded-lg border border-line px-4 active:opacity-80 dark:border-line-night"
+      className="min-h-11 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
     >
       <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
         {detail.deleteAction}
@@ -240,7 +291,7 @@ function ShareRow({
   /** Builds the share text on demand (may be async — a value fetch). */
   buildBody: () => string | Promise<string>;
   sheetTitle: string;
-  showToast: (text: string) => void;
+  showToast: (text: string, opts?: ShowToastOpts) => void;
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -292,7 +343,7 @@ function itemShareBody(row: LibraryRow, fetchValue: () => string | null): string
 }
 
 /** The group's share body: the store's own group copy text, fetched on
- *  demand (getGroupCopyText — the exact payload a copy would write). */
+ * demand (getGroupCopyText — the exact payload a copy would write). */
 function groupShareBody(dispatch: DispatchFn, id: string): string {
   try {
     const r = dispatch("getGroupCopyText", { id });
@@ -315,16 +366,21 @@ export function ItemDetail({
   readOnly,
   onEdit,
   onDelete,
+  favorite,
+  onToggleFavorite,
 }: {
   row: LibraryRow;
   dispatch: DispatchFn;
   onBack: () => void;
-  showToast: (text: string) => void;
+  showToast: (text: string, opts?: ShowToastOpts) => void;
   /** §86: read-only vaults hide every write affordance.
    *  @default false */
   readOnly?: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  /** The library-UX round: the favorite star (the pinned flag). */
+  favorite?: boolean;
+  onToggleFavorite?: (next: boolean) => void;
 }) {
   // The revealed value lives ONLY here — unmount (back) clears it. The
   // state snapshot never carried it (D12); this is the on-demand read.
@@ -380,7 +436,8 @@ export function ItemDetail({
   };
 
   const copy = () => {
-    showToast(copyToastText(runCopy(dispatch, "item", row.id)));
+    const outcome = runCopy(dispatch, "item", row.id);
+    showToast(copyToastText(outcome), { check: outcome.ok });
   };
 
   return (
@@ -388,6 +445,11 @@ export function ItemDetail({
       title={row.name}
       icon={row.icon}
       onBack={onBack}
+      favoriteAction={
+        readOnly || onToggleFavorite === undefined ? undefined : (
+          <StarAction name={row.name} favorite={favorite === true} onToggle={() => onToggleFavorite(!favorite)} />
+        )
+      }
       action={readOnly ? undefined : <EditAction onPress={onEdit} />}
     >
       {/* meta chips: category · shared · tags */}
@@ -482,11 +544,11 @@ export function ItemDetail({
       ) : null}
 
       {/* §59 (Phase 2.5): the custom-fields card — the NAMES are state
-       *  metadata (always visible, like the note); the VALUES are
-       *  secret-class and show only through the on-demand read — with the
-       *  value block's reveal for masked/partial items, or the card's own
-       *  Reveal for full items (the value is already in the open there).
-       *  No per-field last4 hints (the collapsed spec's own rule). */}
+       * metadata (always visible, like the note); the VALUES are
+       * secret-class and show only through the on-demand read — with the
+       * value block's reveal for masked/partial items, or the card's own
+       * Reveal for full items (the value is already in the open there).
+       * No per-field last4 hints (the collapsed spec's own rule). */}
       {row.fieldsCount > 0 ? (
         <View className="gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
           <View className="flex-row items-center justify-between gap-2">
@@ -539,13 +601,16 @@ export function GroupDetail({
   onEdit,
   onDelete,
   onAddMember,
+  favorite,
+  onToggleFavorite,
+  onEditDocument,
 }: {
   row: LibraryRow;
   model: LibraryModel;
   dispatch: DispatchFn;
   onBack: () => void;
   onOpenItem: (id: string) => void;
-  showToast: (text: string) => void;
+  showToast: (text: string, opts?: ShowToastOpts) => void;
   /** §86: read-only vaults hide every write affordance.
    *  @default false */
   readOnly?: boolean;
@@ -553,9 +618,15 @@ export function GroupDetail({
   onDelete: () => void;
   /** §86: the quick-add (createItemInGroup) — classic groups only. */
   onAddMember: () => void;
+  /** The library-UX round: the favorite star (the pinned flag). */
+  favorite?: boolean;
+  onToggleFavorite?: (next: boolean) => void;
+  /** The library-UX round: open the whole-document editor (§40 groups). */
+  onEditDocument?: () => void;
 }) {
   const copy = () => {
-    showToast(copyToastText(runCopy(dispatch, "group", row.id)));
+    const outcome = runCopy(dispatch, "group", row.id);
+    showToast(copyToastText(outcome), { check: outcome.ok });
   };
 
   if (row.isDocument) {
@@ -568,6 +639,9 @@ export function GroupDetail({
         readOnly={readOnly}
         onEdit={onEdit}
         onDelete={onDelete}
+        favorite={favorite}
+        onToggleFavorite={onToggleFavorite}
+        onEditDocument={onEditDocument}
       />
     );
   }
@@ -579,6 +653,11 @@ export function GroupDetail({
       title={row.name}
       icon={row.icon}
       onBack={onBack}
+      favoriteAction={
+        readOnly || onToggleFavorite === undefined ? undefined : (
+          <StarAction name={row.name} favorite={favorite === true} onToggle={() => onToggleFavorite(!favorite)} />
+        )
+      }
       action={readOnly ? undefined : <EditAction onPress={onEdit} />}
     >
       <View className="flex-row flex-wrap gap-2">
@@ -654,7 +733,10 @@ export function GroupDetail({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={detail.copyAction}
-              onPress={() => showToast(copyToastText(runCopy(dispatch, "item", member.id)))}
+              onPress={() => {
+                const outcome = runCopy(dispatch, "item", member.id);
+                showToast(copyToastText(outcome), { check: outcome.ok });
+              }}
               className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
             >
               <CopyGlyph />
@@ -686,14 +768,21 @@ function DocumentGroupDetail({
   readOnly,
   onEdit,
   onDelete,
+  favorite,
+  onToggleFavorite,
+  onEditDocument,
 }: {
   row: LibraryRow;
   dispatch: DispatchFn;
   onBack: () => void;
-  showToast: (text: string) => void;
+  showToast: (text: string, opts?: ShowToastOpts) => void;
   readOnly?: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  favorite?: boolean;
+  onToggleFavorite?: (next: boolean) => void;
+  /** The library-UX round: open the whole-document editor. */
+  onEditDocument?: () => void;
 }) {
   // The document is fetched ON DEMAND (getGroupDocument — the state snapshot
   // never carries it, D12); it dies with the screen like the item value.
@@ -711,7 +800,8 @@ function DocumentGroupDetail({
   }, [dispatch, row.id]);
 
   const copy = () => {
-    showToast(copyToastText(runCopy(dispatch, "group", row.id)));
+    const outcome = runCopy(dispatch, "group", row.id);
+    showToast(copyToastText(outcome), { check: outcome.ok });
   };
 
   return (
@@ -719,6 +809,11 @@ function DocumentGroupDetail({
       title={row.name}
       icon={row.icon}
       onBack={onBack}
+      favoriteAction={
+        readOnly || onToggleFavorite === undefined ? undefined : (
+          <StarAction name={row.name} favorite={favorite === true} onToggle={() => onToggleFavorite(!favorite)} />
+        )
+      }
       action={readOnly ? undefined : <EditAction onPress={onEdit} />}
     >
       <View className="flex-row flex-wrap gap-2">
@@ -746,6 +841,22 @@ function DocumentGroupDetail({
       >
         <Text className="text-base font-medium text-onBrand">{detail.copyDocument}</Text>
       </Pressable>
+
+      {/* The library-UX round: the whole-document editor's entry point
+       *  (§40's "later" promise, kept) — plain documents only; the rich
+       *  notice rides the editor itself. */}
+      {readOnly || onEditDocument === undefined ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={detail.editDocument}
+          onPress={onEditDocument}
+          className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <Text className="text-base font-medium text-brand dark:text-brandNight">
+            {detail.editDocument}
+          </Text>
+        </Pressable>
+      )}
 
       {/* §111.1: the share row — the document's copy payload, on demand. */}
       <ShareRow

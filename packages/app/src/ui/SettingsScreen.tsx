@@ -11,6 +11,9 @@
  *   carried in the vault's Settings object; toggling dispatches
  *   updateSettings and the rows' masked hints follow on refresh. It rides
  *   every export, so the two ends agree.
+ * - The library-UX round: "Trash & recovery" — the retired nav tab's new
+ *   home, with its count badge riding the row (the §5.7 recovery entry
+ *   point; back returns here).
  * - Data tools (§113, Roadmap Phase 2): "Import backup" — the document
  *   picker flow (the draft + the Replace/Merge sheet live at the shell;
  *   this row only starts App's flow), and "Share backup" (§111.2 — the
@@ -56,7 +59,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import type { DispatchFn } from "./EntryDetail";
 import { Toast, useToast } from "./Toast";
 import { TokenSwitch } from "./TokenSwitch";
-import { IcChevronRight } from "./icons";
+import { IcChevronRight, IcTrash2 } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
 import { appName, dataTools, perf as perfStrings, resetData, settingsContent, settingsLock, strings } from "../strings";
@@ -84,6 +87,7 @@ export function SettingsScreen({
   onImportStart,
   importBusy,
   onVaultMutation,
+  onOpenTrash,
   dark,
 }: {
   /** Fresh model reads (the session seam — refreshed after the toggle). */
@@ -102,6 +106,9 @@ export function SettingsScreen({
   /** §113: the shell's refresh — a restore rolls the WHOLE vault back;
    *  every surface (the tab badge, the Library's model) re-reads. */
   onVaultMutation: () => void;
+  /** The library-UX round: opens the Trash & recovery view (the retired
+   *  nav tab's new home — the shell swaps the tab content). */
+  onOpenTrash: () => void;
   /** The effective dark flag (the Switch's token side). */
   dark: boolean;
 }) {
@@ -109,7 +116,7 @@ export function SettingsScreen({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   /* §114: the reset's confirmation state — the dialog, the "Also reset app
-   * settings" switch (desktop parity: default OFF, the settings stay),
+   *  settings" switch (desktop parity: default OFF, the settings stay),
    * and the working flag that defers the buttons while the erase runs. */
   const [resetOpen, setResetOpen] = useState(false);
   const [alsoResetSettings, setAlsoResetSettings] = useState(false);
@@ -117,7 +124,7 @@ export function SettingsScreen({
   /* §89: the measured top-pin (the rule is default-top everywhere). */
   const top = useTopAlignedScroll();
   /* §113: the restore's result toast (the fourth surface sharing the
-   * extracted Toast — the Library, the shell, the Trash, now Settings). */
+   *  extracted Toast — the Library, the shell, the Trash, now Settings). */
   const { toast, show, dismiss } = useToast();
 
   const toggleLast4 = (next: boolean) => {
@@ -165,8 +172,8 @@ export function SettingsScreen({
    *  FIRST, then the world; keepSettings rides the switch's inverse — the
    *  desktop's payload shape). A success re-reads THIS screen's model (the
    *  About counts, the now-empty backups list), heals every other surface
-   * through the shell's refresh, and confirms with the desktop's toast
-   * sentence; a refusal surfaces the core's error verbatim (§8.1/D38). */
+   *  through the shell's refresh, and confirms with the desktop's toast
+   *  sentence; a refusal surfaces the core's error verbatim (§8.1/D38). */
   const runReset = () => {
     if (resetWorking) {
       return;
@@ -209,8 +216,8 @@ export function SettingsScreen({
         </Text>
 
         {/* §89: onLayout + minHeight — Settings rarely runs short, but the
-         * rule is one rule: every vertical scroller pins its content from
-         * the top by measurement, not by platform mood. */}
+         *  rule is one rule: every vertical scroller pins its content from
+         *  the top by measurement, not by platform mood. */}
         <ScrollView
           className="flex-1"
           onLayout={top.onLayout}
@@ -248,7 +255,7 @@ export function SettingsScreen({
             </View>
           </Section>
 
-          {/* ── Vault ── */}
+          {/* ── Vault (the library-UX round adds the recovery row) ── */}
           <Section title={settingsContent.vault}>
             <View className="flex-row items-center justify-between gap-3 px-4 py-2">
               <Text className="flex-1 text-base text-ink dark:text-ink-night">
@@ -261,6 +268,37 @@ export function SettingsScreen({
                 label={strings.settings.showLast4}
               />
             </View>
+            {/* The retired nav tab's new home: Trash & recovery, the §5.7
+             *  entry point with its count badge riding the row. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={settingsContent.trashRow}
+              onPress={onOpenTrash}
+              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line px-4 active:opacity-80 dark:border-line-night"
+            >
+              <View className="flex-1 flex-row items-center gap-3">
+                <IcTrash2
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+                <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                  {settingsContent.trashRow}
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-2">
+                {model.trashCount > 0 ? (
+                  <View className="rounded-full bg-brandSoft px-1.5 py-0.5 dark:bg-brandSoft-night">
+                    <Text className="text-xs font-medium text-brand dark:text-brandNight">
+                      {model.trashCount}
+                    </Text>
+                  </View>
+                ) : null}
+                <IcChevronRight
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              </View>
+            </Pressable>
           </Section>
 
           {/* ── Data tools (§113: Import joins Share; read-only hides the
@@ -358,9 +396,9 @@ export function SettingsScreen({
                     setAlsoResetSettings(false);
                     setResetOpen(true);
                   }}
-                  className="min-h-11 self-start items-center justify-center rounded-lg bg-danger px-4 active:opacity-80"
+                  className="min-h-11 self-start items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
                 >
-                  <Text className="text-base font-medium text-onBrand">
+                  <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
                     {resetData.eraseButton}
                   </Text>
                 </Pressable>
@@ -382,11 +420,11 @@ export function SettingsScreen({
           </Section>
 
           {/* ── Diagnostics (§100, D53) — ONLY in perf-instrumented builds.
-           * Un-instrumented builds render nothing: perfEnabled() is a
-           * bundle-time constant, so this card (and the marks feeding it)
-           * do not exist in the normal release path until the §78 build
-           * exports the flag. Rows are this-launch cold-start numbers from
-           * core/perf.ts; §0.5 holds — timestamps only, never values. */}
+           *  Un-instrumented builds render nothing: perfEnabled() is a
+           *  bundle-time constant, so this card (and the marks feeding it)
+           *  do not exist in the normal release path until the §78 build
+           *  exports the flag. Rows are this-launch cold-start numbers from
+           *  core/perf.ts; §0.5 holds — timestamps only, never values. */}
           {perfEnabled() ? (
             <Section title={perfStrings.diagnostics}>
               <View className="gap-2 px-4 py-3">
@@ -397,7 +435,7 @@ export function SettingsScreen({
                     { label: perfStrings.listInteractive, name: "list-interactive" },
                     /* §16/§100: the Quick sheet's marks (wired with Phase 1)
                      * — the owner reads the sheet budget (§3.5: first frame
-                     * ≤ 350 ms) at the v0.12.0 gate. */
+                     *  ≤ 350 ms) at the v0.12.0 gate. */
                     { label: perfStrings.quickSheetOpen, name: "quick-sheet-open" },
                     { label: perfStrings.quickFirstFrame, name: "quick-first-frame" },
                   ] as const

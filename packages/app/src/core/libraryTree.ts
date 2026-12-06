@@ -12,6 +12,12 @@
  * dispatch verb — this module reads only the LibraryModel (itself redacted:
  * values never cross, T3/D12) and resolves to EXISTING verbs. The toast
  * strings match the desktop's v1.18.0 byte-for-byte (cross-app parity).
+ *
+ * The library-UX round adds the sort modes (the same five the desktop's
+ * list header gained) and the folder rows' gap-insert anchors
+ * (parentId/siblingIndex) — the ground the insert-between reorder will
+ * stand on once the core's `moveCategory` verb lands (the desktop's
+ * internal/store/reorder.go semantics; the recipe rides the PR).
  */
 
 import type { LibraryModel, LibraryRow } from "./libraryModel";
@@ -44,6 +50,12 @@ export interface TreeFolderRow {
   readonly name: string;
   /** 0 = top level; children of a depth-d folder render at d+1. */
   readonly depth: number;
+  /** The folder's parent id (null = top level) — the gap-insert scope
+   *  (the desktop's v1.20.0 anchor, ready for the core verb's landing). */
+  readonly parentId: string | null;
+  /** Position among its siblings in the CURRENT display order — the
+   *  gap-insert index anchor ("insert before me"). */
+  readonly siblingIndex: number;
   /** Live entries in the whole subtree (the §41 count). */
   readonly count: number;
   readonly expandable: boolean;
@@ -54,7 +66,7 @@ export interface TreeFolderRow {
 export interface TreeEntryRow {
   readonly rowKind: "item" | "group";
   /** Unique row key — an item appears under its folder AND under every
-   *  group referencing it, so the key carries its position context. */
+   * group referencing it, so the key carries its position context. */
   readonly key: string;
   /** The model's own row (kind matches rowKind; members are item rows). */
   readonly row: LibraryRow;
@@ -65,10 +77,18 @@ export interface TreeEntryRow {
 
 export type TreeRow = TreeFolderRow | TreeEntryRow;
 
-/* ── the derivation ──────────────────────────────────────────────────────── */
+/* ── the sort modes (the tree's picker — the desktop's five, mirrored) ──── */
+
+/** The tree's sort modes: "manual" keeps the vault's own order (folders by
+ * sortOrder, entries by rank — the drag-reorderable one); the rest are the
+ * conventional finding orders for when the library grows. A per-device
+ * display choice — never written to the vault. */
+export type SortMode = "manual" | "name-asc" | "name-desc" | "recent-used" | "recent-added";
+
+export const DEFAULT_SORT_MODE: SortMode = "manual";
 
 /** The desktop's byRank (search.ts compareEntries: pinned → useCount →
- *  lastUsedAt → name) — the flat list's own order, read off LibraryRow. */
+ * lastUsedAt → name) — the flat list's own order, read off LibraryRow. */
 function byRank(a: LibraryRow, b: LibraryRow): number {
   if (b.pinned !== a.pinned) return b.pinned ? 1 : -1;
   if (b.useCount !== a.useCount) return b.useCount - a.useCount;
@@ -78,11 +98,103 @@ function byRank(a: LibraryRow, b: LibraryRow): number {
   return a.name.localeCompare(b.name);
 }
 
+const epoch = (iso: string | null): number => (iso ? Date.parse(iso) || 0 : 0);
+
+/** A folder's recency for the recent-* modes: the newest stamp among its
+ * whole subtree's live entries — a folder is as recent as what you last
+ * copied from it. Categories carry no timestamps of their own. */
+function subtreeStamps(
+  categories: ReadonlyArray<{ id: string; parentId: string | null }>,
+  entries: ReadonlyArray<{ categoryId: string | null; lastUsedAt: string | null; createdAt: string }>,
+): Map<string, { used: number; created: number }> {
+  const out = new Map<string, { used: number; created: number }>();
+  const kidsOf = new Map<string | null, string[]>();
+  for (const c of categories) {
+    const key = c.parentId ?? null;
+    const list = kidsOf.get(key) ?? [];
+    list.push(c.id);
+    kidsOf.set(key, list);
+  }
+  const walk = (id: string): { used: number; created: number } => {
+    const hit = out.get(id);
+    if (hit) return hit;
+    let used = 0;
+    let created = 0;
+    for (const e of entries) {
+      if (e.categoryId === id) {
+        const u = epoch(e.lastUsedAt);
+        const c = epoch(e.createdAt);
+        if (u > used) used = u;
+        if (c > created) created = c;
+      }
+    }
+    for (const kid of kidsOf.get(id) ?? []) {
+      const sub = walk(kid);
+      if (sub.used > used) used = sub.used;
+      if (sub.created > created) created = sub.created;
+    }
+    const best = { used, created };
+    out.set(id, best);
+    return best;
+  };
+  for (const c of categories) walk(c.id);
+  return out;
+}
+
+/** Folders in the mode's order. Manual = the vault's own (sortOrder, name). */
+function folderComparator(
+  mode: SortMode,
+  stamps: Map<string, { used: number; created: number }> | null,
+): (a: { id: string; name: string; sortOrder: number }, b: { id: string; name: string; sortOrder: number }) => number {
+  if (mode === "name-asc" || mode === "name-desc") {
+    const dir = mode === "name-asc" ? 1 : -1;
+    return (a, b) => a.name.localeCompare(b.name) * dir;
+  }
+  if (mode === "recent-used" || mode === "recent-added") {
+    const key = mode === "recent-used" ? "used" : "created";
+    return (a, b) => {
+      const ea = stamps?.get(a.id)?.[key] ?? 0;
+      const eb = stamps?.get(b.id)?.[key] ?? 0;
+      if (eb !== ea) return eb - ea;
+      return a.name.localeCompare(b.name);
+    };
+  }
+  return (a, b) =>
+    a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name);
+}
+
+/** Entries (groups and items alike) in the mode's order. */
+function entryComparator(mode: SortMode): (a: LibraryRow, b: LibraryRow) => number {
+  if (mode === "name-asc" || mode === "name-desc") {
+    const dir = mode === "name-asc" ? 1 : -1;
+    return (a, b) => a.name.localeCompare(b.name) * dir;
+  }
+  if (mode === "recent-used") {
+    return (a, b) => {
+      const ea = epoch(a.lastUsedAt);
+      const eb = epoch(b.lastUsedAt);
+      if (eb !== ea) return eb - ea;
+      return a.name.localeCompare(b.name);
+    };
+  }
+  if (mode === "recent-added") {
+    return (a, b) => {
+      const ea = epoch(a.createdAt);
+      const eb = epoch(b.createdAt);
+      if (eb !== ea) return eb - ea;
+      return a.name.localeCompare(b.name);
+    };
+  }
+  return byRank;
+}
+
+/* ── the derivation ──────────────────────────────────────────────────────── */
+
 /** The entry rows of one folder (groups, then loose items — ranked); root
- *  level: null. A dangling categoryId renders at the root (the envelope
- *  can carry one; the desktop's All view shows those too). The TREE shows
- *  only the folder's own direct entries — descendants render under their
- *  own folder rows (unlike the flat category view, §41's subtree rule). */
+ * level: null. A dangling categoryId renders at the root (the envelope
+ * can carry one; the desktop's All view shows those too). The TREE shows
+ * only the folder's own direct entries — descendants render under their
+ * own folder rows (unlike the flat category view, §41's subtree rule). */
 function entriesOf(
   model: LibraryModel,
   folderId: string | null,
@@ -98,15 +210,26 @@ function entriesOf(
 
 /**
  * buildTreeRows — the visible tree rows, in order: per folder — subfolders
- * (`sortOrder`, then name) → groups → loose items (the flat list's own
- * rank); group children in the group's own `itemIds` order
- * (reorderGroupItems manages exactly that); live entries only (the model
- * holds exactly the live ones). The root: top folders → root groups →
- * uncategorized loose items. Starts fully expanded; `collapsed` carries the
- * session's collapsed folder/group ids (nothing is written to the vault).
+ * (`sortOrder`, then name, unless the sort mode reorders them) → groups →
+ * loose items (the flat list's own rank, or the mode's order), group
+ * children in the group's own `itemIds` order (reorderGroupItems manages
+ * exactly that), live entries only (the model holds exactly the live
+ * ones). The root: top folders → root groups → uncategorized loose items.
+ * Starts fully expanded; `collapsed` carries the session's collapsed
+ * folder/group ids (nothing is written to the vault).
  */
-export function buildTreeRows(model: LibraryModel, collapsed: ReadonlySet<string>): TreeRow[] {
+export function buildTreeRows(
+  model: LibraryModel,
+  collapsed: ReadonlySet<string>,
+  sortMode: SortMode = DEFAULT_SORT_MODE,
+): TreeRow[] {
   const out: TreeRow[] = [];
+  const stamps =
+    sortMode === "recent-used" || sortMode === "recent-added"
+      ? subtreeStamps(model.categoryNodes, model.rows)
+      : null;
+  const folderCmp = folderComparator(sortMode, stamps);
+  const entryCmp = entryComparator(sortMode);
 
   const itemRow = (row: LibraryRow, depth: number, ctx: string): TreeEntryRow => ({
     rowKind: "item",
@@ -129,7 +252,7 @@ export function buildTreeRows(model: LibraryModel, collapsed: ReadonlySet<string
   });
 
   /** A group's live members, in `itemIds` order (membersOf's own rule:
-   *  tombstoned/missing ids are not members — libraryModel.ts). */
+   * tombstoned/missing ids are not members — libraryModel.ts). */
   const membersOf = (row: LibraryRow): LibraryRow[] => {
     const members: LibraryRow[] = [];
     for (const id of row.itemIds) {
@@ -143,7 +266,7 @@ export function buildTreeRows(model: LibraryModel, collapsed: ReadonlySet<string
 
   const emitEntries = (folderId: string | null, depth: number, ctx: string) => {
     const { groups, items } = entriesOf(model, folderId);
-    for (const g of [...groups].sort(byRank)) {
+    for (const g of [...groups].sort(entryCmp)) {
       out.push(groupRow(g, depth, ctx));
       if (!collapsed.has(g.id) && !g.isDocument) {
         for (const m of membersOf(g)) {
@@ -151,17 +274,17 @@ export function buildTreeRows(model: LibraryModel, collapsed: ReadonlySet<string
         }
       }
     }
-    for (const it of [...items].sort(byRank)) {
+    for (const it of [...items].sort(entryCmp)) {
       out.push(itemRow(it, depth, ctx));
     }
   };
 
-  const emitFolder = (id: string, depth: number) => {
+  const emitFolder = (id: string, depth: number, siblingIndex: number) => {
     const node = model.categoryNodes.find((c) => c.id === id);
     if (node === undefined) return;
     const children = model.categoryNodes
       .filter((c) => c.parentId === id)
-      .sort((a, b) => (a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name)));
+      .sort(folderCmp);
     const { groups, items } = entriesOf(model, id);
     const hasContent = children.length > 0 || groups.length > 0 || items.length > 0;
     const expanded = !collapsed.has(id);
@@ -171,24 +294,24 @@ export function buildTreeRows(model: LibraryModel, collapsed: ReadonlySet<string
       id,
       name: node.name,
       depth,
+      parentId: node.parentId,
+      siblingIndex,
       count: node.entryCount,
       expandable: hasContent,
       expanded,
     });
     if (expanded) {
-      for (const child of children) {
-        emitFolder(child.id, depth + 1);
-      }
+      children.forEach((child, i) => emitFolder(child.id, depth + 1, i));
       emitEntries(id, depth + 1, `f:${id}`);
     }
   };
 
-  /* The root: top folders (sortOrder, name) → root groups → root items. */
+  /* The root: top folders (the mode's order) → root groups → root items. */
   const tops = model.categoryNodes
     .filter((c) => c.parentId === null)
-    .sort((a, b) => (a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name)));
+    .sort(folderCmp);
   for (const top of tops) {
-    emitFolder(top.id, 0);
+    emitFolder(top.id, 0, 0);
   }
   emitEntries(null, 0, "r");
   return out;
@@ -199,7 +322,10 @@ export function buildTreeRows(model: LibraryModel, collapsed: ReadonlySet<string
 export type DropAction =
   | {
       readonly op: "move";
-      readonly verb: "updateItem" | "updateGroup" | "addItemsToGroup" | "setCategoryParent";
+      /** The moveCategory verb joins when the core's insert-between reorder
+       * lands (the desktop's internal/store/reorder.go semantics — the PR
+       * carries the recipe); nothing produces it yet. */
+      readonly verb: "updateItem" | "updateGroup" | "addItemsToGroup" | "setCategoryParent" | "moveCategory";
       readonly payload: Record<string, unknown>;
       readonly toast: string;
     }
@@ -242,8 +368,8 @@ export function folderDepth(model: LibraryModel, id: string): number {
 }
 
 /** Kind-level acceptance (the highlight predicate): item → folder/group/
- *  root; group → folder/root; folder → folder/root. Exact rules (member
- *  checks, cycles, depth) live in resolveDrop, which toasts the reasons. */
+ * root; group → folder/root; folder → folder/root. Exact rules (member
+ * checks, cycles, depth) live in resolveDrop, which toasts the reasons. */
 export function acceptsDrop(drag: DragDescriptor, target: DropTarget): boolean {
   if (drag.kind === "item") return true;
   return target.kind !== "group";
@@ -396,7 +522,7 @@ export function resolveDrop(
 /* ── the drag hit-test (the gesture engine's pure half, §118 decision 4) ── */
 
 /** One measured row rectangle (the finger's frame of reference — the
- *  registry fills these from the view's own measurements at drag start). */
+ * registry fills these from the view's own measurements at drag start). */
 export interface RowRect {
   readonly key: string;
   readonly y: number;
@@ -404,7 +530,7 @@ export interface RowRect {
 }
 
 /** The row whose rectangle contains `y` (the largest top ≤ y < top+height);
- *  a null return means the finger is in no row (the gaps between rows). */
+ * a null return means the finger is in no row (the gaps between rows). */
 export function hitTestRow(rects: ReadonlyArray<RowRect>, y: number): string | null {
   let best: RowRect | null = null;
   for (const r of rects) {

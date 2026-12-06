@@ -87,6 +87,14 @@ export const tokens = {
     colorDangerFill: "#CB263A", // var(--red-600) — delete buttons; white text = 5.4:1
     colorDangerText: "#951B2A", // var(--red-700)
     colorWarningText: "#8E4000", // var(--amber-700)
+    /* The pastel danger fill (the delete buttons' resting state — the
+       "filled with pastel red" ask, the desktop's --danger-soft-bg verbatim):
+       a soft red surface carrying the deep danger text; the solid
+       colorDangerFill stays the pressed/destructive-emphasis voice. */
+    dangerSoftBg: "#F9E2E4",
+    /* Decorative glyph ink (drag grips): deliberately fainter than textMuted
+       — an affordance, never text (the "too dark" ask). */
+    textFaint: "#8D9AAF",
 
     /* Backdrop / canvas */
     backdropBase: "#F3F6F9", // flat canvas (BW background-alt)
@@ -146,6 +154,11 @@ export const tokens = {
     colorDangerFill: "#E05468", // lightened for AA — dark on-primary text = 4.69:1 (v1.3.1)
     colorDangerText: "#FF4E63", // BW dark danger-600
     colorWarningText: "#FFBF00",
+    /* The pastel danger resting fill, dark (the desktop's dark
+       --danger-soft-bg verbatim — #FF4E63 on it = 4.60:1, AA). */
+    dangerSoftBg: "#382129",
+    /* Fainter than dark textMuted — the drag-grip whisper ink. */
+    textFaint: "#6E7F9B",
 
     /* Backdrop / canvas */
     backdropBase: "#121A27",

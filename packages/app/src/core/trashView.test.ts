@@ -15,7 +15,7 @@
  *    four actions the view and the shell wire.
  * 3. WIRING (source scan, the §89/§100 pattern): the view dispatches the
  *    three trash actions and shows §8.2's exact toasts; the trash list
- *    wires the §89 measured top-pin; the tab shell carries the bar (three
+ *    wires the §89 measured top-pin; the tab shell carries the bar (four
  *    tabs), the §99 key affordance, the hoisted sheets, and the tab-shaped
  *    back rule.
  *
@@ -258,20 +258,22 @@ describe("§112 the wiring scan (D36 source discipline)", () => {
     expect(view).toContain("top.contentContainerStyle");
   });
 
-  it("the tab shell carries the bar (three tabs), the §99 key affordance, and the hoisted sheets", () => {
+  it("the tab shell carries the bar (four tabs), the §99 key affordance, and the hoisted sheets", () => {
     const shell = src("../ui/TabShell.tsx");
     expect(shell).toContain("<QuickSheet");
     expect(shell).toContain("<EditorSheet");
     expect(shell).toContain("<TrashView");
     expect(shell).toContain("accessibilityLabel={quick.summon}");
-    expect(shell).toContain("tabs.library");
-    expect(shell).toContain("tabs.trash");
+    expect(shell).toContain("tabs.home");
+    expect(shell).toContain("tabs.favorites");
     expect(shell).toContain("tabs.settings");
+    expect(shell).toContain("tabs.recent");
   });
 
-  it("back returns to the Library from the other tabs (§3.2, tab-shaped)", () => {
+  it("back returns to Home from the other tabs, and to Settings from its trash sub-view (§3.2, tab-shaped)", () => {
     const shell = src("../ui/TabShell.tsx");
     expect(shell).toContain("hardwareBackPress");
-    expect(shell).toContain('setActiveTab("library")');
+    expect(shell).toContain('setActiveTab("home")');
+    expect(shell).toContain("setTrashOpen(false)");
   });
 });

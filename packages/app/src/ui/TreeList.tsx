@@ -16,6 +16,15 @@
  * Read-only hides every grip (§114: the affordances agree with the
  * dispatches). A folder long-press opens the "New subfolder in …" sheet —
  * `createCategory {name, parentId}` — closing the nested-folder gap.
+ *
+ * The library-UX round lands the touch-drag repairs: the FOLDER rows
+ * indent by their tree depth (subfolders read as subfolders at last), the
+ * grip whispers in the faint ink, resting the finger on a closed folder
+ * for ~600 ms auto-expands it (the desktop's hover-expand analog), and
+ * holding the drag near the list's top/bottom edge auto-scrolls it — the
+ * "barely drags a folder into another folder" report answered on every
+ * axis. The tree also takes the sort mode now (the same five the desktop
+ * header gained — a per-device choice, never in the vault).
  */
 
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -41,6 +50,7 @@ import {
   type DragDescriptor,
   type DropTarget,
   type RowRect,
+  type SortMode,
   type TreeRow,
 } from "../core/libraryTree";
 import { library, tree as treeStrings } from "../strings";
@@ -55,6 +65,14 @@ const DRAG_CANCEL_SLOP = 12;
 const INDENT_PER_LEVEL = 16;
 /** The root strip's synthetic rect covers the void below the rows. */
 const ROOT_VOID_HEIGHT = 600;
+/** Resting the drag on a closed folder this long expands it (the desktop's
+ *  hover-expand analog, voiced for touch). */
+const HOVER_EXPAND_MS = 600;
+/** The auto-scroll edge band (dp from the topmost/bottom-most mounted row)
+ *  and the step it scrolls per beat. */
+const AUTOSCROLL_EDGE = 64;
+const AUTOSCROLL_STEP = 56;
+const AUTOSCROLL_BEAT = 180;
 
 /** A registered row element (RN's new typing hands refs back as opaque
  *  elements; `measureInWindow` is the runtime contract we rely on). */
@@ -72,6 +90,9 @@ export interface TreeListProps {
   dark: boolean;
   /** The ✓ copy feedback's live row id. */
   copiedId: string | null;
+  /** The library-UX round: the tree's sort mode (the header picker's
+   *  choice — Manual · A→Z · Z→A · Recently used · Recently added). */
+  sortMode: SortMode;
   onOpenRow: (row: LibraryRow) => void;
   onCopyRow: (row: LibraryRow) => void;
   onLongPressRow: (row: LibraryRow) => void;
@@ -176,8 +197,10 @@ function DragGrip({
       className="min-h-11 min-w-11 items-center justify-center"
       {...handlers.panHandlers}
     >
+      {/* The faint ink: the grip is an affordance, not content — it
+          whispers until the finger finds it (the "too dark" ask). */}
       <IcGripVertical
-        className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+        className="h-5 w-5 text-ink-faint dark:text-ink-faint-night"
         accessibilityElementsHidden
       />
     </View>
@@ -185,7 +208,7 @@ function DragGrip({
 }
 
 export function TreeList(props: TreeListProps) {
-  const { model, dispatch, readOnly, dark, copiedId, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, showToast, top } = props;
+  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, showToast, top } = props;
 
   /* Session-only expand state — starts fully expanded, never written to
    * the vault (the desktop's own rule). */
@@ -202,8 +225,24 @@ export function TreeList(props: TreeListProps) {
   const rowRefs = useRef<Map<string, MeasurableElement>>(new Map());
   const dragRef = useRef<DragState | null>(null);
   const dragRowRef = useRef<TreeRow | null>(null);
+  /* The live rows, read by the stable move handler (rows re-derive on
+   * every expand/collapse — the ref keeps onDragMove's identity still). */
+  const rowsRef = useRef<TreeRow[]>([]);
+  /* The list itself — the auto-scroll's scrollToOffset target — plus the
+   * live scroll offset (window-coord hit-testing needs both). */
+  const listRef = useRef<FlatList<TreeRow>>(null);
+  const scrollY = useRef(0);
+  /* Hover-to-expand: the closed folder under the finger + its pending
+   * timer; auto-scroll: the live direction + its beat interval + the
+   * last move's page-Y. */
+  const hoverExpandId = useRef<string | null>(null);
+  const hoverExpandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoScrollDir = useRef(0);
+  const autoScrollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastPageY = useRef(0);
 
-  const rows = useMemo(() => buildTreeRows(model, collapsed), [model, collapsed]);
+  const rows = useMemo(() => buildTreeRows(model, collapsed, sortMode), [model, collapsed, sortMode]);
+  rowsRef.current = rows;
 
   const toggle = useCallback((id: string) => {
     setCollapsed((prev) => {
@@ -217,7 +256,7 @@ export function TreeList(props: TreeListProps) {
   /* ── the drag engine ─────────────────────────────────────────────────── */
 
   /** The drop target a hovered key maps to (folder/group rows; the root
-   *  strip; null = an item row or a gap). */
+   * strip; null = an item row or a gap). */
   const targetOfKey = useCallback(
     (key: string | null): DropTarget | null => {
       if (key === null) return null;
@@ -272,23 +311,105 @@ export function TreeList(props: TreeListProps) {
     [rows, measureRows],
   );
 
-  const onDragMove = useCallback((pageY: number) => {
-    const st = dragRef.current;
-    if (st === null) return;
-    const hovered = hitTestRow(rects.current, pageY);
-    if (hovered !== st.hoverKey) {
-      st.hoverKey = hovered;
-      /* Only re-render when the hover actually changes — 60 move events
-       * with one state change each is the jank the §3.5 budgets refuse. */
-      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered });
-    }
-  }, []);
+  /* Hover-to-expand: rest the finger on a closed folder row for a beat and
+   * it opens — the touch analog of the desktop's hover-expand; moving on
+   * or dropping cancels the pending expand. */
+  const armHoverExpand = useCallback(
+    (folderId: string | null) => {
+      if (hoverExpandId.current === folderId) {
+        return;
+      }
+      hoverExpandId.current = folderId;
+      if (hoverExpandTimer.current !== null) {
+        clearTimeout(hoverExpandTimer.current);
+        hoverExpandTimer.current = null;
+      }
+      if (folderId !== null) {
+        hoverExpandTimer.current = setTimeout(() => {
+          hoverExpandTimer.current = null;
+          toggle(folderId);
+          /* The rows re-derive on the next render — re-measure once the
+           * new layout lands (twice: once for the row swap, once for the
+           * settle; cheap either way — the mounted set is small). */
+          setTimeout(measureRows, 150);
+          setTimeout(measureRows, 350);
+        }, HOVER_EXPAND_MS);
+      }
+    },
+    [toggle, measureRows],
+  );
+
+  /* Auto-scroll: holding the drag inside the top/bottom edge band scrolls
+   * the list one step per beat (and re-measures — the finger's window
+   * coordinate is fixed, the content moves under it). */
+  const setAutoScroll = useCallback(
+    (dir: number) => {
+      if (autoScrollDir.current === dir) {
+        return;
+      }
+      autoScrollDir.current = dir;
+      if (autoScrollTimer.current !== null) {
+        clearInterval(autoScrollTimer.current);
+        autoScrollTimer.current = null;
+      }
+      if (dir !== 0) {
+        autoScrollTimer.current = setInterval(() => {
+          const next = Math.max(0, scrollY.current + dir * AUTOSCROLL_STEP);
+          listRef.current?.scrollToOffset({ offset: next, animated: false });
+          measureRows();
+        }, AUTOSCROLL_BEAT);
+      }
+    },
+    [measureRows],
+  );
+
+  const onDragMove = useCallback(
+    (pageY: number) => {
+      const st = dragRef.current;
+      if (st === null) return;
+      lastPageY.current = pageY;
+      const hovered = hitTestRow(rects.current, pageY);
+      /* Hover-to-expand: over a CLOSED folder row → arm the timer. */
+      let expandId: string | null = null;
+      const hoveredRow = rowsRef.current.find((r) => r.key === hovered);
+      if (
+        hoveredRow !== undefined &&
+        hoveredRow.rowKind === "folder" &&
+        !hoveredRow.expanded
+      ) {
+        expandId = hoveredRow.id;
+      }
+      armHoverExpand(expandId);
+      /* Auto-scroll: inside the top/bottom edge band of the mounted rows
+       * (the root strip's synthetic rect counts — the void below the last
+       * row scrolls too, exactly like the desktop's empty area). */
+      let minY = Infinity;
+      let maxBottom = -Infinity;
+      for (const r of rects.current) {
+        if (r.y < minY) minY = r.y;
+        if (r.y + r.height > maxBottom) maxBottom = r.y + r.height;
+      }
+      let dir = 0;
+      if (minY !== Infinity && pageY < minY + AUTOSCROLL_EDGE) dir = -1;
+      else if (maxBottom !== -Infinity && pageY > maxBottom - AUTOSCROLL_EDGE) dir = 1;
+      setAutoScroll(dir);
+      if (hovered !== st.hoverKey) {
+        st.hoverKey = hovered;
+        /* Only re-render when the hover actually changes — 60 move events
+         * with one state change each is the jank the §3.5 budgets refuse. */
+        setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered });
+      }
+    },
+    [armHoverExpand, setAutoScroll],
+  );
 
   const onDragEnd = useCallback(
     (completed: boolean) => {
       const st = dragRef.current;
       dragRef.current = null;
       setDragState(null);
+      armHoverExpand(null);
+      setAutoScroll(0);
       if (!completed || st === null) return;
       const target = targetOfKey(st.hoverKey);
       if (target === null) return; /* released in a gap / on an item row */
@@ -312,7 +433,7 @@ export function TreeList(props: TreeListProps) {
       }
       showToast(action.toast); /* the no-op explanation / the refusal */
     },
-    [model, dispatch, showToast, onModelChanged, targetOfKey],
+    [model, dispatch, showToast, onModelChanged, targetOfKey, armHoverExpand, setAutoScroll],
   );
 
   /* ── the subfolder sheet (§118: createCategory with parentId) ────────── */
@@ -377,7 +498,13 @@ export function TreeList(props: TreeListProps) {
                 ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                 : "border-line bg-surface"
             }`}
-            style={isDragged ? { opacity: 0.6 } : undefined}
+            /* The library-UX round: subfolders indent by their depth —
+             * "Folder Main" and "Folder-sub" finally read as parent and
+             * child (the owner's sketch). */
+            style={{
+              paddingLeft: 12 + item.depth * INDENT_PER_LEVEL,
+              ...(isDragged ? { opacity: 0.6 } : undefined),
+            }}
           >
             <View className="min-w-6 items-center justify-center">
               {item.expanded ? (
@@ -474,9 +601,14 @@ export function TreeList(props: TreeListProps) {
   return (
     <>
       <FlatList
+        ref={listRef}
         data={rows}
         keyExtractor={(row) => row.key}
         keyboardShouldPersistTaps="handled"
+        onScroll={(event) => {
+          scrollY.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
         onLayout={(event) => {
           top.onLayout(event);
           perfMark("list-interactive");

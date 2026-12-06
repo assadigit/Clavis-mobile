@@ -20,8 +20,8 @@
  *
  * The per-icon deep imports (dist/esm/icons/<name>) are deliberate: the
  * package's root entry re-exports all 1,600+ icons and Metro does not
- * tree-shake the barrel — the fifteen marks below keep the bundle and the
- * §3.5 cold-start budget where they were. The version is pinned EXACT in
+ * tree-shake the barrel — the marks below keep the bundle and the §3.5
+ * cold-start budget where they were. The version is pinned EXACT in
  * package.json because the deep paths are a dist-layout contract; the
  * shapes are declared in src/lucide-icons.d.ts (the package ships types
  * only at its root — the emoji-data.d.ts precedent).
@@ -37,6 +37,7 @@
 import { cssInterop } from "nativewind";
 import type { LucideIcon } from "lucide-react-native";
 import AlignLeft from "lucide-react-native/dist/esm/icons/align-left";
+import ArrowDownUp from "lucide-react-native/dist/esm/icons/arrow-down-up";
 import Check from "lucide-react-native/dist/esm/icons/check";
 import ChevronDown from "lucide-react-native/dist/esm/icons/chevron-down";
 import ChevronLeft from "lucide-react-native/dist/esm/icons/chevron-left";
@@ -45,11 +46,16 @@ import Copy from "lucide-react-native/dist/esm/icons/copy";
 import FileText from "lucide-react-native/dist/esm/icons/file-text";
 import Folder from "lucide-react-native/dist/esm/icons/folder";
 import GripVertical from "lucide-react-native/dist/esm/icons/grip-vertical";
+import History from "lucide-react-native/dist/esm/icons/history";
+import Home from "lucide-react-native/dist/esm/icons/home";
 import Key from "lucide-react-native/dist/esm/icons/key";
 import Layers from "lucide-react-native/dist/esm/icons/layers";
 import Pin from "lucide-react-native/dist/esm/icons/pin";
 import Plus from "lucide-react-native/dist/esm/icons/plus";
 import Search from "lucide-react-native/dist/esm/icons/search";
+import Settings from "lucide-react-native/dist/esm/icons/settings";
+import Star from "lucide-react-native/dist/esm/icons/star";
+import Trash2 from "lucide-react-native/dist/esm/icons/trash-2";
 import X from "lucide-react-native/dist/esm/icons/x";
 
 /** The Lucide ↔ NativeWind bridge: a className's resolved style becomes
@@ -97,3 +103,16 @@ export const IcX = withClasses(X);
 export const IcPlus = withClasses(Plus);
 /** The drag grip (the desktop tree-row's GripVertical). */
 export const IcGripVertical = withClasses(GripVertical);
+/* ── the library-UX round: the nav bar's four + the picker's marks ── */
+/** The Home tab (the desktop sidebar's vault-home voice). */
+export const IcHome = withClasses(Home);
+/** The Favorites tab + the favorite/star toggle (one star, both apps). */
+export const IcStar = withClasses(Star);
+/** The Settings tab (the gear). */
+export const IcSettings = withClasses(Settings);
+/** The Recent tab (the desktop's History clock). */
+export const IcHistory = withClasses(History);
+/** The in-Settings Trash & recovery row. */
+export const IcTrash2 = withClasses(Trash2);
+/** The sort picker's leading mark (the desktop's ArrowDownUp). */
+export const IcArrowDownUp = withClasses(ArrowDownUp);

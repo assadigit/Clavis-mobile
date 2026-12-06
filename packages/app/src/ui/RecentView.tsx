@@ -1,0 +1,273 @@
+/**
+ * The Recent tab (the library-UX round): everything used or opened — the
+ * §5.1 lastUsedAt contract (the core bumps it on every successful copy and
+ * on every open that rides MarkUsed) — newest first, grouped **Today /
+ * Yesterday / This week / Earlier** (the owner's answered shape).
+ *
+ * Rows are the shared EntryRow anatomy; tap opens the entry's detail on
+ * Home (the shell's hand-off), the copy button copies with the ✓ toast,
+ * long-press opens the action card — the Favorites tab's own trio, the
+ * same file's twin.
+ *
+ * §81 discipline: button/header/alert roles only. Tokens only.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, View } from "react-native";
+import { AppText as Text } from "./AppText";
+import type { LibraryModel, LibraryRow } from "../core/libraryModel";
+import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
+import type { DispatchFn } from "./EntryDetail";
+import { copyToastText, runCopy } from "./EntryDetail";
+import type { EditorTarget } from "./EditorSheet";
+import { EntryRow } from "./EntryRow";
+import { onTogglePin } from "./QuickSheet";
+import { Toast, useToast } from "./Toast";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import { editorToasts, quick, recentView, strings } from "../strings";
+
+/** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
+const COPIED_FEEDBACK_MS = 1400;
+/** §5.7: the delete toast's Undo window (8 s, desktop parity). */
+const UNDO_MS = 8000;
+
+/* ── the grouping (pure — the day math, local midnight boundaries) ────── */
+
+type RecentBucket = "today" | "yesterday" | "thisWeek" | "earlier";
+
+/** One flat-list item: a section header or an entry row. */
+type RecentItem =
+  | { readonly kind: "header"; readonly key: string; readonly label: string }
+  | { readonly kind: "row"; readonly key: string; readonly row: LibraryRow };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The local-midnight start of `d`'s day (the groups read off the owner's
+ *  clock, not UTC — "Today" means today where they stand). */
+function dayStart(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/** Which bucket an ISO-8601 lastUsedAt falls into, relative to `now`. */
+export function bucketOf(iso: string, now: Date): RecentBucket {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) {
+    return "earlier";
+  }
+  const today = dayStart(now);
+  if (t >= today) {
+    return "today";
+  }
+  if (t >= today - DAY_MS) {
+    return "yesterday";
+  }
+  if (t >= today - 7 * DAY_MS) {
+    return "thisWeek";
+  }
+  return "earlier";
+}
+
+const LABELS: Record<RecentBucket, string> = {
+  today: recentView.today,
+  yesterday: recentView.yesterday,
+  thisWeek: recentView.thisWeek,
+  earlier: recentView.earlier,
+};
+
+/* ── the view ───────────────────────────────────────────────────────────── */
+
+export function RecentView({
+  model,
+  dispatch,
+  onOpenRow,
+  onOpenEditor,
+  onModelChanged,
+}: {
+  model: LibraryModel;
+  dispatch: DispatchFn;
+  /** Opens the entry's detail on Home (the shell's hand-off). */
+  onOpenRow: (row: LibraryRow) => void;
+  onOpenEditor: (target: EditorTarget) => void;
+  /** After a favorite/delete from the action card — the model re-reads. */
+  onModelChanged: () => void;
+}) {
+  const { toast, show, dismiss } = useToast();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  /** The long-press action card's row (null = closed). */
+  const [actionRow, setActionRow] = useState<LibraryRow | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* §89: the measured top-pin — every vertical scroller pins its content
+   *  from the top by measurement (the topAlign gate's one rule). */
+  const top = useTopAlignedScroll();
+
+  /* Newest first, bucketed as the sections render (one pass; the buckets
+   * are contiguous in a descending sort — the header only changes when the
+   * bucket does). */
+  const sections = useMemo((): RecentItem[] => {
+    const now = new Date();
+    const used = model.rows
+      .filter((r) => r.lastUsedAt !== null)
+      .sort((a, b) => Date.parse(b.lastUsedAt ?? "") - Date.parse(a.lastUsedAt ?? ""));
+    const out: RecentItem[] = [];
+    let last: RecentBucket | null = null;
+    for (const row of used) {
+      const bucket = bucketOf(row.lastUsedAt ?? "", now);
+      if (bucket !== last) {
+        out.push({ kind: "header", key: `h:${bucket}`, label: LABELS[bucket] });
+        last = bucket;
+      }
+      out.push({ kind: "row", key: `r:${row.id}`, row });
+    }
+    return out;
+  }, [model]);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimer.current !== null) {
+        clearTimeout(copiedTimer.current);
+      }
+    };
+  }, []);
+
+  const copyEntry = useCallback(
+    (row: LibraryRow) => {
+      const outcome = runCopy(dispatch, row.kind, row.id);
+      show(copyToastText(outcome), { check: outcome.ok });
+      if (outcome.ok) {
+        setCopiedId(row.id);
+        if (copiedTimer.current !== null) {
+          clearTimeout(copiedTimer.current);
+        }
+        copiedTimer.current = setTimeout(() => setCopiedId(null), COPIED_FEEDBACK_MS);
+      }
+    },
+    [dispatch, show],
+  );
+
+  /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
+  const showUndoToast = useCallback(
+    (text: string, undoToken: string) => {
+      show(text, {
+        actionLabel: strings.undo.toast("").action,
+        onAction: () => {
+          try {
+            dispatch("undoDelete", { undoToken });
+            onModelChanged();
+          } catch {
+            // An expired/failed undo lands as a no-op; the toast is gone.
+          }
+        },
+        duration: UNDO_MS,
+      });
+    },
+    [dispatch, onModelChanged, show],
+  );
+
+  const handleRowDelete = useCallback(
+    (row: LibraryRow) => {
+      setActionRow(null);
+      try {
+        const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
+        if (r["ok"] === true && typeof r["undoToken"] === "string") {
+          onModelChanged();
+          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          return;
+        }
+        if (r["ok"] === true) {
+          onModelChanged();
+          return;
+        }
+        show(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+      } catch {
+        show(editorToasts.deleteFailed);
+      }
+    },
+    [dispatch, onModelChanged, show, showUndoToast],
+  );
+
+  return (
+    <View className="flex-1">
+      <View className="flex-1 gap-3 px-4 py-4">
+        <Text
+          accessibilityRole="header"
+          className="text-xl font-semibold text-ink dark:text-ink-night"
+        >
+          {recentView.title}
+        </Text>
+        <FlatList
+          data={sections}
+          keyExtractor={(item) => item.key}
+          keyboardShouldPersistTaps="handled"
+          onLayout={top.onLayout}
+          contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
+          renderItem={({ item }) =>
+            item.kind === "header" ? (
+              <Text className="pt-2 text-xs font-semibold uppercase tracking-widest text-ink-muted dark:text-ink-muted-night">
+                {item.label}
+              </Text>
+            ) : (
+              <EntryRow
+                row={item.row}
+                copied={copiedId === item.row.id}
+                onOpen={() => onOpenRow(item.row)}
+                onCopy={() => copyEntry(item.row)}
+                onLongPress={() => setActionRow(item.row)}
+              />
+            )
+          }
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center gap-2 py-12">
+              <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+                {recentView.emptyHint}
+              </Text>
+            </View>
+          }
+        />
+      </View>
+      <Toast toast={toast} onDismiss={dismiss} />
+      {/* The long-press action card — the Library's own card (§111.5). */}
+      {actionRow !== null ? (
+        <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
+          <ActionCardHeader
+            kind={actionRow.kind}
+            isSecret={actionRow.isSecret}
+            isDocument={actionRow.isDocument}
+            icon={actionRow.icon}
+            name={actionRow.name}
+          />
+          <View className="pb-2">
+            <ActionRow
+              label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
+              onPress={() => {
+                const row = actionRow;
+                setActionRow(null);
+                copyEntry(row);
+              }}
+            />
+            {model.readOnly ? null : (
+              <>
+                <ActionRow
+                  label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                  onPress={() => {
+                    onTogglePin(dispatch, actionRow);
+                    setActionRow(null);
+                    onModelChanged();
+                  }}
+                />
+                <ActionRow
+                  label={quick.actionEdit}
+                  onPress={() => {
+                    const row = actionRow;
+                    setActionRow(null);
+                    onOpenEditor(row.kind === "group" ? { mode: "editGroup", row } : { mode: "editItem", row });
+                  }}
+                />
+                <ActionRow label={quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
+              </>
+            )}
+          </View>
+        </ActionCard>
+      ) : null}
+    </View>
+  );
+}

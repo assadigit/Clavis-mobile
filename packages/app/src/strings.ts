@@ -105,8 +105,8 @@ export const detail = {
   key: "Key",
   members: "Members",
   /* §59 (Phase 2.5): the custom-fields card — the names are state metadata
-   * (always visible); the values are secret-class and show only through the
-   * detail's on-demand read (the same getValue that reveals the value). */
+   * (always visible); the values are secret-class and show only through
+   * the detail's on-demand read (the same getValue that reveals the value). */
   fields: "Custom fields",
   used: (n: number) => `Used ${n} ${n === 1 ? "time" : "times"}`,
   neverUsed: "Not used yet",
@@ -118,6 +118,12 @@ export const detail = {
   shareSheetTitleItem: "Share item",
   shareSheetTitleGroup: "Share group",
   shareFailed: "Could not share. Try again.",
+  /* The library-UX round: the whole-document editor's entry point on a
+   * document group's detail (the §40 "later" promise, kept). */
+  editDocument: "Edit document",
+  /* The favorite toggle's a11y/label voice (one star, both apps). */
+  favorite: "Favorite",
+  unfavorite: "Unfavorite",
 } as const;
 
 /**
@@ -186,7 +192,9 @@ export const editorFields = {
   tags: "Tags",
   tagsPlaceholder: "Comma-separated",
   secret: "Secret",
-  pinned: "Pinned",
+  /* The library-UX round: the pinned switch speaks Favorites now — one
+   * star, one concept, both apps (the flag itself is unchanged). */
+  pinned: "Favorite",
   /* §59 (Phase 2.5): the Custom fields section — desktop item-editor.tsx
    * verbatim where the desktop has the words (the header, the add/remove
    * affordances, the empty hint); the a11y labels mobile-voiced. */
@@ -261,6 +269,65 @@ export const settingsContent = {
   groups: (n: number) => `${n} ${n === 1 ? "group" : "groups"}`,
   folders: (n: number) => `${n} ${n === 1 ? "folder" : "folders"}`,
   exportFailed: "The export was not saved.",
+  /* The library-UX round: the Trash & recovery row — the recovery entry
+   * point that replaced the navbar's Trash tab (the owner's ask). */
+  trashRow: "Trash & recovery",
+} as const;
+
+/**
+ * The Favorites tab (the library-UX round): every starred entry — items,
+ * groups and document notes alike (folders excluded — they browse in the
+ * tree), the vault's `pinned` flag surfaced at last. Proposed §8.2 keys:
+ * `favorites.*`.
+ */
+export const favorites = {
+  title: "Favorites",
+  emptyHint: "Star an entry from its long-press card — favorites collect here.",
+} as const;
+
+/**
+ * The Recent tab (the library-UX round): everything used or opened, newest
+ * first, grouped Today / Yesterday / This week / Earlier — the §5.1
+ * lastUsedAt contract, full-screen. Proposed §8.2 keys: `recentView.*`.
+ */
+export const recentView = {
+  title: "Recent",
+  emptyHint: "Nothing used yet — copy or open an entry and it shows up here.",
+  today: "Today",
+  yesterday: "Yesterday",
+  thisWeek: "This week",
+  earlier: "Earlier",
+} as const;
+
+/**
+ * The tree's sort picker (the library-UX round — the same five modes the
+ * desktop's list header gained): a per-device display choice, persisted
+ * app-locally, never in the vault. Proposed §8.2 keys: `sort.*`.
+ */
+export const sortMenu = {
+  title: "Sort",
+  manual: "Manual",
+  nameAsc: "A → Z",
+  nameDesc: "Z → A",
+  recentUsed: "Recently used",
+  recentAdded: "Recently added",
+} as const;
+
+/**
+ * The whole-document editor (the library-UX round — §40's "later" promise
+ * kept): a document group's content editable in place, plain documents
+ * byte-exact; rich documents stay desktop-editable (the notice says so —
+ * saving their stripped text would drop the formatting). Proposed §8.2
+ * keys: `docEditor.*`.
+ */
+export const docEditor = {
+  title: "Edit document",
+  stats: (chars: number, lines: number) =>
+    `${chars.toLocaleString()} ${chars === 1 ? "character" : "characters"} · ${lines.toLocaleString()} ${lines === 1 ? "line" : "lines"}`,
+  /** Rich documents: the honest refusal — formatting edits happen on the
+   *  desktop (Clavis), where the rich editor lives. */
+  richNote: "This document has formatting. Edit it in Clavis on your computer to keep the styling.",
+  saveFailed: "Could not save the document. Try again.",
 } as const;
 
 /**
@@ -381,7 +448,7 @@ export const quick = {
   recent: "Recent",
   pinnedFrequent: "Pinned & frequent",
   /** The footer's primary affordance — on mobile the Library is beneath
-   * the sheet, so the desktop's "Open Clavis" is voiced as returning. */
+   *  the sheet, so the desktop's "Open Clavis" is voiced as returning. */
   openLibrary: "Open Clavis",
   /** The footer's touch hints (the desktop's keycap bar, touch-voiced). */
   hintTap: "Tap to copy",
@@ -389,15 +456,16 @@ export const quick = {
   hintLongPress: "Long-press for actions",
   /** The copy affordance on group rows (SPEC §3.3: "Copy group"). */
   copyGroup: "Copy group",
-  /** The long-press action card (§3.3's row actions). */
+  /** The long-press action card (§3.3's row actions). The pin actions
+   *  speak Favorites now — one star, one concept, both apps. */
   actionsTitle: (name: string) => `${name}`,
   actionCopy: "Copy",
-  actionPin: "Pin",
-  actionUnpin: "Unpin",
+  actionPin: "Favorite",
+  actionUnpin: "Unfavorite",
   actionEdit: "Edit",
   actionDelete: "Delete",
   /** M-71's empty states — the desktop popup's three voices, mobile-voiced
-   * (no Ctrl+N: the Library's + button is the create surface). */
+   *  (no Ctrl+N: the Library's + button is the create surface). */
   emptyNothingYet: "Nothing here yet.",
   emptyHint: "Add items in Clavis, then copy them from here.",
   emptyNotFound: "Nothing found.",
@@ -410,21 +478,26 @@ export const quick = {
 /**
  * The tab shell (§112 candidate, Roadmap Phase 2 — SPEC §3.1's bottom bar,
  * X-04's owner-confirmed shape §95; the §99 key affordance summons the
- * sheet from any tab). Proposed §8.2 keys: `tabs.*`.
+ * sheet from any tab). The library-UX round reshapes it — Home / Favorites
+ * / Settings / Recent, icons above labels, the Trash tab retired into
+ * Settings. Proposed §8.2 keys: `tabs.*`.
  */
 export const tabs = {
-  library: "Library",
-  trash: "Trash",
+  home: "Home",
+  favorites: "Favorites",
   settings: "Settings",
+  recent: "Recent",
 } as const;
 
 /**
  * The Trash view (§112 candidate, Roadmap Phase 2 — §5.7's soft-delete
  * home; the three result toasts ride @clavis/strings' `trash.*` verbatim —
  * Restored “{name}”. / Deleted “{name}” forever. / Trash emptied.).
- * Proposed §8.2 keys: `trashView.*`.
+ * Proposed §8.2 keys: `trashView.*`. The library-UX round adds the view's
+ * own title key (it lived on the retired tab's string until now).
  */
 export const trashView = {
+  title: "Trash",
   emptyHint: "Trash is empty.",
   restore: "Restore",
   deleteForever: "Delete forever",
@@ -448,7 +521,7 @@ export const perf = {
   bootVisible: "Screen visible",
   listInteractive: "List interactive",
   /** §16/§100: the Quick sheet's marks, wired with Phase 1 — the owner
-   * reads the sheet budget (§3.5: first frame ≤ 350 ms) at the gate. */
+   *  reads the sheet budget (§3.5: first frame ≤ 350 ms) at the gate. */
   quickSheetOpen: "Quick sheet opened",
   quickFirstFrame: "Quick sheet first frame",
   protocolHint:
