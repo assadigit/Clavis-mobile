@@ -493,9 +493,11 @@ export const tabs = {
  * The Trash view (§112 candidate, Roadmap Phase 2 — §5.7's soft-delete
  * home; the three result toasts ride @clavis/strings' `trash.*` verbatim —
  * Restored “{name}”. / Deleted “{name}” forever. / Trash emptied.).
- * Proposed §8.2 keys: `trashView.*`.
+ * Proposed §8.2 keys: `trashView.*`. The library-UX round adds the view's
+ * own title key (it lived on the retired tab's string until now).
  */
 export const trashView = {
+  title: "Trash",
   emptyHint: "Trash is empty.",
   restore: "Restore",
   deleteForever: "Delete forever",
