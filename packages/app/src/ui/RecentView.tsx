@@ -23,6 +23,7 @@ import type { EditorTarget } from "./EditorSheet";
 import { EntryRow } from "./EntryRow";
 import { onTogglePin } from "./QuickSheet";
 import { Toast, useToast } from "./Toast";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { editorToasts, quick, recentView, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
@@ -95,6 +96,9 @@ export function RecentView({
   /** The long-press action card's row (null = closed). */
   const [actionRow, setActionRow] = useState<LibraryRow | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* §89: the measured top-pin — every vertical scroller pins its content
+   *  from the top by measurement (the topAlign gate's one rule). */
+  const top = useTopAlignedScroll();
 
   /* Newest first, bucketed as the sections render (one pass; the buckets
    * are contiguous in a descending sort — the header only changes when the
@@ -194,7 +198,8 @@ export function RecentView({
           data={sections}
           keyExtractor={(item) => item.key}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+          onLayout={top.onLayout}
+          contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
           renderItem={({ item }) =>
             item.kind === "header" ? (
               <Text className="pt-2 text-xs font-semibold uppercase tracking-widest text-ink-muted dark:text-ink-muted-night">

@@ -25,6 +25,7 @@ import type { EditorTarget } from "./EditorSheet";
 import { EntryRow } from "./EntryRow";
 import { onTogglePin } from "./QuickSheet";
 import { Toast, useToast } from "./Toast";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { editorToasts, favorites, quick, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
@@ -52,6 +53,9 @@ export function FavoritesView({
   /** The long-press action card's row (null = closed). */
   const [actionRow, setActionRow] = useState<LibraryRow | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* §89: the measured top-pin — every vertical scroller pins its content
+   *  from the top by measurement (the topAlign gate's one rule). */
+  const top = useTopAlignedScroll();
 
   /* A → Z — the finding order for a hand-picked collection (the meta line
    * carries the category breadcrumb). */
@@ -137,7 +141,8 @@ export function FavoritesView({
           data={rows}
           keyExtractor={(row) => row.id}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+          onLayout={top.onLayout}
+          contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
           renderItem={({ item }) => (
             <EntryRow
               row={item}

@@ -15,7 +15,7 @@
  * root). §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
@@ -58,7 +58,6 @@ export function DocumentEditorSheet({
   const [guardOpen, setGuardOpen] = useState(false);
   /* §89: the measured top-pin for the editor's own scroll body. */
   const top = useTopAlignedScroll();
-  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     try {
@@ -200,7 +199,6 @@ export function DocumentEditorSheet({
             </ScrollView>
           ) : (
             <ScrollView
-              ref={scrollRef}
               className="flex-1"
               keyboardShouldPersistTaps="handled"
               onLayout={top.onLayout}

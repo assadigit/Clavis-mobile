@@ -195,7 +195,6 @@ export function LibraryHome({
     }
     // openDetail is stable (a setState closure); the effect runs on the
     // hand-off, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingOpen, onPendingOpenHandled]);
 
   /* §118 (v0.15.0): with an empty query the list IS the tree — the chips
