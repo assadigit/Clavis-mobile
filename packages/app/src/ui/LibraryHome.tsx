@@ -36,12 +36,19 @@
  * (model re-read + detail-stack heal), and renders inside the shell's
  * safe area (its roots are plain Views). Settings is a tab — the header's
  * Settings button is retired with the swap-over screen.
+ *
+ * The library-UX round lands: the sort picker (the tree's five modes, the
+ * same set the desktop's list header gained — persisted per device), the
+ * copy toast's ✓ mark, the favorite star on the details, the document
+ * editor's hand-off, and the pendingOpen hand-off (Favorites/Recent open
+ * an entry's detail HERE — the shell switches the tab and hands the row).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   FlatList,
+  Modal,
   Pressable,
   View,
   type LayoutChangeEvent,
@@ -52,13 +59,15 @@ import {
   type LibraryModel,
   type LibraryRow,
 } from "../core/libraryModel";
+import { DEFAULT_SORT_MODE, type SortMode } from "../core/libraryTree";
+import { loadTreeSort, saveTreeSort } from "../core/sortPref";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryRow } from "./EntryRow";
 import { KeyGlyph } from "./KeyGlyph";
-import { IcPlus, IcX } from "./icons";
+import { IcArrowDownUp, IcCheck, IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
 import { onTogglePin } from "./QuickSheet";
 import { TreeList } from "./TreeList";
@@ -66,12 +75,24 @@ import { SearchGlyph } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
-import { appName, detail, editorToasts, library, newMenu, quick, strings } from "../strings";
+import { appName, detail, editorToasts, library, newMenu, quick, sortMenu, strings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
 /** §5.7: the delete toast's Undo window (8 s, desktop parity). */
 const UNDO_MS = 8000;
+
+/* The tree's sort picker (the modes live in libraryTree.ts — one source;
+ * the labels in strings.ts). The set mirrors the desktop's list header
+ * verbatim: Manual · A → Z · Z → A · Recently used · Recently added. */
+const SORT_MODES = ["manual", "name-asc", "name-desc", "recent-used", "recent-added"] as const;
+const SORT_LABELS: Record<SortMode, string> = {
+  manual: sortMenu.manual,
+  "name-asc": sortMenu.nameAsc,
+  "name-desc": sortMenu.nameDesc,
+  "recent-used": sortMenu.recentUsed,
+  "recent-added": sortMenu.recentAdded,
+};
 
 export function LibraryHome({
   getModel,
@@ -83,6 +104,9 @@ export function LibraryHome({
   vaultVersion,
   importNotice,
   onDismissImportNotice,
+  pendingOpen,
+  onPendingOpenHandled,
+  onOpenDocEditor,
 }: {
   /** Fresh model reads (the session seam — refreshes after every dispatch). */
   getModel: () => LibraryModel;
@@ -101,6 +125,13 @@ export function LibraryHome({
   /** §85: "Imported N entries." — shown once after a completed import. */
   importNotice: string | null;
   onDismissImportNotice: () => void;
+  /** The library-UX round: a row handed over from another tab (Favorites /
+   *  Recent) — pushed onto the detail stack once, then reported back. */
+  pendingOpen?: LibraryRow | null;
+  onPendingOpenHandled?: () => void;
+  /** The library-UX round: open a document group's content editor (the
+   *  DocumentEditorSheet lives at the shell). */
+  onOpenDocEditor?: (row: LibraryRow) => void;
 }) {
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [query, setQuery] = useState("");
@@ -119,6 +150,10 @@ export function LibraryHome({
   /** §86: the + menu (NewSheet picks the editor target — the editor itself
    *  opens at the tab shell, §112). */
   const [newSheetOpen, setNewSheetOpen] = useState(false);
+  /* The library-UX round: the tree's sort mode (per-device, persisted —
+   * loaded once, saved on every pick) + the picker sheet's open state. */
+  const [sortMode, setSortMode] = useState<SortMode>(DEFAULT_SORT_MODE);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* The model follows the session: a new session (App re-render) or an
@@ -127,10 +162,16 @@ export function LibraryHome({
     setModel(getModel());
   }, [getModel]);
 
+  /* The sort preference loads once (SecureStore read — async, never
+   * blocking; the tree renders in its manual order until it lands). */
+  useEffect(() => {
+    void loadTreeSort().then(setSortMode);
+  }, []);
+
   /* §112: the editor and the Quick sheet live at the tab shell — their
-   *  saves, copies, and deletes mutate the vault out there. The shell's
-   *  version counter follows: re-read the model and heal the detail stack
-   *  (each row re-read by id — §86's rebuild, relocated). */
+   * saves, copies, and deletes mutate the vault out there. The shell's
+   * version counter follows: re-read the model and heal the detail stack
+   * (each row re-read by id — §86's rebuild, relocated). */
   useEffect(() => {
     if (vaultVersion === 0) {
       return;
@@ -144,9 +185,22 @@ export function LibraryHome({
     setModel(getModel());
   }, [getModel]);
 
+  /* The library-UX round: a row handed over from another tab — open its
+   * detail once, then tell the shell the hand-off landed (it clears the
+   * pending row so a return visit doesn't replay it). */
+  useEffect(() => {
+    if (pendingOpen !== null && pendingOpen !== undefined && onPendingOpenHandled !== undefined) {
+      openDetail(pendingOpen);
+      onPendingOpenHandled();
+    }
+    // openDetail is stable (a setState closure); the effect runs on the
+    // hand-off, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingOpen, onPendingOpenHandled]);
+
   /* §118 (v0.15.0): with an empty query the list IS the tree — the chips
-   *  are retired (folders render as disclosure rows); a query keeps today's
-   *  flat ranked list exactly. The query is the toggle (desktop parity). */
+   * are retired (folders render as disclosure rows); a query keeps today's
+   * flat ranked list exactly. The query is the toggle (desktop parity). */
   const rows = useMemo(() => filterAndRank(model, { view: "all" }, query), [model, query]);
 
   /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
@@ -190,6 +244,10 @@ export function LibraryHome({
         setActionRow(null); // §111.5: the card is the topmost sheet-level surface
         return true;
       }
+      if (sortMenuOpen) {
+        setSortMenuOpen(false);
+        return true;
+      }
       if (newSheetOpen) {
         setNewSheetOpen(false);
         return true;
@@ -201,7 +259,7 @@ export function LibraryHome({
       return false;
     });
     return () => sub.remove();
-  }, [actionRow, detailStack.length, editorOpen, newSheetOpen]);
+  }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen]);
 
   const openDetail = useCallback((row: LibraryRow) => {
     setDetailStack((stack) => [...stack, row]);
@@ -225,7 +283,9 @@ export function LibraryHome({
         containsSecret: r["containsSecret"] === true,
         lineCount: typeof r["lineCount"] === "number" ? (r["lineCount"] as number) : 1,
       };
-      showToast(copyToastText(outcome));
+      /* The library-UX round: the ✓ mark rides the toast — the in-app
+       * confirmation, never only the OS clipboard hint. */
+      showToast(copyToastText(outcome), { check: outcome.ok });
       if (outcome.ok) {
         setCopiedId(row.id);
         if (copiedTimer.current !== null) {
@@ -236,6 +296,24 @@ export function LibraryHome({
       refresh(); // copies bump useCount → the ranking may move
     },
     [dispatch, refresh, showToast],
+  );
+
+  /* The library-UX round: the details' favorite star — the pinned flag
+   * through the same updateItem/updateGroup patches the editor uses. */
+  const toggleFavorite = useCallback(
+    (row: LibraryRow, next: boolean) => {
+      try {
+        dispatch(row.kind === "group" ? "updateGroup" : "updateItem", {
+          id: row.id,
+          patch: { pinned: next },
+        });
+        refresh();
+      } catch {
+        // A refused write leaves the star where it was; the vault's own
+        // banners (read-only) already explain why.
+      }
+    },
+    [dispatch, refresh],
   );
 
   /* ── §86: the editor lifecycle (§112: the sheet itself lives at the tab
@@ -310,6 +388,13 @@ export function LibraryHome({
             onEdit={() => onOpenEditor({ mode: "editGroup", row: top })}
             onDelete={() => handleDelete(top)}
             onAddMember={() => onOpenEditor({ mode: "newMember", groupId: top.id })}
+            favorite={top.pinned}
+            onToggleFavorite={(next) => toggleFavorite(top, next)}
+            onEditDocument={
+              top.isDocument && onOpenDocEditor !== undefined
+                ? () => onOpenDocEditor(top)
+                : undefined
+            }
           />
         ) : (
           <ItemDetail
@@ -320,6 +405,8 @@ export function LibraryHome({
             readOnly={model.readOnly}
             onEdit={() => onOpenEditor({ mode: "editItem", row: top })}
             onDelete={() => handleDelete(top)}
+            favorite={top.pinned}
+            onToggleFavorite={(next) => toggleFavorite(top, next)}
           />
         )}
         <Toast toast={toast} onDismiss={dismiss} />
@@ -394,7 +481,7 @@ export function LibraryHome({
 
         {model.firstRun ? null : (
           <>
-            {/* the desktop's middle-column toolbar: search + "+ New" */}
+            {/* the desktop's middle-column toolbar: search + sort + "+ New" */}
             <View className="flex-row items-center gap-2">
               <View className="relative min-h-12 flex-1 justify-center">
                 <View
@@ -414,6 +501,22 @@ export function LibraryHome({
                   className="min-h-12 rounded-lg border border-line bg-surface pl-9 pr-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
                 />
               </View>
+              {/* The library-UX round: the tree's sort picker — visible
+               *  while the tree is (an empty query), the same five modes
+               *  the desktop's list header gained. */}
+              {query === "" ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={sortMenu.title}
+                  onPress={() => setSortMenuOpen(true)}
+                  className="h-12 w-12 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                >
+                  <IcArrowDownUp
+                    className="h-5 w-5 text-brand dark:text-brandNight"
+                    accessibilityElementsHidden
+                  />
+                </Pressable>
+              ) : null}
               {model.readOnly ? null : (
                 <Pressable
                   accessibilityRole="button"
@@ -475,13 +578,15 @@ export function LibraryHome({
           /* §118 (v0.15.0): the empty-query Library renders the TREE — the
            * folders, groups with their members, drag-and-drop moves, and
            * the nested-folder sheet; the §89 top-align + §100 list-interactive
-           * marks carry through TreeList's own FlatList. */
+           * marks carry through TreeList's own FlatList. The library-UX
+           * round threads the sort mode through (the picker above). */
           <TreeList
             model={model}
             dispatch={dispatch}
             readOnly={model.readOnly}
             dark={dark}
             copiedId={copiedId}
+            sortMode={sortMode}
             onOpenRow={openDetail}
             onCopyRow={copyEntry}
             onLongPressRow={(row) => setActionRow(row)}
@@ -554,8 +659,9 @@ export function LibraryHome({
       </View>
       <Toast toast={toast} onDismiss={dismiss} />
       {/* §111.5: the long-press action card — the sheet's pattern
-       *  (ui/ActionCard.tsx) reused on the Library's own rows: copy / pin /
-       *  edit / delete, the destructive one in the danger voice. */}
+       *  (ui/ActionCard.tsx) reused on the Library's own rows: copy /
+       *  favorite / edit / delete, the destructive one in the pastel danger
+       *  voice. */}
       {actionRow !== null ? (
         <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
           <ActionCardHeader
@@ -613,6 +719,69 @@ export function LibraryHome({
           onOpenEditor(target);
         }}
       />
+      {/* The library-UX round: the tree's sort picker — the same five
+       *  modes as the desktop's list header, one sheet, a checkmark on
+       *  the active one. Per device, never in the vault. */}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={sortMenuOpen}
+        onRequestClose={() => setSortMenuOpen(false)}
+      >
+        {/* §86: the carrier holds the dark class (an RN Modal is its own
+         *  native root — descendant-scoped dark variants need it). */}
+        <View className={dark ? "dark flex-1" : "flex-1"}>
+          <Pressable
+            accessibilityLabel={strings.editor.cancel}
+            className="absolute inset-0 bg-scrim dark:bg-scrim-night"
+            onPress={() => setSortMenuOpen(false)}
+          />
+          <View className="flex-1 items-center justify-center px-8">
+            <View className="w-full max-w-sm gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+              <Text
+                accessibilityRole="header"
+                className="text-base font-semibold text-ink dark:text-ink-night"
+              >
+                {sortMenu.title}
+              </Text>
+              {SORT_MODES.map((mode) => (
+                <Pressable
+                  key={mode}
+                  accessibilityRole="button"
+                  accessibilityLabel={SORT_LABELS[mode]}
+                  accessibilityState={{ selected: sortMode === mode }}
+                  onPress={() => {
+                    setSortMode(mode);
+                    void saveTreeSort(mode);
+                    setSortMenuOpen(false);
+                  }}
+                  className={`min-h-11 flex-row items-center justify-between rounded-lg border px-3 active:opacity-80 ${
+                    sortMode === mode
+                      ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                      : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                  }`}
+                >
+                  <Text
+                    className={
+                      sortMode === mode
+                        ? "text-base font-medium text-brand"
+                        : "text-base text-ink dark:text-ink-night"
+                    }
+                  >
+                    {SORT_LABELS[mode]}
+                  </Text>
+                  {sortMode === mode ? (
+                    <IcCheck
+                      className="h-4 w-4 text-brand dark:text-brandNight"
+                      accessibilityElementsHidden
+                    />
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
