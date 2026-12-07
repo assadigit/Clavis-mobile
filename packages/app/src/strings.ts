@@ -158,9 +158,11 @@ export const tree = {
   rootDrop: "Drop here to move to the top level",
   /** v0.19.0: the landing hint — the docked chip's label naming the
    *  final landing place ("visual confirmation about where the item
-   *  will land"): "Before <row>" at a gap, "Into <row>" over a
-   *  folder/group body, the top level at the root strip. */
+   *  will land"): "Before <row>" at a top gap, "After <row>" at a
+   *  bottom gap (v0.20.0 — the reorder's other half), "Into <row>"
+   *  over a folder/group body, the top level at the root strip. */
   landingBefore: (name: string) => `Before “${name}”`,
+  landingAfter: (name: string) => `After “${name}”`,
   landingInto: (name: string) => `Into “${name}”`,
   landingRoot: "To the top level",
   /** §118: the nested-folder creation (the gap closed through the tree). */

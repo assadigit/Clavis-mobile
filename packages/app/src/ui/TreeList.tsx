@@ -118,18 +118,24 @@ interface DragState {
   landing: LandingHint | null;
 }
 
-/** The insertion line over a row's top edge while its gap is hovered
- * (v1.21.0; strengthened in v0.19.0): a 3 dp brand bar with a centered
- * grabber knob, rendered absolutely INSIDE the row's own container —
- * no layout shift (the measured rects stay valid), no extra mounted
- * rows to measure. The knob gives the "it will land HERE" reading the
- * 2 dp hairline could not carry on its own. */
-function InsertLine({ active }: { active: boolean }) {
+/** The insertion line at a hovered gap (v1.21.0; strengthened v0.19.0;
+ * the v0.20.0 bottom edge): a 3 dp brand bar with a centered grabber
+ * knob, rendered absolutely INSIDE the row's own container — no layout
+ * shift (the measured rects stay valid), no extra mounted rows to
+ * measure. The knob gives the "it will land HERE" reading the 2 dp
+ * hairline could not carry on its own. `edge` picks the row's top
+ * ("insert before") or bottom ("insert after" — the reorder's other
+ * half). */
+function InsertLine({ active, edge = "top" }: { active: boolean; edge?: "top" | "bottom" }) {
   return (
     <View
       pointerEvents="none"
       className="absolute inset-x-0 top-0 h-3 items-center justify-center"
-      style={{ opacity: active ? 1 : 0 }}
+      style={{
+        opacity: active ? 1 : 0,
+        /* The whole 12 dp band sits flush against the hovered edge. */
+        transform: [{ translateY: edge === "top" ? 0 : -12 }],
+      }}
     >
       <View
         className="absolute inset-x-1 rounded-full bg-brand"
@@ -316,11 +322,29 @@ export function TreeList(props: TreeListProps) {
 
   /** The drop target a hovered key maps to (folder/group rows; the root
    * strip; null = an item row or a gap). Gap keys ("gap:<rowKey>" /
-   * "mgap:<rowKey>") map to position / member-position targets (v1.21.0). */
+   * "mgap:<rowKey>") map to position / member-position targets
+   * (v1.21.0); the v0.20.0 after keys ("after:<rowKey>" /
+   * "mAfter:<rowKey>" — the append-at-end of a hovered last row) map
+   * to the same shapes with beforeId null (the verbs' own "append at
+   * the segment end" reading). */
   const targetOfKey = useCallback(
     (key: string | null): DropTarget | null => {
       if (key === null) return null;
       if (key === "root-drop") return { kind: "root" };
+      if (key.startsWith("after:") || key.startsWith("mAfter:")) {
+        const member = key.startsWith("mAfter:");
+        const rowKey = key.slice(member ? "mAfter:".length : "after:".length);
+        const row = rows.find((r) => r.key === rowKey);
+        if (row === undefined) return null;
+        if (member) {
+          if (row.rowKind !== "item" || row.memberOf === null) return null;
+          return { kind: "member-position", groupId: row.memberOf, beforeId: null };
+        }
+        if (row.rowKind === "folder") {
+          return { kind: "position", parentId: row.parentId, beforeId: null };
+        }
+        return { kind: "position", parentId: row.parentId, beforeId: null };
+      }
       if (key.startsWith("gap:") || key.startsWith("mgap:")) {
         const member = key.startsWith("mgap:");
         const rowKey = key.slice(member ? 5 : 4);
@@ -576,12 +600,15 @@ export function TreeList(props: TreeListProps) {
   const renderItem = ({ item }: { item: TreeRow }) => {
     const isDragged = dragState !== null && dragState.rowKey === item.key;
     const register = registerRow(item.key);
-    /* v1.21.0: the insertion line rides the row's own top edge while its
-     * gap is hovered — an absolute overlay (no layout shift, so the rects
-     * measured at drag start stay valid for the whole drag). The line
-     * exists only where the drag kind gaps: folders above folder rows,
-     * entries above their own kind's loose rows, item drags above member
-     * rows too. The dragged row's own edge never shows one (own slot). */
+    /* v1.21.0 → v0.20.0: the insertion line rides the row's own TOP edge
+     * while its gap is hovered ("insert before me") or its BOTTOM edge
+     * while its after-gap is hovered ("insert after me" — the line under
+     * the row, the reorder's other half). An absolute overlay either way
+     * (no layout shift, so the rects measured at drag start stay valid
+     * for the whole drag). The lines exist only where the drag kind
+     * gaps: folders around folder rows, entries around their own kind's
+     * loose rows, item drags around member rows too. The dragged row's
+     * own edges never show one (own slot). */
     const gapKeyOf = (): string | null => {
       if (dragState === null || isDragged) return null;
       if (dragState.drag.kind === "folder") {
@@ -596,13 +623,34 @@ export function TreeList(props: TreeListProps) {
       return null;
     };
     const gapKey = gapKeyOf();
-    const insertLine = gapKey !== null && dragState?.hoverKey === gapKey;
+    const hover = dragState?.hoverKey ?? null;
+    const insertLine = gapKey !== null && hover === gapKey;
+    /* The after line: this row's bottom edge while "after:<this row>"
+     * (or mAfter:) is hovered — the append-at-end landing named after
+     * the LAST row of the segment. Only the rows that gap can anchor
+     * an after (same families). */
+    const afterKeyOf = (): string | null => {
+      if (dragState === null || isDragged) return null;
+      if (dragState.drag.kind === "folder") {
+        return item.rowKind === "folder" ? `after:${item.key}` : null;
+      }
+      if (item.rowKind === dragState.drag.kind && item.memberOf === null) {
+        return `after:${item.key}`;
+      }
+      if (dragState.drag.kind === "item" && item.rowKind === "item" && item.memberOf !== null) {
+        return `mAfter:${item.key}`;
+      }
+      return null;
+    };
+    const afterKey = afterKeyOf();
+    const afterLine = afterKey !== null && hover === afterKey;
 
     if (item.rowKind === "folder") {
       return (
         <View ref={register} collapsable={false}>
-          {insertLine ? <GapShade /> : null}
+          {insertLine || afterLine ? <GapShade /> : null}
           <InsertLine active={insertLine} />
+          <InsertLine active={afterLine} edge="bottom" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={item.name}
@@ -698,8 +746,9 @@ export function TreeList(props: TreeListProps) {
     );
     return (
       <View ref={register} collapsable={false}>
-        {insertLine ? <GapShade /> : null}
+        {insertLine || afterLine ? <GapShade /> : null}
         <InsertLine active={insertLine} />
+        <InsertLine active={afterLine} edge="bottom" />
         <EntryRow
           row={row}
           copied={copiedId === row.id}
@@ -719,10 +768,10 @@ export function TreeList(props: TreeListProps) {
    * row's name riding the finger on the NATIVE driver (chipX/chipY —
    * zero React renders per move), and when a landing resolves, the
    * chipDock interpolation slides + scales it into a pill docked at
-   * the landing slot with the explicit label — "Before “X”" / "Into
-   * “Y”" / "To the top level" — the visual confirmation of the final
-   * landing place. Free position (window coords): translateY(-28) so
-   * the finger never covers it. */
+   * the landing slot with the explicit label — "Before “X”" / "After
+   * “X”" / "Into “Y”" / "To the top level" — the visual confirmation
+   * of the final landing place. Free position (window coords):
+   * translateY(-28) so the finger never covers it. */
   const previewName =
     dragState !== null && dragRowRef.current !== null
       ? dragRowRef.current.rowKind === "folder"
@@ -735,13 +784,20 @@ export function TreeList(props: TreeListProps) {
       ? null
       : landing.kind === "before"
         ? treeStrings.landingBefore(landing.anchorName)
-        : landing.kind === "into"
-          ? treeStrings.landingInto(landing.anchorName)
-          : treeStrings.landingRoot;
+        : landing.kind === "after"
+          ? treeStrings.landingAfter(landing.anchorName)
+          : landing.kind === "into"
+            ? treeStrings.landingInto(landing.anchorName)
+            : treeStrings.landingRoot;
   /* The dock position: the chip centers on the landing slot's top edge
-   * (a gap) or in the row's middle (an "Into"). */
+   * (a "before" gap), the row's bottom edge (an "after" gap), or in
+   * the row's middle (an "Into"). */
   const dockX = 16;
-  const dockY = landing !== null ? landing.slotY + (landing.kind === "before" ? 6 : landing.slotH / 2) : 0;
+  const dockY =
+    landing !== null
+      ? landing.slotY +
+        (landing.kind === "before" ? 6 : landing.kind === "after" ? landing.slotH - 6 : landing.slotH / 2)
+      : 0;
 
   return (
     <>

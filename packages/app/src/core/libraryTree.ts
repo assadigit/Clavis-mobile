@@ -481,6 +481,9 @@ export function resolveDrop(
       if (target.beforeId !== null && (anchor === undefined || anchor.kind !== "item")) {
         return { op: "refuse", toast: "Items sort among items — drop between item rows." };
       }
+      /* v0.20.0: "before myself" (arrives via a sibling's after-gap) is
+       * my own slot — a silent no-op, never a refuse. */
+      if (target.beforeId === item.id) return { op: "noop", toast: "" };
       const folder = target.parentId !== null ? nodeOf(model, target.parentId) : undefined;
       if (target.parentId !== null && folder === undefined) {
         return { op: "refuse", toast: "That folder is no longer available." };
@@ -577,6 +580,8 @@ export function resolveDrop(
       if (target.beforeId !== null && (anchor === undefined || anchor.kind !== "group")) {
         return { op: "refuse", toast: "Groups sort among groups — drop between group rows." };
       }
+      /* v0.20.0: "before myself" — my own slot, a silent no-op. */
+      if (target.beforeId === group.id) return { op: "noop", toast: "" };
       const folder = target.parentId !== null ? nodeOf(model, target.parentId) : undefined;
       if (target.parentId !== null && folder === undefined) {
         return { op: "refuse", toast: "That folder is no longer available." };
@@ -682,6 +687,9 @@ export function resolveDrop(
       );
     let index = siblings.length;
     if (target.beforeId !== null) {
+      /* v0.20.0: "before myself" — my own slot, a silent no-op (the
+       * after-gap of my previous sibling lands here). */
+      if (target.beforeId === folder.id) return { op: "noop", toast: "" };
       const at = siblings.findIndex((c) => c.id === target.beforeId);
       if (at >= 0) index = at;
     }
@@ -760,17 +768,22 @@ export const EDGE_ZONE = 14;
 export interface HitTestResult {
   /** The row key the finger is over (null = no row). */
   readonly key: string | null;
-  /** True when the finger sits in the row's top edge zone — the gap
-   * drop ("insert before this row"). */
-  readonly atTopEdge: boolean;
+  /** Where in the row the finger sits (v0.20.0): the top third means
+   * the GAP ABOVE the row ("insert before"), the bottom third the GAP
+   * BELOW it ("insert after"), the middle the row itself. */
+  readonly zone: "top" | "body" | "bottom";
 }
 
 /**
  * hitTestRow — the row whose rectangle contains `y` (the largest top
- * ≤ y < top+height), plus the v1.21.0 edge-zone reading: the finger in
- * a row's top EDGE_ZONE band means the GAP ABOVE the row (the insertion
- * line), not the row itself. A null key means the finger is in no row.
- * Pure — the gesture engine feeds measured rects and the page-Y.
+ * ≤ y < top+height). v0.20.0's TRI-ZONE reading: the top third of a
+ * row means the GAP ABOVE it, the bottom third the GAP BELOW it, the
+ * middle third the row itself — the touch analog of the desktop's
+ * GapStrip, with zones sized so REORDER is as reachable as NEST (the
+ * v0.19.0 report: the 14 dp EDGE_ZONE sliver made the folder reorder
+ * practically undiscoverable — the finger almost always read "body").
+ * A null key means the finger is in no row. Pure — the gesture engine
+ * feeds measured rects and the page-Y.
  */
 export function hitTestRow(rects: ReadonlyArray<RowRect>, y: number): HitTestResult {
   let best: RowRect | null = null;
@@ -780,23 +793,31 @@ export function hitTestRow(rects: ReadonlyArray<RowRect>, y: number): HitTestRes
     }
   }
   if (best === null) {
-    return { key: null, atTopEdge: false };
+    return { key: null, zone: "body" };
   }
-  return { key: best.key, atTopEdge: y - best.y < Math.min(EDGE_ZONE, best.height / 2) };
+  const rel = (y - best.y) / best.height;
+  if (rel < 1 / 3) return { key: best.key, zone: "top" };
+  if (rel > 2 / 3) return { key: best.key, zone: "bottom" };
+  return { key: best.key, zone: "body" };
 }
 
 /**
- * The hovered drop-target key for a drag (v1.21.0): maps a hit-test
- * result to the row key the highlight + resolution read — the row
- * itself, its `gap:`/`mgap:` gap key when the finger is in the top
- * edge zone AND a gap is meaningful there, or null. Edge gaps exist
- * only where they resolve: folder drags gap above FOLDER rows (the
- * folder reorder), entry drags gap above their OWN kind's loose rows
- * (the segment reorder), item drags also gap above MEMBER rows (the
- * member reorder). Anywhere else the edge falls back to the row itself
- * (an item over a folder's top edge still means "into the folder" —
- * the most common move must not grow dead space). The dragged row's
- * own edges never become gaps (never drop onto your own slot).
+ * The hovered drop-target key for a drag (v1.21.0; the v0.20.0 tri-zone
+ * expansion): maps a hit-test result to the row key the highlight +
+ * resolution read — the row itself (body zone), its `gap:`/`mgap:` gap
+ * key (top zone, "insert before"), or its `after:` key (bottom zone,
+ * "insert after" — the folder reorder's missing half). Gaps exist only
+ * where they resolve: folder drags gap around FOLDER rows (the folder
+ * reorder), entry drags gap around their OWN kind's loose rows (the
+ * segment reorder), item drags also gap around MEMBER rows (the member
+ * reorder). Anywhere else a zone falls back to the row itself (an item
+ * over a folder's top zone still means "into the folder" — the most
+ * common move must not grow dead space). The dragged row's own zones
+ * never become gaps (never drop onto your own slot). An `after:` key
+ * belongs to the NEXT droppable sibling (visually the gap below the
+ * hovered row = the line above the next); when the hovered row is the
+ * LAST of its kind the key carries the row itself
+ * ("after:last:<rowKey>") and resolves to the append-at-end.
  */
 export function hoveredTargetKey(
   hit: HitTestResult,
@@ -807,13 +828,50 @@ export function hoveredTargetKey(
   if (hit.key === null) return null;
   const row = rows.find((r) => r.key === hit.key);
   if (row === undefined) return null;
-  if (hit.atTopEdge && row.key !== draggedRowKey) {
-    if (drag.kind === "folder" && row.rowKind === "folder") return `gap:${row.key}`;
-    if (drag.kind !== "folder" && row.rowKind === drag.kind && row.memberOf === null) {
-      return `gap:${row.key}`;
-    }
-    if (drag.kind === "item" && row.rowKind === "item" && row.memberOf !== null) {
-      return `mgap:${row.key}`;
+  if (row.key !== draggedRowKey && (hit.zone === "top" || hit.zone === "bottom")) {
+    /* The gap families per drag kind: folder drags gap around FOLDER
+     * rows; entry drags around their own kind's LOOSE rows; item drags
+     * also around MEMBER rows. */
+    const isGapRow =
+      (drag.kind === "folder" && row.rowKind === "folder") ||
+      (drag.kind !== "folder" && row.rowKind === drag.kind && row.memberOf === null) ||
+      (drag.kind === "item" && row.rowKind === "item" && row.memberOf !== null);
+    if (isGapRow) {
+      if (hit.zone === "top") {
+        return row.rowKind === "item" && row.memberOf !== null
+          ? `mgap:${row.key}`
+          : `gap:${row.key}`;
+      }
+      /* The bottom zone: the NEXT droppable sibling's gap — the line
+       * below the hovered row is the line above the next. Siblings are
+       * parentId-scoped (an expanded folder's CHILDREN are not its
+       * siblings — they must not steal the "after" reading); the
+       * dragged row skips itself. When no sibling follows, the
+       * append-at-end key. */
+      const idx = rows.findIndex((r) => r.key === row.key);
+      const member = row.rowKind === "item" && row.memberOf !== null;
+      for (let i = idx + 1; i < rows.length; i++) {
+        const next = rows[i]!;
+        if (next.key === draggedRowKey) continue;
+        if (member) {
+          if (next.rowKind === "item" && next.memberOf === row.memberOf) {
+            return `mgap:${next.key}`;
+          }
+        } else if (drag.kind === "folder") {
+          if (next.rowKind === "folder" && next.parentId === row.parentId) {
+            return `gap:${next.key}`;
+          }
+        } else {
+          if (
+            next.rowKind === drag.kind &&
+            next.memberOf === null &&
+            next.parentId === row.parentId
+          ) {
+            return `gap:${next.key}`;
+          }
+        }
+      }
+      return member ? `mAfter:${row.key}` : `after:${row.key}`;
     }
   }
   return row.key;
@@ -826,7 +884,7 @@ export function hoveredTargetKey(
  * top (window coords) the chip docks to; `slotH` its height — null for
  * "no landing" (the finger is over nothing droppable). */
 export interface LandingHint {
-  readonly kind: "before" | "into" | "root";
+  readonly kind: "before" | "after" | "into" | "root";
   /** The named anchor the label reads ("Before X" / "Into X"). */
   readonly anchorName: string;
   /** The landing slot's window rectangle (the docked chip rides it). */
@@ -838,15 +896,17 @@ export interface LandingHint {
 }
 
 /**
- * The landing hint for a hovered key (v0.19.0): the pure half of the
- * visual confirmation — hovered key + rows + the measured rects map to
- * a LandingHint the chip docks to ("the user has an idea and visual
- * confirmation about the final landing place"). Gap keys dock to the
- * gap's row top with "Before <row>"; folder/group rows dock INTO the
- * row with "Into <row>"; the root strip docks at the list's foot with
- * its own label; everything else (an item row under a non-item drag,
- * no row) is no landing at all. Pure — tested headlessly like the rest
- * of the hit-test half.
+ * The landing hint for a hovered key (v0.19.0; the v0.20.0 after-half):
+ * the pure half of the visual confirmation — hovered key + rows + the
+ * measured rects map to a LandingHint the chip docks to ("the user has
+ * an idea and visual confirmation about the final landing place"). Gap
+ * keys dock to the gap's row top with "Before <row>"; after keys dock
+ * to the hovered row's BOTTOM with "After <row>" (the append-at-end
+ * key included — it names the row it lands after); folder/group rows
+ * dock INTO the row with "Into <row>"; the root strip docks at the
+ * list's foot with its own label; everything else (an item row under a
+ * non-item drag, no row) is no landing at all. Pure — tested headlessly
+ * like the rest of the hit-test half.
  */
 export function landingHint(
   hoveredKey: string | null,
@@ -873,6 +933,19 @@ export function landingHint(
     if (row === undefined || r === null) return null;
     return {
       kind: "before",
+      anchorName: row.rowKind === "folder" ? row.name : row.row.name,
+      slotY: r.y,
+      slotH: r.height,
+      slotX: 0,
+    };
+  }
+  if (hoveredKey.startsWith("after:") || hoveredKey.startsWith("mAfter:")) {
+    const rowKey = hoveredKey.slice(hoveredKey.startsWith("mAfter:") ? "mAfter:".length : "after:".length);
+    const row = rows.find((r) => r.key === rowKey);
+    const r = rectOf(rowKey);
+    if (row === undefined || r === null) return null;
+    return {
+      kind: "after",
       anchorName: row.rowKind === "folder" ? row.name : row.row.name,
       slotY: r.y,
       slotH: r.height,

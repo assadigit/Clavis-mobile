@@ -390,27 +390,32 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
     expect(folderHeight(model, "srv")).toBe(1);
     expect(isDescendantOrSelf(model, "w", "srv")).toBe(true);
     expect(isDescendantOrSelf(model, "w", "c1")).toBe(false);
-    /* hitTestRow: the containing rect wins; no row = null. v1.21.0: the
-     * top EDGE_ZONE band reads atTopEdge (the gap drop); the row body
-     * stays the row. */
+    /* hitTestRow: the containing rect wins; no row = null. v0.20.0: the
+     * TRI-ZONE reading — a 50 dp row's top third (0–16.7) reads "top"
+     * (insert before), the bottom third (33.3–50) "bottom" (insert
+     * after), the middle the body. */
     const rects = [
-      { key: "a", y: 0, height: 50 },
-      { key: "b", y: 60, height: 50 },
+      { key: "a", y: 0, height: 55 },
+      { key: "b", y: 65, height: 55 },
     ];
-    /* y=10 sits in a's top edge band (a starts at 0); y=70 in b's. */
-    expect(hitTestRow(rects, 10)).toEqual({ key: "a", atTopEdge: true });
-    expect(hitTestRow(rects, 70)).toEqual({ key: "b", atTopEdge: true });
-    expect(hitTestRow(rects, 55).key).toBeNull();
+    /* a: top 0–18.3, body 18.3–36.7, bottom 36.7–55. */
+    expect(hitTestRow(rects, 10)).toEqual({ key: "a", zone: "top" });
+    expect(hitTestRow(rects, 25)).toEqual({ key: "a", zone: "body" });
+    expect(hitTestRow(rects, 45)).toEqual({ key: "a", zone: "bottom" });
+    /* b: same thirds within its own rect. */
+    expect(hitTestRow(rects, 70)).toEqual({ key: "b", zone: "top" });
+    expect(hitTestRow(rects, 110)).toEqual({ key: "b", zone: "bottom" });
+    /* y=58 falls between a (ends 55) and b (starts 65) — no row. */
+    expect(hitTestRow(rects, 58).key).toBeNull();
     expect(hitTestRow(rects, 999).key).toBeNull();
-    expect(hitTestRow(rects, 30).atTopEdge).toBe(false);
-    expect(hitTestRow(rects, 100).atTopEdge).toBe(false);
-    /* A short row's whole top half is the edge (min(14, h/2)). */
-    const short = [{ key: "s", y: 0, height: 20 }];
-    expect(hitTestRow(short, 9).atTopEdge).toBe(true);
-    expect(hitTestRow(short, 11).atTopEdge).toBe(false);
+    /* The zone boundary is exact: rel 1/3 exactly is body (< 1/3 is
+     * top), rel 2/3 exactly is body (> 2/3 is bottom). a's thirds sit
+     * at 55/3 ≈ 18.33 and 110/3 ≈ 36.67 — probe inside each band. */
+    expect(hitTestRow(rects, 18).zone).toBe("top");
+    expect(hitTestRow(rects, 19).zone).toBe("body");
   });
 
-  it("v1.21.0 hoveredTargetKey — the edge gap exists only where it resolves", () => {
+  it("v1.21.0 hoveredTargetKey — the zone gaps exist only where they resolve (v0.20.0 tri-zone)", () => {
     const rows = buildTreeRows(model, new Set(), "manual");
     const folderRow = rows.find((r) => r.rowKind === "folder")!;
     const itemRow = rows.find((r) => r.rowKind === "item" && r.memberOf === null)!;
@@ -418,35 +423,84 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
     const folderDrag: DragDescriptor = { kind: "folder", id: folderRow.id };
     const groupDrag: DragDescriptor = { kind: "group", id: "g1" };
     /* Body hover: the row itself, whatever the drag kind. */
-    expect(hoveredTargetKey({ key: folderRow.key, atTopEdge: false }, rows, itemDrag, null)).toBe(folderRow.key);
-    /* Item drag over an item row's top edge → the position gap. */
-    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, itemDrag, null)).toBe(`gap:${itemRow.key}`);
-    /* Item drag over a FOLDER's top edge → still the folder (the most
+    expect(hoveredTargetKey({ key: folderRow.key, zone: "body" }, rows, itemDrag, null)).toBe(folderRow.key);
+    /* Item drag over an item row's top zone → the position gap. */
+    expect(hoveredTargetKey({ key: itemRow.key, zone: "top" }, rows, itemDrag, null)).toBe(`gap:${itemRow.key}`);
+    /* Item drag over a FOLDER's top zone → still the folder (the most
      * common move must not grow dead space). */
-    expect(hoveredTargetKey({ key: folderRow.key, atTopEdge: true }, rows, itemDrag, null)).toBe(folderRow.key);
-    /* Folder drag over a folder row's top edge → the folder gap. */
-    expect(hoveredTargetKey({ key: folderRow.key, atTopEdge: true }, rows, folderDrag, null)).toBe(`gap:${folderRow.key}`);
-    /* Folder drag over an item row's edge → the row itself (the edge
+    expect(hoveredTargetKey({ key: folderRow.key, zone: "top" }, rows, itemDrag, null)).toBe(folderRow.key);
+    /* Folder drag over a folder row's top zone → the folder gap. */
+    expect(hoveredTargetKey({ key: folderRow.key, zone: "top" }, rows, folderDrag, null)).toBe(`gap:${folderRow.key}`);
+    /* Folder drag over an item row's zone → the row itself (the zone
      * belongs to the row; resolveDrop refuses with the toast). */
-    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, folderDrag, null)).toBe(itemRow.key);
-    /* Group drag over an item row's edge → the row (groups don't gap
+    expect(hoveredTargetKey({ key: itemRow.key, zone: "top" }, rows, folderDrag, null)).toBe(itemRow.key);
+    expect(hoveredTargetKey({ key: itemRow.key, zone: "bottom" }, rows, folderDrag, null)).toBe(itemRow.key);
+    /* Group drag over an item row's zone → the row (groups don't gap
      * among items). */
-    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, groupDrag, null)).toBe(itemRow.key);
-    /* The dragged row's own edge: never a gap (own slot). */
-    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, itemDrag, itemRow.key)).toBe(itemRow.key);
+    expect(hoveredTargetKey({ key: itemRow.key, zone: "top" }, rows, groupDrag, null)).toBe(itemRow.key);
+    /* The dragged row's own zone: never a gap (own slot). */
+    expect(hoveredTargetKey({ key: itemRow.key, zone: "top" }, rows, itemDrag, itemRow.key)).toBe(itemRow.key);
+    expect(hoveredTargetKey({ key: itemRow.key, zone: "bottom" }, rows, itemDrag, itemRow.key)).toBe(itemRow.key);
     /* Member rows: item drags gap above them (member-position); group
      * drags do not. */
     const memberRow = rows.find((r) => r.rowKind === "item" && r.memberOf !== null);
     expect(memberRow).toBeDefined();
     if (memberRow !== undefined) {
-      expect(hoveredTargetKey({ key: memberRow.key, atTopEdge: true }, rows, itemDrag, null)).toBe(`mgap:${memberRow.key}`);
-      expect(hoveredTargetKey({ key: memberRow.key, atTopEdge: true }, rows, groupDrag, null)).toBe(memberRow.key);
+      expect(hoveredTargetKey({ key: memberRow.key, zone: "top" }, rows, itemDrag, null)).toBe(`mgap:${memberRow.key}`);
+      expect(hoveredTargetKey({ key: memberRow.key, zone: "top" }, rows, groupDrag, null)).toBe(memberRow.key);
+    }
+  });
+
+  it("v0.20.0 hoveredTargetKey bottom zone — the next sibling's gap, or the append-at-end", () => {
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const folders = rows.filter((r) => r.rowKind === "folder");
+    expect(folders.length).toBeGreaterThanOrEqual(2);
+    const folderDrag: DragDescriptor = { kind: "folder", id: folders[0]!.id };
+    /* The bottom of the FIRST folder → the second folder's gap (the
+     * line below the first is the line above the second). */
+    expect(hoveredTargetKey({ key: folders[0]!.key, zone: "bottom" }, rows, folderDrag, null)).toBe(`gap:${folders[1]!.key}`);
+    /* The bottom of the LAST folder → the append-at-end key (the
+     * previously unreachable "move to the very end"). */
+    const last = folders[folders.length - 1]!;
+    expect(hoveredTargetKey({ key: last.key, zone: "bottom" }, rows, folderDrag, null)).toBe(`after:${last.key}`);
+    /* The dragged folder's OWN bottom never gaps (own slot) — even as
+     * the last one. */
+    const lastDrag: DragDescriptor = { kind: "folder", id: last.id };
+    expect(hoveredTargetKey({ key: last.key, zone: "bottom" }, rows, lastDrag, last.key)).toBe(last.key);
+    /* An expanded folder's CHILDREN are not its siblings: the bottom
+     * of a folder whose next row is its own child still finds the next
+     * SIBLING (or the append), never the child's gap. The fixture's
+     * first folder (c1, with the subfolder w) pins this: its child
+     * renders right below it when expanded. */
+    const withChild = folders.find(
+      (f) => rows[rows.findIndex((r) => r.key === f.key) + 1]?.rowKind === "folder" &&
+        rows[rows.findIndex((r) => r.key === f.key) + 1]!.parentId === f.id,
+    );
+    if (withChild !== undefined) {
+      const idx = rows.findIndex((r) => r.key === withChild.key);
+      const nextSibling = rows
+        .slice(idx + 1)
+        .find((r) => r.rowKind === "folder" && r.parentId === withChild.parentId && r.key !== withChild.key);
+      expect(
+        hoveredTargetKey({ key: withChild.key, zone: "bottom" }, rows, folderDrag, null),
+      ).toBe(nextSibling !== undefined ? `gap:${nextSibling.key}` : `after:${withChild.key}`);
+    }
+    /* Items: the bottom of a loose item → the NEXT loose item's gap in
+     * the same folder, or its own after key at the segment end. */
+    const loose = rows.filter((r) => r.rowKind === "item" && r.memberOf === null);
+    if (loose.length >= 2) {
+      const firstLoose = loose[0] as { key: string; row: { id: string } };
+      const itemDrag: DragDescriptor = { kind: "item", id: firstLoose.row.id };
+      expect(hoveredTargetKey({ key: firstLoose.key, zone: "bottom" }, rows, itemDrag, null)).toBe(`gap:${loose[1]!.key}`);
     }
   });
 
   it("v0.19.0 landingHint — the gap dock names the row it lands before", () => {
     const rows = buildTreeRows(model, new Set(), "manual");
-    const itemRow = rows.find((r) => r.rowKind === "item" && r.memberOf === null)!;
+    const itemRow = rows.find((r) => r.rowKind === "item" && r.memberOf === null)! as {
+      key: string;
+      row: { id: string; name: string };
+    };
     const rects = [
       { key: itemRow.key, y: 40, height: 56 },
       { key: "root-drop", y: 96, height: 600 },
@@ -464,7 +518,10 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
   it("v0.19.0 landingHint — folders and groups dock 'Into', never itself", () => {
     const rows = buildTreeRows(model, new Set(), "manual");
     const folderRow = rows.find((r) => r.rowKind === "folder")!;
-    const groupRow = rows.find((r) => r.rowKind === "group" && !r.row.isDocument)!;
+    const groupRow = rows.find((r) => r.rowKind === "group" && !r.row.isDocument)! as {
+      key: string;
+      row: { id: string; name: string; isDocument: boolean };
+    };
     const rects = [{ key: folderRow.key, y: 0, height: 56 }, { key: groupRow.key, y: 56, height: 56 }];
     /* An item drag over a folder body → "Into <folder>", docked at the
      * row's middle. */
@@ -491,6 +548,40 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
     expect(landingHint("root-drop", rows, { kind: "item", id: "i1" }, [])).toBeNull();
     /* Null hovered → no hint. */
     expect(landingHint(null, rows, { kind: "item", id: "i1" }, rects)).toBeNull();
+  });
+
+  it("v0.20.0 landingHint + resolveDrop — the after key names the row it lands after, and appends at the end", () => {
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const folders = rows.filter((r) => r.rowKind === "folder");
+    const last = folders[folders.length - 1]!;
+    const rects = [{ key: last.key, y: 40, height: 56 }];
+    /* The append-at-end hint docks at the hovered row with "after". */
+    const hint = landingHint(`after:${last.key}`, rows, { kind: "folder", id: folders[0]!.id }, rects);
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe("after");
+    expect(hint!.anchorName).toBe(last.name);
+    expect(hint!.slotY).toBe(40);
+    /* resolveDrop: the same drag dropped as position/beforeId null in
+     * the last row's parent → moveCategory to the segment END. */
+    const drag: DragDescriptor = { kind: "folder", id: folders[0]!.id };
+    const action = resolveDrop(model, drag, {
+      kind: "position",
+      parentId: last.parentId,
+      beforeId: null,
+    });
+    expect(action.op).toBe("move");
+    if (action.op === "move") {
+      expect(action.verb).toBe("moveCategory");
+      expect(action.payload.id).toBe(folders[0]!.id);
+    }
+    /* The self-slot guard: "before myself" (the after-gap of my own
+     * previous sibling when I am the last) is a silent no-op. */
+    const selfDrop = resolveDrop(model, drag, {
+      kind: "position",
+      parentId: folders[0]!.parentId,
+      beforeId: folders[0]!.id,
+    });
+    expect(selfDrop.op).toBe("noop");
   });
 
   it("v1.21.0 resolveDrop — position drops move among the same kind (moveEntry)", () => {
