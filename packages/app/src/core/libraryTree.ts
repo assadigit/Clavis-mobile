@@ -706,9 +706,14 @@ export function resolveDrop(
       op: "move",
       verb: "moveCategory",
       payload: { id: folder.id, parentId: target.parentId, index },
-      toast: parent
-        ? `Moved “${folder.name}” into “${parent.name}”.`
-        : `Moved “${folder.name}” to the top level.`,
+      /* v0.20.1: a same-parent drop (both null or the same folder) is a
+       * REORDER — the old "Moved … to the top level" toast lied about
+       * every top-level reorder (the v0.20.0 device report read it as
+       * the move failing). */
+      toast:
+        parent !== undefined && parent.id !== folder.parentId
+          ? `Moved “${folder.name}” into “${parent.name}”.`
+          : `Reordered “${folder.name}”.`,
     };
   }
   if (target.kind === "root") {

@@ -185,6 +185,19 @@ export function LibraryHome({
     setModel(getModel());
   }, [getModel]);
 
+  /** v0.20.1 — the reorder-visibility fix: a committed position drop is
+   *  a manual-order statement; under a finding sort (name/recency) the
+   *  move lands but the rows re-render in that sort's order and the
+   *  drop reads as "didn't work". Switching back to Custom order makes
+   *  the just-dropped position visible. Idempotent in manual mode. */
+  const commitManualSort = useCallback(() => {
+    setSortMode((prev) => {
+      if (prev === "manual") return prev;
+      void saveTreeSort("manual");
+      return "manual";
+    });
+  }, []);
+
   /* The library-UX round: a row handed over from another tab — open its
    * detail once, then tell the shell the hand-off landed (it clears the
    * pending row so a return visit doesn't replay it). */
@@ -590,6 +603,7 @@ export function LibraryHome({
             onCopyRow={copyEntry}
             onLongPressRow={(row) => setActionRow(row)}
             onModelChanged={refresh}
+            onManualSortNeeded={commitManualSort}
             showToast={showToast}
             top={top}
           />

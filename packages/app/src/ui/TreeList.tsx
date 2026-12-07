@@ -103,6 +103,11 @@ export interface TreeListProps {
   onLongPressRow: (row: LibraryRow) => void;
   /** After a successful drag / subfolder creation — the model re-reads. */
   onModelChanged: () => void;
+  /** v0.20.1: a committed position drop (a reorder) asks the host to
+   *  switch the tree to Custom order — under a finding sort the new
+   *  position would be invisible (the rows re-render in that sort's
+   *  order) and the drop would read as "didn't work". */
+  onManualSortNeeded: () => void;
   showToast: (text: string) => void;
   /** §89: the top-aligned scroll hook + the list-interactive mark. */
   top: ReturnType<typeof useTopAlignedScroll>;
@@ -262,7 +267,7 @@ function DragGrip({
 }
 
 export function TreeList(props: TreeListProps) {
-  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, showToast, top } = props;
+  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onManualSortNeeded, showToast, top } = props;
 
   /* Session-only expand state — starts fully expanded, never written to
    * the vault (the desktop's own rule). */
@@ -534,6 +539,16 @@ export function TreeList(props: TreeListProps) {
         return; /* the silent self-drop */
       }
       if (action.op === "move") {
+        /* v0.20.1 — THE REORDER-VISIBILITY FIX: a position drop IS a
+         * manual-order statement. Under a finding sort (name/recency)
+         * the move writes sortOrder correctly but the rows re-render
+         * in that sort's order — the drop reads as "didn't work" (the
+         * v0.20.0 device report). A committed position/member-position
+         * drop switches the tree back to Custom order so the new
+         * position is what the owner sees. */
+        if (target.kind === "position" || target.kind === "member-position") {
+          onManualSortNeeded();
+        }
         try {
           const r = dispatch(action.verb, action.payload);
           if (r["ok"] === true) {
@@ -549,7 +564,7 @@ export function TreeList(props: TreeListProps) {
       }
       showToast(action.toast); /* the no-op explanation / the refusal */
     },
-    [model, dispatch, showToast, onModelChanged, targetOfKey, armHoverExpand, setAutoScroll],
+    [model, dispatch, showToast, onModelChanged, onManualSortNeeded, targetOfKey, armHoverExpand, setAutoScroll],
   );
 
   /* ── the subfolder sheet (§118: createCategory with parentId) ────────── */

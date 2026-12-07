@@ -679,3 +679,181 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
     expect(self).toEqual({ op: "noop", toast: "" });
   });
 });
+
+/* ── the FULL-CHAIN integration (v0.20.1): resolveDrop → Dispatch → the
+ * rebuilt tree — the test v0.20.0 shipped without. The release path in
+ * TreeList does exactly this: resolveDrop picks the verb + payload, the
+ * session dispatch runs service.Dispatch(action, JSON.stringify(payload)),
+ * the model rebuilds from GetState, and buildTreeRows must SHOW the new
+ * order. Every case here mirrors a gesture the owner performs. ──────── */
+
+describe("v0.20.1 the full-chain drag: resolve → dispatch → rebuilt rows", () => {
+  /** The exact device pipeline: open → import → (resolve → dispatch →
+   * re-read) → rows. Returns the service so each `it` drives its own
+   * moves against a fresh vault. */
+  function fresh() {
+    const opened = New("/mem", "0.15.0", memPort());
+    if (!opened.ok) throw new Error("store open failed");
+    const applied = ImportBackup(opened.store, "replace", treeVaultJson());
+    if (!applied.ok) throw new Error(applied.error);
+    const service = new Service(opened.store);
+    const dispatch = (action: string, payload: Record<string, unknown>) =>
+      service.Dispatch(action, JSON.stringify(payload)) as Record<string, unknown>;
+    const rows = () =>
+      buildTreeRows(buildLibraryModel(service.GetState()), new Set<string>(), "manual");
+    const folderNames = () =>
+      rows()
+        .filter((r) => r.rowKind === "folder" && r.depth === 0)
+        .map((r) => (r.rowKind === "folder" ? r.name : ""));
+    return { dispatch, rows, folderNames, service };
+  }
+
+  it("applies a folder reorder: the AFTER drop (the v0.20.0 gap, now bottom-third)", () => {
+    const { dispatch, folderNames, service } = fresh();
+    expect(folderNames()).toEqual(["Credentials", "Work", "Level 1"]);
+    /* The gesture: drag "Credentials" below "Work" — the bottom-third of
+     * Work. hoveredTargetKey says after:<work>; targetOfKey maps it to
+     * position { parentId: null, beforeId: null } (the append-at-end);
+     * resolveDrop turns it into moveCategory index=1 (append). */
+    const action = resolveDrop(
+      buildLibraryModel(service.GetState()),
+      { kind: "folder", id: "c1" },
+      { kind: "position", parentId: null, beforeId: null },
+    );
+    expect(action.op).toBe("move");
+    const r = dispatch(action.op === "move" ? action.verb : "", action.op === "move" ? action.payload : {});
+    expect(r["ok"]).toBe(true);
+    expect(folderNames()).toEqual(["Work", "Level 1", "Credentials"]);
+  });
+
+  it("applies a folder reorder: the BEFORE drop (the gap above)", () => {
+    const { dispatch, folderNames, service } = fresh();
+    expect(folderNames()).toEqual(["Credentials", "Work", "Level 1"]);
+    /* Drag "Work" above "Credentials": gap:<credentials> → position
+     * { parentId: null, beforeId: "c1" } → moveCategory index 0. */
+    const action = resolveDrop(
+      buildLibraryModel(service.GetState()),
+      { kind: "folder", id: "w" },
+      { kind: "position", parentId: null, beforeId: "c1" },
+    );
+    expect(action.op).toBe("move");
+    const r = dispatch(action.op === "move" ? action.verb : "", action.op === "move" ? action.payload : {});
+    expect(r["ok"]).toBe(true);
+    expect(folderNames()).toEqual(["Work", "Credentials", "Level 1"]);
+  });
+
+  it("applies an item reorder within a folder", () => {
+    const { dispatch, rows, service } = fresh();
+    const itemNames = () =>
+      rows()
+        .filter((r) => r.rowKind === "item" && r.memberOf === null)
+        .map((r) => (r.rowKind === "item" ? r.row.name : ""));
+    /* i1..i4 loose in c1, rank order: GitHub, Backup, Grafana, Postal.
+     * Drag "Postal" (i4) above "Backup codes" (i2). */
+    expect(itemNames().slice(0, 4)).toEqual(["GitHub token", "Backup codes", "Grafana token", "Postal code"]);
+    const action = resolveDrop(
+      buildLibraryModel(service.GetState()),
+      { kind: "item", id: "i4" },
+      { kind: "position", parentId: "c1", beforeId: "i2" },
+    );
+    expect(action.op).toBe("move");
+    const r = dispatch(action.op === "move" ? action.verb : "", action.op === "move" ? action.payload : {});
+    expect(r["ok"]).toBe(true);
+    expect(itemNames().slice(0, 4)).toEqual(["GitHub token", "Postal code", "Backup codes", "Grafana token"]);
+  });
+
+  it("applies a member reorder inside a group", () => {
+    const { dispatch, rows, service } = fresh();
+    const members = () =>
+      rows()
+        .filter((r) => r.rowKind === "item" && r.memberOf === "g1")
+        .map((r) => (r.rowKind === "item" ? r.row.name : ""));
+    expect(members()).toEqual(["GitHub token", "Grafana token"]);
+    /* Drag "Grafana token" (i3) above "GitHub token" (i1) inside g1. */
+    const action = resolveDrop(
+      buildLibraryModel(service.GetState()),
+      { kind: "item", id: "i3" },
+      { kind: "member-position", groupId: "g1", beforeId: "i1" },
+    );
+    expect(action.op).toBe("move");
+    const r = dispatch(action.op === "move" ? action.verb : "", action.op === "move" ? action.payload : {});
+    expect(r["ok"]).toBe(true);
+    expect(members()).toEqual(["Grafana token", "GitHub token"]);
+  });
+});
+
+/* ── v0.20.1: the reorder-visibility regression (the device report) ───── */
+
+describe("v0.20.1 the sort-mode trap: a reorder under a finding sort, and the manual switch", () => {
+  function fresh() {
+    const opened = New("/mem", "0.15.0", memPort());
+    if (!opened.ok) throw new Error("store open failed");
+    const applied = ImportBackup(opened.store, "replace", treeVaultJson());
+    if (!applied.ok) throw new Error(applied.error);
+    const service = new Service(opened.store);
+    const dispatch = (action: string, payload: Record<string, unknown>) =>
+      service.Dispatch(action, JSON.stringify(payload)) as Record<string, unknown>;
+    return { dispatch, service };
+  }
+
+  it("THE TRAP: moveCategory writes sortOrder but name-asc rows re-sort by name (the drop reads as a no-op)", () => {
+    const { dispatch, service } = fresh();
+    const model0 = buildLibraryModel(service.GetState());
+    /* Manual: c1, w, a1. Name-asc: "Credentials" < "Level 1" < "Work". */
+    expect(
+      buildTreeRows(model0, new Set(), "manual")
+        .filter((r) => r.rowKind === "folder" && r.depth === 0)
+        .map((r) => (r.rowKind === "folder" ? r.name : "")),
+    ).toEqual(["Credentials", "Work", "Level 1"]);
+    expect(
+      buildTreeRows(model0, new Set(), "name-asc")
+        .filter((r) => r.rowKind === "folder" && r.depth === 0)
+        .map((r) => (r.rowKind === "folder" ? r.name : "")),
+    ).toEqual(["Credentials", "Level 1", "Work"]);
+    /* The drop: "after Work" at the top level (the append-at-end) — in
+     * MANUAL rows this moves c1 below w. The verb lands: */
+    const r = dispatch("moveCategory", { id: "c1", parentId: null, index: 1 });
+    expect(r["ok"]).toBe(true);
+    const model1 = buildLibraryModel(service.GetState());
+    /* The manual order changed (the move really happened)... */
+    expect(
+      buildTreeRows(model1, new Set(), "manual")
+        .filter((r) => r.rowKind === "folder" && r.depth === 0)
+        .map((r) => (r.rowKind === "folder" ? r.name : "")),
+    ).toEqual(["Work", "Credentials", "Level 1"]);
+    /* ...but under name-asc the rows are IDENTICAL to before the drop —
+     * exactly the owner's "it doesn't work" (the position was written,
+     * the sort hid it). This is why a committed position drop must
+     * switch the tree to manual (TreeList's onManualSortNeeded). */
+    expect(
+      buildTreeRows(model1, new Set(), "name-asc")
+        .filter((r) => r.rowKind === "folder" && r.depth === 0)
+        .map((r) => (r.rowKind === "folder" ? r.name : "")),
+    ).toEqual(["Credentials", "Level 1", "Work"]);
+  });
+
+  it("the same-parent folder reorder toasts 'Reordered' (not 'Moved to the top level')", () => {
+    const { service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    /* c1 → after w, both top-level: a same-parent reorder. */
+    const action = resolveDrop(model, { kind: "folder", id: "c1" }, {
+      kind: "position",
+      parentId: null,
+      beforeId: null,
+    });
+    expect(action.op).toBe("move");
+    if (action.op === "move") {
+      expect(action.toast).toBe("Reordered “Credentials”.");
+    }
+    /* A re-parenting drop still names the destination folder. */
+    const nested = resolveDrop(model, { kind: "folder", id: "c1" }, {
+      kind: "position",
+      parentId: "w",
+      beforeId: null,
+    });
+    expect(nested.op).toBe("move");
+    if (nested.op === "move") {
+      expect(nested.toast).toBe("Moved “Credentials” into “Work”.");
+    }
+  });
+});
