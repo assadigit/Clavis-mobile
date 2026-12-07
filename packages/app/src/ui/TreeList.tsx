@@ -207,6 +207,26 @@ function DragGrip({
   );
 }
 
+/** The insertion line between rows while a drag is live (v1.21.0): a
+ * thin brand bar in the hovered gap — the mobile twin of the desktop's
+ * GapStrip. Rendered as its own measured row so hitTestRow finds it. */
+function GapLine({
+  highlight,
+  register,
+}: {
+  highlight: boolean;
+  register: (el: unknown) => void;
+}) {
+  return (
+    <View ref={register} style={{ height: 10, justifyContent: "center" }} collapsable={false}>
+      <View
+        className={highlight ? "h-0.5 rounded-full bg-brand" : "h-px bg-line dark:bg-line-night"}
+        style={{ marginHorizontal: 4 }}
+      />
+    </View>
+  );
+}
+
 export function TreeList(props: TreeListProps) {
   const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, showToast, top } = props;
 
@@ -256,11 +276,26 @@ export function TreeList(props: TreeListProps) {
   /* ── the drag engine ─────────────────────────────────────────────────── */
 
   /** The drop target a hovered key maps to (folder/group rows; the root
-   * strip; null = an item row or a gap). */
+   * strip; null = an item row or a gap). Gap keys ("gap:<rowKey>" /
+   * "mgap:<rowKey>") map to position / member-position targets (v1.21.0). */
   const targetOfKey = useCallback(
     (key: string | null): DropTarget | null => {
       if (key === null) return null;
       if (key === "root-drop") return { kind: "root" };
+      if (key.startsWith("gap:") || key.startsWith("mgap:")) {
+        const member = key.startsWith("mgap:");
+        const rowKey = key.slice(member ? 5 : 4);
+        const row = rows.find((r) => r.key === rowKey);
+        if (row === undefined) return null;
+        if (member) {
+          if (row.rowKind !== "item" || row.memberOf === null) return null;
+          return { kind: "member-position", groupId: row.memberOf, beforeId: row.row.id };
+        }
+        if (row.rowKind === "folder") {
+          return { kind: "position", parentId: row.parentId, beforeId: row.id };
+        }
+        return { kind: "position", parentId: row.parentId, beforeId: row.row.id };
+      }
       const row = rows.find((r) => r.key === key);
       if (row === undefined) return null;
       if (row.rowKind === "folder") return { kind: "folder", id: row.id };
@@ -484,10 +519,55 @@ export function TreeList(props: TreeListProps) {
   const renderItem = ({ item }: { item: TreeRow }) => {
     const isDragged = dragState !== null && dragState.rowKey === item.key;
     const register = registerRow(item.key);
+    /* v1.21.0: the insertion lines render while a drag is live — a gap
+     * above every row of the dragged kind's own segment (position), and
+     * above member rows for item drags (member-position). The dragged
+     * row's own gap hides (never drop onto your own slot). */
+    const showPositionGap =
+      dragState !== null &&
+      !readOnly &&
+      item.rowKind === dragState.drag.kind &&
+      item.rowKind !== "folder" &&
+      item.memberOf === null &&
+      item.key !== dragState.rowKey;
+    const showMemberGap =
+      dragState !== null &&
+      !readOnly &&
+      dragState.drag.kind === "item" &&
+      item.rowKind === "item" &&
+      item.memberOf !== null &&
+      item.key !== dragState.rowKey;
+    const folderGap =
+      dragState !== null &&
+      !readOnly &&
+      dragState.drag.kind === "folder" &&
+      item.rowKind === "folder" &&
+      item.key !== dragState.rowKey;
+    const gaps = (
+      <>
+        {showPositionGap || showMemberGap ? (
+          <GapLine
+            highlight={
+              showMemberGap && !showPositionGap
+                ? dragState!.hoverKey === `mgap:${item.key}`
+                : dragState!.hoverKey === `gap:${item.key}`
+            }
+            register={registerRow(showMemberGap && !showPositionGap ? `mgap:${item.key}` : `gap:${item.key}`)}
+          />
+        ) : null}
+        {folderGap ? (
+          <GapLine
+            highlight={dragState!.hoverKey === `gap:${item.key}`}
+            register={registerRow(`gap:${item.key}`)}
+          />
+        ) : null}
+      </>
+    );
 
     if (item.rowKind === "folder") {
       return (
         <View ref={register}>
+          {folderGap ? gaps : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={item.name}
@@ -583,6 +663,7 @@ export function TreeList(props: TreeListProps) {
     );
     return (
       <View ref={register}>
+        {showPositionGap || showMemberGap ? gaps : null}
         <EntryRow
           row={row}
           copied={copiedId === row.id}

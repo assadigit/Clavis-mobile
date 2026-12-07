@@ -48,6 +48,10 @@ export interface LibraryRow {
   readonly categoryName: string;
   readonly tags: ReadonlyArray<string>;
   readonly pinned: boolean;
+  /** The v1.21.0 manual order (0/absent = never ordered — the finding
+   *  rank applies; > 0 = the drag-reorder position among same-kind
+   *  siblings of one folder). */
+  readonly sortOrder: number;
   /** Item-only (groups cannot be shared, DECISIONS desktop §44). */
   readonly shared: boolean;
   readonly isSecret: boolean;
@@ -290,6 +294,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
         categoryName: categoryNameOf(it.categoryId ?? null, names),
         tags: it.tags,
         pinned: it.pinned,
+      sortOrder: it.sortOrder ?? 0,
         shared: it.shared === true,
         isSecret: it.isSecret,
         valueLast4: it.valueLast4 ?? "",
@@ -323,6 +328,7 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
         categoryName: categoryNameOf(g.categoryId ?? null, names),
         tags: g.tags,
         pinned: g.pinned,
+      sortOrder: g.sortOrder ?? 0,
         shared: false,
         isSecret: g.isSecret === true,
         valueLast4: "",

@@ -1878,6 +1878,165 @@ export class Store {
   }
 
   /**
+   * MoveCategory (desktop v1.20.0's reorder.go, ported for the mobile's
+   * lockstep drag-and-drop): re-parents a category AND inserts it at
+   * `index` among the new parent's children, renumbering that sibling
+   * group's sortOrder 0..n-1 so the drop position sticks. Same guards as
+   * SetCategoryParent (self, cycle, depth); same-parent call = pure
+   * reorder. Parent + order in ONE atomic save.
+   */
+  MoveCategory(id: string, parentID?: string | null, index = -1): OkResult {
+    const werr = this.assertWritable();
+    if (werr !== null) {
+      return { ok: false, error: werr };
+    }
+    const idx = this.categoryIndex(id);
+    if (idx < 0) {
+      return { ok: false, error: notFound("Category", id) };
+    }
+    const parentRes = this.resolveParentLocked(parentID);
+    if (parentRes.error !== null) {
+      return { ok: false, error: parentRes.error };
+    }
+    const parent = parentRes.parent;
+    if (parent !== undefined) {
+      if (parent === id) {
+        return { ok: false, error: "a category cannot be its own parent" };
+      }
+      let cur: string | undefined = parent;
+      while (cur !== undefined) {
+        if (cur === id) {
+          return { ok: false, error: "cannot move a category under one of its own subcategories" };
+        }
+        const pc = this.categoryByID(cur);
+        cur = pc === undefined ? undefined : pc.parentId ?? undefined;
+      }
+      if (this.categoryDepthLocked(parent) + this.categoryHeightLocked(id) > MaxCategoryDepth) {
+        return { ok: false, error: `categories cannot nest more than ${MaxCategoryDepth} levels deep` };
+      }
+    }
+    /* Destination siblings in display order (sortOrder, name), the moved
+     * category excluded; clamp the index; splice in; renumber 0..n-1. */
+    const kids = this.data.categories.filter(
+      (c) => c.id !== id && (c.parentId ?? null) === (parent ?? null),
+    );
+    kids.sort((a, b) =>
+      a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name),
+    );
+    let at = index;
+    if (at < 0 || at > kids.length) {
+      at = kids.length;
+    }
+    const order = [...kids.slice(0, at).map((c) => c.id), id, ...kids.slice(at).map((c) => c.id)];
+    for (let pos = 0; pos < order.length; pos++) {
+      const c = this.categoryByID(order[pos]!);
+      if (c !== undefined) {
+        c.sortOrder = pos;
+      }
+    }
+    this.data.categories[idx]!.parentId = parent;
+    const serr = this.saveLocked(kindDaily);
+    return serr === null ? { ok: true } : { ok: false, error: serr };
+  }
+
+  /**
+   * MoveEntry (desktop v1.21.0's moveentry.go, the lockstep twin): re-
+   * parents an item or group AND inserts it at `index` among the new
+   * folder's SAME-KIND entries, renumbering that segment's sortOrder
+   * 1..n (0/absent = never ordered, the finding rank). Groups and items
+   * order independently (the tree renders separate segments). Parent +
+   * order in ONE atomic save.
+   */
+  MoveEntry(kind: "item" | "group", id: string, categoryID?: string | null, index = -1): OkResult {
+    const werr = this.assertWritable();
+    if (werr !== null) {
+      return { ok: false, error: werr };
+    }
+    const parentRes = this.resolveParentLocked(categoryID);
+    if (parentRes.error !== null) {
+      return { ok: false, error: parentRes.error };
+    }
+    const parent = parentRes.parent ?? null;
+    const nowISO = NowISO(this.now());
+    if (kind === "item") {
+      const item = this.data.items.find((it) => it.id === id);
+      if (item === undefined) {
+        return { ok: false, error: notFound("Item", id) };
+      }
+      const siblings = this.entrySiblingsLocked("item", parent, id);
+      let at = index;
+      if (at < 0 || at > siblings.length) {
+        at = siblings.length;
+      }
+      const order = [...siblings.slice(0, at), id, ...siblings.slice(at)];
+      for (let pos = 0; pos < order.length; pos++) {
+        const it = this.data.items.find((x) => x.id === order[pos]);
+        if (it !== undefined) {
+          it.sortOrder = pos + 1; // 1-based: 0/absent stays "never ordered"
+        }
+      }
+      item.categoryId = parent;
+      item.updatedAt = nowISO;
+      const serr = this.saveLocked(kindDaily);
+      return serr === null ? { ok: true } : { ok: false, error: serr };
+    }
+    const group = this.data.groups.find((g) => g.id === id);
+    if (group === undefined) {
+      return { ok: false, error: notFound("Group", id) };
+    }
+    const siblings = this.entrySiblingsLocked("group", parent, id);
+    let at = index;
+    if (at < 0 || at > siblings.length) {
+      at = siblings.length;
+    }
+    const order = [...siblings.slice(0, at), id, ...siblings.slice(at)];
+    for (let pos = 0; pos < order.length; pos++) {
+      const g = this.data.groups.find((x) => x.id === order[pos]);
+      if (g !== undefined) {
+        g.sortOrder = pos + 1;
+      }
+    }
+    group.categoryId = parent;
+    group.updatedAt = nowISO;
+    const serr = this.saveLocked(kindDaily);
+    return serr === null ? { ok: true } : { ok: false, error: serr };
+  }
+
+  /**
+   * entrySiblingsLocked (desktop moveentry.go's twin): the same-kind live
+   * entries of one folder in display order — explicit sortOrder (> 0)
+   * first, then never-ordered entries in the finding rank (pinned →
+   * useCount → lastUsedAt → name), exceptID excluded.
+   */
+  private entrySiblingsLocked(
+    kind: "item" | "group",
+    parentID: string | null,
+    exceptID: string,
+  ): string[] {
+    const inFolder = (catId: string | null): boolean => (catId ?? null) === parentID;
+    const epoch = (iso: string | null): number => (iso ? Date.parse(iso) || 0 : 0);
+    const pool =
+      kind === "item"
+        ? this.data.items.filter((it) => it.deletedAt === null && it.id !== exceptID && inFolder(it.categoryId))
+        : this.data.groups.filter((g) => g.deletedAt === null && g.id !== exceptID && inFolder(g.categoryId));
+    const ranked = [...pool].sort((a, b) => {
+      const oa = a.sortOrder ?? 0;
+      const ob = b.sortOrder ?? 0;
+      const ea = oa > 0;
+      const eb = ob > 0;
+      if (ea !== eb) return ea ? -1 : 1;
+      if (ea && oa !== ob) return oa - ob;
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if (b.useCount !== a.useCount) return b.useCount - a.useCount;
+      const la = epoch(a.lastUsedAt);
+      const lb = epoch(b.lastUsedAt);
+      if (lb !== la) return lb - la;
+      return a.name.localeCompare(b.name);
+    });
+    return ranked.map((x) => x.id);
+  }
+
+  /**
    * resolveParentLocked validates a parent reference (store.go:1661):
    * null/undefined/"" → undefined (= top level); otherwise the id must
    * exist. Returns the validated id (or undefined for top level) and an

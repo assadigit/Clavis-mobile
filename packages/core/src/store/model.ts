@@ -183,6 +183,13 @@ export interface Item {
    * clipboard-privacy verdict. After `fields` in the Go struct order.
    */
   visibility?: string;
+  /**
+   * Manual order (desktop v1.21.0, lockstep): the drag-reorder position
+   * among the sibling entries of one folder (1-based, renumbered by
+   * moveEntry). Absent/0 = never ordered — the finding rank applies.
+   * omitempty mirrors Go's tag (byte-identical re-save, D3).
+   */
+  sortOrder?: number;
   pinned: boolean;
   useCount: number;
   lastUsedAt: string | null;
@@ -221,6 +228,10 @@ export interface Group {
    * as before.
    */
   isSecret?: boolean;
+  /**
+   * Manual order (desktop v1.21.0, lockstep) — Item.sortOrder's rules.
+   */
+  sortOrder?: number;
   pinned: boolean;
   useCount: number;
   lastUsedAt: string | null;

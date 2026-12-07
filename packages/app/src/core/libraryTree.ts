@@ -39,7 +39,14 @@ export interface DragDescriptor {
 export type DropTarget =
   | { readonly kind: "folder"; readonly id: string }
   | { readonly kind: "group"; readonly id: string }
-  | { readonly kind: "root" };
+  | { readonly kind: "root" }
+  /** The gap between two rows — insert as a sibling at that position
+   * (v1.21.0): folders order among folders (moveCategory), items and
+   * groups among their own kind in parentId's segment (moveEntry). */
+  | { readonly kind: "position"; readonly parentId: string | null; readonly beforeId: string | null }
+  /** The gap between two MEMBER rows of one group — reorder the member
+   * reference (reorderGroupItems, v1.21.0). */
+  | { readonly kind: "member-position"; readonly groupId: string; readonly beforeId: string | null };
 
 /** One folder row: a disclosure row (tap toggles; never a detail). */
 export interface TreeFolderRow {
@@ -70,6 +77,12 @@ export interface TreeEntryRow {
   readonly key: string;
   /** The model's own row (kind matches rowKind; members are item rows). */
   readonly row: LibraryRow;
+  /** The segment this row orders within (folder id, null = root) — the
+   *  gap-insert scope for position drops (v1.21.0). */
+  readonly parentId: string | null;
+  /** The group id when this is a MEMBER row (gap drops reorder the
+   *  member reference); null = a folder-level row. */
+  readonly memberOf: string | null;
   readonly depth: number;
   readonly expandable: boolean;
   readonly expanded: boolean;
@@ -99,6 +112,16 @@ function byRank(a: LibraryRow, b: LibraryRow): number {
 }
 
 const epoch = (iso: string | null): number => (iso ? Date.parse(iso) || 0 : 0);
+
+/** The manual sibling order over LibraryRows (the resolveDrop position
+ * branch's mirror of manualEntryCmp). */
+function manualRowCmp(a: LibraryRow, b: LibraryRow): number {
+  const ea = a.sortOrder > 0;
+  const eb = b.sortOrder > 0;
+  if (ea !== eb) return ea ? -1 : 1;
+  if (ea && a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+  return byRank(a, b);
+}
 
 /** A folder's recency for the recent-* modes: the newest stamp among its
  * whole subtree's live entries — a folder is as recent as what you last
@@ -163,6 +186,17 @@ function folderComparator(
     a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name);
 }
 
+/** The manual sibling order (v1.21.0 — MoveEntry's entrySiblingsLocked
+ * mirror): explicitly ordered entries (sortOrder > 0, ascending) first,
+ * then never-ordered entries in the finding rank. */
+function manualEntryCmp(a: LibraryRow, b: LibraryRow): number {
+  const ea = a.sortOrder > 0;
+  const eb = b.sortOrder > 0;
+  if (ea !== eb) return ea ? -1 : 1;
+  if (ea && a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+  return byRank(a, b);
+}
+
 /** Entries (groups and items alike) in the mode's order. */
 function entryComparator(mode: SortMode): (a: LibraryRow, b: LibraryRow) => number {
   if (mode === "name-asc" || mode === "name-desc") {
@@ -185,7 +219,8 @@ function entryComparator(mode: SortMode): (a: LibraryRow, b: LibraryRow) => numb
       return a.name.localeCompare(b.name);
     };
   }
-  return byRank;
+  /* manual = the v1.21.0 drag order (explicit sortOrder → rank). */
+  return manualEntryCmp;
 }
 
 /* ── the derivation ──────────────────────────────────────────────────────── */
@@ -231,20 +266,24 @@ export function buildTreeRows(
   const folderCmp = folderComparator(sortMode, stamps);
   const entryCmp = entryComparator(sortMode);
 
-  const itemRow = (row: LibraryRow, depth: number, ctx: string): TreeEntryRow => ({
+  const itemRow = (row: LibraryRow, depth: number, ctx: string, parentId: string | null, memberOf: string | null): TreeEntryRow => ({
     rowKind: "item",
     key: `item:${row.id}@${ctx}`,
     row,
+    parentId,
+    memberOf,
     depth,
     /* items never have tree children. */
     expandable: false,
     expanded: false,
   });
 
-  const groupRow = (row: LibraryRow, depth: number, ctx: string): TreeEntryRow => ({
+  const groupRow = (row: LibraryRow, depth: number, ctx: string, parentId: string | null): TreeEntryRow => ({
     rowKind: "group",
     key: `group:${row.id}@${ctx}`,
     row,
+    parentId,
+    memberOf: null,
     depth,
     /* Document groups hold one file, not members (§40). */
     expandable: !row.isDocument && row.memberCount !== undefined && row.memberCount > 0,
@@ -267,15 +306,15 @@ export function buildTreeRows(
   const emitEntries = (folderId: string | null, depth: number, ctx: string) => {
     const { groups, items } = entriesOf(model, folderId);
     for (const g of [...groups].sort(entryCmp)) {
-      out.push(groupRow(g, depth, ctx));
+      out.push(groupRow(g, depth, ctx, folderId));
       if (!collapsed.has(g.id) && !g.isDocument) {
         for (const m of membersOf(g)) {
-          out.push(itemRow(m, depth + 1, `g:${g.id}`));
+          out.push(itemRow(m, depth + 1, `g:${g.id}`, folderId, g.id));
         }
       }
     }
     for (const it of [...items].sort(entryCmp)) {
-      out.push(itemRow(it, depth, ctx));
+      out.push(itemRow(it, depth, ctx, folderId, null));
     }
   };
 
@@ -325,7 +364,14 @@ export type DropAction =
       /** The moveCategory verb joins when the core's insert-between reorder
        * lands (the desktop's internal/store/reorder.go semantics — the PR
        * carries the recipe); nothing produces it yet. */
-      readonly verb: "updateItem" | "updateGroup" | "addItemsToGroup" | "setCategoryParent" | "moveCategory";
+      readonly verb:
+        | "updateItem"
+        | "updateGroup"
+        | "addItemsToGroup"
+        | "setCategoryParent"
+        | "moveCategory"
+        | "moveEntry"
+        | "reorderGroupItems";
       readonly payload: Record<string, unknown>;
       readonly toast: string;
     }
@@ -371,6 +417,8 @@ export function folderDepth(model: LibraryModel, id: string): number {
  * root; group → folder/root; folder → folder/root. Exact rules (member
  * checks, cycles, depth) live in resolveDrop, which toasts the reasons. */
 export function acceptsDrop(drag: DragDescriptor, target: DropTarget): boolean {
+  if (target.kind === "position") return true;
+  if (target.kind === "member-position") return drag.kind === "item";
   if (drag.kind === "item") return true;
   return target.kind !== "group";
 }
@@ -390,6 +438,79 @@ export function resolveDrop(
     const item = model.rowById.get(drag.id);
     if (item === undefined || item.kind !== "item") {
       return { op: "refuse", toast: "That item is no longer available." };
+    }
+    /* v1.21.0: the gap between MEMBER rows — reorder the member
+     * reference (reorderGroupItems rewrites itemIds). */
+    if (target.kind === "member-position") {
+      const group = model.rowById.get(target.groupId);
+      if (group === undefined || group.kind !== "group") {
+        return { op: "refuse", toast: "That group is no longer available." };
+      }
+      if (!group.itemIds.includes(item.id)) {
+        return {
+          op: "refuse",
+          toast: `“${item.name}” is not a member of “${group.name}” — drop it on the group to add it.`,
+        };
+      }
+      const rest = group.itemIds.filter((id) => id !== item.id);
+      let at = rest.length;
+      if (target.beforeId !== null) {
+        const idx = rest.indexOf(target.beforeId);
+        if (idx >= 0) at = idx;
+      }
+      const next = [...rest.slice(0, at), item.id, ...rest.slice(at)];
+      if (next.length === group.itemIds.length && next.every((id, i) => id === group.itemIds[i])) {
+        return { op: "noop", toast: "" }; // dropped on its own slot
+      }
+      return {
+        op: "move",
+        verb: "reorderGroupItems",
+        payload: { groupId: group.id, itemIds: next },
+        toast: `Reordered “${item.name}” inside “${group.name}”.`,
+      };
+    }
+    if (target.kind === "position") {
+      /* Items order among ITEMS only. */
+      const anchor =
+        target.beforeId !== null ? model.rowById.get(target.beforeId) : undefined;
+      if (target.beforeId !== null && (anchor === undefined || anchor.kind !== "item")) {
+        return { op: "refuse", toast: "Items sort among items — drop between item rows." };
+      }
+      const folder = target.parentId !== null ? nodeOf(model, target.parentId) : undefined;
+      if (target.parentId !== null && folder === undefined) {
+        return { op: "refuse", toast: "That folder is no longer available." };
+      }
+      const inFolder = (r: LibraryRow): boolean =>
+        target.parentId === null
+          ? r.categoryId === null || r.categoryName === ""
+          : r.categoryId === target.parentId;
+      const siblings = model.rows
+        .filter((r) => r.kind === "item" && inFolder(r) && r.id !== item.id)
+        .sort(manualRowCmp);
+      let index = siblings.length;
+      if (anchor !== undefined) {
+        const at = siblings.findIndex((r) => r.id === anchor.id);
+        if (at >= 0) index = at;
+      }
+      if ((item.categoryId ?? null) === (target.parentId ?? null)) {
+        const current = model.rows
+          .filter((r) => r.kind === "item" && inFolder(r))
+          .sort(manualRowCmp);
+        const next = [...siblings.slice(0, index).map((r) => r.id), item.id, ...siblings.slice(index).map((r) => r.id)];
+        const curIds = current.map((r) => r.id);
+        if (next.length === curIds.length && next.every((id, i) => id === curIds[i])) {
+          return { op: "noop", toast: "" };
+        }
+      }
+      return {
+        op: "move",
+        verb: "moveEntry",
+        payload: { kind: "item", id: item.id, parentId: target.parentId, index },
+        toast:
+          folder !== undefined && folder.id !== item.categoryId
+            ? `Moved “${item.name}” to “${folder.name}”.`
+            : `Reordered “${item.name}”.`,
+      };
     }
     if (target.kind === "folder") {
       const folder = nodeOf(model, target.id);
@@ -441,6 +562,52 @@ export function resolveDrop(
     if (group === undefined || group.kind !== "group") {
       return { op: "refuse", toast: "That group is no longer available." };
     }
+    if (target.kind === "member-position") {
+      return { op: "refuse", toast: "Items order inside a group — groups don't." };
+    }
+    /* v1.21.0: the gap between group rows — groups order among groups. */
+    if (target.kind === "position") {
+      const anchor =
+        target.beforeId !== null ? model.rowById.get(target.beforeId) : undefined;
+      if (target.beforeId !== null && (anchor === undefined || anchor.kind !== "group")) {
+        return { op: "refuse", toast: "Groups sort among groups — drop between group rows." };
+      }
+      const folder = target.parentId !== null ? nodeOf(model, target.parentId) : undefined;
+      if (target.parentId !== null && folder === undefined) {
+        return { op: "refuse", toast: "That folder is no longer available." };
+      }
+      const inFolder = (r: LibraryRow): boolean =>
+        target.parentId === null
+          ? r.categoryId === null || r.categoryName === ""
+          : r.categoryId === target.parentId;
+      const siblings = model.rows
+        .filter((r) => r.kind === "group" && inFolder(r) && r.id !== group.id)
+        .sort(manualRowCmp);
+      let index = siblings.length;
+      if (anchor !== undefined) {
+        const at = siblings.findIndex((r) => r.id === anchor.id);
+        if (at >= 0) index = at;
+      }
+      if ((group.categoryId ?? null) === (target.parentId ?? null)) {
+        const current = model.rows
+          .filter((r) => r.kind === "group" && inFolder(r))
+          .sort(manualRowCmp);
+        const next = [...siblings.slice(0, index).map((r) => r.id), group.id, ...siblings.slice(index).map((r) => r.id)];
+        const curIds = current.map((r) => r.id);
+        if (next.length === curIds.length && next.every((id, i) => id === curIds[i])) {
+          return { op: "noop", toast: "" };
+        }
+      }
+      return {
+        op: "move",
+        verb: "moveEntry",
+        payload: { kind: "group", id: group.id, parentId: target.parentId, index },
+        toast:
+          folder !== undefined && folder.id !== group.categoryId
+            ? `Moved “${group.name}” to “${folder.name}”.`
+            : `Reordered “${group.name}”.`,
+      };
+    }
     if (target.kind === "folder") {
       const folder = nodeOf(model, target.id);
       if (folder === undefined) {
@@ -478,8 +645,58 @@ export function resolveDrop(
   if (folder === undefined) {
     return { op: "refuse", toast: "That folder is no longer available." };
   }
-  if (target.kind === "group") {
+  if (target.kind === "group" || target.kind === "member-position") {
     return { op: "refuse", toast: "Folders hold groups — they don't join them." };
+  }
+  /* v1.21.0: the gap insertion line — moveCategory re-parents AND
+   * renumbers (the desktop v1.20.0 semantics, now in the core). */
+  if (target.kind === "position") {
+    const parent = target.parentId !== null ? nodeOf(model, target.parentId) : undefined;
+    if (target.parentId !== null && parent === undefined) {
+      return { op: "refuse", toast: "That folder is no longer available." };
+    }
+    if (parent !== undefined) {
+      if (parent.id === folder.id) return { op: "noop", toast: "" };
+      if (isDescendantOrSelf(model, folder.id, parent.id)) {
+        return {
+          op: "refuse",
+          toast: "cannot move a category under one of its own subcategories",
+        };
+      }
+      if (folderDepth(model, parent.id) + folderHeight(model, folder.id) > MAX_CATEGORY_DEPTH) {
+        return {
+          op: "refuse",
+          toast: `categories cannot nest more than ${MAX_CATEGORY_DEPTH} levels deep`,
+        };
+      }
+    }
+    const siblings = model.categoryNodes
+      .filter((c) => (c.parentId ?? null) === target.parentId && c.id !== folder.id)
+      .sort((a, b) =>
+        a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name),
+      );
+    let index = siblings.length;
+    if (target.beforeId !== null) {
+      const at = siblings.findIndex((c) => c.id === target.beforeId);
+      if (at >= 0) index = at;
+    }
+    if ((folder.parentId ?? null) === (target.parentId ?? null)) {
+      const children = model.categoryNodes
+        .filter((c) => (c.parentId ?? null) === target.parentId)
+        .sort((a, b) =>
+          a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name),
+        );
+      const at = children.findIndex((c) => c.id === folder.id);
+      if (at >= 0 && index === at) return { op: "noop", toast: "" };
+    }
+    return {
+      op: "move",
+      verb: "moveCategory",
+      payload: { id: folder.id, parentId: target.parentId, index },
+      toast: parent
+        ? `Moved “${folder.name}” into “${parent.name}”.`
+        : `Moved “${folder.name}” to the top level.`,
+    };
   }
   if (target.kind === "root") {
     if (folder.parentId === null) {

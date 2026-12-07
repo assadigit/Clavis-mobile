@@ -284,6 +284,7 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
       createdAt: it.createdAt,
       updatedAt: it.updatedAt,
       deletedAt: it.deletedAt,
+      ...(it.sortOrder ? { sortOrder: it.sortOrder } : {}), // v1.21.0 manual order
       value: "", // D12 §1: values never cross to the UI
       ...(last4 !== "" ? { valueLast4: last4 } : {}),
       /* v1.17.0 §59: field names cross (metadata), values never — the
@@ -777,6 +778,36 @@ export class Service {
       }
       case "setCategoryParent": {
         const r = this.store.SetCategoryParent(getStr(p, "id"), getStrPtr(p, "parentId"));
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return this.done(null);
+      }
+      case "moveCategory": {
+        // The desktop v1.20.0 insert-between reorder (lockstep): re-parent
+        // AND position in one verb — MoveCategory renumbers the siblings.
+        const idx = getInt(p, "index");
+        if (idx === undefined) {
+          return Fail("moveCategory needs 'index'", 400);
+        }
+        const r = this.store.MoveCategory(getStr(p, "id"), getStrPtr(p, "parentId"), idx);
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return this.done(null);
+      }
+      case "moveEntry": {
+        // Desktop v1.21.0 (lockstep): the entries' insert-between drop —
+        // re-parent AND position among same-kind siblings, one atomic save.
+        const kind = getStr(p, "kind");
+        if (kind !== "item" && kind !== "group") {
+          return Fail("moveEntry needs 'kind' (item or group)", 400);
+        }
+        const idx = getInt(p, "index");
+        if (idx === undefined) {
+          return Fail("moveEntry needs 'index'", 400);
+        }
+        const r = this.store.MoveEntry(kind, getStr(p, "id"), getStrPtr(p, "parentId"), idx);
         if (!r.ok) {
           return FailErr(r.error);
         }

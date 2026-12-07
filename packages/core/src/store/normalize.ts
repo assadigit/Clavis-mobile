@@ -226,6 +226,7 @@ export function NormalizeVault(
       createdAt: orNow(normStr(it["createdAt"]), nowISO),
       updatedAt: orNow(normStr(it["updatedAt"]), nowISO),
       deletedAt: normStrPtr(it["deletedAt"]) ?? null,
+      sortOrder: num(it["sortOrder"]) || undefined, // v1.21.0 manual order (omitempty)
     });
   }
 
@@ -266,6 +267,7 @@ export function NormalizeVault(
       createdAt: orNow(normStr(gr["createdAt"]), nowISO),
       updatedAt: orNow(normStr(gr["updatedAt"]), nowISO),
       deletedAt: normStrPtr(gr["deletedAt"]) ?? null,
+      sortOrder: num(gr["sortOrder"]) || undefined, // v1.21.0 manual order (omitempty)
     });
   }
 
