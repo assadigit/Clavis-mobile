@@ -1873,6 +1873,58 @@ owner's install IS the device test — the notes' checklist); the §3.5
 cold-start numbers (unmeasured, no device session — the per-icon deep
 imports are the budget's structural guard, not the proof); iOS (§63).
 
+## Build Session 30 (v0.18.0) — 2026-12-07 — the drag-and-drop completion round ships
+
+- The owner's report: "The mobile V17 nested drag and drop doesnt work."
+  Two causes found in the code: (1) the v0.17.0 APK shipped NO reorder
+  (Session 29 deferred the insert-between gap reorder — "the recipe
+  riding the PR"); (2) the follow-up commit (1e7ef0f, unreleased) had a
+  gap-drop UX that could not work on a device — the insertion lines
+  mounted AFTER measureRows() ran (never hit-testable) and their 10 dp
+  layout shift invalidated every measured rect.
+- The fix (8431dd7, tag v0.18.0): edge-zone hit testing in the pure half
+  (hitTestRow reports atTopEdge within 14 dp of a row's top; the new
+  hoveredTargetKey maps it to gap:/mgap: keys ONLY where a gap resolves
+  for the drag kind), the InsertLine rendered absolutely inside each row
+  (no layout shift, no measure race), the floating drag preview chip, 
+  collapsable={false} on the measured row containers, and the
+  member-position self-anchor fix (mirrored to the desktop, feb665c).
+  Gates: 359/359 vitest (3 new), typecheck ×4, ESLint, token lint, D52.
+- The build (fresh sandbox — a recycle had eaten the first session's
+  12-round attempt): clone at the tag, JDK 21 unpacked over the JRE-only
+  system Java (the Session-28/29 finding holds), SDK 37.0.0 + NDK
+  27.1.12297006, Metro pre-warm green (1231 modules), prebuild stamped
+  versionCode 19 / versionName 0.18.0. arm64-only
+  (reactNativeArchitectures=arm64-v8a) + -Xmx1280m + in-process Kotlin
+  from round 1 this time. Ten rounds: two OOM daemon deaths (answered),
+  four disk-full stops (the sweep recipe: node_modules .bun android/build
+  trees ~500 MB, x86/x86_64/armeabi-v7a prefab dirs in the transforms
+  cache, *.tar.gz/*.zip archives), one self-inflicted gradle.properties
+  newline gluing "33kotlin..." (answered with a python rewrite, and
+  NOTE: expo prebuild regenerates gradle.properties — apply the three
+  settings AFTER prebuild), one lint-vital skip that broke its
+  dependency chain (the AGP 9 way is lint { checkReleaseBuilds false }
+  in app/build.gradle), one toolchain-JDK deletion mistake (never delete
+  /home/z/.gradle/jdks mid-project — the Java toolchain cache lives
+  there), one mid-build merge-state corruption (never delete
+  merged_native_libs while a task runs). Round 10: **BUILD SUCCESSFUL**
+  (448 tasks: 278 executed, 170 up-to-date).
+- **The APK: 30,260,965 bytes, md5 ed813bc581bf7b4c2536412f971964c9,
+  sha256 6a2f932316d27503f57123619e29a0c7c54e08c1105649e336ed10cf2c8e60dc.**
+  aapt-verified (37.0.0): versionCode='19' versionName='0.18.0', minSdk
+  33 / targetSdk 36, permissions exactly VIBRATE (+ the app's own
+  DYNAMIC_RECEIVER_NOT_EXPORTED) — NO INTERNET (D9) — arm64-v8a only.
+  apksigner-verified: V2 signer cert SHA-256 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359
+  — the §73 lineage intact since v0.1.0 (installs over every prior
+  release). The Hermes bundle carries the round's markers
+  (hoveredTargetKey, EDGE_ZONE — greppable in the string table).
+- **The release verified live:** GitHub Release id 472732594, title
+  "Clavis Mobile v0.18.0 — the drag-and-drop completion round", not a
+  draft, not a prerelease; the asset clavis-mobile-v0.18.0.apk (id
+  846871396) state "uploaded", 30,260,965 bytes, GitHub's server-side
+  digest sha256:6a2f9323... — byte-identical to the built artifact (the
+  download-back check, cryptographically).
+
 ## Build Session 29 (v0.17.0) — 2026-12-07 — the library-UX overhaul ships (the lockstep pair with the desktop's v1.20.0)
 
 - The owner's word: "Release the new version, You didn't release yet." The
