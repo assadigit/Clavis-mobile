@@ -818,3 +818,86 @@ export function hoveredTargetKey(
   }
   return row.key;
 }
+
+/* ── the landing hint (v0.19.0 — the "where will it land" answer) ──────── */
+
+/** The landing descriptor the chip's dock + label read: where the drop
+ * resolves and how to say it. `slotY` is the landing slot's measured
+ * top (window coords) the chip docks to; `slotH` its height — null for
+ * "no landing" (the finger is over nothing droppable). */
+export interface LandingHint {
+  readonly kind: "before" | "into" | "root";
+  /** The named anchor the label reads ("Before X" / "Into X"). */
+  readonly anchorName: string;
+  /** The landing slot's window rectangle (the docked chip rides it). */
+  readonly slotY: number;
+  readonly slotH: number;
+  /** The x the docked chip centers on (the slot's left edge — the
+   * tree's indent already carries the depth). */
+  readonly slotX: number;
+}
+
+/**
+ * The landing hint for a hovered key (v0.19.0): the pure half of the
+ * visual confirmation — hovered key + rows + the measured rects map to
+ * a LandingHint the chip docks to ("the user has an idea and visual
+ * confirmation about the final landing place"). Gap keys dock to the
+ * gap's row top with "Before <row>"; folder/group rows dock INTO the
+ * row with "Into <row>"; the root strip docks at the list's foot with
+ * its own label; everything else (an item row under a non-item drag,
+ * no row) is no landing at all. Pure — tested headlessly like the rest
+ * of the hit-test half.
+ */
+export function landingHint(
+  hoveredKey: string | null,
+  rows: ReadonlyArray<TreeRow>,
+  drag: DragDescriptor,
+  rects: ReadonlyArray<RowRect>,
+): LandingHint | null {
+  if (hoveredKey === null) return null;
+  const rectOf = (key: string): RowRect | null => {
+    for (const r of rects) {
+      if (r.key === key) return r;
+    }
+    return null;
+  };
+  if (hoveredKey === "root-drop") {
+    const r = rectOf("root-drop");
+    if (r === null) return null;
+    return { kind: "root", anchorName: "", slotY: r.y, slotH: r.height, slotX: 0 };
+  }
+  if (hoveredKey.startsWith("gap:") || hoveredKey.startsWith("mgap:")) {
+    const rowKey = hoveredKey.slice(hoveredKey.startsWith("mgap:") ? 5 : 4);
+    const row = rows.find((r) => r.key === rowKey);
+    const r = rectOf(rowKey);
+    if (row === undefined || r === null) return null;
+    return {
+      kind: "before",
+      anchorName: row.rowKind === "folder" ? row.name : row.row.name,
+      slotY: r.y,
+      slotH: r.height,
+      slotX: 0,
+    };
+  }
+  const row = rows.find((r) => r.key === hoveredKey);
+  if (row === undefined) return null;
+  const r = rectOf(hoveredKey);
+  if (r === null) return null;
+  /* The dragged folder's own body is never a landing (the self-drop the
+   * resolve refuses — the chip must not promise "Into <itself>"). */
+  if (drag.kind === "folder" && row.rowKind === "folder" && row.id === drag.id) {
+    return null;
+  }
+  /* Only droppable-onto rows are landings — exactly the rows the pure
+   * targetOfKey/resolveDrop pair would accept: a folder row takes any
+   * drag (a folder drag over a folder body nests — "Into"), a group
+   * row takes item drags, everything else (an entry/item row body,
+   * which only gaps at its edge) is no landing at all. */
+  if (row.rowKind === "folder") {
+    return { kind: "into", anchorName: row.name, slotY: r.y, slotH: r.height, slotX: 0 };
+  }
+  if (row.rowKind === "group" && drag.kind === "item") {
+    return { kind: "into", anchorName: row.row.name, slotY: r.y, slotH: r.height, slotX: 0 };
+  }
+  return null;
+}

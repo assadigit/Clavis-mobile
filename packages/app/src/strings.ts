@@ -156,6 +156,13 @@ export const tree = {
   folderCount: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
   /** The drag-only "move to top level" strip at the list's foot. */
   rootDrop: "Drop here to move to the top level",
+  /** v0.19.0: the landing hint — the docked chip's label naming the
+   *  final landing place ("visual confirmation about where the item
+   *  will land"): "Before <row>" at a gap, "Into <row>" over a
+   *  folder/group body, the top level at the root strip. */
+  landingBefore: (name: string) => `Before “${name}”`,
+  landingInto: (name: string) => `Into “${name}”`,
+  landingRoot: "To the top level",
   /** §118: the nested-folder creation (the gap closed through the tree). */
   newSubfolderTitle: (name: string) => `New subfolder in “${name}”`,
   subfolderPlaceholder: "Folder name",

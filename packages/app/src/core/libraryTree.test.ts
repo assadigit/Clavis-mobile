@@ -22,6 +22,7 @@ import {
   hitTestRow,
   hoveredTargetKey,
   isDescendantOrSelf,
+  landingHint,
   resolveDrop,
   type DragDescriptor,
 } from "./libraryTree";
@@ -441,6 +442,55 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
       expect(hoveredTargetKey({ key: memberRow.key, atTopEdge: true }, rows, itemDrag, null)).toBe(`mgap:${memberRow.key}`);
       expect(hoveredTargetKey({ key: memberRow.key, atTopEdge: true }, rows, groupDrag, null)).toBe(memberRow.key);
     }
+  });
+
+  it("v0.19.0 landingHint — the gap dock names the row it lands before", () => {
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const itemRow = rows.find((r) => r.rowKind === "item" && r.memberOf === null)!;
+    const rects = [
+      { key: itemRow.key, y: 40, height: 56 },
+      { key: "root-drop", y: 96, height: 600 },
+    ];
+    /* A hovered gap key docks at the row's top with its name. */
+    const hint = landingHint(`gap:${itemRow.key}`, rows, { kind: "item", id: "i2" }, rects);
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe("before");
+    expect(hint!.anchorName).toBe(itemRow.row.name);
+    expect(hint!.slotY).toBe(40);
+    /* The hovered row's body — no landing (items are not containers). */
+    expect(landingHint(itemRow.key, rows, { kind: "item", id: "i2" }, rects)).toBeNull();
+  });
+
+  it("v0.19.0 landingHint — folders and groups dock 'Into', never itself", () => {
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const folderRow = rows.find((r) => r.rowKind === "folder")!;
+    const groupRow = rows.find((r) => r.rowKind === "group" && !r.row.isDocument)!;
+    const rects = [{ key: folderRow.key, y: 0, height: 56 }, { key: groupRow.key, y: 56, height: 56 }];
+    /* An item drag over a folder body → "Into <folder>", docked at the
+     * row's middle. */
+    const intoFolder = landingHint(folderRow.key, rows, { kind: "item", id: "i1" }, rects);
+    expect(intoFolder!.kind).toBe("into");
+    expect(intoFolder!.anchorName).toBe(folderRow.name);
+    /* A folder drag over ITS OWN body → no hint (the self-nest the
+     * resolve would refuse). */
+    expect(landingHint(folderRow.key, rows, { kind: "folder", id: folderRow.id }, rects)).toBeNull();
+    /* An item drag over a group body → "Into <group>" (member add). */
+    const intoGroup = landingHint(groupRow.key, rows, { kind: "item", id: "i1" }, rects);
+    expect(intoGroup!.kind).toBe("into");
+    expect(intoGroup!.anchorName).toBe(groupRow.row.name);
+    /* A folder drag over a group body → no landing (the refusal). */
+    expect(landingHint(groupRow.key, rows, { kind: "folder", id: folderRow.id }, rects)).toBeNull();
+  });
+
+  it("v0.19.0 landingHint — the root strip docks at the list's foot", () => {
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const rects = [{ key: "root-drop", y: 120, height: 600 }];
+    const hint = landingHint("root-drop", rows, { kind: "item", id: "i1" }, rects);
+    expect(hint!.kind).toBe("root");
+    /* No rect for the strip (never measured) → no hint, no crash. */
+    expect(landingHint("root-drop", rows, { kind: "item", id: "i1" }, [])).toBeNull();
+    /* Null hovered → no hint. */
+    expect(landingHint(null, rows, { kind: "item", id: "i1" }, rects)).toBeNull();
   });
 
   it("v1.21.0 resolveDrop — position drops move among the same kind (moveEntry)", () => {

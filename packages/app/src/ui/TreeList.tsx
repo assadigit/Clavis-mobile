@@ -29,6 +29,8 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
+  Animated,
+  Easing,
   FlatList,
   Modal,
   PanResponder,
@@ -47,9 +49,11 @@ import {
   buildTreeRows,
   hitTestRow,
   hoveredTargetKey,
+  landingHint,
   resolveDrop,
   type DragDescriptor,
   type DropTarget,
+  type LandingHint,
   type RowRect,
   type SortMode,
   type TreeRow,
@@ -108,22 +112,47 @@ interface DragState {
   readonly drag: DragDescriptor;
   readonly rowKey: string;
   hoverKey: string | null;
-  /** The floating preview's live position (window coords) — null until
-   * the first move lands (v1.21.0: the touch preview follows the finger). */
-  previewX: number | null;
-  previewY: number | null;
+  /** v0.19.0: the landing hint the docked pill reads — recomputed ONLY
+   * when the hovered target changes (never per move). Null while the
+   * finger is over nothing droppable. */
+  landing: LandingHint | null;
 }
 
 /** The insertion line over a row's top edge while its gap is hovered
- * (v1.21.0) — the desktop's GapStrip voiced for touch. A 2 dp brand bar
- * rendered absolutely INSIDE the row's own container: no layout shift
- * (the measured rects stay valid), no extra mounted rows to measure. */
+ * (v1.21.0; strengthened in v0.19.0): a 3 dp brand bar with a centered
+ * grabber knob, rendered absolutely INSIDE the row's own container —
+ * no layout shift (the measured rects stay valid), no extra mounted
+ * rows to measure. The knob gives the "it will land HERE" reading the
+ * 2 dp hairline could not carry on its own. */
 function InsertLine({ active }: { active: boolean }) {
   return (
     <View
       pointerEvents="none"
-      className="absolute inset-x-0 top-0 h-0.5 rounded-full bg-brand"
-      style={{ opacity: active ? 1 : 0, marginHorizontal: 4 }}
+      className="absolute inset-x-0 top-0 h-3 items-center justify-center"
+      style={{ opacity: active ? 1 : 0 }}
+    >
+      <View
+        className="absolute inset-x-1 rounded-full bg-brand"
+        style={{ top: 5, height: 3 }}
+      />
+      <View className="h-3 w-3 rounded-full border-2 border-brand bg-surface dark:bg-surface-night" />
+    </View>
+  );
+}
+
+/**
+ * The landing shade (v0.19.0): a translucent brand wash filling the
+ * hovered GAP SLOT — the band between the insertion line and the next
+ * row — so the final landing place reads as a place, not just a line.
+ * Purely decorative + absolutely positioned; it never affects layout
+ * or hit-testing. Only rendered while a gap is actually hovered.
+ */
+function GapShade() {
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute inset-0 rounded-lg bg-brandSoft dark:bg-brandSoft-night"
+      style={{ opacity: 0.45 }}
     />
   );
 }
@@ -244,7 +273,18 @@ export function TreeList(props: TreeListProps) {
   const rowRefs = useRef<Map<string, MeasurableElement>>(new Map());
   const dragRef = useRef<DragState | null>(null);
   const dragRowRef = useRef<TreeRow | null>(null);
-  /* The live rows, read by the stable move handler (rows re-derive on
+  /* v0.19.0 — the snappy engine: the chip's position is an Animated pair
+   * driven by the NATIVE driver on every touch-move (60–120 Hz, zero
+   * React renders), and React state carries only the discrete facts —
+   * the hovered target + the landing hint — changing a handful of times
+   * per drag. The whole list re-rendering per move was the lag. */
+  const chipX = useRef(new Animated.Value(0)).current;
+  const chipY = useRef(new Animated.Value(0)).current;
+  /* The dock: while a landing resolves, the chip animates from
+   * "following the finger" to "docked at the landing slot" (the pill's
+   * confirmation). 1 = docked, 0 = free — one native-driven value. */
+  const chipDock = useRef(new Animated.Value(0)).current;
+  /* The drag's live rows, read by the stable move handler (rows re-derive on
    * every expand/collapse — the ref keeps onDragMove's identity still). */
   const rowsRef = useRef<TreeRow[]>([]);
   /* The list itself — the auto-scroll's scrollToOffset target — plus the
@@ -337,12 +377,13 @@ export function TreeList(props: TreeListProps) {
   const onDragStart = useCallback(
     (drag: DragDescriptor, rowKey: string) => {
       dragRowRef.current = rows.find((r) => r.key === rowKey) ?? null;
-      const st: DragState = { drag, rowKey, hoverKey: null, previewX: null, previewY: null };
+      const st: DragState = { drag, rowKey, hoverKey: null, landing: null };
       dragRef.current = st;
+      chipDock.setValue(0);
       setDragState(st);
       measureRows();
     },
-    [rows, measureRows],
+    [rows, measureRows, chipDock],
   );
 
   /* Hover-to-expand: rest the finger on a closed folder row for a beat and
@@ -402,10 +443,42 @@ export function TreeList(props: TreeListProps) {
       const st = dragRef.current;
       if (st === null) return;
       lastPageY.current = pageY;
-      st.previewX = pageX;
-      st.previewY = pageY;
+      /* The chip follows the finger on the NATIVE driver — no React
+       * state, no re-render, no reconciliation: the lag killer. */
+      chipX.setValue(pageX);
+      chipY.setValue(pageY);
       const hit = hitTestRow(rects.current, pageY);
       const hovered = hoveredTargetKey(hit, rowsRef.current, st.drag, st.rowKey);
+      /* Auto-scroll runs on EVERY move (the finger's edge proximity is
+       * continuous, not discrete) — but on refs only, never state. */
+      let minY = Infinity;
+      let maxBottom = -Infinity;
+      for (const r of rects.current) {
+        if (r.y < minY) minY = r.y;
+        if (r.y + r.height > maxBottom) maxBottom = r.y + r.height;
+      }
+      let dir = 0;
+      if (minY !== Infinity && pageY < minY + AUTOSCROLL_EDGE) dir = -1;
+      else if (maxBottom !== -Infinity && pageY > maxBottom - AUTOSCROLL_EDGE) dir = 1;
+      setAutoScroll(dir);
+      /* v0.19.0: setState only when the hovered target CHANGES — a
+       * handful of renders per drag instead of one per touch-move.
+       * The highlight, the insert line, the gap shade and the landing
+       * pill all read this one discrete fact. */
+      if (hovered === st.hoverKey) {
+        return;
+      }
+      const landing = landingHint(hovered, rowsRef.current, st.drag, rects.current);
+      st.hoverKey = hovered;
+      st.landing = landing;
+      /* Dock the chip to the landing slot (native spring — the
+       * confirmation), or let it run free again. */
+      Animated.timing(chipDock, {
+        toValue: landing !== null ? 1 : 0,
+        duration: 140,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }).start();
       /* Hover-to-expand: over a CLOSED folder row → arm the timer. */
       let expandId: string | null = null;
       const hoveredRow = rowsRef.current.find((r) => r.key === hovered);
@@ -417,26 +490,9 @@ export function TreeList(props: TreeListProps) {
         expandId = hoveredRow.id;
       }
       armHoverExpand(expandId);
-      /* Auto-scroll: inside the top/bottom edge band of the mounted rows
-       * (the root strip's synthetic rect counts — the void below the last
-       * row scrolls too, exactly like the desktop's empty area). */
-      let minY = Infinity;
-      let maxBottom = -Infinity;
-      for (const r of rects.current) {
-        if (r.y < minY) minY = r.y;
-        if (r.y + r.height > maxBottom) maxBottom = r.y + r.height;
-      }
-      let dir = 0;
-      if (minY !== Infinity && pageY < minY + AUTOSCROLL_EDGE) dir = -1;
-      else if (maxBottom !== -Infinity && pageY > maxBottom - AUTOSCROLL_EDGE) dir = 1;
-      setAutoScroll(dir);
-      st.hoverKey = hovered;
-      /* One setState per move (React batches; the rows' render inputs are
-       * unchanged between moves so their reconciliation is a no-op — only
-       * the hover highlight + the floating preview read the new state). */
-      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered, previewX: st.previewX, previewY: st.previewY });
+      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered, landing: st.landing });
     },
-    [armHoverExpand, setAutoScroll],
+    [armHoverExpand, setAutoScroll, chipX, chipY, chipDock],
   );
 
   const onDragEnd = useCallback(
@@ -545,6 +601,7 @@ export function TreeList(props: TreeListProps) {
     if (item.rowKind === "folder") {
       return (
         <View ref={register} collapsable={false}>
+          {insertLine ? <GapShade /> : null}
           <InsertLine active={insertLine} />
           <Pressable
             accessibilityRole="button"
@@ -641,6 +698,7 @@ export function TreeList(props: TreeListProps) {
     );
     return (
       <View ref={register} collapsable={false}>
+        {insertLine ? <GapShade /> : null}
         <InsertLine active={insertLine} />
         <EntryRow
           row={row}
@@ -657,34 +715,76 @@ export function TreeList(props: TreeListProps) {
     );
   };
 
-  /* The floating preview's name chip (v1.21.0): the dragged row's name
-   * riding the finger — the spec's "dragged preview visible and easy to
-   * follow", the desktop's DragOverlay voiced for touch. */
+  /* The floating chip / the docked landing pill (v0.19.0): the dragged
+   * row's name riding the finger on the NATIVE driver (chipX/chipY —
+   * zero React renders per move), and when a landing resolves, the
+   * chipDock interpolation slides + scales it into a pill docked at
+   * the landing slot with the explicit label — "Before “X”" / "Into
+   * “Y”" / "To the top level" — the visual confirmation of the final
+   * landing place. Free position (window coords): translateY(-28) so
+   * the finger never covers it. */
   const previewName =
     dragState !== null && dragRowRef.current !== null
       ? dragRowRef.current.rowKind === "folder"
         ? dragRowRef.current.name
         : dragRowRef.current.row.name
       : null;
+  const landing = dragState !== null ? dragState.landing : null;
+  const landingLabel =
+    landing === null
+      ? null
+      : landing.kind === "before"
+        ? treeStrings.landingBefore(landing.anchorName)
+        : landing.kind === "into"
+          ? treeStrings.landingInto(landing.anchorName)
+          : treeStrings.landingRoot;
+  /* The dock position: the chip centers on the landing slot's top edge
+   * (a gap) or in the row's middle (an "Into"). */
+  const dockX = 16;
+  const dockY = landing !== null ? landing.slotY + (landing.kind === "before" ? 6 : landing.slotH / 2) : 0;
 
   return (
     <>
-      {dragState !== null && previewName !== null && dragState.previewY !== null ? (
-        <View
+      {dragState !== null && previewName !== null ? (
+        /* Two stacked animated layers (the interpolation trick): the
+         * outer follows the finger (chipX/chipY, set per move on the
+         * native driver); the inner slides from that free position to
+         * the docked slot as chipDock goes 0→1 — interpolation between
+         * two ANIMATED positions, which interpolate() alone can't do. */
+        <Animated.View
           pointerEvents="none"
-          className="absolute left-0 top-0 z-50 max-w-[70%] flex-row items-center gap-1.5 rounded-lg border border-brand bg-surface px-3 py-1.5 shadow-lg dark:border-brand dark:bg-surface-night"
           style={{
-            transform: [
-              { translateX: dragState.previewX ?? 16 },
-              { translateY: dragState.previewY - 28 },
-            ],
+            transform: [{ translateX: Animated.subtract(chipX, Animated.multiply(chipDock, chipX)) }, { translateY: Animated.subtract(chipY, Animated.multiply(chipDock, chipY)) }],
+            position: "absolute",
+            left: 0,
+            top: 0,
+            zIndex: 50,
+            elevation: 50,
           }}
         >
-          <IcGripVertical className="h-4 w-4 text-ink-faint dark:text-ink-faint-night" />
-          <Text numberOfLines={1} className="text-sm font-medium text-ink dark:text-ink-night">
-            {previewName}
-          </Text>
-        </View>
+          <Animated.View
+            className="flex-row items-center gap-1.5 rounded-lg border border-brand bg-surface px-3 py-1.5 shadow-lg dark:border-brand dark:bg-surface-night"
+            style={{
+              transform: [
+                { translateX: Animated.multiply(chipDock, dockX) },
+                { translateY: Animated.multiply(chipDock, dockY) },
+                { scale: chipDock.interpolate({ inputRange: [0, 1], outputRange: [1, 0.96] }) },
+              ],
+            }}
+          >
+            <IcGripVertical className="h-4 w-4 text-ink-faint dark:text-ink-faint-night" />
+            <Text numberOfLines={1} className="text-sm font-medium text-ink dark:text-ink-night">
+              {previewName}
+            </Text>
+            {landingLabel !== null ? (
+              <View className="ml-1 flex-row items-center gap-1 rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
+                <Text numberOfLines={1} className="text-xs font-medium text-brand dark:text-brand-night">
+                  {landingLabel}
+                </Text>
+              </View>
+            ) : null}
+          </Animated.View>
+        </Animated.View>
       ) : null}
       <FlatList
         ref={listRef}
