@@ -1873,6 +1873,44 @@ owner's install IS the device test — the notes' checklist); the §3.5
 cold-start numbers (unmeasured, no device session — the per-icon deep
 imports are the budget's structural guard, not the proof); iOS (§63).
 
+## Build Session 35 (v0.20.1) — 2026-12-07 — the reorder-visibility fix
+
+- The v0.20.0 device report: "it shows the guiding line now, but when
+  trying to relocate it doesn't work." THE INVESTIGATION that found it:
+  the new FULL-CHAIN INTEGRATION TEST (resolveDrop → service.Dispatch →
+  real store → GetState → buildTreeRows — the coverage v0.20.0 shipped
+  without, now a permanent 4-test suite) proved the entire core chain
+  GREEN: the verb lands, sortOrder is written, the manual order changes.
+  That flipped the search to the app-only seams. THE ROOT CAUSE — THE
+  SORT-MODE TRAP: the tree's sort preference persists per-device
+  (SecureStore, sortPref.ts); under a finding sort (Name A→Z, recency)
+  the rows re-render in THAT order after the drop — the position is
+  written but INVISIBLE, and the drop reads as "didn't work." Into-folder
+  drops stayed visibly working (hierarchy changes in any sort) — the
+  exact reported asymmetry. THE FIX: a committed position/member-position
+  drop IS a manual-order statement — TreeList.onDragEnd calls the new
+  onManualSortNeeded() prop; LibraryHome.commitManualSort switches to
+  Custom order (persisted). Also fixed: the same-parent folder reorder's
+  toast said "Moved to the top level" (false for every top-level
+  reorder); now "Reordered “X”." The sort-trap regression test documents
+  the trap end to end: the move lands while name-asc rows render
+  byte-identical before and after. Gates: 370/370 (6 new), typecheck 0,
+  ESLint, token lint, D52 ×5. Commit 08664c2, tag v0.20.1.
+- The build: toolchain SURVIVED this time (SDK, Temurin JDK, gradle
+  caches intact — the session-33 rebuild paying off); prebuild --clean
+  re-stamped versionCode 22; the settings re-applied (arm64-only, 640m
+  daemon + SerialGC + 1 worker, R8's own 1792m via -Dorg.gradle.jvmargs);
+  signing re-wired to keys/release.jks. Disk started at 512 MB free —
+  swept the module build trees first; the build peaked at 0 MB free and
+  AGAIN failed a post-package task on ENOSPC AFTER the signed APK existed
+  (the exit-1 pattern from session 33 — the copy-out rule stands).
+- **The APK: 30,265,797 bytes, sha256
+  1fe34b2c82ef6d2037d85f0a3f471a4837365b0520692380cb07288a42089f27.**
+  aapt: versionCode 22 / versionName 0.20.1, arm64-v8a, no INTERNET
+  permission. apksigner: V2 cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359
+  (the §73 lineage). Hermes bundle carries onManualSortNeeded. **Release
+  473015566 live, asset digest byte-identical.**
+
 ## Build Session 33 (v0.20.0) — 2026-12-07 — the reorder round + the full sandbox rebuild
 
 - The owner's report: "it only lets me drag and drop into another folder, but
