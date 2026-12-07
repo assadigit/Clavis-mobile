@@ -1873,6 +1873,52 @@ owner's install IS the device test — the notes' checklist); the §3.5
 cold-start numbers (unmeasured, no device session — the per-icon deep
 imports are the budget's structural guard, not the proof); iOS (§63).
 
+## Build Session 33 (v0.20.0) — 2026-12-07 — the reorder round + the full sandbox rebuild
+
+- The owner's report: "it only lets me drag and drop into another folder, but
+  sometimes user need to just change the order of items." Folder reorder
+  EXISTED (v1.21.0's gap drops) but was locked to a 14 dp top-edge sliver —
+  the finger almost always read "body"/"Into", so reorder was practically
+  undiscoverable, and the LAST position was unreachable (no after-the-final-
+  row target). THE FIX — TRI-ZONE rows: top third "Before", bottom third
+  "After", middle "Into". The bottom zone resolves to the next parentId-
+  scoped droppable sibling's gap (an expanded folder's children never
+  masquerade as siblings), or the NEW append-at-end key (after:/mAfter: →
+  beforeId null — the verbs' own semantics, no new store verbs). "After
+  “X”" pill label, bottom-edge insertion line, dock at the row's bottom.
+  THE BUG THE TESTS CAUGHT: the after-prefix slice used "mAfter:".length
+  (7) for plain "after:" keys (6 chars) — landingHint silently returned
+  null for every folder after-gap; fixed in both halves. "Before myself"
+  is now a silent no-op in all three resolveDrop position branches. Two
+  pre-existing TS errors in the test file (shipped in v0.19.0) also fixed
+  — typecheck at ZERO. Gates: 364/364 (5 new), D52 ×5 bumped (the guard
+  caught iOS buildNumber too), commit 43e1a7c, tag v0.20.0.
+- THE SANDBOX WAS FULLY RECYCLED mid-session: build clone, android-sdk,
+  jdk, and gradle caches ALL gone (fresh 7.2 GB disk, LOWER RAM ceiling).
+  Rebuilt from zero: cmdline-tools + licenses; the platform is
+  "platforms;android-37.0" (with the dot — plain android-37 doesn't
+  exist); build-tools 37.0.0; NDK 27.1.12297006 (trimmed to arm64-only
+  compilers for disk). The system java-21 is a JRE (no javac) and there
+  is no sudo — Temurin JDK 21.0.13.1 downloaded to /home/z/jdk. The
+  release keystore survived IN THE REPO (keys/release.jks, §73) — the
+  lineage is intact by design.
+- THE RAM WAR (fresh ceiling): round 1-2 OOM-killed at daemon config
+  (java total-vm 3.4-3.6 GB); fixed with -Xmx640m + SerialGC + 64m code
+  cache + workers.max=1 + no parallel + killing a stale daemon from a
+  dead round. THE DISK WAR: the build ate the 7.2 GB (gradle caches 2.5G,
+  module build trees, app intermediates); rounds failed at transforms
+  mkdir and once at R8 heap (640m too small for R8 — the R8 pass needs
+  its own 1792m override: gradlew -Dorg.gradle.jvmargs=-Xmx1792m...).
+  Round 7 produced the APK mid-disk-full: a post-package task failed on
+  ENOSPC AFTER the signed APK existed — the copy still won.
+- **The APK: 30,265,541 bytes, md5 de68af1b03505e37f217a74959335ffe,
+  sha256 f7647ab75242aec6f4c51a6386f17b3d3f4c1e9c593a3069374ebbb51ad9c335.**
+  aapt: versionCode 21 / versionName 0.20.0, minSdk 33, VIBRATE only
+  (no INTERNET), arm64-v8a. apksigner: V2 cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359
+  (the §73 lineage — installs over every prior release). Hermes bundle
+  carries landingAfter. **Release 472957410 live, asset uploaded, server
+  digest byte-identical** (sha256:f7647ab7...).
+
 ## Build Session 31 (v0.19.0) — 2026-12-07 — the landing hint + the snappy drag
 
 - The owner's ask, verbatim: "when user is dragging it must show a hint of
