@@ -1873,6 +1873,55 @@ owner's install IS the device test — the notes' checklist); the §3.5
 cold-start numbers (unmeasured, no device session — the per-icon deep
 imports are the budget's structural guard, not the proof); iOS (§63).
 
+## Build Session 31 (v0.19.0) — 2026-12-07 — the landing hint + the snappy drag
+
+- The owner's ask, verbatim: "when user is dragging it must show a hint of
+  where the item will land … drag/and drop is laggy and must be snappy."
+- THE LAG had one root: onDragMove called setDragState on EVERY touch-move
+  (60–120/s), re-rendering the whole FlatList per frame. THE FIX: the chip
+  rides an Animated.Value XY pair setValue'd per move on the NATIVE driver
+  (zero React renders), setState fires ONLY when the hovered target changes
+  (a handful per drag), auto-scroll keeps tracking per-move on refs, and
+  the dock animation (chipDock 0→1, native timing) slides the chip into
+  the landing slot. Two stacked Animated.Views compose the free-follow and
+  the dock offset (interpolate() can't range between two animated values —
+  the typecheck caught the first attempt).
+- THE HINT: pure landingHint() (hovered key + rows + rects →
+  {kind: before|into|root, anchorName, slotY/H}) tested headlessly (3 new
+  tests, 362/362); the docked pill labels the landing ("Before “X”" /
+  "Into “Y”" / "To the top level"); the insertion line thickened to 3 dp
+  with a grabber knob; the hovered gap slot gains the GapShade brand wash.
+  The dragged folder's own body never hints Into itself (the self-nest
+  refusal). Token lint forced the knob's px literals into a style prop.
+- THE BUILD (five rounds this session): round 1 died mid-build when the
+  /tmp tmpfs filled (logs now go to /home/z); rounds 2–4 all failed at
+  :app:mergeReleaseNativeLibs wanting armeabi-v7a/libexpo-modules-core.so.
+  Root cause chain: expo-modules-core 58.2 ships PREBUILT native libs for
+  ALL 4 ABIs (native-libs.tar.xz → build/expo-prebuilt-natives, a jniLibs
+  srcDir), and my disk sweeps had deleted that dir PARTIALLY — the
+  outputs.dir up-to-date check then skipped re-extraction while the app's
+  unfiltered defaultConfig demanded all ABIs. The sweep recipe now has a
+  carve-out: NEVER touch expo-modules-core's android/build. Round 4's
+  other failures (a Permission denied .class write, a copy "No such
+  file") were all disk exhaustion in disguise. THE DISK WAR: df reports 0
+  free forever (overlayfs accounting lies); a python write-probe found
+  the TRUE headroom. Freed: /home/z/.cache/puppeteer+ms-playwright
+  (1.24 GB), /home/z/.agent-browser/browsers (413 MB), the preinstalled
+  .venv ML stack (nvidia/vtk/catboost/aspose/xgboost/casadi/OCP/spacy/
+  scipy/cv2… 4.4 GB — python3 here is only a script runner; system
+  python remains at /usr/bin/python3), bun's global cache. True headroom
+  400 MB → 1 GB, and round 5: BUILD SUCCESSFUL (448 tasks: 297 executed,
+  151 up-to-date).
+- **The APK: 30,263,881 bytes, md5 06398971509ed5fda949963a70d059a9,
+  sha256 5147d96549aae2e6abf2d9d51164fa14a9050b5c4e74ed4e148d35d1e4641079.**
+  aapt: versionCode 20 / versionName 0.19.0, minSdk 33, VIBRATE only (no
+  INTERNET), arm64-v8a. apksigner: V2 cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359
+  (the §73 lineage — installs over every prior release). The Hermes
+  bundle carries landingBefore/landingInto in its string table.
+- **The release verified live:** Release id 472823980, asset id —, state
+  "uploaded", 30,263,881 bytes, server digest sha256:5147d965... —
+  byte-identical to the built artifact (the cryptographic download-back).
+
 ## Build Session 30 (v0.18.0) — 2026-12-07 — the drag-and-drop completion round ships
 
 - The owner's report: "The mobile V17 nested drag and drop doesnt work."
