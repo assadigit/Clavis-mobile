@@ -455,7 +455,12 @@ export function resolveDrop(
       const rest = group.itemIds.filter((id) => id !== item.id);
       let at = rest.length;
       if (target.beforeId !== null) {
-        const idx = rest.indexOf(target.beforeId);
+        /* "Insert before myself" = my own slot: the members that precede
+         * me in the full list, in rest coordinates. */
+        const idx =
+          target.beforeId === item.id
+            ? group.itemIds.indexOf(item.id)
+            : rest.indexOf(target.beforeId);
         if (idx >= 0) at = idx;
       }
       const next = [...rest.slice(0, at), item.id, ...rest.slice(at)];
@@ -746,14 +751,70 @@ export interface RowRect {
   readonly height: number;
 }
 
-/** The row whose rectangle contains `y` (the largest top ≤ y < top+height);
- * a null return means the finger is in no row (the gaps between rows). */
-export function hitTestRow(rects: ReadonlyArray<RowRect>, y: number): string | null {
+/** How deep into a row's top edge the finger must sit to mean "insert
+ * before this row" rather than "onto this row" (v1.21.0's gap drops —
+ * the desktop's insertion line, voiced for touch). dp, the same scale
+ * the rects arrive in. */
+export const EDGE_ZONE = 14;
+
+export interface HitTestResult {
+  /** The row key the finger is over (null = no row). */
+  readonly key: string | null;
+  /** True when the finger sits in the row's top edge zone — the gap
+   * drop ("insert before this row"). */
+  readonly atTopEdge: boolean;
+}
+
+/**
+ * hitTestRow — the row whose rectangle contains `y` (the largest top
+ * ≤ y < top+height), plus the v1.21.0 edge-zone reading: the finger in
+ * a row's top EDGE_ZONE band means the GAP ABOVE the row (the insertion
+ * line), not the row itself. A null key means the finger is in no row.
+ * Pure — the gesture engine feeds measured rects and the page-Y.
+ */
+export function hitTestRow(rects: ReadonlyArray<RowRect>, y: number): HitTestResult {
   let best: RowRect | null = null;
   for (const r of rects) {
     if (y >= r.y && y < r.y + r.height) {
       if (best === null || r.y > best.y) best = r;
     }
   }
-  return best !== null ? best.key : null;
+  if (best === null) {
+    return { key: null, atTopEdge: false };
+  }
+  return { key: best.key, atTopEdge: y - best.y < Math.min(EDGE_ZONE, best.height / 2) };
+}
+
+/**
+ * The hovered drop-target key for a drag (v1.21.0): maps a hit-test
+ * result to the row key the highlight + resolution read — the row
+ * itself, its `gap:`/`mgap:` gap key when the finger is in the top
+ * edge zone AND a gap is meaningful there, or null. Edge gaps exist
+ * only where they resolve: folder drags gap above FOLDER rows (the
+ * folder reorder), entry drags gap above their OWN kind's loose rows
+ * (the segment reorder), item drags also gap above MEMBER rows (the
+ * member reorder). Anywhere else the edge falls back to the row itself
+ * (an item over a folder's top edge still means "into the folder" —
+ * the most common move must not grow dead space). The dragged row's
+ * own edges never become gaps (never drop onto your own slot).
+ */
+export function hoveredTargetKey(
+  hit: HitTestResult,
+  rows: ReadonlyArray<TreeRow>,
+  drag: DragDescriptor,
+  draggedRowKey: string | null,
+): string | null {
+  if (hit.key === null) return null;
+  const row = rows.find((r) => r.key === hit.key);
+  if (row === undefined) return null;
+  if (hit.atTopEdge && row.key !== draggedRowKey) {
+    if (drag.kind === "folder" && row.rowKind === "folder") return `gap:${row.key}`;
+    if (drag.kind !== "folder" && row.rowKind === drag.kind && row.memberOf === null) {
+      return `gap:${row.key}`;
+    }
+    if (drag.kind === "item" && row.rowKind === "item" && row.memberOf !== null) {
+      return `mgap:${row.key}`;
+    }
+  }
+  return row.key;
 }

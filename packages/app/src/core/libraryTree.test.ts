@@ -20,6 +20,7 @@ import {
   folderDepth,
   folderHeight,
   hitTestRow,
+  hoveredTargetKey,
   isDescendantOrSelf,
   resolveDrop,
   type DragDescriptor,
@@ -388,14 +389,152 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
     expect(folderHeight(model, "srv")).toBe(1);
     expect(isDescendantOrSelf(model, "w", "srv")).toBe(true);
     expect(isDescendantOrSelf(model, "w", "c1")).toBe(false);
-    /* hitTestRow: the containing rect wins; gaps are null. */
+    /* hitTestRow: the containing rect wins; no row = null. v1.21.0: the
+     * top EDGE_ZONE band reads atTopEdge (the gap drop); the row body
+     * stays the row. */
     const rects = [
       { key: "a", y: 0, height: 50 },
       { key: "b", y: 60, height: 50 },
     ];
-    expect(hitTestRow(rects, 10)).toBe("a");
-    expect(hitTestRow(rects, 70)).toBe("b");
-    expect(hitTestRow(rects, 55)).toBeNull();
-    expect(hitTestRow(rects, 999)).toBeNull();
+    /* y=10 sits in a's top edge band (a starts at 0); y=70 in b's. */
+    expect(hitTestRow(rects, 10)).toEqual({ key: "a", atTopEdge: true });
+    expect(hitTestRow(rects, 70)).toEqual({ key: "b", atTopEdge: true });
+    expect(hitTestRow(rects, 55).key).toBeNull();
+    expect(hitTestRow(rects, 999).key).toBeNull();
+    expect(hitTestRow(rects, 30).atTopEdge).toBe(false);
+    expect(hitTestRow(rects, 100).atTopEdge).toBe(false);
+    /* A short row's whole top half is the edge (min(14, h/2)). */
+    const short = [{ key: "s", y: 0, height: 20 }];
+    expect(hitTestRow(short, 9).atTopEdge).toBe(true);
+    expect(hitTestRow(short, 11).atTopEdge).toBe(false);
+  });
+
+  it("v1.21.0 hoveredTargetKey — the edge gap exists only where it resolves", () => {
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const folderRow = rows.find((r) => r.rowKind === "folder")!;
+    const itemRow = rows.find((r) => r.rowKind === "item" && r.memberOf === null)!;
+    const itemDrag: DragDescriptor = { kind: "item", id: "i1" };
+    const folderDrag: DragDescriptor = { kind: "folder", id: folderRow.id };
+    const groupDrag: DragDescriptor = { kind: "group", id: "g1" };
+    /* Body hover: the row itself, whatever the drag kind. */
+    expect(hoveredTargetKey({ key: folderRow.key, atTopEdge: false }, rows, itemDrag, null)).toBe(folderRow.key);
+    /* Item drag over an item row's top edge → the position gap. */
+    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, itemDrag, null)).toBe(`gap:${itemRow.key}`);
+    /* Item drag over a FOLDER's top edge → still the folder (the most
+     * common move must not grow dead space). */
+    expect(hoveredTargetKey({ key: folderRow.key, atTopEdge: true }, rows, itemDrag, null)).toBe(folderRow.key);
+    /* Folder drag over a folder row's top edge → the folder gap. */
+    expect(hoveredTargetKey({ key: folderRow.key, atTopEdge: true }, rows, folderDrag, null)).toBe(`gap:${folderRow.key}`);
+    /* Folder drag over an item row's edge → the row itself (the edge
+     * belongs to the row; resolveDrop refuses with the toast). */
+    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, folderDrag, null)).toBe(itemRow.key);
+    /* Group drag over an item row's edge → the row (groups don't gap
+     * among items). */
+    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, groupDrag, null)).toBe(itemRow.key);
+    /* The dragged row's own edge: never a gap (own slot). */
+    expect(hoveredTargetKey({ key: itemRow.key, atTopEdge: true }, rows, itemDrag, itemRow.key)).toBe(itemRow.key);
+    /* Member rows: item drags gap above them (member-position); group
+     * drags do not. */
+    const memberRow = rows.find((r) => r.rowKind === "item" && r.memberOf !== null);
+    expect(memberRow).toBeDefined();
+    if (memberRow !== undefined) {
+      expect(hoveredTargetKey({ key: memberRow.key, atTopEdge: true }, rows, itemDrag, null)).toBe(`mgap:${memberRow.key}`);
+      expect(hoveredTargetKey({ key: memberRow.key, atTopEdge: true }, rows, groupDrag, null)).toBe(memberRow.key);
+    }
+  });
+
+  it("v1.21.0 resolveDrop — position drops move among the same kind (moveEntry)", () => {
+    const rows = buildTreeRows(model, new Set(), "manual");
+    /* i1 is a loose item of c1 (Credentials): reorder it to the segment
+     * end (beforeId null). */
+    const i1row = rows.find((r) => r.rowKind === "item" && r.memberOf === null && r.row.id === "i1")!;
+    expect(i1row.parentId).toBe("c1");
+    const action = resolveDrop(model, { kind: "item", id: "i1" }, {
+      kind: "position",
+      parentId: "c1",
+      beforeId: null,
+    });
+    expect(action.op).toBe("move");
+    if (action.op === "move") {
+      expect(action.verb).toBe("moveEntry");
+      expect(action.payload["kind"]).toBe("item");
+      expect(action.payload["parentId"]).toBe("c1");
+      /* c1's items: i1..i4; without i1 = [i2, i3, i4]; end index = 3. */
+      expect(action.payload["index"]).toBe(3);
+    }
+    /* Cross-folder gap: i1 into the root segment's end. */
+    const cross = resolveDrop(model, { kind: "item", id: "i1" }, {
+      kind: "position",
+      parentId: null,
+      beforeId: null,
+    });
+    expect(cross.op).toBe("move");
+    if (cross.op === "move") {
+      expect(cross.payload["parentId"]).toBeNull();
+    }
+    /* An item anchored before a GROUP row refuses: items sort among
+     * items. */
+    const refused = resolveDrop(model, { kind: "item", id: "i1" }, {
+      kind: "position",
+      parentId: "c1",
+      beforeId: "g1",
+    });
+    expect(refused.op).toBe("refuse");
+    /* Group gap: g1 (c1's only group) dropped before itself's segment
+     * end = its current slot → the silent noop; a REAL group move uses a
+     * different folder (the root's g2 segment). */
+    const gSelf = resolveDrop(model, { kind: "group", id: "g1" }, {
+      kind: "position",
+      parentId: "c1",
+      beforeId: null,
+    });
+    expect(gSelf).toEqual({ op: "noop", toast: "" });
+    const gMove = resolveDrop(model, { kind: "group", id: "g1" }, {
+      kind: "position",
+      parentId: null,
+      beforeId: "g2",
+    });
+    expect(gMove.op).toBe("move");
+    if (gMove.op === "move") {
+      expect(gMove.verb).toBe("moveEntry");
+      expect(gMove.payload["kind"]).toBe("group");
+      /* Root groups without g1 = [g2]; before g2 → index 0. */
+      expect(gMove.payload["index"]).toBe(0);
+    }
+  });
+
+  it("v1.21.0 resolveDrop — member-position reorders the group's itemIds", () => {
+    /* g1 "Deploy set" holds [i1, i3, t1] raw (t1 is trashed — the live
+     * member ROWS are [i1, i3]; the raw list keeps the tombstoned id). */
+    const g = model.rowById.get("g1");
+    expect(g?.kind).toBe("group");
+    if (g === undefined || g.kind !== "group") return;
+    expect(g.itemIds).toEqual(["i1", "i3", "t1"]);
+    /* Move i3 before i1 (i3 currently follows i1 — a real reorder). */
+    const action = resolveDrop(model, { kind: "item", id: "i3" }, {
+      kind: "member-position",
+      groupId: "g1",
+      beforeId: "i1",
+    });
+    expect(action.op).toBe("move");
+    if (action.op === "move") {
+      expect(action.verb).toBe("reorderGroupItems");
+      /* The full next order: [i3, i1, t1] (t1 keeps its tail slot). */
+      expect(action.payload["itemIds"]).toEqual(["i3", "i1", "t1"]);
+    }
+    /* Moving i1 before i3 = its current slot → the silent noop. */
+    const same = resolveDrop(model, { kind: "item", id: "i1" }, {
+      kind: "member-position",
+      groupId: "g1",
+      beforeId: "i3",
+    });
+    expect(same).toEqual({ op: "noop", toast: "" });
+    /* Dropping before itself = no order change = silent noop. */
+    const self = resolveDrop(model, { kind: "item", id: "i1" }, {
+      kind: "member-position",
+      groupId: "g1",
+      beforeId: "i1",
+    });
+    expect(self).toEqual({ op: "noop", toast: "" });
   });
 });

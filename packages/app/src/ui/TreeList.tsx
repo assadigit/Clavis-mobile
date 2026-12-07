@@ -46,6 +46,7 @@ import {
   acceptsDrop,
   buildTreeRows,
   hitTestRow,
+  hoveredTargetKey,
   resolveDrop,
   type DragDescriptor,
   type DropTarget,
@@ -107,6 +108,24 @@ interface DragState {
   readonly drag: DragDescriptor;
   readonly rowKey: string;
   hoverKey: string | null;
+  /** The floating preview's live position (window coords) — null until
+   * the first move lands (v1.21.0: the touch preview follows the finger). */
+  previewX: number | null;
+  previewY: number | null;
+}
+
+/** The insertion line over a row's top edge while its gap is hovered
+ * (v1.21.0) — the desktop's GapStrip voiced for touch. A 2 dp brand bar
+ * rendered absolutely INSIDE the row's own container: no layout shift
+ * (the measured rects stay valid), no extra mounted rows to measure. */
+function InsertLine({ active }: { active: boolean }) {
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute inset-x-0 top-0 h-0.5 rounded-full bg-brand"
+      style={{ opacity: active ? 1 : 0, marginHorizontal: 4 }}
+    />
+  );
 }
 
 /** The drag grip — a labeled button view carrying the PanResponder (the
@@ -125,7 +144,7 @@ function DragGrip({
   rowKey: string;
   disabled: boolean;
   onDragStart: (drag: DragDescriptor, rowKey: string) => void;
-  onDragMove: (pageY: number) => void;
+  onDragMove: (pageX: number, pageY: number) => void;
   onDragEnd: (completed: boolean) => void;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -160,7 +179,7 @@ function DragGrip({
             }
             return;
           }
-          onDragMove(_e.nativeEvent.pageY);
+          onDragMove(_e.nativeEvent.pageX, _e.nativeEvent.pageY);
         },
         onPanResponderRelease: () => {
           if (timer.current !== null) {
@@ -202,26 +221,6 @@ function DragGrip({
       <IcGripVertical
         className="h-5 w-5 text-ink-faint dark:text-ink-faint-night"
         accessibilityElementsHidden
-      />
-    </View>
-  );
-}
-
-/** The insertion line between rows while a drag is live (v1.21.0): a
- * thin brand bar in the hovered gap — the mobile twin of the desktop's
- * GapStrip. Rendered as its own measured row so hitTestRow finds it. */
-function GapLine({
-  highlight,
-  register,
-}: {
-  highlight: boolean;
-  register: (el: unknown) => void;
-}) {
-  return (
-    <View ref={register} style={{ height: 10, justifyContent: "center" }} collapsable={false}>
-      <View
-        className={highlight ? "h-0.5 rounded-full bg-brand" : "h-px bg-line dark:bg-line-night"}
-        style={{ marginHorizontal: 4 }}
       />
     </View>
   );
@@ -338,7 +337,7 @@ export function TreeList(props: TreeListProps) {
   const onDragStart = useCallback(
     (drag: DragDescriptor, rowKey: string) => {
       dragRowRef.current = rows.find((r) => r.key === rowKey) ?? null;
-      const st: DragState = { drag, rowKey, hoverKey: null };
+      const st: DragState = { drag, rowKey, hoverKey: null, previewX: null, previewY: null };
       dragRef.current = st;
       setDragState(st);
       measureRows();
@@ -399,11 +398,14 @@ export function TreeList(props: TreeListProps) {
   );
 
   const onDragMove = useCallback(
-    (pageY: number) => {
+    (pageX: number, pageY: number) => {
       const st = dragRef.current;
       if (st === null) return;
       lastPageY.current = pageY;
-      const hovered = hitTestRow(rects.current, pageY);
+      st.previewX = pageX;
+      st.previewY = pageY;
+      const hit = hitTestRow(rects.current, pageY);
+      const hovered = hoveredTargetKey(hit, rowsRef.current, st.drag, st.rowKey);
       /* Hover-to-expand: over a CLOSED folder row → arm the timer. */
       let expandId: string | null = null;
       const hoveredRow = rowsRef.current.find((r) => r.key === hovered);
@@ -428,12 +430,11 @@ export function TreeList(props: TreeListProps) {
       if (minY !== Infinity && pageY < minY + AUTOSCROLL_EDGE) dir = -1;
       else if (maxBottom !== -Infinity && pageY > maxBottom - AUTOSCROLL_EDGE) dir = 1;
       setAutoScroll(dir);
-      if (hovered !== st.hoverKey) {
-        st.hoverKey = hovered;
-        /* Only re-render when the hover actually changes — 60 move events
-         * with one state change each is the jank the §3.5 budgets refuse. */
-        setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered });
-      }
+      st.hoverKey = hovered;
+      /* One setState per move (React batches; the rows' render inputs are
+       * unchanged between moves so their reconciliation is a no-op — only
+       * the hover highlight + the floating preview read the new state). */
+      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered, previewX: st.previewX, previewY: st.previewY });
     },
     [armHoverExpand, setAutoScroll],
   );
@@ -519,55 +520,32 @@ export function TreeList(props: TreeListProps) {
   const renderItem = ({ item }: { item: TreeRow }) => {
     const isDragged = dragState !== null && dragState.rowKey === item.key;
     const register = registerRow(item.key);
-    /* v1.21.0: the insertion lines render while a drag is live — a gap
-     * above every row of the dragged kind's own segment (position), and
-     * above member rows for item drags (member-position). The dragged
-     * row's own gap hides (never drop onto your own slot). */
-    const showPositionGap =
-      dragState !== null &&
-      !readOnly &&
-      item.rowKind === dragState.drag.kind &&
-      item.rowKind !== "folder" &&
-      item.memberOf === null &&
-      item.key !== dragState.rowKey;
-    const showMemberGap =
-      dragState !== null &&
-      !readOnly &&
-      dragState.drag.kind === "item" &&
-      item.rowKind === "item" &&
-      item.memberOf !== null &&
-      item.key !== dragState.rowKey;
-    const folderGap =
-      dragState !== null &&
-      !readOnly &&
-      dragState.drag.kind === "folder" &&
-      item.rowKind === "folder" &&
-      item.key !== dragState.rowKey;
-    const gaps = (
-      <>
-        {showPositionGap || showMemberGap ? (
-          <GapLine
-            highlight={
-              showMemberGap && !showPositionGap
-                ? dragState!.hoverKey === `mgap:${item.key}`
-                : dragState!.hoverKey === `gap:${item.key}`
-            }
-            register={registerRow(showMemberGap && !showPositionGap ? `mgap:${item.key}` : `gap:${item.key}`)}
-          />
-        ) : null}
-        {folderGap ? (
-          <GapLine
-            highlight={dragState!.hoverKey === `gap:${item.key}`}
-            register={registerRow(`gap:${item.key}`)}
-          />
-        ) : null}
-      </>
-    );
+    /* v1.21.0: the insertion line rides the row's own top edge while its
+     * gap is hovered — an absolute overlay (no layout shift, so the rects
+     * measured at drag start stay valid for the whole drag). The line
+     * exists only where the drag kind gaps: folders above folder rows,
+     * entries above their own kind's loose rows, item drags above member
+     * rows too. The dragged row's own edge never shows one (own slot). */
+    const gapKeyOf = (): string | null => {
+      if (dragState === null || isDragged) return null;
+      if (dragState.drag.kind === "folder") {
+        return item.rowKind === "folder" ? `gap:${item.key}` : null;
+      }
+      if (item.rowKind === dragState.drag.kind && item.memberOf === null) {
+        return `gap:${item.key}`;
+      }
+      if (dragState.drag.kind === "item" && item.rowKind === "item" && item.memberOf !== null) {
+        return `mgap:${item.key}`;
+      }
+      return null;
+    };
+    const gapKey = gapKeyOf();
+    const insertLine = gapKey !== null && dragState?.hoverKey === gapKey;
 
     if (item.rowKind === "folder") {
       return (
-        <View ref={register}>
-          {folderGap ? gaps : null}
+        <View ref={register} collapsable={false}>
+          <InsertLine active={insertLine} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={item.name}
@@ -662,8 +640,8 @@ export function TreeList(props: TreeListProps) {
       </>
     );
     return (
-      <View ref={register}>
-        {showPositionGap || showMemberGap ? gaps : null}
+      <View ref={register} collapsable={false}>
+        <InsertLine active={insertLine} />
         <EntryRow
           row={row}
           copied={copiedId === row.id}
@@ -679,8 +657,35 @@ export function TreeList(props: TreeListProps) {
     );
   };
 
+  /* The floating preview's name chip (v1.21.0): the dragged row's name
+   * riding the finger — the spec's "dragged preview visible and easy to
+   * follow", the desktop's DragOverlay voiced for touch. */
+  const previewName =
+    dragState !== null && dragRowRef.current !== null
+      ? dragRowRef.current.rowKind === "folder"
+        ? dragRowRef.current.name
+        : dragRowRef.current.row.name
+      : null;
+
   return (
     <>
+      {dragState !== null && previewName !== null && dragState.previewY !== null ? (
+        <View
+          pointerEvents="none"
+          className="absolute left-0 top-0 z-50 max-w-[70%] flex-row items-center gap-1.5 rounded-lg border border-brand bg-surface px-3 py-1.5 shadow-lg dark:border-brand dark:bg-surface-night"
+          style={{
+            transform: [
+              { translateX: dragState.previewX ?? 16 },
+              { translateY: dragState.previewY - 28 },
+            ],
+          }}
+        >
+          <IcGripVertical className="h-4 w-4 text-ink-faint dark:text-ink-faint-night" />
+          <Text numberOfLines={1} className="text-sm font-medium text-ink dark:text-ink-night">
+            {previewName}
+          </Text>
+        </View>
+      ) : null}
       <FlatList
         ref={listRef}
         data={rows}
