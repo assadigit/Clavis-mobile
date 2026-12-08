@@ -20,7 +20,7 @@
 import { Image, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { appName, landing, strings } from "../strings";
+import { appName, useStrings } from "../strings";
 import logoPng from "../../assets/logo.png";
 
 /** §88: the brand mark — the generated logo (D54's asset track, the same
@@ -49,6 +49,8 @@ export function WelcomeScreen({
   onCreate: () => void;
   onImportBackup: () => void;
 }) {
+  const t = useStrings();
+
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
       <View className="flex-1 items-center justify-center gap-6 px-6">
@@ -57,35 +59,35 @@ export function WelcomeScreen({
           accessibilityRole="header"
           className="text-2xl font-semibold text-ink dark:text-ink-night"
         >
-          {strings.welcome.title}
+          {t.strings.welcome.title}
         </Text>
 
         <View className="w-full max-w-sm gap-3">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={landing.createNew}
+            accessibilityLabel={t.landing.createNew}
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onCreate}
             className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
           >
-            <Text className="text-base font-medium text-onBrand">{landing.createNew}</Text>
+            <Text className="text-base font-medium text-onBrand">{t.landing.createNew}</Text>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={landing.importBackup}
+            accessibilityLabel={t.landing.importBackup}
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onImportBackup}
             className="min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <Text className="text-base font-medium text-ink dark:text-ink-night">
-              {landing.importBackup}
+              {t.landing.importBackup}
             </Text>
           </Pressable>
           <Text className="text-center text-xs text-ink-muted dark:text-ink-muted-night">
-            {landing.importHint}
+            {t.landing.importHint}
           </Text>
         </View>
 

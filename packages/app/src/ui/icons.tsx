@@ -35,6 +35,8 @@
  */
 
 import { cssInterop } from "nativewind";
+import { I18nManager } from "react-native";
+import type { ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react-native";
 import AlignLeft from "lucide-react-native/dist/esm/icons/align-left";
 import ArrowDownUp from "lucide-react-native/dist/esm/icons/arrow-down-up";
@@ -94,10 +96,27 @@ export const IcSearch = withClasses(Search);
 export const IcCopy = withClasses(Copy);
 /** The copied beat (the desktop's Check — the ✓ glyph's replacement). */
 export const IcCheck = withClasses(Check);
+/** §120 (the bilingual round): the direction-aware chevrons. Under RTL
+ *  (I18nManager.isRTL, read at render time) BOTH chevron marks mirror with
+ *  scaleX -1 — "back" stays the outward chevron and "drill-in" the inward
+ *  one in either layout direction. ONE wrapper, BOTH exports; every other
+ *  mark is direction-blind by design (the drag engine included — its
+ *  hit-testing is window-coordinate math, not layout direction). */
+function withRtlFlip(Icon: LucideIcon) {
+  const Base = withClasses(Icon);
+  return function FlippedChevron(props: ComponentProps<typeof Base>) {
+    return I18nManager.isRTL ? (
+      <Base {...props} style={[{ transform: [{ scaleX: -1 }] }, props.style]} />
+    ) : (
+      <Base {...props} />
+    );
+  };
+}
+
 /** Back / drill-out chevron. */
-export const IcChevronLeft = withClasses(ChevronLeft);
+export const IcChevronLeft = withRtlFlip(ChevronLeft);
 /** Forward / drill-in chevron (rows and settings rows). */
-export const IcChevronRight = withClasses(ChevronRight);
+export const IcChevronRight = withRtlFlip(ChevronRight);
 /** The tree's disclosure chevron (the desktop tree-row's own pair). */
 export const IcChevronDown = withClasses(ChevronDown);
 /** Close / dismiss / remove. */
