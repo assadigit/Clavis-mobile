@@ -166,3 +166,16 @@ export const strings = {
     },
   },
 } as const;
+
+
+/* ── the bilingual round (§120/D65): the locale pair ─────────────────── */
+
+export type Locale = "en" | "fa";
+
+export { fa, type Widen } from "./locales/fa";
+
+/** The active-locale lookup table. `en` is the source-of-truth table; `fa`
+ *  is the widened-structural counterpart (type-checked key-for-key). */
+import { fa as faTable } from "./locales/fa";
+import type { Widen } from "./locales/fa";
+export const locales: Record<Locale, Widen<typeof strings>> = { en: strings, fa: faTable };
