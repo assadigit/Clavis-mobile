@@ -18,7 +18,7 @@
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { strings } from "../strings";
+import { useStrings } from "../strings";
 
 export function KeyLossScreen({
   busy,
@@ -31,6 +31,8 @@ export function KeyLossScreen({
   onStartFresh: () => void;
   onImportBackup: () => void;
 }) {
+  const t = useStrings();
+
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
       <View className="flex-1 items-center justify-center gap-6 px-6">
@@ -39,33 +41,33 @@ export function KeyLossScreen({
             accessibilityRole="header"
             className="text-xl font-semibold text-center text-ink dark:text-ink-night"
           >
-            {strings.keyloss.title}
+            {t.strings.keyloss.title}
           </Text>
           <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-            {strings.keyloss.body}
+            {t.strings.keyloss.body}
           </Text>
         </View>
         <View className="w-full max-w-sm gap-3">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={strings.keyloss.import}
+            accessibilityLabel={t.strings.keyloss.import}
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onImportBackup}
             className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
           >
-            <Text className="text-base font-medium text-onBrand">{strings.keyloss.import}</Text>
+            <Text className="text-base font-medium text-onBrand">{t.strings.keyloss.import}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={strings.keyloss.newVault}
+            accessibilityLabel={t.strings.keyloss.newVault}
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onStartFresh}
             className="min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <Text className="text-base font-medium text-ink dark:text-ink-night">
-              {strings.keyloss.newVault}
+              {t.strings.keyloss.newVault}
             </Text>
           </Pressable>
         </View>

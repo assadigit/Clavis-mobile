@@ -24,7 +24,7 @@ import { AppText as Text } from "./AppText";
 import type { LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcCheck, IcStar } from "./icons";
-import { detail, library, strings } from "../strings";
+import { useStrings } from "../strings";
 
 export function EntryRow({
   row,
@@ -51,6 +51,8 @@ export function EntryRow({
   /** §118: the row being dragged. */
   dimmed?: boolean;
 }) {
+  const t = useStrings();
+
   // The meta line — desktop row anatomy (entry-list-row.tsx), mobile-voiced:
   // items show their key label + masked hint; groups show member counts or
   // document stats; everyone shows their category when set.
@@ -58,9 +60,9 @@ export function EntryRow({
     const parts: string[] = [];
     if (row.kind === "group") {
       if (row.isDocument) {
-        parts.push(strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0));
+        parts.push(t.strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0));
       } else {
-        parts.push(library.memberCount(row.memberCount ?? 0));
+        parts.push(t.library.memberCount(row.memberCount ?? 0));
       }
     } else if (row.key !== "") {
       parts.push(row.key);
@@ -82,7 +84,9 @@ export function EntryRow({
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface"
       }`}
-      style={padLeft ? { paddingLeft: padLeft } : undefined}
+      /* §120: paddingStart — the row's lead-in indent follows the layout
+       * direction (the tree's depth indent, mirrored under RTL). */
+      style={padLeft ? { paddingStart: padLeft } : undefined}
     >
       {leading}
       <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
@@ -100,7 +104,7 @@ export function EntryRow({
           {row.shared ? (
             <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
               <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-                {strings.shared.tab}
+                {t.strings.shared.tab}
               </Text>
             </View>
           ) : null}
@@ -127,7 +131,7 @@ export function EntryRow({
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={copied ? strings.copy.label : detail.copyAction}
+        accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
         onPress={onCopy}
         className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
       >

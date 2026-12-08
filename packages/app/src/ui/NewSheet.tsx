@@ -12,7 +12,7 @@ import { Modal, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryTile } from "./TypeGlyph";
-import { newMenu } from "../strings";
+import { useStrings } from "../strings";
 
 export function NewSheet({
   visible,
@@ -25,10 +25,12 @@ export function NewSheet({
   onClose: () => void;
   onPick: (target: EditorTarget) => void;
 }) {
+  const t = useStrings();
+
   const rows: ReadonlyArray<{ label: string; target: EditorTarget; kind: "item" | "group" | "category" }> = [
-    { label: newMenu.item, target: { mode: "newItem" }, kind: "item" },
-    { label: newMenu.group, target: { mode: "newGroup" }, kind: "group" },
-    { label: newMenu.folder, target: { mode: "newFolder" }, kind: "category" },
+    { label: t.newMenu.item, target: { mode: "newItem" }, kind: "item" },
+    { label: t.newMenu.group, target: { mode: "newGroup" }, kind: "group" },
+    { label: t.newMenu.folder, target: { mode: "newFolder" }, kind: "category" },
   ];
 
   return (

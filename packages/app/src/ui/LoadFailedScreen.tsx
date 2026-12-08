@@ -13,10 +13,12 @@
 import { View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { strings } from "../strings";
+import { useStrings } from "../strings";
 import { RetryButton } from "./RetryButton";
 
 export function LoadFailedScreen({ onRetry }: { onRetry: () => void }) {
+  const t = useStrings();
+
   return (
     <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night">
       <View className="flex-1 items-center justify-center gap-6 px-6">
@@ -25,13 +27,13 @@ export function LoadFailedScreen({ onRetry }: { onRetry: () => void }) {
             accessibilityRole="header"
             className="text-xl font-semibold text-center text-ink dark:text-ink-night"
           >
-            {strings.load.failed}
+            {t.strings.load.failed}
           </Text>
           <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-            {strings.load.failedShort}
+            {t.strings.load.failedShort}
           </Text>
         </View>
-        <RetryButton label={strings.load.retry} onRetry={onRetry} />
+        <RetryButton label={t.strings.load.retry} onRetry={onRetry} />
       </View>
     </SafeAreaView>
   );
