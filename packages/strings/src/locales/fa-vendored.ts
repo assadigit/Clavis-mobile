@@ -10,6 +10,7 @@
  * item.*, group.*, trash.* — the messages.ts descent both apps share).
  * Source: assadigit/Clavis v1.22.0, sha256 722fa98ba55cc853…
  */
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck — this file is BYTE-VERIFIED DATA (sha-checked against the
 // desktop's tag): its function params carry no annotations because the
 // desktop type-checked them in context. The consumers type-check what they
