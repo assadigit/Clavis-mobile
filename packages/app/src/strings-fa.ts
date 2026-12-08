@@ -1,0 +1,391 @@
+/**
+ * CLAVIS — the Farsi table for the app seam's own tables (the bilingual
+ * fa/en round's app-level half, §120; the §79 surface). The English tables
+ * in `./strings` stay the source of truth; EVERY table here is
+ * type-checked against its WIDENED shape — a missing or extra key is a
+ * compile error (the same discipline as @clavis/strings' own fa.ts).
+ *
+ * THE SHARED VOICE comes from the vendored desktop dictionary
+ * (@clavis/strings/src/locales/fa-vendored.ts, byte-verified at v1.22.0):
+ * the sections whose words both apps share (editorFields' visibility block,
+ * sortMenu, the data-tools sentences, resetData, editorDirty, the quick
+ * sheet's headers) are lifted from it — one voice, zero drift (§119).
+ * The SHAPES are the mobile's own (the desktop's sections differ), and
+ * the mobile-only surfaces (landing, library, detail, the tree pills,
+ * the toasts, tabs, trash, perf) are translated fresh in the same voice.
+ *
+ * Mobile rewordings honored: pinned speaks Favorites here (one star, one
+ * concept, both apps — the desktop's fa still says «سنجاق‌شده» for its own
+ * "Pinned" EN, which the mobile no longer says); category is «دسته» so it
+ * never collides with folder «پوشه» (the desktop mapped its category onto
+ * «پوشه» — a desktop with one grouping; this app has both).
+ *
+ * Farsi digits (toLocaleString("fa-IR")) appear in UI chrome counts only;
+ * user data (names, values) is never re-digitized and never translated.
+ * Toast sentences end with a period; quoted names use « ».
+ */
+import type { Widen } from "@clavis/strings";
+import type {
+  landing,
+  settingsLock,
+  importFlow,
+  library,
+  detail,
+  newMenu,
+  tree,
+  editorFields,
+  editorToasts,
+  emojiPicker,
+  settingsContent,
+  favorites,
+  recentView,
+  sortMenu,
+  docEditor,
+  dataTools,
+  resetData,
+  editorDirty,
+  quick,
+  tabs,
+  trashView,
+  perf,
+} from "./strings";
+
+/* ── the first-run landing (§82 — the owner's exact words, fa-voiced) ── */
+export const faLanding: Widen<typeof landing> = {
+  createNew: "ساختن گاوصندوق جدید",
+  importBackup: "درون‌ریزی از پشتیبان",
+  importHint: "از یک پروندهٔ پشتیبانِ خروجی‌گرفته از Clavis روی رایانه‌تان.",
+};
+
+/* ── the settings screen chrome ── */
+export const faSettingsLock: Widen<typeof settingsLock> = {
+  title: "تنظیمات",
+  back: "بازگشت",
+};
+
+/* ── the import flow's own failures (content errors are core constants) ── */
+export const faImportFlow: Widen<typeof importFlow> = {
+  pickerFailed: "باز کردن انتخاب‌گر پرونده ممکن نشد. دوباره تلاش کنید.",
+  readFailed: "خواندن آن پرونده ممکن نشد. دوباره تلاش کنید.",
+};
+
+/* ── the Library home ── */
+export const faLibrary: Widen<typeof library> = {
+  all: "همه",
+  uncategorized: "بدون دسته",
+  imported: (n: number) => `${n.toLocaleString("fa-IR")} ورودی درون‌ریزی شد.`,
+  memberCount: (n: number) => `${n.toLocaleString("fa-IR")} عضو`,
+  kindDocument: "سند",
+  noResultsPlain: "چیزی پیدا نشد.",
+  moveFailed: "جابه‌جا کردن ممکن نشد. دوباره تلاش کنید.",
+};
+
+/* ── the entry detail screens ── */
+export const faDetail: Widen<typeof detail> = {
+  back: "بازگشت",
+  value: "مقدار",
+  reveal: "نمایش",
+  hide: "پوشاندن",
+  copyAction: "کپی",
+  copyValue: "کپی مقدار",
+  copyDocument: "کپی سند",
+  copyAllMarkdown: "کپی همه به‌صورت markdown",
+  share: "هم‌رسانی",
+  note: "یادداشت",
+  key: "کلید",
+  members: "اعضا",
+  fields: "فیلدهای سفارشی",
+  used: (n: number) => `${n.toLocaleString("fa-IR")} بار استفاده شده`,
+  neverUsed: "هنوز استفاده نشده",
+  edit: "ویرایش",
+  deleteAction: "حذف",
+  addMember: "افزودن عضو",
+  deleteConfirmTitle: (name: string) => `حذف «${name}»؟`,
+  shareSheetTitleItem: "هم‌رسانی آیتم",
+  shareSheetTitleGroup: "هم‌رسانی گروه",
+  shareFailed: "هم‌رسانی ممکن نشد. دوباره تلاش کنید.",
+  editDocument: "ویرایش سند",
+  favorite: "علاقه‌مندی",
+  unfavorite: "حذف علاقه‌مندی",
+};
+
+/* ── the + New menu ── */
+export const faNewMenu: Widen<typeof newMenu> = {
+  title: "جدید",
+  item: "آیتم جدید",
+  group: "گروه جدید",
+  folder: "پوشهٔ جدید",
+};
+
+/* ── the Library tree surfaces (the toasts themselves are libraryTree's) ── */
+export const faTree: Widen<typeof tree> = {
+  dragGrip: (name: string) => `کشیدن ${name}`,
+  expand: (name: string) => `باز کردن ${name}`,
+  collapse: (name: string) => `بستن ${name}`,
+  folderCount: (n: number) => `${n.toLocaleString("fa-IR")} ورودی`,
+  rootDrop: "اینجا رها کنید تا به سطح بالا برود",
+  landingBefore: (name: string) => `قبل از «${name}»`,
+  landingAfter: (name: string) => `بعد از «${name}»`,
+  landingInto: (name: string) => `درون «${name}»`,
+  landingRoot: "به سطح بالا",
+  newSubfolderTitle: (name: string) => `پوشهٔ جدید در «${name}»`,
+  subfolderPlaceholder: "نام پوشه",
+  subfolderCreate: "ساختن پوشه",
+  subfolderCancel: "لغو",
+  subfolderCreated: (name: string, parent: string) => `«${name}» درون «${parent}» ساخته شد.`,
+  subfolderFailed: "ساختن پوشه ممکن نشد. دوباره تلاش کنید.",
+  subfolderNameEmpty: "نخست نام پوشه را بنویسید.",
+};
+
+/* ── the editor sheet's field labels (§59; the visibility block is the
+ *    desktop's voice verbatim — both apps say the same words) ── */
+export const faEditorFields: Widen<typeof editorFields> = {
+  newItem: "آیتم جدید",
+  editItem: "ویرایش آیتم",
+  newGroup: "گروه جدید",
+  editGroup: "ویرایش گروه",
+  newFolder: "پوشهٔ جدید",
+  name: "نام",
+  namePlaceholder: "توکن GitHub",
+  icon: "آیکون",
+  iconNone: "بدون آیکون",
+  iconChangeHint: "برای انتخاب ایموجی بزنید",
+  key: "کلید",
+  keyHint: "هنگام کپی گروه، به‌صورت NAME=value به‌کار می‌رود.",
+  keyPlaceholder: "GITHUB_TOKEN",
+  value: "مقدار",
+  valuePlaceholder: "توکن، کلید، گذرواژه یا آدرس",
+  note: "یادداشت",
+  notePlaceholder: "یادداشت دلخواه…",
+  category: "دسته",
+  noneCategory: "بدون دسته",
+  newFolderInline: "پوشهٔ جدید…",
+  tags: "برچسب‌ها",
+  tagsPlaceholder: "با ویرگول جدا شده",
+  secret: "محرمانه",
+  pinned: "علاقه‌مندی",
+  customFields: "فیلدهای سفارشی",
+  customFieldsHint: "در کپی گروه به‌صورت خط‌های FIELDNAME=value می‌نشینند",
+  customFieldsEmpty: "هنوز فیلد سفارشی نیست — جفت‌هایی مانند City، PIN یا Expiry بیفزایید.",
+  fieldName: "نام",
+  fieldNamePlaceholder: "نام — مثلاً City",
+  fieldValuePlaceholder: "مقدار",
+  addField: "افزودن فیلد",
+  removeField: (name: string, index: number) =>
+    `برداشتن فیلد سفارشی ${name || `#${index.toLocaleString("fa-IR")}`}`,
+  visibility: "دید مقدار در برنامه",
+  visibilityMasked: "پوشانده",
+  visibilityMaskedNote: "قوانین امروز (نقطه‌ها)",
+  visibilityPartial: "نیمه‌پوشانده",
+  visibilityPartialNote: "نقطه‌ها + ۴ رقم آخر",
+  visibilityFull: "کامل",
+  visibilityFullNote: "در فضای باز نشان می‌دهد",
+  visibilityHintPartial:
+    "راهنمای ۴ رقم آخر در فهرست‌ها و پاپ‌آپ دیده می‌شود (وقتی «نمایش ۴ رقم آخر» در تنظیمات روشن است).",
+  visibilityHintFull: "مقدار در فهرست‌ها، پاپ‌آپ و ردیف‌های عضو همان‌گونه که هست دیده می‌شود — انتخاب صریح شما.",
+  nameRequired: "نام لازم است.",
+  valueRequired: "مقدار لازم است.",
+  saving: "در حال ذخیره…",
+  pickCategory: "گزینش دسته",
+  addFolder: "افزودن پوشه",
+};
+
+/* ── the editor's result toasts ── */
+export const faEditorToasts: Widen<typeof editorToasts> = {
+  added: (name: string) => `«${name}» افزوده شد.`,
+  saved: (name: string) => `«${name}» ذخیره شد.`,
+  folderAdded: (name: string) => `پوشهٔ «${name}» ساخته شد.`,
+  restored: (name: string) => `«${name}» بازگردانی شد.`,
+  deleted: (name: string) => `«${name}» حذف شد.`,
+  undo: "واگرد",
+  deleteFailed: "حذف ممکن نشد. دوباره تلاش کنید.",
+};
+
+/* ── the emoji picker sheet ── */
+export const faEmojiPicker: Widen<typeof emojiPicker> = {
+  title: "انتخاب آیکون",
+  none: "بدون آیکون",
+  noneHint: "نشان نوع می‌ماند",
+};
+
+/* ── the Settings surfaces beyond the chrome ── */
+export const faSettingsContent: Widen<typeof settingsContent> = {
+  appearance: "ظاهر",
+  themeSystem: "سیستم",
+  themeLight: "روشن",
+  themeDark: "تاریک",
+  vault: "گاوصندوق",
+  dataTools: "ابزارهای داده",
+  about: "درباره",
+  entries: (n: number) => `${n.toLocaleString("fa-IR")} ورودی`,
+  groups: (n: number) => `${n.toLocaleString("fa-IR")} گروه`,
+  folders: (n: number) => `${n.toLocaleString("fa-IR")} پوشه`,
+  exportFailed: "خروجی گرفته نشد.",
+  trashRow: "سطل زباله و بازیابی",
+  /* §120: the Language row — the label is bilingual by design (a language
+   * choice names itself in both languages); the options stay in their own
+   * scripts in either mode. The restart notice is the honest admission:
+   * strings re-render live, the mirrored layout needs the restart. */
+  language: "زبان / Language",
+  languageEn: "English",
+  languageFa: "فارسی",
+  languageRestartNotice: "جهت چیدمان با باز شدن دوبارهٔ Clavis اعمال می‌شود.",
+};
+
+/* ── the Favorites tab ── */
+export const faFavorites: Widen<typeof favorites> = {
+  title: "علاقه‌مندی‌ها",
+  emptyHint: "از کارت لمس طولانی، یک ورودی را به علاقه‌مندی‌ها بیفزایید — همه اینجا جمع می‌شوند.",
+};
+
+/* ── the Recent tab ── */
+export const faRecentView: Widen<typeof recentView> = {
+  title: "اخیر",
+  emptyHint: "هنوز چیزی استفاده نشده — یک ورودی را کپی یا باز کنید تا اینجا بیاید.",
+  today: "امروز",
+  yesterday: "دیروز",
+  thisWeek: "این هفته",
+  earlier: "قدیمی‌تر",
+};
+
+/* ── the tree's sort picker (the desktop's voice, mobile shape) ── */
+export const faSortMenu: Widen<typeof sortMenu> = {
+  title: "مرتب‌سازی",
+  manual: "دستی",
+  nameAsc: "الف → ی",
+  nameDesc: "ی → الف",
+  recentUsed: "به‌تازگی استفاده‌شده",
+  recentAdded: "به‌تازگی افزوده‌شده",
+};
+
+/* ── the whole-document editor ── */
+export const faDocEditor: Widen<typeof docEditor> = {
+  title: "ویرایش سند",
+  stats: (chars: number, lines: number) =>
+    `${chars.toLocaleString("fa-IR")} ${chars === 1 ? "نویسه" : "نویسه"} · ${lines.toLocaleString("fa-IR")} ${lines === 1 ? "خط" : "خط"}`,
+  richNote: "این سند قالب‌بندی دارد. برای نگه‌داشتن سبک، آن را در Clavis روی رایانه‌تان ویرایش کنید.",
+  saveFailed: "ذخیره سند ممکن نشد. دوباره تلاش کنید.",
+};
+
+/* ── the Data tools surfaces (the desktop's sentences where the mobile
+ *    kept them verbatim; categories are «دسته» here — see the header) ── */
+export const faDataTools: Widen<typeof dataTools> = {
+  importBackup: "درون‌ریزی پشتیبان",
+  shareBackup: "هم‌رسانی پشتیبان",
+  importTitle: "درون‌ریزی پشتیبان",
+  contains: (items: number, groups: number, cats: number) =>
+    `این پشتیبان ${items.toLocaleString("fa-IR")} آیتم، ${groups.toLocaleString("fa-IR")} گروه و ${cats.toLocaleString("fa-IR")} دسته دارد.`,
+  replaceDiscards: (items: number, groups: number) =>
+    `جایگزینی، ${items.toLocaleString("fa-IR")} آیتم و ${groups.toLocaleString("fa-IR")} گروه کنونی‌تان را دور می‌ریزد. ادغام هر دو سویه را نگه می‌دارد.`,
+  preImportNote: "هر چه بشود، نخست از داده‌های کنونی‌تان پشتیبان گرفته می‌شود.",
+  merge: "ادغام",
+  mergeHint: "افزودن ورودی‌های نداشته؛ نگه‌داشتن تازه‌ترین نسخه از هرکدام",
+  replace: "جایگزینی همه‌چیز",
+  fragmentNote: (type: string, name: string, items: number, groups: number) =>
+    `این یک خروجی بخشی از ${type} «${name}» است (${items.toLocaleString("fa-IR")} آیتم، ${groups.toLocaleString("fa-IR")} گروه). ادغام هرچه را ندارید می‌افزاید.`,
+  fragmentKindGroup: "گروه",
+  fragmentKindItem: "آیتم",
+  imported: (added: number, updated: number, skipped: number) =>
+    `درون‌ریزی شد — ${added.toLocaleString("fa-IR")} افزوده، ${updated.toLocaleString("fa-IR")} به‌روزرسانی، ${skipped.toLocaleString("fa-IR")} نادیده گرفته شد.`,
+  done: "تمام",
+  importFailed: "درون‌ریزی آن پشتیبان ممکن نشد. دوباره تلاش کنید.",
+  backups: "پشتیبان‌ها",
+  backupsCount: (n: number) => `پشتیبان‌ها (${n.toLocaleString("fa-IR")})`,
+  noBackups: "هنوز پشتیبانی نیست — هر روزی چیزی را تغییر دهید یکی خودکار ساخته می‌شود.",
+  restore: "بازگردانی",
+  restored: (name: string) => `پشتیبان «${name}» بازگردانی شد.`,
+  restoreFailed: "بازگردانی آن پشتیبان ممکن نشد. دوباره تلاش کنید.",
+  bytes: (n: number) =>
+    n < 1024
+      ? `${n.toLocaleString("fa-IR")} بایت`
+      : n < 1024 * 1024
+        ? `${(n / 1024).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} کیلوبایت`
+        : `${(n / (1024 * 1024)).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} مگابایت`,
+};
+
+/* ── the Start-from-scratch reset (desktop-verbatim where the mobile kept
+ *    the words; the mobile-only keep-line/settings parenthetical fresh) ── */
+export const faResetData: Widen<typeof resetData> = {
+  description:
+    "همه‌چیز را پاک کنید و با حالت نخستینِ اجرای خالی شروع کنید — چیزی نمی‌ماند که بتواند اعتبارنامه‌های حذف‌شده یا نسخه‌های پیشین را بازگرداند.",
+  eraseButton: "پاک‌کردن همهٔ داده‌ها…",
+  modalTitle: "شروع از صفر؟",
+  erasesTitle: "این کار، برای همیشه پاک می‌کند:",
+  bulletEntries: "همهٔ آیتم‌ها، گروه‌ها و پوشه‌ها — سطل زباله، اخیرها و وضعیت علاقه‌مندی‌ها هم",
+  bulletDeletionMemory: "حافظهٔ حذف (همان که حذف‌شده‌ها را حذف‌شده نگه می‌دارد)",
+  bulletBackups: (n: number) =>
+    n === 0
+      ? "پشتیبان‌های خودکار (هنوز هیچ نیست — و هیچ‌کدام از این کار بیرون نمی‌آیند)"
+      : `همهٔ ${n.toLocaleString("fa-IR")} پشتیبان خودکار — هیچ چیز کهنه‌ای هیچ‌جا نمی‌ماند که از آن بازگردانی کنید`,
+  keepLine: "تنظیمات برنامه‌تان می‌ماند (نمایش ۴ نویسهٔ آخر)",
+  alsoResetSettings: "بازنشانی تنظیمات برنامه هم (نمایش ۴ نویسهٔ آخر)",
+  confirmButton: "پاک‌کردن همه‌چیز",
+  erasedToast: "همه‌چیز پاک شد. از نو شروع می‌کنیم.",
+  resetFailed: "پاک‌کردن ممکن نشد. دوباره تلاش کنید.",
+};
+
+/* ── the dirty-close guard (the desktop's sentence verbatim) ── */
+export const faEditorDirty: Widen<typeof editorDirty> = {
+  body: (name: string) => `«${name}» تغییرهای ذخیره‌نشده دارد. بستن ویرایشگر آن‌ها را دور می‌ریزد.`,
+  keepEditing: "ادامهٔ ویرایش",
+  discard: "دور انداختن تغییرها",
+};
+
+/* ── the Quick sheet (the desktop popup's headers where the mobile kept
+ *    them; the touch hints and action card mobile-fresh) ── */
+export const faQuick: Widen<typeof quick> = {
+  summon: "برگهٔ سریع",
+  searchLabel: "جستجوی Clavis",
+  searchPlaceholder: "جستجوی Clavis…",
+  recent: "اخیر",
+  pinnedFrequent: "سنجاق‌شده و پرکاربرد",
+  openLibrary: "باز کردن Clavis",
+  hintTap: "بزنید تا کپی شود",
+  hintDrill: "پوشه یا گروه را بزنید تا باز شود",
+  hintLongPress: "برای کنش‌ها طولانی فشار دهید",
+  copyGroup: "کپی گروه",
+  actionsTitle: (name: string) => `${name}`,
+  actionCopy: "کپی",
+  actionPin: "علاقه‌مندی",
+  actionUnpin: "حذف علاقه‌مندی",
+  actionEdit: "ویرایش",
+  actionDelete: "حذف",
+  emptyNothingYet: "هنوز چیزی اینجا نیست.",
+  emptyHint: "در Clavis آیتم‌ها را بیفزایید، سپس از همین‌جا کپی‌شان کنید.",
+  emptyNotFound: "چیزی پیدا نشد.",
+  back: "بازگشت",
+  close: "بستن",
+};
+
+/* ── the tab shell ── */
+export const faTabs: Widen<typeof tabs> = {
+  home: "خانه",
+  favorites: "علاقه‌مندی‌ها",
+  settings: "تنظیمات",
+  recent: "اخیر",
+};
+
+/* ── the Trash view (§5.7's toasts ride @clavis/strings' fa trash.*) ── */
+export const faTrashView: Widen<typeof trashView> = {
+  title: "سطل زباله",
+  emptyHint: "سطل زباله خالی است.",
+  restore: "بازگردانی",
+  deleteForever: "حذف برای همیشه",
+  emptyTrash: "خالی‌کردن سطل زباله",
+  deletedOn: (date: string) => `حذف‌شده ${date}`,
+  kindItem: "آیتم",
+  kindGroup: "گروه",
+  failed: "به‌روزرسانی سطل زباله ممکن نشد. دوباره تلاش کنید.",
+};
+
+/* ── the Diagnostics card (perf-flag builds only) ── */
+export const faPerf: Widen<typeof perf> = {
+  diagnostics: "عیب‌یابی",
+  appEntry: "ورود به برنامه",
+  bootVisible: "نمایش صفحه",
+  listInteractive: "فهرست آمادهٔ کنش",
+  quickSheetOpen: "برگهٔ سریع باز شد",
+  quickFirstFrame: "نخستین فریم برگهٔ سریع",
+  protocolHint:
+    "زمان‌های سردِ راه‌اندازی برای همین اجرا. Clavis را به‌اجبار ببندید، دوباره بازش کنید و عددها را اینجا بخوانید — پنج بار؛ میانه و بدترین مقدار را گزارش کنید.",
+};
