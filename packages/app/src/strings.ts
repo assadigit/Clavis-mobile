@@ -15,9 +15,11 @@
  * return with the later security phase, against a working MVP.
  */
 
-import { strings } from "@clavis/strings";
+import { createContext, useContext } from "react";
+import { fa as stringsFa, strings, type Locale, type Widen } from "@clavis/strings";
 
 export { strings };
+export type { Locale };
 
 /** The app's display name (§8.2 has no key — a proper noun, but kept here
  *  so screens stay literal-free). */
@@ -281,6 +283,16 @@ export const settingsContent = {
   /* The library-UX round: the Trash & recovery row — the recovery entry
    * point that replaced the navbar's Trash tab (the owner's ask). */
   trashRow: "Trash & recovery",
+  /* §120 (the bilingual round): the Language row. The label is bilingual by
+   * design — a language choice names itself in both languages — and the
+   * options stay in their own scripts (English / فارسی) in either mode.
+   * The restart notice is the honest admission that Android applies
+   * layout direction at process start: strings re-render live, the
+   * mirrored layout needs the restart. */
+  language: "زبان / Language",
+  languageEn: "English",
+  languageFa: "فارسی",
+  languageRestartNotice: "The layout direction applies when Clavis restarts.",
 } as const;
 
 /**
@@ -536,3 +548,156 @@ export const perf = {
   protocolHint:
     "Cold-start timings for this launch. Force-stop Clavis, reopen it, and read the numbers here — five times; report the middle and the worst value.",
 } as const;
+
+/* ── the bilingual round (§120): the locale-aware read seam ───────────────
+ *
+ * The English tables above stay the source of truth; `./strings-fa` is
+ * their Widen-checked Farsi counterpart (a missing or extra key is a
+ * compile error). `appStringsFor` assembles one table set per locale;
+ * `useStrings()` reads the active set through the context (the spec §2
+ * mechanical migration: `strings.x` → `t.x`), and `useLocale()` carries
+ * the live choice + rtl flag for the surfaces that need more than words
+ * (the Settings row, the bidi rule). Both contexts default to English so
+ * provider-less renders — the node-pure suites — stay green. */
+
+import {
+  faDetail,
+  faDataTools,
+  faDocEditor,
+  faEditorDirty,
+  faEditorFields,
+  faEditorToasts,
+  faEmojiPicker,
+  faFavorites,
+  faImportFlow,
+  faLanding,
+  faLibrary,
+  faNewMenu,
+  faPerf,
+  faQuick,
+  faRecentView,
+  faResetData,
+  faSettingsContent,
+  faSettingsLock,
+  faSortMenu,
+  faTabs,
+  faTrashView,
+  faTree,
+} from "./strings-fa";
+
+/** One table set: every surface the screens read, widened (the `as const`
+ *  literals lift to their base so the Farsi set type-checks against it). */
+export type AppStrings = {
+  strings: Widen<typeof strings>;
+  landing: Widen<typeof landing>;
+  settingsLock: Widen<typeof settingsLock>;
+  importFlow: Widen<typeof importFlow>;
+  library: Widen<typeof library>;
+  detail: Widen<typeof detail>;
+  newMenu: Widen<typeof newMenu>;
+  tree: Widen<typeof tree>;
+  editorFields: Widen<typeof editorFields>;
+  editorToasts: Widen<typeof editorToasts>;
+  emojiPicker: Widen<typeof emojiPicker>;
+  settingsContent: Widen<typeof settingsContent>;
+  favorites: Widen<typeof favorites>;
+  recentView: Widen<typeof recentView>;
+  sortMenu: Widen<typeof sortMenu>;
+  docEditor: Widen<typeof docEditor>;
+  dataTools: Widen<typeof dataTools>;
+  resetData: Widen<typeof resetData>;
+  editorDirty: Widen<typeof editorDirty>;
+  quick: Widen<typeof quick>;
+  tabs: Widen<typeof tabs>;
+  trashView: Widen<typeof trashView>;
+  perf: Widen<typeof perf>;
+};
+
+const appStringsEn: AppStrings = {
+  strings,
+  landing,
+  settingsLock,
+  importFlow,
+  library,
+  detail,
+  newMenu,
+  tree,
+  editorFields,
+  editorToasts,
+  emojiPicker,
+  settingsContent,
+  favorites,
+  recentView,
+  sortMenu,
+  docEditor,
+  dataTools,
+  resetData,
+  editorDirty,
+  quick,
+  tabs,
+  trashView,
+  perf,
+};
+
+const appStringsFa: AppStrings = {
+  strings: stringsFa,
+  landing: faLanding,
+  settingsLock: faSettingsLock,
+  importFlow: faImportFlow,
+  library: faLibrary,
+  detail: faDetail,
+  newMenu: faNewMenu,
+  tree: faTree,
+  editorFields: faEditorFields,
+  editorToasts: faEditorToasts,
+  emojiPicker: faEmojiPicker,
+  settingsContent: faSettingsContent,
+  favorites: faFavorites,
+  recentView: faRecentView,
+  sortMenu: faSortMenu,
+  docEditor: faDocEditor,
+  dataTools: faDataTools,
+  resetData: faResetData,
+  editorDirty: faEditorDirty,
+  quick: faQuick,
+  tabs: faTabs,
+  trashView: faTrashView,
+  perf: faPerf,
+};
+
+/** The active table set for a locale (the `locales` lookup's app half). */
+export function appStringsFor(locale: Locale): AppStrings {
+  return locale === "fa" ? appStringsFa : appStringsEn;
+}
+
+/** The strings context — the one read seam for every screen (§120 §2:
+ *  `const t = useStrings()` … `t.detail.copy`). Defaults to English so
+ *  provider-less renders (tests) see today's behavior. */
+export const StringsContext = createContext<AppStrings>(appStringsEn);
+
+export function useStrings(): AppStrings {
+  return useContext(StringsContext);
+}
+
+/** The locale context — the live choice beside the theme (App.tsx holds
+ *  the state): `locale`, the setter, the rtl flag, and `bootLocale` — the
+ *  locale this process started with (App's first load), which the restart
+ *  notice is honest about: mid-process flips re-render the words, but the
+ *  mirrored layout waits for the restart. Defaults to en/rtl false. */
+export type LocaleState = {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  rtl: boolean;
+  bootLocale: Locale;
+};
+
+export const LocaleContext = createContext<LocaleState>({
+  locale: "en",
+  setLocale: () => undefined,
+  rtl: false,
+  bootLocale: "en",
+});
+
+export function useLocale(): LocaleState {
+  return useContext(LocaleContext);
+}

@@ -47,9 +47,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, View, useColorScheme } from "react-native";
+import { AppState, I18nManager, View, useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme as useNativeWindColorScheme } from "nativewind";
+import type { Locale } from "@clavis/strings";
 import {
   createNewVault,
   importFromBackup,
@@ -59,13 +60,14 @@ import {
 import { exportAndShareBackup } from "./core/backupExport";
 import { pickAndReadBackup, type ImportDraft, type ImportSummary } from "./core/backupImport";
 import { envelopeFileExists } from "./core/persistPort";
+import { loadLocale, saveLocale, setMirrorLocale } from "./core/locale";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
 import { LoadFailedScreen } from "./ui/LoadFailedScreen";
 import { MaskScreen } from "./ui/MaskScreen";
 import { TabShell } from "./ui/TabShell";
 import { WelcomeScreen } from "./ui/WelcomeScreen";
-import { library } from "./strings";
+import { appStringsFor, LocaleContext, StringsContext } from "./strings";
 import { perfMark } from "./core/perf";
 
 /* §100 (D53, SPEC §11.2): the app-entry mark fires at App-module evaluation —
@@ -74,6 +76,13 @@ import { perfMark } from "./core/perf";
  * no-op in un-instrumented builds; first-wins per process (cold-start
  * protocol — see core/perf.ts). */
 perfMark("app-entry");
+
+/* §120 (the bilingual round): Android lays out from process start —
+ * allowRTL up front so the mirrored layout is even possible; the live
+ * choice forceRTL's as soon as it loads (the effect below). Mid-process
+ * flips re-render the strings but do NOT re-flow the native layout —
+ * the Settings row says so honestly (settingsContent.languageRestartNotice). */
+I18nManager.allowRTL(true);
 
 type Phase =
   | { readonly kind: "boot" } // deciding / silently opening (renders the mask)
@@ -117,9 +126,9 @@ export default function App() {
    *  backgrounds the app exactly like the first-run import's picker). */
   const settingsImportBusyRef = useRef(false);
   /* §100 (D53): boot-visible fires ONCE — the first commit of a CONTENT
-   * screen (anything but the boot mask). Under §80's no-lock posture this is
-   * the honest “lock screen visible” stand-in; Phase 8's lock moves the mark
-   * to the lock screen and reactivates §3.5's unlock→list budget (§100). */
+   *  screen (anything but the boot mask). Under §80's no-lock posture this is
+   *  the honest “lock screen visible” stand-in; Phase 8's lock moves the mark
+   *  to the lock screen and reactivates §3.5's unlock→list budget (§100). */
   const bootVisibleMarkedRef = useRef(false);
   /** §82: this process already created/imported a vault — a background→
    *  return cycle re-opens an empty vault straight in (never re-asks the
@@ -128,6 +137,33 @@ export default function App() {
 
   useEffect(() => {
     void loadThemePref().then(setThemePref);
+    // §120: the persisted language loads beside the theme (per-device,
+    // never the vault); "en" is the safe default until it lands. The
+    // value this process STARTED with is kept for the restart notice —
+    // a fresh boot with fa persisted is already laid out RTL (no notice).
+    void loadLocale().then((loaded) => {
+      startLocaleRef.current = loaded;
+      setLocale(loaded);
+    });
+  }, []);
+
+  /* §120: the locale state beside themePref. The mirror keeps the pure
+   * modules (libraryTree toasts, the import flow's own failures) on the
+   * live choice; forceRTL pushes the layout direction to the native side
+   * (Android applies it at process start — the honest restart notice). */
+  const [locale, setLocale] = useState<Locale>("en");
+  const startLocaleRef = useRef<Locale>("en");
+  useEffect(() => {
+    setMirrorLocale(locale);
+    I18nManager.forceRTL(locale === "fa");
+  }, [locale]);
+
+  /** §120: the Settings Language row's choice — set, persist, and the
+   *  tree re-renders in the new words (the layout direction asks for a
+   *  restart — the row says so). */
+  const handleLocaleChange = useCallback((next: Locale) => {
+    setLocale(next);
+    void saveLocale(next);
   }, []);
 
   /* §88 (the v0.10.0 device report: "the dark/light theme doesn't work. it
@@ -213,8 +249,8 @@ export default function App() {
   }, [boot]);
 
   /* §100 (D53): the boot-visible mark — fires on the first commit of any
-   * content phase (welcome / ready / keyloss / loadfailed); boot and mask
-   * are placeholder screens, never the budget's end point. */
+   *  content phase (welcome / ready / keyloss / loadfailed); boot and mask
+   *  are placeholder screens, never the budget's end point. */
   useEffect(() => {
     if (bootVisibleMarkedRef.current) {
       return;
@@ -322,10 +358,12 @@ export default function App() {
             // §85: the counted import lands as the Library's one-shot
             // notice — "Imported N entries." — so the completed import is
             // visible, not silent (the v0.7.0 report's first confusion).
+            // §120: the notice speaks the LIVE locale (App sits above its
+            // own provider — appStringsFor directly, never the hook).
             adoptSession(
               outcome.session,
               outcome.importedCount !== null
-                ? library.imported(outcome.importedCount)
+                ? appStringsFor(locale).library.imported(outcome.importedCount)
                 : null,
             );
             settled = true;
@@ -352,7 +390,7 @@ export default function App() {
         }
       }
     })();
-  }, [adoptSession, goPhase]);
+  }, [adoptSession, goPhase, locale]);
 
   /** LOAD_FAILED → Try again: the honest retry re-runs the whole boot. */
   const handleRetry = useCallback(() => {
@@ -437,55 +475,66 @@ export default function App() {
    *  NATIVE dark resolution to the Appearance override above; the class is
    *  belt-and-braces, not the mechanism. */
   return (
-    <View className={dark ? "dark flex-1" : "flex-1"}>
-      <View className="flex-1 bg-canvas dark:bg-canvas-night">
-        <StatusBar style={dark ? "light" : "dark"} />
-        {phase.kind === "boot" || phase.kind === "mask" ? (
-          <MaskScreen />
-        ) : phase.kind === "welcome" ? (
-          <WelcomeScreen
-            busy={bootstrapBusy}
-            error={bootstrapError}
-            onCreate={handleCreateNew}
-            onImportBackup={handleImportBackup}
-          />
-        ) : phase.kind === "keyloss" ? (
-          <KeyLossScreen
-            busy={bootstrapBusy}
-            error={bootstrapError}
-            onStartFresh={handleCreateNew}
-            onImportBackup={handleImportBackup}
-          />
-        ) : phase.kind === "loadfailed" ? (
-          <LoadFailedScreen onRetry={handleRetry} />
-        ) : session !== null ? (
-          /* §112: the tab shell (SPEC §3.1's bar — Library/Trash/Settings,
-           *  X-04 confirmed; the §99 key affordance + the hoisted Quick
-           *  sheet and editor live there). */
-          <TabShell
-            getModel={() => session.libraryView()}
-            dispatch={session.dispatch}
-            importNotice={importNotice}
-            onDismissImportNotice={() => setImportNotice(null)}
-            themePref={themePref}
-            onThemeChange={handleThemeChange}
-            onExport={() =>
-              session !== null
-                ? exportAndShareBackup(session)
-                : Promise.resolve({ ok: false, error: "build" })
-            }
-            importDraft={importDraft}
-            onImportStart={handleSettingsImport}
-            onImportDismiss={() => setImportDraft(null)}
-            onImportApplied={handleImportApplied}
-            importBusy={settingsImportBusy}
-            dark={dark}
-          />
-        ) : (
-          // "ready" without a session can only be a raced re-lock — mask.
-          <MaskScreen />
-        )}
-      </View>
-    </View>
+    <LocaleContext.Provider
+      value={{
+        locale,
+        setLocale: handleLocaleChange,
+        rtl: locale === "fa",
+        bootLocale: startLocaleRef.current,
+      }}
+    >
+      <StringsContext.Provider value={appStringsFor(locale)}>
+        <View className={dark ? "dark flex-1" : "flex-1"}>
+          <View className="flex-1 bg-canvas dark:bg-canvas-night">
+            <StatusBar style={dark ? "light" : "dark"} />
+            {phase.kind === "boot" || phase.kind === "mask" ? (
+              <MaskScreen />
+            ) : phase.kind === "welcome" ? (
+              <WelcomeScreen
+                busy={bootstrapBusy}
+                error={bootstrapError}
+                onCreate={handleCreateNew}
+                onImportBackup={handleImportBackup}
+              />
+            ) : phase.kind === "keyloss" ? (
+              <KeyLossScreen
+                busy={bootstrapBusy}
+                error={bootstrapError}
+                onStartFresh={handleCreateNew}
+                onImportBackup={handleImportBackup}
+              />
+            ) : phase.kind === "loadfailed" ? (
+              <LoadFailedScreen onRetry={handleRetry} />
+            ) : session !== null ? (
+              /* §112: the tab shell (SPEC §3.1's bar — Library/Trash/Settings,
+               *  X-04 confirmed; the §99 key affordance + the hoisted Quick
+               *  sheet and editor live there). */
+              <TabShell
+                getModel={() => session.libraryView()}
+                dispatch={session.dispatch}
+                importNotice={importNotice}
+                onDismissImportNotice={() => setImportNotice(null)}
+                themePref={themePref}
+                onThemeChange={handleThemeChange}
+                onExport={() =>
+                  session !== null
+                    ? exportAndShareBackup(session)
+                    : Promise.resolve({ ok: false, error: "build" })
+                }
+                importDraft={importDraft}
+                onImportStart={handleSettingsImport}
+                onImportDismiss={() => setImportDraft(null)}
+                onImportApplied={handleImportApplied}
+                importBusy={settingsImportBusy}
+                dark={dark}
+              />
+            ) : (
+              // "ready" without a session can only be a raced re-lock — mask.
+              <MaskScreen />
+            )}
+          </View>
+        </View>
+      </StringsContext.Provider>
+    </LocaleContext.Provider>
   );
 }
