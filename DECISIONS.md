@@ -2422,3 +2422,48 @@ The owner's verdict on the §111.3/§111.4 drawn-View icon families — **"poorl
 5. **Session 27 — the stray restores:** the Session-26 pushes (made through the GitHub contents API) had strayed six files from their intended blobs (comment `*` continuation spaces, section-rule dash counts, LibraryHome's eaten `}` — a real JSX syntax break — and EditorSheet's weakened `EditorTarget` readonly modifiers). All six restored to the pre-push blobs + the part-2 icon hunks only, every restore byte-verified against both blob oracles; the push-loop's fetch-back SHA check caught its own slips twice (SettingsScreen took three attempts). The lesson is already law: prefer git pushes from a clone — git's own content addressing is the byte-verification.
 6. **Session 28 (this one) — the PAT-gated half closes:** the big docs (this §119, the CHANGELOG entries, the BUILD_LOG entry, the HANDOFF successor, the roadmap relabel) pushed from a **full clone with git** (byte-exact by construction — the a31d1fe API-push precedent retired); the **bun.lock refresh** run for real (`bun install` over the five package.jsons — a clean +30-line diff, exactly the two packs); the **six gates on the full clone**: typecheck ×4, **356/356** vitest, ESLint, token lint, AA contrast 30/30, the D52 guard — all green.
 7. **Versioning — the polish line released (the owner's "release them as new versions"):** the swap ships as **v0.16.0 / versionCode 17 / buildNumber 17** in the D52 five places, the lockstep pair with **desktop v1.19.0** (the desktop needed zero code — fully Lucide since its v1.11.0; its release exists as the pair's reference and carries its docs sessions). The roadmap's Phase 3+ relabel +1 (their content unchanged) and the icon slice is recorded as Phase 2.7. Zero vault-format change, zero core change, zero envelope change — an app-UI-only release. The device checklist (the icons: every mark the same official strokes both clients, the brand pair visible in both themes, the drag grip and disclosure chevrons in the tree) rides the v0.16.0 Release notes; the release ledger (the §78 build, aapt/apksigner) is BUILD_LOG's Session 28 entry.
+
+## Build Session 36 (§120) — 2026-12-08 — the bilingual round OPENS as a design session: the fa/en spec (no code, by design)
+
+The owner's ask, verbatim: "The app must be bilingual farsi/english, prepare
+translation which will be applied in desktop and mobile version with vazir
+font. changeable in settings." The spec is `docs/specs/bilingual-fa-en.md`
+(the fourth in docs/specs/, the per-item-visibility.md pattern: DECIDED,
+open questions at the tail that do not block the architecture).
+
+1. **THE INVENTORY (both repos, audited before a word of the spec):**
+   mobile v0.20.1 — `@clavis/strings` 87 keys (the §8.2 table) +
+   `packages/app/src/strings.ts` 222 keys (the §79 surface); **Vazirmatn
+   is already the app's one family** (§88: AppText/AppTextInput set it,
+   expo-font embeds it — the "vazir font" ask is ALREADY half-met on
+   mobile); no RTL wiring anywhere. Desktop v1.20.0 — `messages.ts` 30
+   keys + **~200 inline JSX literals** (the harvest is its step 1);
+   Inter via `@fontsource-variable/inter` behind one `--font-ui` token;
+   `dir="auto"` already on four user-content nodes; Settings lives in
+   the Go vault's struct, theme in `html.solid` app-local. ~340 unique
+   English strings after cross-repo dedup.
+2. **THE ARCHITECTURE the spec pins:** ONE shared TypeScript dictionary
+   (`packages/strings/src/locales/fa.ts`, `typeof strings` type-check so
+   a missing key is a compile error) — vendored into the desktop
+   byte-verified (the §119 API-drift lesson). NO i18n framework (one
+   locale pair, static tables, `t.x` lookups — messages.ts one level
+   up). Core error strings NEVER localize (§8.1/D38 unchanged); user
+   content never translates, renders `dir="auto"`. RTL: mobile via
+   I18nManager.forceRTL (the restart-notice honesty), desktop via
+   `documentElement.dir` + logical start/end properties in
+   design-tokens.css. Vazirmatn on desktop via `@fontsource/vazirmatn`,
+   one `--font-ui` override under `html[lang="fa"]`. Language: a
+   Settings picker on BOTH platforms, per-device (SecureStore on
+   mobile; localStorage on desktop — NOT the vault's Settings struct,
+   the theme's own rule), default English. Farsi digits in chrome via
+   toLocaleString("fa-IR"); values/names/documents never re-digitized.
+3. **THE ORDER (the §118 lockstep pattern):** desktop v1.22.0 first
+   (the literal harvest + its fa/en + its gates — the reference
+   release), then the mobile v0.21.0 / versionCode 23 port (the
+   LocaleContext, I18nManager, paddingStart/End audit, the chevron
+   direction wrapper, the fa smoke test). The full fa/en glossary
+   rides both Release notes — the owner's review surface.
+4. **Three open questions** (default language, Farsi digits, glossary
+   terms) — recorded in the spec's tail; none block implementation.
+   Roadmap: Phase 2.8 inserted (docs/04-ROADMAP.md updated this
+   session).

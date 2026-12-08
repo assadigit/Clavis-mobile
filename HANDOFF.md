@@ -1,24 +1,22 @@
-# Handoff — Clavis Mobile (Build Session 29 — v0.17.0 released, 2026-12-07)
+# Handoff — Clavis Mobile (Build Session 36 — the bilingual spec DECIDED, 2026-12-08)
 
-Read this first, then the pending list below (Sessions 26–28's records live
-in the git log, DECISIONS §119 and the CHANGELOG entries — the LUCIDE swap
-line and its release), then `docs/04-ROADMAP.md` (Phase 3 "Shared items
-complete" is next at v0.18.0/versionCode 19).
+Read this first, then `docs/specs/bilingual-fa-en.md` (the NEXT
+implementation target — DECISIONS §120), then `docs/04-ROADMAP.md`
+(Phase 2.8), then the pending list below (Sessions 26–35's records live
+in the git log, DECISIONS and the CHANGELOG entries — the LUCIDE swap,
+the library-UX overhaul, the drag rounds, v0.20.0/v0.20.1).
 
-**Where the project stands: THE LIBRARY-UX OVERHAUL IS RELEASED — v0.17.0 /
-versionCode 18, the lockstep pair with the desktop's v1.20.0.** The owner's
-11-point pass over both clients (answered 2026-12-06) is fully live: the
-bar reads Home / Favorites / Settings / Recent (icon-above-label, the
-pack's marks), the Trash tab retired into Settings' "Trash & recovery"
-row; the Favorites and Recent tabs (the pinned flag as a collection;
-used+opened grouped Today/Yesterday/This week/Earlier); the tree's touch
-repairs (depth indent, the faint grip, the 600 ms rest-to-expand, the
-edge auto-scroll); the five-mode sort picker (per-device in SecureStore,
-never the vault; LibraryRow gained createdAt); in-app copy ✓ on every
-toast; document notes editable at last (the DocumentEditorSheet, §40's
-promise kept); the favorite star everywhere; and the pastel delete fill.
-Zero vault-format change, zero core change, zero new permissions —
-installs over v0.16.0 with the same signing key.
+**Where the project stands: v0.20.1 IS RELEASED (the reorder-visibility
+fix — the sort-mode trap; release 473015566 live, 370/370) AND THE NEXT
+PHASE IS SPECCED.** The owner's bilingual mandate (farsi/english, both
+platforms, Vazirmatn, Settings-switchable) is fully designed:
+`docs/specs/bilingual-fa-en.md` — one shared type-checked dictionary
+(vendored into the desktop byte-verified), no i18n framework, RTL on
+both platforms, per-device language (never the vault), Farsi digits in
+chrome only. Implementation order: **the desktop's v1.22.0 FIRST** (its
+~200-literal harvest is its step 1 — the reference release), then the
+mobile v0.21.0 / versionCode 23 port. Three open questions for the
+owner (default language, Farsi digits, glossary terms) — none block.
 
 ## What Session 29 did
 

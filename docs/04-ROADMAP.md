@@ -323,6 +323,26 @@ installs over v0.15.0.
 
 ---
 
+### Phase 2.8 — Bilingual Farsi/English, BOTH platforms (v0.21.0, versionCode 23; the desktop's lockstep pair is v1.22.0) — the owner's ask, §120
+
+**STATUS (Build Session 36, 2026-12-08): DESIGN SESSION COMPLETE — the
+spec is `docs/specs/bilingual-fa-en.md` (DECISIONS §120). Implementation
+not yet opened; the desktop goes first (its v1.22.0 literal-harvest +
+fa/en + RTL + Vazirmatn is the reference), then the mobile port.**
+
+The owner's mandate: bilingual farsi/english on BOTH platforms, the
+Vazirmatn typeface for Farsi, switchable in Settings. One shared
+dictionary in `packages/strings/src/locales/` (type-checked against the
+en source of truth, vendored byte-verified into the desktop — no i18n
+framework), RTL on both (I18nManager on mobile with the honest restart
+notice; documentElement.dir + logical properties on desktop), language
+per-device (SecureStore / localStorage, never the vault), Farsi digits
+in chrome only. Core error strings never localize (§8.1); user content
+never translates (dir="auto"). Exit gates: the dictionary-completeness
+vitest pair, the D47 no-literal extension + the desktop grep gate, the
+fa-mode smoke test, the six mobile gates + desktop CI, the glossary
+riding both Release notes.
+
 ### Phase 3 — Shared items complete (v0.17.0, versionCode 18)
 
 **Rows: M-40 (Shared tab), M-41/M-42 (§5.6 sheets), M-43 (scan/merge home).**
