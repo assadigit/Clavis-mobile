@@ -13,7 +13,8 @@
 
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
-import { importFlow } from "../strings";
+import { appStringsFor } from "../strings";
+import { mirrorLocale } from "./locale";
 
 export type BackupPickResult =
   | { readonly kind: "cancelled" }
@@ -35,7 +36,9 @@ export async function pickAndReadBackup(): Promise<BackupPickResult> {
       copyToCacheDirectory: false,
     });
   } catch {
-    return { kind: "failed", error: importFlow.pickerFailed };
+    /* §120: a pure module — the failures resolve through the current-locale
+     *  mirror (the desktop's i18n-core shape), never the hook. */
+    return { kind: "failed", error: appStringsFor(mirrorLocale()).importFlow.pickerFailed };
   }
   if (picked.canceled) {
     return { kind: "cancelled" };
@@ -50,7 +53,7 @@ export async function pickAndReadBackup(): Promise<BackupPickResult> {
     });
     return { kind: "ok", name: asset.name ?? "backup.json", text };
   } catch {
-    return { kind: "failed", error: importFlow.readFailed };
+    return { kind: "failed", error: appStringsFor(mirrorLocale()).importFlow.readFailed };
   }
 }
 
