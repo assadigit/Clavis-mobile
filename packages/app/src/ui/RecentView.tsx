@@ -24,7 +24,7 @@ import { EntryRow } from "./EntryRow";
 import { onTogglePin } from "./QuickSheet";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { editorToasts, quick, recentView, strings } from "../strings";
+import { useStrings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -67,12 +67,16 @@ export function bucketOf(iso: string, now: Date): RecentBucket {
   return "earlier";
 }
 
-const LABELS: Record<RecentBucket, string> = {
-  today: recentView.today,
-  yesterday: recentView.yesterday,
-  thisWeek: recentView.thisWeek,
-  earlier: recentView.earlier,
-};
+/** §120: the bucket headers — built inside the component (the labels ride
+ *  the live locale through the seam hook; module-level tables can't). */
+function bucketLabels(t: ReturnType<typeof useStrings>): Record<RecentBucket, string> {
+  return {
+    today: t.recentView.today,
+    yesterday: t.recentView.yesterday,
+    thisWeek: t.recentView.thisWeek,
+    earlier: t.recentView.earlier,
+  };
+}
 
 /* ── the view ───────────────────────────────────────────────────────────── */
 
@@ -91,6 +95,9 @@ export function RecentView({
   /** After a favorite/delete from the action card — the model re-reads. */
   onModelChanged: () => void;
 }) {
+  const t = useStrings();
+  const LABELS = bucketLabels(t);
+
   const { toast, show, dismiss } = useToast();
   const [copiedId, setCopiedId] = useState<string | null>(null);
   /** The long-press action card's row (null = closed). */
@@ -119,7 +126,7 @@ export function RecentView({
       out.push({ kind: "row", key: `r:${row.id}`, row });
     }
     return out;
-  }, [model]);
+  }, odel]);
 
   useEffect(() => {
     return () => {
@@ -148,7 +155,7 @@ export function RecentView({
   const showUndoToast = useCallback(
     (text: string, undoToken: string) => {
       show(text, {
-        actionLabel: strings.undo.toast("").action,
+        actionLabel: t.strings.undo.toast("").action,
         onAction: () => {
           try {
             dispatch("undoDelete", { undoToken });
@@ -170,16 +177,16 @@ export function RecentView({
         const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
         if (r["ok"] === true && typeof r["undoToken"] === "string") {
           onModelChanged();
-          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          showUndoToast(t.editorToasts.deleted(row.name), r["undoToken"] as string);
           return;
         }
         if (r["ok"] === true) {
           onModelChanged();
           return;
         }
-        show(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+        show(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
       } catch {
-        show(editorToasts.deleteFailed);
+        show(t.editorToasts.deleteFailed);
       }
     },
     [dispatch, onModelChanged, show, showUndoToast],
@@ -192,7 +199,7 @@ export function RecentView({
           accessibilityRole="header"
           className="text-xl font-semibold text-ink dark:text-ink-night"
         >
-          {recentView.title}
+          {t.recentView.title}
         </Text>
         <FlatList
           data={sections}
@@ -218,7 +225,7 @@ export function RecentView({
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center gap-2 py-12">
               <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-                {recentView.emptyHint}
+                {t.recentView.emptyHint}
               </Text>
             </View>
           }
@@ -227,7 +234,7 @@ export function RecentView({
       <Toast toast={toast} onDismiss={dismiss} />
       {/* The long-press action card — the Library's own card (§111.5). */}
       {actionRow !== null ? (
-        <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
+        <ActionCard closeLabel={t.quick.close} onClose={() => setActionRow(null)}>
           <ActionCardHeader
             kind={actionRow.kind}
             isSecret={actionRow.isSecret}
@@ -237,7 +244,7 @@ export function RecentView({
           />
           <View className="pb-2">
             <ActionRow
-              label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
+              label={actionRow.kind === "group" ? t.quick.copyGroup : t.quick.actionCopy}
               onPress={() => {
                 const row = actionRow;
                 setActionRow(null);
@@ -247,7 +254,7 @@ export function RecentView({
             {model.readOnly ? null : (
               <>
                 <ActionRow
-                  label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                  label={actionRow.pinned ? t.quick.actionUnpin : t.quick.actionPin}
                   onPress={() => {
                     onTogglePin(dispatch, actionRow);
                     setActionRow(null);
@@ -255,14 +262,14 @@ export function RecentView({
                   }}
                 />
                 <ActionRow
-                  label={quick.actionEdit}
+                  label={t.quick.actionEdit}
                   onPress={() => {
                     const row = actionRow;
                     setActionRow(null);
                     onOpenEditor(row.kind === "group" ? { mode: "editGroup", row } : { mode: "editItem", row });
                   }}
                 />
-                <ActionRow label={quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
+                <ActionRow label={t.quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
               </>
             )}
           </View>
