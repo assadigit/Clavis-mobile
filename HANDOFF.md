@@ -6,9 +6,18 @@ resume list) — the vault round does not cut in line.** Then open
 `docs/specs/multi-vault.md` (Phase 2.9, DECISIONS §121 — the owner's
 new mandate: many vaults per setup on BOTH platforms, one-tap
 switching, per-vault backups; desktop v1.23.0 first as the lockstep
-reference, then our v0.22.0/versionCode 24). Three tail questions ride
-the spec (switcher placement, names, desktop storage model) — the
-recommendations stand unless the owner answered them.
+reference, then our v0.22.0/versionCode 24). The three tail questions
+are ANSWERED (2026-12-08, the owner, each as recommended — A/A/A): the
+switcher is the one-tap dropdown on the home surface of both apps + a
+Manage vaults page; vault names are registry-only in v1 (zero format
+change, instant rename); and v1 vaults live in subfolders of the data
+root only (the registry's reserved `path` field keeps any-folder-on-disk
+a purely additive v2). The spec is CEMENTED — the desktop repo carries
+its own audit + spec + DECISIONS §67 as of 2026-12-08 (docs-only, pushed;
+its spec's tail section is the answered record — this repo's spec file
+keeps its DRAFT letter with the standing recommendations, which the
+answers confirm exactly). The desktop v1.23.0 build session opens next;
+this repo's v0.22.0 port follows the bilingual v0.21.0 per "The order".
 
 
 Read this first, then `docs/specs/bilingual-fa-en.md` (the phase's spec —
