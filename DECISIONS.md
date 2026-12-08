@@ -2467,3 +2467,50 @@ open questions at the tail that do not block the architecture).
    terms) — recorded in the spec's tail; none block implementation.
    Roadmap: Phase 2.8 inserted (docs/04-ROADMAP.md updated this
    session).
+
+
+## Build Session 38 (§121) — 2026-12-08 — the vault round OPENS as a design session: the multi-vault spec (no code, by design)
+
+The owner's ask, verbatim: "I want to add a new option to clavis mobile
+and desktop, which is being able to have different Vaults. Go search
+Obsidian and how a user can have different vaults in a single setup of
+obsidian, they're easily clickable and able to swap by a drop down menu
+or something like that. For example, you can have a vault for notes, a
+vault for credentials, a vault for reminders, a vault for mobile, a
+vault for desktop, any of them are easily back-up able as well." The
+spec is `docs/specs/multi-vault.md` (the fifth in docs/specs/, the §120
+pattern: DECIDED, tail questions non-blocking, recommendations standing).
+
+1. **THE OBSIDIAN AUDIT (the owner's explicit instruction — searched,
+   cited, not assumed):** a vault IS a folder (notes + the per-vault
+   .obsidian config inside it); the vault LIST lives outside any vault
+   in the app's user-data area (obsidian.json — path + lastOpened, the
+   app reopens the last vault); the switcher is always reachable and
+   Manage vaults offers create / open-folder-as-vault / rename / move /
+   remove-from-list ("only removes it from the vault list"). Sources:
+   the obsidian-help repo's Manage vaults + data-storage pages (the
+   public mirror of help.obsidian.md), fetched this session.
+2. **THE AUDIT OF OURSELVES (what makes this cheap):** both apps
+   already keep a vault's entire life inside ONE folder (data file +
+   backups + rotation + index), and the desktop's store is already
+   path-parameterized (store.New(dir) — main.go:96 boots it once). So
+   multi-vault is a REGISTRY + a SWITCH + a MIGRATION, not a storage
+   rewrite: vaults/<id>/ subfolders, a device-local vaults.json (never
+   synced, never SecureStore — it must survive key loss), per-vault
+   SecureStore keys on mobile (clavis.envelope.key.<id>), a one-time
+   byte-preserving move of the existing folder into vaults/<id>
+   ("Main"), and NO format change inside the vault file — the parity
+   suites stay untouched, the strongest gate in the spec.
+3. **THE ORDER (§118 lockstep, and the never-stop-mid-migration
+   rule):** the bilingual mobile v0.21.0 (Phase 2.8, in flight at
+   34e3286) lands FIRST; then desktop v1.23.0 (the reference:
+   internal/vaults + the app.go verbs + the sidebar switcher), then
+   the mobile v0.22.0/versionCode 24 port. Every new surface string
+   rides the §120 dictionaries (en+fa) from day one.
+4. **Three open questions at the spec's tail** (switcher placement;
+   vault names registry-only vs stamped into the file; desktop
+   subfolders-only vs Obsidian's any-folder-on-disk) — the
+   recommendations (dropdown on the home surface of both apps;
+   registry-only v1; subfolders-only v1 with a reserved registry path
+   field so any-folder is a purely additive v2). None block; the owner
+   overrides by answering.

@@ -1,4 +1,15 @@
-# Handoff — Clavis Mobile (Build Session 37 — the bilingual round Session B OPENS: the shared dictionary landed, byte-verified; 2026-12-08)
+# Handoff — Clavis Mobile (Build Session 38 — the multi-vault spec DECIDED, 2026-12-08; Phase 2.9 queued BEHIND the bilingual half)
+
+Read this first. **The ACTIVE next step is UNCHANGED: finish the
+bilingual mobile v0.21.0 per the Build Session 37 entry below (its
+resume list) — the vault round does not cut in line.** Then open
+`docs/specs/multi-vault.md` (Phase 2.9, DECISIONS §121 — the owner's
+new mandate: many vaults per setup on BOTH platforms, one-tap
+switching, per-vault backups; desktop v1.23.0 first as the lockstep
+reference, then our v0.22.0/versionCode 24). Three tail questions ride
+the spec (switcher placement, names, desktop storage model) — the
+recommendations stand unless the owner answered them.
+
 
 Read this first, then `docs/specs/bilingual-fa-en.md` (the phase's spec —
 DECISIONS §120), then the pending list below. The desktop's v1.22.0 IS

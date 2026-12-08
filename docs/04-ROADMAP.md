@@ -343,6 +343,28 @@ vitest pair, the D47 no-literal extension + the desktop grep gate, the
 fa-mode smoke test, the six mobile gates + desktop CI, the glossary
 riding both Release notes.
 
+### Phase 2.9 — Multiple vaults, BOTH platforms (v0.22.0, versionCode 24; the desktop's lockstep pair is v1.23.0) — the owner's ask, §121
+
+**STATUS (Build Session 38, 2026-12-08): DESIGN SESSION COMPLETE — the
+spec is `docs/specs/multi-vault.md` (DECISIONS §121; the Obsidian model
+audited against Obsidian's own help docs). Implementation not yet
+opened — and it does NOT cut in line: the bilingual mobile v0.21.0 (in
+flight, Phase 2.8) lands first, then this phase.**
+
+The owner's mandate: many vaults in one setup of Clavis on BOTH
+platforms, switchable in one tap from a dropdown (the Obsidian vault
+switcher's feel), each vault independently back-up-able. One folder per
+vault (data + backups + rotation inside — both apps already keep a
+vault's whole life in one folder), a device-local registry
+(vaults.json, never synced, never in SecureStore; last-opened reopens
+on boot), per-vault keys on mobile (key loss/invalidation per vault),
+a one-time byte-preserving migration of the existing vault into
+vaults/<id> ("Main", renamable), no format change inside the vault file
+(every existing vault and backup loads everywhere). Three open
+questions at the spec's tail (switcher placement, names in-file vs
+registry-only, desktop vaults-anywhere vs subfolders-only) — none
+blocking; recommendations stand unless the owner overrides.
+
 ### Phase 3 — Shared items complete (v0.17.0, versionCode 18)
 
 **Rows: M-40 (Shared tab), M-41/M-42 (§5.6 sheets), M-43 (scan/merge home).**
