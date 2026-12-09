@@ -85,6 +85,21 @@ echo "== CLAVIS_ENV=production expo prebuild =="
 
 # ── 4. The gradle guards (the §40 recipe, newline-safe) ───────────────────
 echo "== gradle.properties guards =="
+# The round-5 fallback flight's adaptive extension: a ≤4.5 GiB box
+# serializes the native/Kotlin task overlap (the first flight's OOM: the
+# daemon's 1.45G RSS beside TWO build-logic Kotlin daemons at 845M+948M —
+# each Xmx1536m, spawns the in-process strategy does not reach — and a
+# clang++ stack; the killer chose the daemon) and caps those daemons at
+# 512m with ninja at -j1; runner-class boxes keep the §40 shape unchanged
+# (workers 2, the KGP default daemon memory).
+MEM_KB="$(awk '/^MemTotal:/{print $2}' /proc/meminfo)"
+WORKERS_MAX=2
+KOTLIN_DAEMON_ARGS="-Xmx1536m"
+if [ "${MEM_KB:-0}" -le 4500000 ]; then
+  WORKERS_MAX=1
+  KOTLIN_DAEMON_ARGS="-Xmx512m"
+  echo "== low-RAM box (${MEM_KB} kB): workers 1, kotlin daemons 512m, ninja -j1 =="
+fi
 GRADLE_PROPS="packages/app/android/gradle.properties"
 if [ -f "$GRADLE_PROPS" ]; then
   # The §40 trap: appending onto a newline-less last line glues entries.
@@ -96,25 +111,32 @@ if [ -f "$GRADLE_PROPS" ]; then
   else
     printf 'org.gradle.jvmargs=-Xmx1536m\n' >> "$GRADLE_PROPS"
   fi
-  grep -q '^org.gradle.workers.max=' "$GRADLE_PROPS" || printf 'org.gradle.workers.max=2\n' >> "$GRADLE_PROPS"
+  if grep -q '^org.gradle.workers.max=' "$GRADLE_PROPS"; then
+    sed -i "s/^org.gradle.workers.max=.*/org.gradle.workers.max=$WORKERS_MAX/" "$GRADLE_PROPS"
+  else
+    printf "org.gradle.workers.max=$WORKERS_MAX\n" >> "$GRADLE_PROPS"
+  fi
   grep -q '^kotlin.compiler.execution.strategy=' "$GRADLE_PROPS" || printf 'kotlin.compiler.execution.strategy=in-process\n' >> "$GRADLE_PROPS"
+  grep -q '^kotlin.daemon.jvmargs=' "$GRADLE_PROPS" || printf "kotlin.daemon.jvmargs=$KOTLIN_DAEMON_ARGS\n" >> "$GRADLE_PROPS"
 else
   {
     echo "org.gradle.jvmargs=-Xmx1536m"
-    echo "org.gradle.workers.max=2"
+    echo "org.gradle.workers.max=$WORKERS_MAX"
     echo "kotlin.compiler.execution.strategy=in-process"
+    echo "kotlin.daemon.jvmargs=$KOTLIN_DAEMON_ARGS"
   } > "$GRADLE_PROPS"
 fi
 
 # The §40 hygiene: an orphaned kotlin daemon beside the build reads as
 # "alive" in ps — kill it before it wedges the memory budget.
-pkill -f kotlin-daemon 2>/dev/null || true
+pkill -f 'kotlin-daemon|KotlinCompileDaemon' 2>/dev/null || true
 
 # ── 5. The build (arm64-v8a — the §73/§39 lineage's device shape) ──────────
 echo "== gradlew assembleRelease (no daemon, in-process kotlin) =="
 (
   cd packages/app/android
   chmod +x ./gradlew 2>/dev/null || true
+  [ "${MEM_KB:-0}" -le 4500000 ] && export CMAKE_BUILD_PARALLEL_LEVEL=1
   ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a --stacktrace
 )
 
