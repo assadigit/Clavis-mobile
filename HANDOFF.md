@@ -1,70 +1,73 @@
-# Handoff — Clavis Mobile (Build Session 39 — the bilingual v0.21.0 IS SHIPPED: pushed, tagged, released, asset verified — the lockstep pair with desktop v1.22.0 is live)
+# Handoff — Clavis Mobile (Build Session 40, round 5 — the runner war: the v0.22.0 release pipeline is ARMED; the code half is green at 408/408, the APK war's boxes died twice, the ritual moved to GitHub-hosted runners)
 
-**Where the project stands: v0.21.0 / versionCode 23 / buildNumber 23 is
-RELEASED.** `main` carries the release (the gated tree grafted onto the
-repo's real 38-session history as ONE fast-forward commit, eb6ff89 — the
-API-made §120 partials preserved beneath it, nothing force-pushed), the tag
-`v0.21.0` sits on that commit (the D52 guard green with `--require-tag`),
-and **GitHub Release 475291004 is live** with the signed APK attached —
-the server-served asset digest byte-identical to the build (sha256
-88289b26…), `releases/latest` returning v0.21.0. The owner supplied the
-PAT that closed the channel (env-var only — never a file, D48/§7).
+**Where the project stands: the §122 code half is DONE and green — aa3fa3c
+carries it (typecheck ×4 ZERO, vitest 408/408, ESLint, token lint, AA
+contrast 30/30; D52's first three places at 0.22.0/24/24) and the release
+notes are ready (`docs/releases/v0.22.0-release-notes.md`). What is NOT
+done: the APK, the tag, the Release. The APK war died with its build boxes
+TWICE (BUILD_LOG Session 40, rounds 1–4 — the disk war, the OOM war; the
+round-4 box was IN FLIGHT when recycled, and the fixed
+`scripts/build-all.sh` + `create-release.py` died with it each time, the
+recipe surviving only as prose).**
 
-## What shipped (the §120 round, complete)
+**This window's move (§123 — the decision): the release half now runs on a
+GitHub-hosted runner, from scripts committed to the repo.** The kit (this
+window's arming commits):
 
-- The app-level half, all seven items: `strings-fa.ts` (the app seam's 23
-  tables, Widen-checked), `core/locale.ts` (clavis.mobile.locale + the
-  pure-modules' mirror), the LocaleContext/I18nManager wiring with the
-  bootLocale restart-notice contract, the 20-file screen sweep, the RTL
-  audit (paddingStart, the chevron scaleX wrapper, the ms-/start- sweep —
-  the drag engine untouched), the Settings زبان/Language row, and the
-  node-pure fa-seam smoke test.
-- Gates on the release tree: typecheck ×4 at ZERO, vitest **395/395**
-  (375 + 20: 12 fa-seam + 8 locale), ESLint, token lint, AA contrast
-  30/30, D52 ×5 green, the version guard green with `--require-tag`.
-- **The APK: 30,330,969 bytes, sha256
-  88289b26a5bb81da558e159776323685c1adf9aef53b04182ffd3ea5734bde63;
-  aapt versionCode 23 / 0.21.0 / minSdk 33 / VIBRATE only / arm64-v8a;
-  apksigner V2 cert 71c9add3… (the §73 lineage — installs over every
-  prior release).** Built from a twice-rebuilt zero toolchain (BUILD_LOG
-  Session 39: the OOM war — kotlin daemon capped, the 640m/1792m
-  two-phase R8; the ENOSPC war — the stub-NDK config trick, the
-  transforms/CXX sweeps).
-- The Release notes: `docs/releases/v0.21.0-release-notes.md` — what's
-  new, the §78 device checklist, the 292-leaf fa/en glossary (regenerated
-  from `appStringsFor(en/fa)`).
+- `.github/workflows/release-v0.22.0.yml` — the conductor: gates → build →
+  tag → Release → asset → digest re-check → ledger graft;
+- `scripts/build-all.sh` — the §78 ritual's build half: the six gates, the
+  `CLAVIS_ENV=production` prebuild (CNG + the §73 signing injection), the
+  §40 memory guards embedded (Xmx1536m, in-process Kotlin, no daemon,
+  workers 2, the newline-safe gradle.properties patch, the pkill
+  hygiene), arm64-v8a, aapt/apksigner verification, `apk-facts.json`;
+- `scripts/create-release.py` — the release half: the annotated tag (never
+  moved), the D52 guard with `--require-tag`, the Release from the
+  paste-ready notes, the `app-release.apk` asset, the server-served
+  digest re-check, `build/release-facts.json`;
+- `scripts/graft-ledgers.py` — the BUILD_LOG/DECISIONS appends + THIS
+  file's rewrite, consuming `docs/ledger/session-40-round-5/`;
+- `scripts/report-status.py` — a FAILED run writes STATUS.md (redacted:
+  the §73 secrets never land in a commit) back into the repo; the repo is
+  its own report channel, so the next window reads the diagnosis and
+  re-flies.
+
+**The trigger:** the workflow fires on any push touching `scripts/**` or
+the workflow file itself (the arming commit fires it), or the owner's Run
+button (Actions → release-v0.22.0 → Run workflow). If Actions is disabled
+on the repo: Settings → Actions → General → Allow all actions, then run it.
+The fallback unchanged: any capable box runs `bash scripts/build-all.sh` —
+the recipe is IN the repo now, not in a box's memory.
 
 ## The honest ledger for the record
 
-- The code half's sandbox window had NO GitHub credential — the release
-  was prepared locally (APK + notes + a git bundle as the owner's kit in
-  download/) and the honest record said so. The owner's PAT arrived the
-  next message; the deploy then ran with it.
-- A force-push of the local reconstructed lineage was considered and
-  REJECTED: reading the remote showed its main carrying the full project
-  history — a destructive replace was unnecessary. The graft (one commit,
-  byte-identical tree, fast-forward) carried the release without losing
-  a byte of history.
-- **NOT VERIFIED, as ever:** anything on a device — the owner's install
-  IS the device test (the Release notes' checklist: the Language toggle,
-  the restart notice, the mirrored tree, RTL drag, Farsi toasts with
-  Farsi digits, user data untouched, back to English = byte-today); iOS
-  (§63).
+- The round-4 addendum's "resume order in download/README.md" died with
+  the box (this window's download/ holds only the environment's
+  placeholder) — the order it named is executed by the pipeline instead:
+  the APK check → the tag push → create-release (patched for v0.22.0) →
+  the ledger resolution.
+- The pipeline re-executes the gates on the EXACT tree before anything
+  ships; the keystore stays in this private repo (§73); no credential is
+  ever written to a file (D48/§7 — the runner's GITHUB_TOKEN is
+  job-scoped; any local box's PAT rides env-vars only).
+- **NOT VERIFIED, as ever:** anything on a device — the owner's install IS
+  the device test (the v0.22.0 notes' checklist); iOS (§63).
 
-## The next round (Task B, the order the owner set)
+## The next round (after v0.22.0 lands)
 
-The multi-vault round (§121): **desktop v1.23.0 is ALREADY RELEASED**
-(the vault registry + switcher + migration shipped; its Release notes
-carry the regenerated glossary). The mobile port is next: **v0.22.0 /
-versionCode 24** — `core/vaults.ts` (the registry + active pointer +
-per-vault keys, the shape of the desktop's `internal/vaults`), the
-vaults.json at the data root (never SecureStore, never synced), the
+The multi-vault round (§121): **desktop v1.23.0 is ALREADY RELEASED** (the
+vault registry + switcher + migration shipped). The mobile port is next:
+**v0.23.0 / versionCode 25** — `core/vaults.ts` (the registry + active
+pointer + per-vault keys, the shape of the desktop's `internal/vaults`),
+the vaults.json at the data root (never SecureStore, never synced), the
 one-time byte-preserving move into `vaults/<id>/` ("Main"), the
 home-surface dropdown + Manage-vaults page, per-vault backups. Every new
 surface string rides the §120 dictionaries (en+fa) from day one. Read
 `docs/specs/multi-vault.md` + DECISIONS §121 + the desktop's v1.23.0 as
-the reference before writing code.
+the reference before writing code. When the round is green, bump D52's
+five places and copy the release workflow for v0.23.0 — the pipeline
+ships it.
 
-The discipline unchanged: D52 five-place bumps, the six gates, §7/§48
-(the PAT never enters a file), §78's honest build record, §110's
-node-pure tests + the device checklist riding the Release notes.
+The discipline unchanged: D52 five-place bumps, the six gates, §7/§48 (the
+PAT never enters a file), §78's honest build record, §110's node-pure
+tests + the device checklist riding the Release notes.
