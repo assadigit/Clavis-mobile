@@ -2185,3 +2185,51 @@ pattern).
 **NOT VERIFIED (the honest ledger):** anything on a device (the
 owner's install IS the device test — the notes' checklist); the §3.5
 cold-start numbers (unmeasured, no device session); iOS (§63).
+
+## Build Session 40 (v0.22.0) — 2026-12-09 — the custom-sort round: code done + green, the APK war UNRESOLVED (the box's disk quota)
+
+- The §122 round's code half is COMPLETE and committed (aa3fa3c):
+  planDrop/displayOrderSnapshot/applyTreeOrder (the freeze + the
+  re-anchored drop — the folder-drag trap's structural close), the
+  customActive mark + the override modal + the Custom relabel, and the
+  آیتم جدید restructure (primary pair, advanced toggle, note icon, no
+  کلید, the owner's FA wordings, paddingBottom 64). Gates: typecheck ×4
+  ZERO, vitest **408/408** (+13), ESLint, token lint, AA 30/30; D52 ×5
+  at 0.22.0/24/24. The 295-leaf glossary regenerated
+  (scripts/gen-glossary.mjs) and rides the release notes.
+- THE APK WAR, HONESTLY: three attempts, all disk. THE BOX: a 9.9G
+  quota on the overlay's UPPER layer (the du -x anomaly: the recycled
+  image's content sits in the passthrough LOWER layer — uncounted,
+  unaccountable; only this session's writes count). TOOLCHAIN REBUILT
+  from zero: cmdline-tools + platforms;android-37.0 + build-tools
+  37.0.0 + ndk;27.1.12297006 + cmake;3.22.1 (setup-sdk.sh) + Temurin
+  JDK 21 under build/jdk-temurin (the SYSTEM java-21 is JRE-only — the
+  [JAVA_COMPILER] capability error). THE TRAPS FOUND: (1) my
+  gradle.properties patch glued onto the template's newline-less last
+  line ("For input string: 33org.gradle.workers.max=1" — fixed: ensure
+  newline, restore-from-orig at the top of build-all.sh); (2) **the
+  pre-session's own dead toolchain — 7.3G under /tmp/my-project, a
+  PolarFS mount (its own volume, invisible to du -x, undeletable root
+  (Operation not permitted), contents deleted — freed ZERO rootfs**;
+  (3) the 200MB "write test" was a PAGE-CACHE ILLUSION (dirty pages
+  dropped at writeback) — df's 0-free is real: mkdir fails, the
+  kotlin error-log write fails, the problems-report dir fails. THE
+  FREEDOM FOUND: deleting UPPER-layer outputs moves df (app/build
+  601M → 458M free; transforms 1.8G + build-tools 36.0.0 → 2.1G free)
+  but the build's working set (transforms re-derivation + app/build
+  regrowth + R8) re-consumes it and phase 1 dies at ~5m45s with the
+  box back at 100%. Session 39 survived the same recipe at the same
+  99-100% peak — THIS session's difference is unmeasured (candidates:
+  the pre-session's leftovers in the upper layer; the juicefs/polarfs
+  bridges' overhead). TMPDIR now rides /tmp/my-project (PolarFS) —
+  helped, not enough.
+- **NOT DONE: the APK, the tag, the Release.** The exact resume: re-run
+  `bash /home/z/my-project/scripts/build-all.sh` (all fixes are in it);
+  if the quota still walls it, the next lever is moving
+  GRADLE_USER_HOME's modules-2/transforms onto PolarFS (slow but
+  roomy) or trimming the NDK (2.1G) to the arm64 toolchain the §78
+  lineage documented. Then aapt + apksigner verify, the APK lands in
+  download/, tag v0.22.0, the Release ritual (scripts/create-release.py
+  — the v0.21 flow: non-destructive graft, Release + asset, the
+  server-served digest check). **NOT VERIFIED:** anything on a device;
+  iOS (§63).
