@@ -1,0 +1,11 @@
+The runner war's trigger marker (§123, round 5).
+
+Any push that touches scripts/** or .github/workflows/release-v0.22.0.yml
+re-flies the v0.22.0 release pipeline (the six gates, the signed APK, the
+tag, the Release + asset + digest re-check, the ledger graft). The Run
+button works too: Actions -> release-v0.22.0 -> Run workflow.
+
+2026-12-10 — the arming commit (the kit itself: the workflow, the four
+scripts, the round-5 ledger kit, the interim HANDOFF). v0.22.0 /
+versionCode 24, the tree gated-green at 408/408 (aa3fa3c + the docs
+addendum d2d95a0).
