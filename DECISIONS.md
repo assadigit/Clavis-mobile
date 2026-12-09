@@ -2560,18 +2560,22 @@ The implementation notes:
    notice contract. The VISUAL check (mirrored indents, flipped
    chevrons, RTL drag) rides the Release notes' device checklist — the
    honest ledger, as always.
-6. **THE RELEASE CHANNEL, HONESTLY (the constraint that shaped this
-   session):** this sandbox window has NO GitHub credential — no PAT,
-   no gh CLI, and no push-capable MCP tools (the Session-28 full-clone
-   push and the Session-33 release upload had channels this window
-   lacks). So the tag v0.21.0, the release commit, and the paste-ready
-   notes (`docs/releases/v0.21.0-release-notes.md`, the 292-leaf
-   glossary + the device checklist) landed in the LOCAL clone, and the
-   APK (the §78 ritual, rebuilt from a zero toolchain) ships to the
-   owner via the session's download/ directory with a git bundle and
-   the exact push/tag/release commands. The remote's ~70% push state
-   from the session's first window (the MCP push_files log in the
-   HANDOFF) is unverified from here and may stand or be superseded by
-   the bundle's force-with-lease adoption — the owner runs the
-   commands; the two repos stay two (D§63), the PAT never enters any
-   file (D48/§7).
+6. **THE RELEASE CHANNEL, RESOLVED (the owner's PAT arrived the next
+   message):** the no-credential window above is the record of the code
+   half's end; the deploy half then ran with the owner-supplied PAT
+   (env-var only — never a file, an argument echo, or a commit, D48/§7).
+   THE NON-DESTRUCTIVE PUSH: reading the remote for the first time
+   showed its main carrying the project's FULL 38-session history with
+   the API-made §120 partials on top (dd46885) — a force-push of this
+   clone's reconstructed 9-commit lineage would have DESTROYED that
+   history, so it was NOT done. Instead the gated release tree was
+   grafted onto the remote's real history as ONE fast-forward commit
+   (eb6ff89, tree byte-identical to the gated v0.21.0 tree — diff
+   empty), the tag re-pointed there (the guard green with
+   --require-tag), `main` advanced dd46885→eb6ff89 with no force, and
+   **Release 475291004 went live on v0.21.0** with the APK asset
+   (30,330,969 bytes) — the server-served asset digest byte-identical
+   to the built APK (sha256 88289b26…), `releases/latest` returning
+   v0.21.0. The owner's download/ kit (APK, notes, bundle) survives
+   only as the sandbox hand-off it was; the release itself is on
+   GitHub, where §73 always wanted it.

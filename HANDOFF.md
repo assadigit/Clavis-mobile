@@ -1,75 +1,69 @@
-# Handoff — Clavis Mobile (Build Session 39 — the bilingual v0.21.0: code, gates, ledgers, APK ALL DONE locally; the tag + Release are the owner's push away)
+# Handoff — Clavis Mobile (Build Session 39 — the bilingual v0.21.0 IS SHIPPED: pushed, tagged, released, asset verified — the lockstep pair with desktop v1.22.0 is live)
 
-**Where the project stands: the bilingual fa/en round (§120) is COMPLETE
-in the local clone at `/home/z/my-project/Clavis-mobile` — code, gates,
-ledgers, and the signed APK. v0.21.0 / versionCode 23 / buildNumber 23,
-tagged locally. What did NOT happen: any push or GitHub Release — this
-sandbox window has no GitHub credential (no PAT, no gh, no push-capable
-MCP; the private repo is unreadable anonymously). The owner's release
-kit (APK + notes + git bundle + the exact commands) ships via the
-session's download/ directory.**
+**Where the project stands: v0.21.0 / versionCode 23 / buildNumber 23 is
+RELEASED.** `main` carries the release (the gated tree grafted onto the
+repo's real 38-session history as ONE fast-forward commit, eb6ff89 — the
+API-made §120 partials preserved beneath it, nothing force-pushed), the tag
+`v0.21.0` sits on that commit (the D52 guard green with `--require-tag`),
+and **GitHub Release 475291004 is live** with the signed APK attached —
+the server-served asset digest byte-identical to the build (sha256
+88289b26…), `releases/latest` returning v0.21.0. The owner supplied the
+PAT that closed the channel (env-var only — never a file, D48/§7).
 
-## What the release carries
+## What shipped (the §120 round, complete)
 
-- The §120 app-level half, all seven items: `strings-fa.ts` (the app
-  seam's 23 tables, Widen-checked), `core/locale.ts`
-  (clavis.mobile.locale + the pure-modules' mirror), the
-  LocaleContext/I18nManager wiring in App.tsx, the 20-file screen
-  sweep, the RTL audit (paddingStart, the chevron scaleX wrapper, the
-  ms-/start- sweep), the Settings Language row, and the node-pure
-  fa-seam smoke test.
+- The app-level half, all seven items: `strings-fa.ts` (the app seam's 23
+  tables, Widen-checked), `core/locale.ts` (clavis.mobile.locale + the
+  pure-modules' mirror), the LocaleContext/I18nManager wiring with the
+  bootLocale restart-notice contract, the 20-file screen sweep, the RTL
+  audit (paddingStart, the chevron scaleX wrapper, the ms-/start- sweep —
+  the drag engine untouched), the Settings زبان/Language row, and the
+  node-pure fa-seam smoke test.
 - Gates on the release tree: typecheck ×4 at ZERO, vitest **395/395**
   (375 + 20: 12 fa-seam + 8 locale), ESLint, token lint, AA contrast
-  30/30, D52 ×5 green, the version guard passing WITH --require-tag.
+  30/30, D52 ×5 green, the version guard green with `--require-tag`.
 - **The APK: 30,330,969 bytes, sha256
   88289b26a5bb81da558e159776323685c1adf9aef53b04182ffd3ea5734bde63;
   aapt versionCode 23 / 0.21.0 / minSdk 33 / VIBRATE only / arm64-v8a;
-  apksigner V2 cert 71c9add3… (the §73 lineage).** Built from a
-  twice-rebuilt zero toolchain (BUILD_LOG Session 39's entry: the OOM
-  war — kotlin daemon capped, the 640m/1792m two-phase R8 recipe; the
-  ENOSPC war — the stub-NDK config trick, the transforms/CXX sweeps).
-- `docs/releases/v0.21.0-release-notes.md` — the paste-ready Release
-  body: what's-new, the §78 device checklist, the 292-leaf fa/en
-  glossary (regenerated from `appStringsFor(en/fa)`, functions shown
-  with «1» placeholders, `undo.toast`'s returned table materialized).
+  apksigner V2 cert 71c9add3… (the §73 lineage — installs over every
+  prior release).** Built from a twice-rebuilt zero toolchain (BUILD_LOG
+  Session 39: the OOM war — kotlin daemon capped, the 640m/1792m
+  two-phase R8; the ENOSPC war — the stub-NDK config trick, the
+  transforms/CXX sweeps).
+- The Release notes: `docs/releases/v0.21.0-release-notes.md` — what's
+  new, the §78 device checklist, the 292-leaf fa/en glossary (regenerated
+  from `appStringsFor(en/fa)`).
 
-## The owner's release kit (download/ of the session that made this)
+## The honest ledger for the record
 
-- `Clavis-v0.21.0.apk` — the signed build.
-- `clavis-mobile-v0.21.0.bundle` — the full history at `main` + the
-  `v0.21.0` tag.
-- `v0.21.0-release-notes.md` — the Release body.
-- `README.md` — the exact publish commands (fetch the bundle, the
-  force-with-lease adoption of the true history, the tag push, `gh
-  release create` with the notes + APK).
-
-## The remote's state (the honest ledger)
-
-The session's first window pushed ~70% of the content via MCP
-push_files (the log it left behind: commits faf9b63…f22e774, including
-the D52 bump in package.json/version.ts). That state is UNVERIFIED from
-here (no read credential) and its history is API-made commits, not this
-clone's real history (c9cc1c6…efad4a0, ab84781, the release commit).
-The bundle's force-with-lease push replaces it wholesale — one command,
-the true history adopted, no file-by-file gap accounting needed. If the
-owner prefers to keep the remote's history, the remaining gap is the 8
-scanned views + 6 test files (they must go together) + app.config.ts +
-the four ledgers + docs/releases/ — the bundle path is strictly
-simpler.
+- The code half's sandbox window had NO GitHub credential — the release
+  was prepared locally (APK + notes + a git bundle as the owner's kit in
+  download/) and the honest record said so. The owner's PAT arrived the
+  next message; the deploy then ran with it.
+- A force-push of the local reconstructed lineage was considered and
+  REJECTED: reading the remote showed its main carrying the full project
+  history — a destructive replace was unnecessary. The graft (one commit,
+  byte-identical tree, fast-forward) carried the release without losing
+  a byte of history.
+- **NOT VERIFIED, as ever:** anything on a device — the owner's install
+  IS the device test (the Release notes' checklist: the Language toggle,
+  the restart notice, the mirrored tree, RTL drag, Farsi toasts with
+  Farsi digits, user data untouched, back to English = byte-today); iOS
+  (§63).
 
 ## The next round (Task B, the order the owner set)
 
 The multi-vault round (§121): **desktop v1.23.0 is ALREADY RELEASED**
-(its repo's own log confirms: the vault registry + switcher + migration
-shipped, its Release notes carry the regenerated glossary). The mobile
-port is next: **v0.22.0 / versionCode 24** — `core/vaults.ts` (the
-registry + active pointer + per-vault keys, the shape of the desktop's
-`internal/vaults`), the vaults.json at the data root (never SecureStore,
-never synced), the one-time byte-preserving move into `vaults/<id>/`
-("Main"), the home-surface dropdown + Manage-vaults page, per-vault
-backups. Every new surface string rides the §120 dictionaries (en+fa)
-from day one. Read `docs/specs/multi-vault.md` + DECISIONS §121 + the
-desktop's v1.23.0 as the reference before writing code.
+(the vault registry + switcher + migration shipped; its Release notes
+carry the regenerated glossary). The mobile port is next: **v0.22.0 /
+versionCode 24** — `core/vaults.ts` (the registry + active pointer +
+per-vault keys, the shape of the desktop's `internal/vaults`), the
+vaults.json at the data root (never SecureStore, never synced), the
+one-time byte-preserving move into `vaults/<id>/` ("Main"), the
+home-surface dropdown + Manage-vaults page, per-vault backups. Every new
+surface string rides the §120 dictionaries (en+fa) from day one. Read
+`docs/specs/multi-vault.md` + DECISIONS §121 + the desktop's v1.23.0 as
+the reference before writing code.
 
 The discipline unchanged: D52 five-place bumps, the six gates, §7/§48
 (the PAT never enters a file), §78's honest build record, §110's

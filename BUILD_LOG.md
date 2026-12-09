@@ -1905,17 +1905,20 @@ imports are the budget's structural guard, not the proof); iOS (§63).
   (no INTERNET — the §80 production block held), arm64-v8a. apksigner:
   V2 cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359
   (the §73 lineage — installs over every prior release).
-- THE RELEASE CHANNEL, HONESTLY: this sandbox window has NO GitHub
-  credential (no PAT, no gh, no push-capable MCP — Session 28/33's
-  channels are gone; the private repo is unreadable anonymously). So
-  nothing was pushed: the tag v0.21.0 and the release commit (with
-  `docs/releases/v0.21.0-release-notes.md` — the 292-leaf fa/en glossary
-  + the §78 device checklist) are LOCAL, and the owner's kit ships via
-  the session's download/ directory: the APK, the notes, a git bundle
-  (the full history + tag), and the exact push/tag/release commands.
-  The remote's ~70% MCP-push state from this session's first window
-  (HANDOFF's push log) is unverified from here; the bundle's
-  force-with-lease adoption supersedes it. **NOT VERIFIED:** anything
+- THE RELEASE CHANNEL, RESOLVED: the no-credential record below stands
+  for the code half's window; the owner supplied a PAT in the next
+  message and the deploy ran with it (env-var only, D48/§7). Reading
+  the remote showed its main carrying the FULL 38-session history with
+  the API-made §120 partials on top (dd46885) — a force-push of this
+  clone's reconstructed lineage would have destroyed it, so the gated
+  release tree was instead grafted onto the real history as ONE
+  fast-forward commit (eb6ff89, tree byte-identical to the gated tree),
+  the tag re-pointed there, `main` advanced dd46885→eb6ff89 with no
+  force. **Release 475291004 live on v0.21.0**, the APK asset uploaded
+  (30,330,969 bytes) and the SERVER-SERVED ASSET DIGEST
+  byte-identical to the build (sha256
+  88289b26a5bb81da558e159776323685c1adf9aef53b04182ffd3ea5734bde63),
+  releases/latest returning v0.21.0. **NOT VERIFIED:** anything
   on a device (the owner's install IS the device test — the notes'
   checklist); iOS (§63).
 
