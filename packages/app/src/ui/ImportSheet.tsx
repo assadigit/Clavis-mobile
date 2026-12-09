@@ -27,7 +27,7 @@ import { Modal, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { parseImportPreview, parseImportSummary, type ImportDraft, type ImportSummary } from "../core/backupImport";
 import type { DispatchFn } from "./EntryDetail";
-import { dataTools, strings } from "../strings";
+import { useStrings } from "../strings";
 
 /** The live world's counts — the Replace warning names what is replaced. */
 export interface ImportSheetProps {
@@ -55,6 +55,8 @@ export function ImportSheet({
   onDismiss,
   onApplied,
 }: ImportSheetProps) {
+  const t = useStrings();
+
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
 
@@ -87,9 +89,9 @@ export function ImportSheet({
       }
       // A refusal surfaces the core's error verbatim (the read-only banner
       // explains the rest) — the choice stays on screen to retry or cancel.
-      setApplyError(typeof r["error"] === "string" ? (r["error"] as string) : dataTools.importFailed);
+      setApplyError(typeof r["error"] === "string" ? (r["error"] as string) : t.dataTools.importFailed);
     } catch {
-      setApplyError(dataTools.importFailed);
+      setApplyError(t.dataTools.importFailed);
     } finally {
       setApplying(false);
     }
@@ -111,35 +113,35 @@ export function ImportSheet({
   if (draft.pickError !== null) {
     // The picker failed before any file existed — say so, done.
     body = <SheetText text={draft.pickError} />;
-    actions = <CancelButton onPress={close} label={strings.editor.cancel} />;
+    actions = <CancelButton onPress={close} label={t.strings.editor.cancel} />;
   } else if (!preview.valid) {
     // The core's pinned error, verbatim (§8.1) — nothing was touched.
-    body = <SheetText text={preview.error !== "" ? preview.error : dataTools.importFailed} />;
-    actions = <CancelButton onPress={close} label={strings.editor.cancel} />;
+    body = <SheetText text={preview.error !== "" ? preview.error : t.dataTools.importFailed} />;
+    actions = <CancelButton onPress={close} label={t.strings.editor.cancel} />;
   } else if (draft.appliedSummary !== null) {
     // The full summary (either mode) — the roadmap's Added/updated/skipped.
     body = (
       <View className="gap-2">
         <SheetText
-          text={dataTools.imported(
+          text={t.dataTools.imported(
             draft.appliedSummary.added,
             draft.appliedSummary.updated,
             draft.appliedSummary.skipped,
           )}
         />
         <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-          {dataTools.preImportNote}
+          {t.dataTools.preImportNote}
         </Text>
       </View>
     );
     actions = (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={dataTools.done}
+        accessibilityLabel={t.dataTools.done}
         onPress={close}
         className="min-h-12 flex-1 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
       >
-        <Text className="text-base font-medium text-onBrand">{dataTools.done}</Text>
+        <Text className="text-base font-medium text-onBrand">{t.dataTools.done}</Text>
       </Pressable>
     );
   } else {
@@ -148,8 +150,8 @@ export function ImportSheet({
       <View className="gap-3">
         {preview.fragment !== null ? (
           <SheetText
-            text={dataTools.fragmentNote(
-              preview.fragment.type === "group" ? dataTools.fragmentKindGroup : dataTools.fragmentKindItem,
+            text={t.dataTools.fragmentNote(
+              preview.fragment.type === "group" ? t.dataTools.fragmentKindGroup : t.dataTools.fragmentKindItem,
               preview.fragment.name,
               preview.items,
               preview.groups,
@@ -157,13 +159,13 @@ export function ImportSheet({
           />
         ) : (
           <>
-            <SheetText text={dataTools.contains(preview.items, preview.groups, preview.categories)} />
-            <SheetText text={dataTools.replaceDiscards(currentItems, currentGroups)} />
+            <SheetText text={t.dataTools.contains(preview.items, preview.groups, preview.categories)} />
+            <SheetText text={t.dataTools.replaceDiscards(currentItems, currentGroups)} />
           </>
         )}
         <View className="flex-row items-center gap-2">
           <Text className="flex-1 text-xs text-ink-muted dark:text-ink-muted-night">
-            {dataTools.preImportNote}
+            {t.dataTools.preImportNote}
           </Text>
         </View>
         {applyError !== null ? (
@@ -175,25 +177,25 @@ export function ImportSheet({
     );
     actions = (
       <View className="flex-row gap-2">
-        <CancelButton onPress={close} label={strings.editor.cancel} />
+        <CancelButton onPress={close} label={t.strings.editor.cancel} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={dataTools.merge}
+          accessibilityLabel={t.dataTools.merge}
           onPress={() => apply("merge")}
           disabled={applying}
           className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
         >
-          <Text className="text-base font-medium text-brand">{dataTools.merge}</Text>
+          <Text className="text-base font-medium text-brand">{t.dataTools.merge}</Text>
         </Pressable>
         {preview.fragment === null ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={dataTools.replace}
+            accessibilityLabel={t.dataTools.replace}
             onPress={() => apply("replace")}
             disabled={applying}
             className="min-h-12 flex-1 items-center justify-center rounded-lg bg-danger px-3 active:opacity-80"
           >
-            <Text className="text-base font-medium text-onBrand">{dataTools.replace}</Text>
+            <Text className="text-base font-medium text-onBrand">{t.dataTools.replace}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -206,7 +208,7 @@ export function ImportSheet({
        *  root — a centered dialog over the scrim. */}
       <View className={dark ? "dark flex-1" : "flex-1"}>
         <Pressable
-          accessibilityLabel={strings.editor.cancel}
+          accessibilityLabel={t.strings.editor.cancel}
           className="absolute inset-0 bg-scrim dark:bg-scrim-night"
           onPress={close}
         />
@@ -218,7 +220,7 @@ export function ImportSheet({
                 numberOfLines={1}
                 className="text-lg font-semibold text-ink dark:text-ink-night"
               >
-                {dataTools.importTitle}
+                {t.dataTools.importTitle}
               </Text>
               {draft.pickError === null ? (
                 <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
@@ -239,7 +241,7 @@ export function ImportSheet({
   );
 }
 
-/* ── the pieces ─────────────────────────────────────────────────────────── */
+/* ── the pieces ───────────────────────────────────────────────────────── */
 
 function SheetText({ text }: { text: string }) {
   return <Text className="text-base text-ink dark:text-ink-night">{text}</Text>;
