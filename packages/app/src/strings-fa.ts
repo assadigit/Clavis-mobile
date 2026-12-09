@@ -147,23 +147,30 @@ export const faEditorFields: Widen<typeof editorFields> = {
   newFolder: "پوشهٔ جدید",
   name: "نام",
   namePlaceholder: "توکن GitHub",
+  /* §122: نام آیتم — the item form's primary label (the owner's
+   * wording); the group/folder editors keep the bare «نام». */
+  nameItem: "نام آیتم",
   icon: "آیکون",
   iconNone: "بدون آیکون",
   iconChangeHint: "برای انتخاب ایموجی بزنید",
-  key: "کلید",
-  keyHint: "هنگام کپی گروه، به‌صورت NAME=value به‌کار می‌رود.",
-  keyPlaceholder: "GITHUB_TOKEN",
-  value: "مقدار",
-  valuePlaceholder: "توکن، کلید، گذرواژه یا آدرس",
+  /* §122: the Key field is retired from the item form (the owner's
+   * simplification; a stored key still rides the save verbatim). */
+  value: "محتوای آیتم",
+  valuePlaceholder: "مثال: کدپستی",
   note: "یادداشت",
   notePlaceholder: "یادداشت دلخواه…",
+  /* §122: the Advanced section — icon, category, tags behind one
+   * collapsed toggle. */
+  advanced: "تنظیمات پیشرفته",
   category: "دسته",
   noneCategory: "بدون دسته",
   newFolderInline: "پوشهٔ جدید…",
   tags: "برچسب‌ها",
   tagsPlaceholder: "با ویرگول جدا شده",
   secret: "محرمانه",
-  pinned: "علاقه‌مندی",
+  /* §122: the owner's wording — the full action phrase, not the bare
+   * noun. */
+  pinned: "افزودن به علاقه‌مندی‌ها",
   customFields: "فیلدهای سفارشی",
   customFieldsHint: "در کپی گروه به‌صورت خط‌های FIELDNAME=value می‌نشینند",
   customFieldsEmpty: "هنوز فیلد سفارشی نیست — جفت‌هایی مانند City، PIN یا Expiry بیفزایید.",
@@ -174,17 +181,19 @@ export const faEditorFields: Widen<typeof editorFields> = {
   removeField: (name: string, index: number) =>
     `برداشتن فیلد سفارشی ${name || `#${index.toLocaleString("fa-IR")}`}`,
   visibility: "دید مقدار در برنامه",
-  visibilityMasked: "پوشانده",
+  /* §122: the owner's wording — each level names what it DOES, not the
+   * mechanism (EN keeps the desktop's Masked/Partial/Full). */
+  visibilityMasked: "پوشانده: مخفی",
   visibilityMaskedNote: "قوانین امروز (نقطه‌ها)",
-  visibilityPartial: "نیمه‌پوشانده",
+  visibilityPartial: "نیمه پوشانده",
   visibilityPartialNote: "نقطه‌ها + ۴ رقم آخر",
-  visibilityFull: "کامل",
+  visibilityFull: "کامل: قابل دیدن",
   visibilityFullNote: "در فضای باز نشان می‌دهد",
   visibilityHintPartial:
     "راهنمای ۴ رقم آخر در فهرست‌ها و پاپ‌آپ دیده می‌شود (وقتی «نمایش ۴ رقم آخر» در تنظیمات روشن است).",
   visibilityHintFull: "مقدار در فهرست‌ها، پاپ‌آپ و ردیف‌های عضو همان‌گونه که هست دیده می‌شود — انتخاب صریح شما.",
   nameRequired: "نام لازم است.",
-  valueRequired: "مقدار لازم است.",
+  valueRequired: "محتوای آیتم لازم است.",
   saving: "در حال ذخیره…",
   pickCategory: "گزینش دسته",
   addFolder: "افزودن پوشه",
@@ -251,11 +260,19 @@ export const faRecentView: Widen<typeof recentView> = {
 /* ── the tree's sort picker (the desktop's voice, mobile shape) ── */
 export const faSortMenu: Widen<typeof sortMenu> = {
   title: "مرتب‌سازی",
-  manual: "دستی",
+  /* §122: «ترتیب دلخواه» — Custom: the drag order (drag once and the
+   * tree stays custom until a sort is picked and confirmed). */
+  manual: "ترتیب دلخواه",
   nameAsc: "الف → ی",
   nameDesc: "ی → الف",
   recentUsed: "به‌تازگی استفاده‌شده",
   recentAdded: "به‌تازگی افزوده‌شده",
+  /* §122: the override modal + the flip toast. */
+  overrideTitle: "ترتیب دلخواه جایگزین شود؟",
+  overrideBody: (label: string) => `درخت به ترتیب دلخواه (کشیده‌شده توسط شما) مرتب است. با «${label}» مرتب شود؟`,
+  overrideConfirm: "مرتب شود",
+  overrideKeep: "حفظ ترتیب دلخواه",
+  switchedToCustom: "به ترتیب دلخواه تغییر کرد — برای جابه‌جایی بکشید.",
 };
 
 /* ── the whole-document editor ── */

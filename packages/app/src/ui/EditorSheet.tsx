@@ -57,7 +57,7 @@ import {
 } from "../core/editorGuard";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
-import { IcCheck, IcChevronLeft, IcChevronRight, IcPlus, IcX } from "./icons";
+import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcPlus, IcStickyNote, IcX } from "./icons";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
@@ -168,7 +168,11 @@ export function EditorSheet({
   /* §88: the owner-picked emoji ("" = none — the type glyph). */
   const [icon, setIcon] = useState(() => initial.icon);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
-  const [key, setKey] = useState(() => initial.key);
+  /* §122: the Key FIELD is retired from the item form (the owner's
+   *  simplification — the NAME=value group-copy stays a group-side
+   *  concept the item form never owned). The draft still seeds and SAVES
+   *  the stored key (`initial.key` rides the payload verbatim), so an
+   *  edit can never lose one; there is simply no field to change it. */
   // §86/T3: the edited item's value, fetched ON DEMAND (getValue) — the only
   // value in this sheet, and it dies with the sheet (like ItemDetail's reveal).
   const [value, setValue] = useState(() => initial.value);
@@ -182,16 +186,25 @@ export function EditorSheet({
   // state snapshot — and die with the sheet.
   const [fields, setFields] = useState<ReadonlyArray<DraftField>>(() => initial.fields);
   const [visibility, setVisibility] = useState<VisibilityLevel>(() => initial.visibility);
+  /* §122: the form's two collapse states — the note hides behind its
+   *  sticky-note icon (open when the item already HAS a note), the
+   *  Advanced section (icon, category, tags) starts closed: the primary
+   *  form is Item name + Item content, everything else a deliberate
+   *  expansion. */
+  const [noteOpen, setNoteOpen] = useState(() => initial.note !== "");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   /* §114: the dirty-close guard's state (core/editorGuard.ts — the machine
    * is pure and tested there). */
   const [guard, setGuard] = useState<GuardState>("editing");
 
-  /** The live draft — what the dirty comparison reads. */
+  /** The live draft — what the dirty comparison reads. §122: `key` has no
+   *  field anymore; `initial.key` rides it verbatim (never dirty, never
+   *  lost on save). */
   const draft: EditorDraft = {
     name,
     icon,
-    key,
+    key: initial.key,
     value,
     note,
     categoryId,
@@ -293,7 +306,7 @@ export function EditorSheet({
             name: name.trim(),
             ...iconPatch,
             value,
-            key: key.trim(),
+            key: initial.key, // §122: no field — the stored key rides verbatim
             note,
             ...cat,
             tags,
@@ -310,7 +323,7 @@ export function EditorSheet({
             name: name.trim(),
             ...iconPatch,
             value,
-            key: key.trim(),
+            key: initial.key, // §122: no field — the stored key rides verbatim
             note,
             ...catPatch,
             tags,
@@ -327,7 +340,7 @@ export function EditorSheet({
             name: name.trim(),
             ...iconPatch,
             value,
-            key: key.trim(),
+            key: initial.key, // §122: no field — the stored key rides verbatim
             note,
             ...cat,
             tags,
@@ -431,7 +444,10 @@ export function EditorSheet({
              * value — is exactly the short-content case). */
             onLayout={top.onLayout}
             contentContainerStyle={[
-              { gap: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 },
+              /* §122: the generous foot — the three-way visibility control
+               * rides at the item form's end; 64 dp keeps it clear of the
+               * screen edge (the owner's "too close to the edge"). */
+              { gap: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 64 },
               top.contentContainerStyle,
             ]}
             keyboardShouldPersistTaps="handled"
@@ -446,9 +462,9 @@ export function EditorSheet({
             ) : null}
 
             <View className="gap-2">
-              <FieldLabel>{t.editorFields.name}</FieldLabel>
+              <FieldLabel>{isItem ? t.editorFields.nameItem : t.editorFields.name}</FieldLabel>
               <TextInput
-                accessibilityLabel={t.editorFields.name}
+                accessibilityLabel={isItem ? t.editorFields.nameItem : t.editorFields.name}
                 placeholder={t.editorFields.namePlaceholder}
                 value={name}
                 onChangeText={setName}
@@ -457,62 +473,51 @@ export function EditorSheet({
               />
             </View>
 
-            {/* §88: the icon — one emoji per entry, the full picker set. */}
-            {isFolder ? null : (
+            {isItem ? (
               <View className="gap-2">
-                <FieldLabel>{t.editorFields.icon}</FieldLabel>
+                <FieldLabel>{t.editorFields.value}</FieldLabel>
+                <TextInput
+                  accessibilityLabel={t.editorFields.value}
+                  placeholder={t.editorFields.valuePlaceholder}
+                  value={value}
+                  onChangeText={setValue}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  multiline
+                  style={MONO_STYLE}
+                  className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
+                />
+              </View>
+            ) : null}
+
+            {/* §122: the note — one clickable sticky-note icon that
+                expands the field under it. The icon carries the field's
+                a11y label; it reads as "set" (the brand voice) while the
+                field is open OR a note exists, so a drafted note is never
+                invisible when collapsed. */}
+            {isItem ? (
+              <View className="gap-2">
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t.editorFields.icon}
-                  onPress={() => setIconPickerOpen(true)}
-                  className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
+                  accessibilityLabel={t.editorFields.note}
+                  accessibilityState={{ expanded: noteOpen }}
+                  onPress={() => setNoteOpen((v) => !v)}
+                  className={`min-h-11 w-11 items-center justify-center self-start rounded-lg border active:opacity-80 ${
+                    noteOpen || note !== ""
+                      ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                      : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                  }`}
                 >
-                  {icon !== "" ? (
-                    <Text className="text-xl">{icon}</Text>
-                  ) : (
-                    <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-                      {t.editorFields.iconChangeHint}
-                    </Text>
-                  )}
-                  <IcChevronRight
-                    className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  <IcStickyNote
+                    className={
+                      noteOpen || note !== ""
+                        ? "h-5 w-5 text-brand dark:text-brandNight"
+                        : "h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+                    }
                     accessibilityElementsHidden
                   />
                 </Pressable>
-              </View>
-            )}
-
-            {isItem ? (
-              <>
-                <View className="gap-2">
-                  <FieldLabel hint={t.editorFields.keyHint}>{t.editorFields.key}</FieldLabel>
-                  <TextInput
-                    accessibilityLabel={t.editorFields.key}
-                    placeholder={t.editorFields.keyPlaceholder}
-                    value={key}
-                    onChangeText={setKey}
-                    autoCorrect={false}
-                    autoCapitalize="none"
-                    style={MONO_STYLE}
-                    className={INPUT_CLASS}
-                  />
-                </View>
-                <View className="gap-2">
-                  <FieldLabel>{t.editorFields.value}</FieldLabel>
-                  <TextInput
-                    accessibilityLabel={t.editorFields.value}
-                    placeholder={t.editorFields.valuePlaceholder}
-                    value={value}
-                    onChangeText={setValue}
-                    autoCorrect={false}
-                    autoCapitalize="none"
-                    multiline
-                    style={MONO_STYLE}
-                    className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
-                  />
-                </View>
-                <View className="gap-2">
-                  <FieldLabel>{t.editorFields.note}</FieldLabel>
+                {noteOpen ? (
                   <TextInput
                     accessibilityLabel={t.editorFields.note}
                     placeholder={t.editorFields.notePlaceholder}
@@ -521,43 +526,97 @@ export function EditorSheet({
                     multiline
                     className={`${INPUT_CLASS} min-h-16 items-start py-3 text-left`}
                   />
-                </View>
-              </>
+                ) : null}
+              </View>
             ) : null}
 
+            {/* §122: Advanced options — the icon, the category, the tags.
+                Collapsed by default (the owner's rule: the primary form
+                is Item name + Item content; everything else is a
+                deliberate expansion). The values stay seeded in state
+                either way, so collapsing never loses a draft. */}
             {isFolder ? null : (
-              <>
-                <View className="gap-2">
-                  <FieldLabel>{t.editorFields.category}</FieldLabel>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t.editorFields.category}
-                    onPress={() => setPickerOpen(true)}
-                    className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
-                  >
-                    <Text className="text-base text-ink dark:text-ink-night">
-                      {categoryName ?? t.editorFields.noneCategory}
-                    </Text>
+              <View className="gap-2">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.editorFields.advanced}
+                  accessibilityState={{ expanded: advancedOpen }}
+                  onPress={() => setAdvancedOpen((v) => !v)}
+                  className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                >
+                  <Text className="text-base text-ink dark:text-ink-night">
+                    {t.editorFields.advanced}
+                  </Text>
+                  {advancedOpen ? (
+                    <IcChevronDown
+                      className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                      accessibilityElementsHidden
+                    />
+                  ) : (
                     <IcChevronRight
                       className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
                       accessibilityElementsHidden
                     />
-                  </Pressable>
-                </View>
+                  )}
+                </Pressable>
+                {advancedOpen ? (
+                  <View className="gap-2">
+                    {/* §88: the icon — one emoji per entry, the full picker set. */}
+                    <View className="gap-2">
+                      <FieldLabel>{t.editorFields.icon}</FieldLabel>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t.editorFields.icon}
+                        onPress={() => setIconPickerOpen(true)}
+                        className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
+                      >
+                        {icon !== "" ? (
+                          <Text className="text-xl">{icon}</Text>
+                        ) : (
+                          <Text className="text-base text-ink-muted dark:text-ink-muted-night">
+                            {t.editorFields.iconChangeHint}
+                          </Text>
+                        )}
+                        <IcChevronRight
+                          className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                          accessibilityElementsHidden
+                        />
+                      </Pressable>
+                    </View>
 
-                <View className="gap-2">
-                  <FieldLabel>{t.editorFields.tags}</FieldLabel>
-                  <TextInput
-                    accessibilityLabel={t.editorFields.tags}
-                    placeholder={t.editorFields.tagsPlaceholder}
-                    value={tagsText}
-                    onChangeText={setTagsText}
-                    autoCorrect={false}
-                    autoCapitalize="none"
-                    className={INPUT_CLASS}
-                  />
-                </View>
-              </>
+                    <View className="gap-2">
+                      <FieldLabel>{t.editorFields.category}</FieldLabel>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t.editorFields.category}
+                        onPress={() => setPickerOpen(true)}
+                        className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
+                      >
+                        <Text className="text-base text-ink dark:text-ink-night">
+                          {categoryName ?? t.editorFields.noneCategory}
+                        </Text>
+                        <IcChevronRight
+                          className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                          accessibilityElementsHidden
+                        />
+                      </Pressable>
+                    </View>
+
+                    <View className="gap-2">
+                      <FieldLabel>{t.editorFields.tags}</FieldLabel>
+                      <TextInput
+                        accessibilityLabel={t.editorFields.tags}
+                        placeholder={t.editorFields.tagsPlaceholder}
+                        value={tagsText}
+                        onChangeText={setTagsText}
+                        autoCorrect={false}
+                        autoCapitalize="none"
+                        className={INPUT_CLASS}
+                      />
+                    </View>
+                  </View>
+                ) : null}
+              </View>
             )}
 
             {/* §59 (Phase 2.5): the Custom fields section — name/value/remove

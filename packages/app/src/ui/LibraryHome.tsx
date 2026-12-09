@@ -60,8 +60,9 @@ import {
   type LibraryRow,
 } from "../core/libraryModel";
 import { DEFAULT_SORT_MODE, type SortMode } from "../core/libraryTree";
-import { loadTreeSort, saveTreeSort } from "../core/sortPref";
+import { loadTreeCustom, loadTreeSort, saveTreeCustom, saveTreeSort } from "../core/sortPref";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
@@ -153,9 +154,14 @@ export function LibraryHome({
    *  opens at the tab shell, §112). */
   const [newSheetOpen, setNewSheetOpen] = useState(false);
   /* The library-UX round: the tree's sort mode (per-device, persisted —
-   * loaded once, saved on every pick) + the picker sheet's open state. */
+   * loaded once, saved on every pick) + the picker sheet's open state.
+   * §122: the custom-order mark — true once a drag has committed, false
+   * again when a finding sort is applied (the override modal's trigger);
+   * `sortConfirm` holds the mode awaiting the modal's answer. */
   const [sortMode, setSortMode] = useState<SortMode>(DEFAULT_SORT_MODE);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [customActive, setCustomActive] = useState(false);
+  const [sortConfirm, setSortConfirm] = useState<SortMode | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* The model follows the session: a new session (App re-render) or an
@@ -165,9 +171,11 @@ export function LibraryHome({
   }, [getModel]);
 
   /* The sort preference loads once (SecureStore read — async, never
-   * blocking; the tree renders in its manual order until it lands). */
+   * blocking; the tree renders in its manual order until it lands). §122:
+   * the custom-order mark rides the same pattern. */
   useEffect(() => {
     void loadTreeSort().then(setSortMode);
+    void loadTreeCustom().then(setCustomActive);
   }, []);
 
   /* §112: the editor and the Quick sheet live at the tab shell — their
@@ -187,18 +195,58 @@ export function LibraryHome({
     setModel(getModel());
   }, [getModel]);
 
-  /** v0.20.1 — the reorder-visibility fix: a committed position drop is
-   *  a manual-order statement; under a finding sort (name/recency) the
-   *  move lands but the rows re-render in that sort's order and the
-   *  drop reads as "didn't work". Switching back to Custom order makes
-   *  the just-dropped position visible. Idempotent in manual mode. */
-  const commitManualSort = useCallback(() => {
+  /** §122 — the Custom-order commit: a committed position/member drop IS
+   *  a Custom-order statement (the owner's rule: drag once, the tree is
+   *  Custom until a sort is picked and confirmed). The mode flips (the
+   *  freeze already wrote the displayed order into the ranks — the view
+   *  never jolts) and the custom mark persists, arming the override
+   *  modal for the next sort pick. Idempotent. */
+  const commitCustomOrder = useCallback(() => {
     setSortMode((prev) => {
-      if (prev === "manual") return prev;
-      void saveTreeSort("manual");
+      if (prev !== "manual") {
+        void saveTreeSort("manual");
+      }
       return "manual";
     });
+    setCustomActive((prev) => {
+      if (!prev) {
+        void saveTreeCustom(true);
+      }
+      return true;
+    });
   }, []);
+
+  /** §122 — a sort pick: re-picking the active mode just closes the
+   *  sheet; a finding sort under a live Custom order opens the override
+   *  modal instead of applying (a silent switch would discard the order
+   *  the owner's drags built); everything else applies directly. */
+  const pickSort = (mode: SortMode) => {
+    if (mode === sortMode) {
+      setSortMenuOpen(false);
+      return;
+    }
+    if (mode !== "manual" && customActive) {
+      setSortMenuOpen(false);
+      setSortConfirm(mode);
+      return;
+    }
+    applySort(mode);
+  };
+
+  /** The applied pick: the mode persists, and a finding sort retires the
+   *  custom mark (Custom itself keeps it — re-picking Custom shows the
+   *  frozen ranks; only the modal's Yes or a direct finding sort says
+   *  the custom order is no longer the view). */
+  const applySort = (mode: SortMode) => {
+    setSortMode(mode);
+    void saveTreeSort(mode);
+    if (mode !== "manual") {
+      setCustomActive(false);
+      void saveTreeCustom(false);
+    }
+    setSortMenuOpen(false);
+    setSortConfirm(null);
+  };
 
   /* The library-UX round: a row handed over from another tab — open its
    * detail once, then tell the shell the hand-off landed (it clears the
@@ -262,6 +310,10 @@ export function LibraryHome({
         setSortMenuOpen(false);
         return true;
       }
+      if (sortConfirm !== null) {
+        setSortConfirm(null);
+        return true;
+      }
       if (newSheetOpen) {
         setNewSheetOpen(false);
         return true;
@@ -273,7 +325,7 @@ export function LibraryHome({
       return false;
     });
     return () => sub.remove();
-  }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen]);
+  }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen, sortConfirm]);
 
   const openDetail = useCallback((row: LibraryRow) => {
     setDetailStack((stack) => [...stack, row]);
@@ -605,7 +657,7 @@ export function LibraryHome({
             onCopyRow={copyEntry}
             onLongPressRow={(row) => setActionRow(row)}
             onModelChanged={refresh}
-            onManualSortNeeded={commitManualSort}
+            onCustomOrderCommitted={commitCustomOrder}
             showToast={showToast}
             top={top}
           />
@@ -765,11 +817,7 @@ export function LibraryHome({
                   accessibilityRole="button"
                   accessibilityLabel={SORT_LABELS[mode]}
                   accessibilityState={{ selected: sortMode === mode }}
-                  onPress={() => {
-                    setSortMode(mode);
-                    void saveTreeSort(mode);
-                    setSortMenuOpen(false);
-                  }}
+                  onPress={() => pickSort(mode)}
                   className={`min-h-11 flex-row items-center justify-between rounded-lg border px-3 active:opacity-80 ${
                     sortMode === mode
                       ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
@@ -797,6 +845,25 @@ export function LibraryHome({
           </View>
         </View>
       </Modal>
+      {/* §122: the override modal — a finding sort picked while a Custom
+          order is live asks first ("override custom sorting?"); Keep
+          custom closes it and the custom order stands, the sort's Yes
+          applies the chosen order. The body names the picked mode so the
+          question reads as a sentence, not a setting. */}
+      {sortConfirm !== null ? (
+        <ConfirmDialog
+          dark={dark}
+          title={t.sortMenu.overrideTitle}
+          cancelLabel={t.sortMenu.overrideKeep}
+          confirmLabel={t.sortMenu.overrideConfirm}
+          onCancel={() => setSortConfirm(null)}
+          onConfirm={() => applySort(sortConfirm)}
+        >
+          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+            {t.sortMenu.overrideBody(SORT_LABELS[sortConfirm])}
+          </Text>
+        </ConfirmDialog>
+      ) : null}
     </View>
   );
 }

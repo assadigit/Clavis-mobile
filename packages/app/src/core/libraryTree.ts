@@ -754,6 +754,213 @@ export function resolveDrop(
   };
 }
 
+/* ── the display-order freeze (§122: Custom = the drag order) ──────────── */
+
+/**
+ * The ranks of everything the tree DISPLAYS, as one writable snapshot
+ * (§122): folders dense 0..n-1 per parent segment (the store's own
+ * MoveCategory convention), loose entries (groups and items, each kind
+ * its own segment) dense 1..n (0/absent = "never ordered", so the 1-base
+ * makes every frozen row explicitly ordered). A group's MEMBER rows are
+ * absent — members render in the group's `itemIds` order under every
+ * mode, so reorderGroupItems owns them alone.
+ */
+export interface DisplayOrderSnapshot {
+  readonly categories: ReadonlyArray<{ id: string; sortOrder: number }>;
+  readonly entries: ReadonlyArray<{ id: string; sortOrder: number }>;
+}
+
+/** The displayed rows frozen into writable ranks — the "what you see is
+ *  now the vault's order" half of a drag under a finding sort. Pure. */
+export function displayOrderSnapshot(rows: ReadonlyArray<TreeRow>): DisplayOrderSnapshot {
+  const categories: { id: string; sortOrder: number }[] = [];
+  const entries: { id: string; sortOrder: number }[] = [];
+  /* Per-segment counters, keyed by segment identity. */
+  const catAt = new Map<string | null, number>();
+  const entryAt = new Map<string, number>();
+  for (const row of rows) {
+    if (row.rowKind === "folder") {
+      const key = row.parentId ?? null;
+      const at = catAt.get(key) ?? 0;
+      catAt.set(key, at + 1);
+      categories.push({ id: row.id, sortOrder: at });
+      continue;
+    }
+    if (row.memberOf !== null) continue; // members: the group's itemIds own them
+    const key = `${row.rowKind}:${row.parentId ?? "r"}`;
+    const at = entryAt.get(key) ?? 1;
+    entryAt.set(key, at + 1);
+    entries.push({ id: row.row.id, sortOrder: at });
+  }
+  return { categories, entries };
+}
+
+/** One planned drop (§122): the move resolveDrop already computed — with
+ *  its index RE-ANCHORED to the rows the owner actually sees when a
+ *  finding sort is active — plus, under a finding sort, the freeze that
+ *  first writes the displayed order into the ranks. Dispatching freeze
+ *  then move makes the post-drop tree exactly "what was on screen, with
+ *  the dragged row where the finger left it" — the divergence trap (the
+ *  drop landing at the anchor's OLD manual position, everything else
+ *  jumping on the flip) closes. `action.op === "noop"` with a freeze is
+ *  the visual same-slot drop (freeze only, no move verb). */
+export interface DropCommitPlan {
+  readonly freeze: DisplayOrderSnapshot | null;
+  readonly action: DropAction;
+}
+
+/** The loose rows of one entry segment in DISPLAY order, the dragged row
+ *  excluded — the re-anchored index's frame of reference. */
+function displayedEntrySegment(
+  rows: ReadonlyArray<TreeRow>,
+  kind: "item" | "group",
+  parentId: string | null,
+  exceptId: string,
+): string[] {
+  const ids: string[] = [];
+  for (const row of rows) {
+    if (row.rowKind === kind && row.memberOf === null && (row.parentId ?? null) === parentId && row.row.id !== exceptId) {
+      ids.push(row.row.id);
+    }
+  }
+  return ids;
+}
+
+/** The folder rows of one parent segment in DISPLAY order, the dragged
+ *  folder excluded. */
+function displayedFolderSegment(
+  rows: ReadonlyArray<TreeRow>,
+  parentId: string | null,
+  exceptId: string,
+): string[] {
+  const ids: string[] = [];
+  for (const row of rows) {
+    if (row.rowKind === "folder" && (row.parentId ?? null) === parentId && row.id !== exceptId) {
+      ids.push(row.id);
+    }
+  }
+  return ids;
+}
+
+/**
+ * planDrop — a completed drop planned against the rows ON SCREEN (§122).
+ * In manual mode it is resolveDrop verbatim (no freeze: the display IS
+ * the ranks). Under a finding sort, a committed position/member-position
+ * drop additionally freezes the displayed order into the ranks — and a
+ * POSITION drop's index re-anchors to the displayed segment, so the move
+ * lands where the finger pointed instead of at the anchor's stale manual
+ * slot. Pure; TreeList dispatches the plan's steps in order.
+ */
+export function planDrop(
+  model: LibraryModel,
+  rows: ReadonlyArray<TreeRow>,
+  sortMode: SortMode,
+  drag: DragDescriptor,
+  target: DropTarget,
+): DropCommitPlan {
+  const action = resolveDrop(model, drag, target);
+  if (sortMode === "manual") {
+    return { freeze: null, action };
+  }
+  /* A refusal changes nothing (a stale row, a cycle, the depth cap) — it
+   * stands as-is, no freeze. */
+  if (action.op === "refuse") {
+    return { freeze: null, action };
+  }
+  /* Member gaps: the members' order is the group's own itemIds under
+   * every mode — the display never diverges there, the resolved index
+   * already points at the row the finger left it on. A committed member
+   * move freezes the REST of the tree (the flip's view continuity); a
+   * member noop/refusal stands as resolved. */
+  if (target.kind === "member-position") {
+    if (action.op !== "move") {
+      return { freeze: null, action };
+    }
+    return { freeze: displayOrderSnapshot(rows), action };
+  }
+  if (target.kind !== "position") {
+    /* A body drop (nest/join) is not an order statement — no flip, no
+     * freeze; the finding sort keeps rendering it. */
+    return { freeze: null, action };
+  }
+  /* A position drop IS an order statement: freeze the displayed order,
+   * re-anchor the index to the displayed segment, and re-derive the move
+   * AND the same-slot noop from the DISPLAY (resolveDrop's verdicts read
+   * the manual ranks — under a finding sort they are the trap: a real
+   * visual move silenced as a noop, or a phantom move off the stale
+   * ranks). Only a REFUSAL survives resolveDrop here — it validated the
+   * drop (the anchor's kind, the folder, the cycle, the depth); every
+   * other verdict is re-computed against the rows on screen. */
+  const freeze = displayOrderSnapshot(rows);
+  const anchorId = target.beforeId;
+  /* "Before myself" is my own slot (a sibling's after-gap landing on my
+   * top gap) — the view cannot change: freeze only. */
+  if (anchorId === drag.id) {
+    return { freeze, action: { op: "noop", toast: "" } };
+  }
+  /* The magic "exclude nobody" id — the full displayed segment (the
+   * dragged row included) is the visual same-slot comparison's baseline. */
+  const EXCLUDE_NONE = "\0none";
+  const parent = target.parentId !== null ? nodeOf(model, target.parentId) : undefined;
+  if (drag.kind === "folder") {
+    const folder = nodeOf(model, drag.id);
+    if (folder === undefined) {
+      return { freeze: null, action: { op: "refuse", toast: "That folder is no longer available." } };
+    }
+    const segment = displayedFolderSegment(rows, target.parentId, drag.id);
+    const at = anchorId !== null ? segment.indexOf(anchorId) : segment.length;
+    const index = at >= 0 ? at : segment.length;
+    const next = [...segment.slice(0, index), drag.id, ...segment.slice(index)];
+    /* The visual same-slot check: the next order equals the displayed
+     * segment WITH the dragged row still in it (a cross-parent move can
+     * never be a same-slot drop — the row is absent from the segment). */
+    const displayed = displayedFolderSegment(rows, target.parentId, EXCLUDE_NONE);
+    if (arraysEqual(next, displayed)) {
+      return { freeze, action: { op: "noop", toast: "" } };
+    }
+    return {
+      freeze,
+      action: {
+        op: "move",
+        verb: "moveCategory",
+        payload: { id: drag.id, parentId: target.parentId, index },
+        toast:
+          parent !== undefined && parent.id !== folder.parentId
+            ? `Moved “${folder.name}” into “${parent.name}”.`
+            : `Reordered “${folder.name}”.`,
+      },
+    };
+  }
+  const entry = model.rowById.get(drag.id);
+  if (entry === undefined) {
+    return { freeze: null, action: { op: "refuse", toast: "That entry is no longer available." } };
+  }
+  const segment = displayedEntrySegment(rows, drag.kind, target.parentId, drag.id);
+  const at = anchorId !== null ? segment.indexOf(anchorId) : segment.length;
+  const index = at >= 0 ? at : segment.length;
+  const next = [...segment.slice(0, index), drag.id, ...segment.slice(index)];
+  const displayed = displayedEntrySegment(rows, drag.kind, target.parentId, EXCLUDE_NONE);
+  if (arraysEqual(next, displayed)) {
+    return { freeze, action: { op: "noop", toast: "" } };
+  }
+  return {
+    freeze,
+    action: {
+      op: "move",
+      verb: "moveEntry",
+      payload: { kind: drag.kind, id: drag.id, parentId: target.parentId, index },
+      toast:
+        parent !== undefined && parent.id !== entry.categoryId
+          ? `Moved “${entry.name}” into “${parent.name}”.`
+          : `Reordered “${entry.name}”.`,
+    },
+  };
+}
+
+function arraysEqual(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 /* ── the drag hit-test (the gesture engine's pure half, §118 decision 4) ── */
 
 /** One measured row rectangle (the finger's frame of reference — the

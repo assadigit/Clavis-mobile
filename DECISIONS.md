@@ -2579,3 +2579,61 @@ The implementation notes:
    v0.21.0. The owner's download/ kit (APK, notes, bundle) survives
    only as the sandbox hand-off it was; the release itself is on
    GitHub, where §73 always wanted it.
+
+## Build Session 40 (§122) — 2026-12-09 — the custom-sort round + the item-form restructure: v0.22.0
+
+1. **CUSTOM IS THE DRAG ORDER, AND IT IS STICKY (the owner's spec,
+   verbatim semantics):** "user sort by drag and dropping — if user even
+   used it once, it will be set custom, until user use sort again and
+   override custom sorting with a modal." Any committed position/member
+   drop flips the mode to Custom and persists the custom mark
+   (`clavis.mobile.treeCustom`, beside the mode item — the theme's own
+   parse-defended never-crashing pattern). A finding sort picked while
+   the mark is live opens the override modal (ConfirmDialog — Yes
+   applies and retires the mark, No keeps the custom order); picked
+   without the mark it applies directly (a fresh install never sees a
+   nonsensical prompt). "Manual" was relabeled **Custom / ترتیب دلخواه**
+   — the same mode, the owner's word. The finding sorts stay LIVE
+   per-device display modes, never written to the vault: the ranks are
+   only ever written by drags and their freezes.
+
+2. **THE FREEZE (the divergence trap's structural close):** the v0.20.1
+   flip answered the symptom ("the drop reads as a no-op") but left the
+   geometry broken — resolveDrop's index anchored to the vault's MANUAL
+   ranks while the owner dropped against the rows ON SCREEN (a real
+   visual move silenced as a no-op; a valid move landing at the
+   anchor's stale slot with the whole tree jolting on the flip). §122's
+   `planDrop` (pure, libraryTree.ts) freezes the displayed order into
+   the ranks FIRST (`displayOrderSnapshot` → the new `applyTreeOrder`
+   verb → `store.ApplyTreeOrder`, one atomic save), then re-anchors the
+   index to the DISPLAYED segment and re-derives the same-slot no-op
+   from the display. The post-drop tree is exactly "the screen plus the
+   drop". The store verb renumbers categories 0..n-1 per parent segment
+   and entries 1..n per same-kind segment (the 0 = "never ordered"
+   convention preserved), validates every id in its own collection, and
+   refuses unknown ids with the store's own notFound voice.
+
+3. **THE ITEM FORM'S TWO FIELDS:** the primary form is نام آیتم +
+   محتوای آیتم (placeholder: مثال: کدپستی); آیکون, دسته, برچسب‌ها
+   live behind one collapsed «تنظیمات پیشرفته» toggle; یادداشت hides
+   behind a sticky-note icon (an existing note opens expanded — content
+   is never invisible behind the icon). **کلید is removed from the item
+   form** — but the draft still seeds and saves the stored key verbatim
+   (`key: initial.key` rides every payload): an edit can never lose a
+   key, there is simply no field to change one through. The NAME=value
+   group-copy stays what it always was — a group-side concept.
+
+4. **THE FA WORDINGS (the owner's, verbatim):** علاقه‌مندی →
+   «افزودن به علاقه‌مندی‌ها» (EN "Add to favorites"); the three-way
+   visibility buttons → «پوشانده: مخفی» / «نیمه پوشانده» / «کامل: قابل
+   دیدن» (each level names what it DOES; EN keeps the desktop's
+   Masked/Partial/Full — the fa table translates, it does not echo).
+   The form's scroll body pads 64 dp at the foot (the visibility
+   buttons were "too close to the edge").
+
+5. **THE SCOPE EDGE (recorded):** the Quick sheet (the key-summon quick
+   add) and the entry DETAIL's favorite action («علاقه‌مندی» /
+   «حذف علاقه‌مندی») keep their own strings — the owner's ask named the
+   آیتم جدید form; the detail's star pair is a different surface with
+   an un-favorite action of its own. The CategoryPicker's inline folder
+   creation keeps «نام» (folders are not items).

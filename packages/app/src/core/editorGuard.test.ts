@@ -309,3 +309,38 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
     expect(ui).toContain('level: "full"');
   });
 });
+
+describe("§122 the EditorSheet restructure (source scan)", () => {
+  const ui = src("ui/EditorSheet.tsx");
+
+  it("the primary form is Item name + Item content (the owner's two)", () => {
+    expect(ui).toContain("t.editorFields.nameItem");
+    expect(ui).toContain("t.editorFields.value");
+    expect(ui).toContain("t.editorFields.valuePlaceholder");
+  });
+
+  it("the Key field is retired; the stored key rides the save verbatim", () => {
+    expect(ui).not.toContain("t.editorFields.key");
+    expect(ui).not.toContain("setKey");
+    expect(ui).not.toContain("key.trim()");
+    expect(ui).toContain("key: initial.key");
+  });
+
+  it("the note hides behind the sticky-note icon (expandable)", () => {
+    expect(ui).toContain("IcStickyNote");
+    expect(ui).toContain("setNoteOpen");
+    expect(ui).toContain("accessibilityState={{ expanded: noteOpen }}");
+    // An existing note opens expanded (never hidden behind the icon).
+    expect(ui).toContain("initial.note !== \"\"");
+  });
+
+  it("Advanced options collapses the icon, category and tags behind one toggle", () => {
+    expect(ui).toContain("t.editorFields.advanced");
+    expect(ui).toContain("setAdvancedOpen");
+    expect(ui).toContain("accessibilityState={{ expanded: advancedOpen }}");
+  });
+
+  it("the generous foot: the visibility block clears the screen edge", () => {
+    expect(ui).toContain("paddingBottom: 64");
+  });
+});

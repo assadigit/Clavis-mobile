@@ -2003,6 +2003,66 @@ export class Store {
   }
 
   /**
+   * ApplyTreeOrder (§122, the Custom-order round): writes a whole
+   * display-order snapshot into the ranks in ONE atomic save — the
+   * freeze half of a drag committed under a finding sort, so the
+   * post-drop manual view is exactly "what was on screen, with the
+   * dragged row where the finger left it". Categories renumber 0..n-1
+   * per parent segment, entries 1..n per same-kind segment (the 0 =
+   * "never ordered" convention preserved); ids resolve in their own
+   * collection (an entry id must be an item OR a group, a category id a
+   * category — never the other way). No re-parenting, no membership
+   * changes: positions only, everything else stays byte-identical.
+   */
+  ApplyTreeOrder(
+    categories: ReadonlyArray<{ id: string; sortOrder: number }>,
+    entries: ReadonlyArray<{ id: string; sortOrder: number }>,
+  ): OkResult {
+    const werr = this.assertWritable();
+    if (werr !== null) {
+      return { ok: false, error: werr };
+    }
+    const clamp = (n: number): number => {
+      const v = Math.floor(n);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    };
+    for (const c of categories) {
+      if (this.categoryIndex(c.id) < 0) {
+        return { ok: false, error: notFound("Category", c.id) };
+      }
+    }
+    for (const e of entries) {
+      const item = this.data.items.find((it) => it.id === e.id);
+      const group = this.data.groups.find((g) => g.id === e.id);
+      if (item === undefined && group === undefined) {
+        return { ok: false, error: notFound("Entry", e.id) };
+      }
+    }
+    for (const c of categories) {
+      const cat = this.categoryByID(c.id);
+      if (cat !== undefined) {
+        cat.sortOrder = clamp(c.sortOrder);
+      }
+    }
+    const nowISO = NowISO(this.now());
+    for (const e of entries) {
+      const item = this.data.items.find((it) => it.id === e.id);
+      if (item !== undefined) {
+        item.sortOrder = clamp(e.sortOrder);
+        item.updatedAt = nowISO;
+        continue;
+      }
+      const group = this.data.groups.find((g) => g.id === e.id);
+      if (group !== undefined) {
+        group.sortOrder = clamp(e.sortOrder);
+        group.updatedAt = nowISO;
+      }
+    }
+    const serr = this.saveLocked(kindDaily);
+    return serr === null ? { ok: true } : { ok: false, error: serr };
+  }
+
+  /**
    * entrySiblingsLocked (desktop moveentry.go's twin): the same-kind live
    * entries of one folder in display order — explicit sortOrder (> 0)
    * first, then never-ordered entries in the finding rank (pinned →

@@ -796,6 +796,35 @@ export class Service {
         }
         return this.done(null);
       }
+      case "applyTreeOrder": {
+        // §122 (the Custom-order round): the display-order freeze — one
+        // atomic write of the ranks the tree currently shows. A drag
+        // committed under a finding sort dispatches this BEFORE its move
+        // verb, so the drop lands where the finger pointed (the post-drop
+        // manual view = the screen + the move). Malformed rows are skipped
+        // defensively; the ids still resolve inside the store.
+        const orderOf = (key: string): Array<{ id: string; sortOrder: number }> => {
+          const raw = p[key];
+          if (!Array.isArray(raw)) return [];
+          const out: Array<{ id: string; sortOrder: number }> = [];
+          for (const x of raw) {
+            if (typeof x === "object" && x !== null && !Array.isArray(x)) {
+              const rec = x as Record<string, unknown>;
+              const id = rec["id"];
+              const sortOrder = rec["sortOrder"];
+              if (typeof id === "string" && typeof sortOrder === "number") {
+                out.push({ id, sortOrder });
+              }
+            }
+          }
+          return out;
+        };
+        const r = this.store.ApplyTreeOrder(orderOf("categories"), orderOf("entries"));
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return this.done(null);
+      }
       case "moveEntry": {
         // Desktop v1.21.0 (lockstep): the entries' insert-between drop —
         // re-parent AND position among same-kind siblings, one atomic save.

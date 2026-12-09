@@ -186,17 +186,24 @@ export const editorFields = {
   newFolder: "New folder",
   name: "Name",
   namePlaceholder: "GitHub token",
+  /* §122: the item form's primary field carries its own label; the
+   * group/folder editors keep the bare "Name". */
+  nameItem: "Item name",
   /* §88: the icon field (one emoji per entry — the picker sheet below). */
   icon: "Icon",
   iconNone: "None",
   iconChangeHint: "Tap to pick an emoji",
-  key: "Key",
-  keyHint: "Used as NAME=value when the group is copied.",
-  keyPlaceholder: "GITHUB_TOKEN",
-  value: "Value",
-  valuePlaceholder: "Token, key, password or URL",
+  /* §122: the Key field is retired from the item form (the owner's
+   * simplification — the NAME=value group-copy is a group-side concept;
+   * a stored key still rides the save verbatim, there is just no field
+   * to change it through). */
+  value: "Item content",
+  valuePlaceholder: "Example: postal code",
   note: "Note",
   notePlaceholder: "Optional note…",
+  /* §122: the Advanced section — icon, category, tags live behind one
+   * collapsed toggle; the primary form is Item name + Item content. */
+  advanced: "Advanced options",
   category: "Category",
   noneCategory: "None",
   newFolderInline: "New folder…",
@@ -204,8 +211,9 @@ export const editorFields = {
   tagsPlaceholder: "Comma-separated",
   secret: "Secret",
   /* The library-UX round: the pinned switch speaks Favorites now — one
-   * star, one concept, both apps (the flag itself is unchanged). */
-  pinned: "Favorite",
+   * star, one concept, both apps (the flag itself is unchanged). §122:
+   * the label became the full action phrase (the owner's wording). */
+  pinned: "Add to favorites",
   /* §59 (Phase 2.5): the Custom fields section — desktop item-editor.tsx
    * verbatim where the desktop has the words (the header, the add/remove
    * affordances, the empty hint); the a11y labels mobile-voiced. */
@@ -230,7 +238,7 @@ export const editorFields = {
     "The last-4 hint shows in lists and the popup (when “Show last 4” is on in Settings).",
   visibilityHintFull: "The value shows as-is in lists, the popup and member rows — your explicit choice.",
   nameRequired: "Name is required.",
-  valueRequired: "Value is required.",
+  valueRequired: "Item content is required.",
   saving: "Saving…",
   pickCategory: "Pick a category",
   addFolder: "Add folder",
@@ -327,11 +335,24 @@ export const recentView = {
  */
 export const sortMenu = {
   title: "Sort",
-  manual: "Manual",
+  /* §122: "Manual" became "Custom" — the owner's word for the drag order
+   * (drag once and the tree is Custom until a sort is picked and
+   * confirmed through the override modal below). */
+  manual: "Custom",
   nameAsc: "A → Z",
   nameDesc: "Z → A",
   recentUsed: "Recently used",
   recentAdded: "Recently added",
+  /* §122: the override modal — a finding sort picked while a Custom
+   * order is live asks before replacing the view. */
+  overrideTitle: "Override custom sorting?",
+  overrideBody: (label: string) =>
+    `The tree is in your custom (dragged) order. Sort it by “${label}” instead?`,
+  overrideConfirm: "Sort",
+  overrideKeep: "Keep custom order",
+  /* §122: the flip toast — a drag committed under a finding sort
+   * switched the tree to Custom; the move's own toast carries it. */
+  switchedToCustom: "Switched to Custom order — drag to reorder.",
 } as const;
 
 /**

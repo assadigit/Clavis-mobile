@@ -18,6 +18,12 @@ export type { SortMode };
 
 /** The secure-store item (never the keyPort's KEY_ITEM — that one is wiped). */
 const SORT_ITEM = "clavis.mobile.treeSort";
+/** §122: the custom-order mark — "the owner has dragged; a Custom order is
+ *  in effect". True from the first committed position/member drop until a
+ *  finding sort is picked (the override modal's Yes) — the modal's own
+ *  trigger. Beside the mode item, same parse-defended, never-crashing
+ *  policy. */
+const CUSTOM_ITEM = "clavis.mobile.treeCustom";
 
 const VALID: ReadonlySet<string> = new Set([
   "manual",
@@ -50,5 +56,25 @@ export async function saveTreeSort(mode: SortMode): Promise<void> {
     await SecureStore.setItemAsync(SORT_ITEM, mode);
   } catch {
     // Same policy as loadTreeSort: display state must never crash the app.
+  }
+}
+
+/** Reads the custom-order mark (absent/corrupt → false: no drag has
+ *  committed, a sort pick never needs the override modal). */
+export async function loadTreeCustom(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(CUSTOM_ITEM)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Persists the mark — "1" true, anything else false. Same write-failure
+ *  policy as the mode: the in-memory value carries the process. */
+export async function saveTreeCustom(active: boolean): Promise<void> {
+  try {
+    await SecureStore.setItemAsync(CUSTOM_ITEM, active ? "1" : "0");
+  } catch {
+    // Display state must never crash the app.
   }
 }

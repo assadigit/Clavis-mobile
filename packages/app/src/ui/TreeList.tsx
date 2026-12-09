@@ -50,7 +50,7 @@ import {
   hitTestRow,
   hoveredTargetKey,
   landingHint,
-  resolveDrop,
+  planDrop,
   type DragDescriptor,
   type DropTarget,
   type LandingHint,
@@ -103,11 +103,14 @@ export interface TreeListProps {
   onLongPressRow: (row: LibraryRow) => void;
   /** After a successful drag / subfolder creation — the model re-reads. */
   onModelChanged: () => void;
-  /** v0.20.1: a committed position drop (a reorder) asks the host to
-   *  switch the tree to Custom order — under a finding sort the new
-   *  position would be invisible (the rows re-render in that sort's
-   *  order) and the drop would read as "didn't work". */
-  onManualSortNeeded: () => void;
+  /** §122: a committed position/member drop IS a Custom-order statement
+   *  — the host switches the tree to Custom (and persists the custom
+   *  mark). Under a finding sort the new position would otherwise be
+   *  invisible (the rows re-render in that sort's order) and the drop
+   *  would read as "didn't work"; the plan's freeze step (§122) already
+   *  wrote the displayed order into the ranks, so the Custom view is
+   *  exactly the screen plus the drop. */
+  onCustomOrderCommitted: () => void;
   showToast: (text: string) => void;
   /** §89: the top-aligned scroll hook + the list-interactive mark. */
   top: ReturnType<typeof useTopAlignedScroll>;
@@ -271,7 +274,7 @@ function DragGrip({
 export function TreeList(props: TreeListProps) {
   const t = useStrings();
 
-  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onManualSortNeeded, showToast, top } = props;
+  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top } = props;
 
   /* Session-only expand state — starts fully expanded, never written to
    * the vault (the desktop's own rule). */
@@ -538,37 +541,56 @@ export function TreeList(props: TreeListProps) {
       if (!completed || st === null) return;
       const target = targetOfKey(st.hoverKey);
       if (target === null) return; /* released in a gap / on an item row */
-      const action = resolveDrop(model, st.drag, target);
-      if (action.toast === "") {
-        return; /* the silent self-drop */
-      }
-      if (action.op === "move") {
-        /* v0.20.1 — THE REORDER-VISIBILITY FIX: a position drop IS a
-         * manual-order statement. Under a finding sort (name/recency)
-         * the move writes sortOrder correctly but the rows re-render
-         * in that sort's order — the drop reads as "didn't work" (the
-         * v0.20.0 device report). A committed position/member-position
-         * drop switches the tree back to Custom order so the new
-         * position is what the owner sees. */
-        if (target.kind === "position" || target.kind === "member-position") {
-          onManualSortNeeded();
-        }
+      /* §122: the drop plans against the rows ON SCREEN. Under a finding
+       * sort the plan first FREEZES the displayed order into the ranks
+       * (applyTreeOrder), then re-anchors the move's index to the
+       * displayed segment — the row lands where the finger left it and
+       * the Custom switch reveals exactly the screen plus the drop. In
+       * manual mode the display IS the ranks: resolveDrop verbatim. */
+      const plan = planDrop(model, rowsRef.current, sortMode, st.drag, target);
+      const freeze = plan.freeze;
+      const flipping = freeze !== null;
+      const run = (verb: string, payload: Record<string, unknown>): boolean => {
         try {
-          const r = dispatch(action.verb, action.payload);
-          if (r["ok"] === true) {
-            showToast(action.toast);
-            onModelChanged();
-          } else {
-            showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.library.moveFailed);
-          }
+          const r = dispatch(verb, payload);
+          if (r["ok"] === true) return true;
+          showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.library.moveFailed);
         } catch {
           showToast(t.library.moveFailed);
         }
+        return false;
+      };
+      if (plan.action.op !== "move") {
+        if (flipping && freeze !== null) {
+          /* The visual same-slot drop under a finding sort: no move verb,
+           * but the freeze still rewrote the ranks to the displayed
+           * order — the Custom switch rides it (the view never moves). */
+          if (run("applyTreeOrder", { categories: freeze.categories, entries: freeze.entries })) {
+            onCustomOrderCommitted();
+            onModelChanged();
+            showToast(t.sortMenu.switchedToCustom);
+          }
+        } else if (plan.action.toast !== "") {
+          showToast(plan.action.toast); /* the no-op explanation / the refusal */
+        }
         return;
       }
-      showToast(action.toast); /* the no-op explanation / the refusal */
+      if (flipping && freeze !== null) {
+        /* Best effort: a refused freeze leaves the move to land on the
+         * old ranks — the flip may jolt, but the move itself stands. */
+        run("applyTreeOrder", { categories: freeze.categories, entries: freeze.entries });
+      }
+      if (target.kind === "position" || target.kind === "member-position") {
+        onCustomOrderCommitted();
+      }
+      if (run(plan.action.verb, plan.action.payload)) {
+        showToast(
+          flipping ? `${plan.action.toast} ${t.sortMenu.switchedToCustom}` : plan.action.toast,
+        );
+        onModelChanged();
+      }
     },
-    [model, dispatch, showToast, onModelChanged, onManualSortNeeded, targetOfKey, armHoverExpand, setAutoScroll],
+    [model, dispatch, showToast, onModelChanged, onCustomOrderCommitted, targetOfKey, armHoverExpand, setAutoScroll, sortMode],
   );
 
   /* ── the subfolder sheet (§118: createCategory with parentId) ────────── */

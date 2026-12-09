@@ -17,12 +17,14 @@ import { buildLibraryModel } from "./libraryModel";
 import {
   acceptsDrop,
   buildTreeRows,
+  displayOrderSnapshot,
   folderDepth,
   folderHeight,
   hitTestRow,
   hoveredTargetKey,
   isDescendantOrSelf,
   landingHint,
+  planDrop,
   resolveDrop,
   type DragDescriptor,
 } from "./libraryTree";
@@ -855,5 +857,173 @@ describe("v0.20.1 the sort-mode trap: a reorder under a finding sort, and the ma
     if (nested.op === "move") {
       expect(nested.toast).toBe("Moved “Credentials” into “Work”.");
     }
+  });
+});
+
+/* ── §122: the Custom-order round — the freeze + the re-anchored drop ──── */
+
+describe("§122 the Custom-order round: displayOrderSnapshot + planDrop", () => {
+  function fresh() {
+    const opened = New("/mem", "0.15.0", memPort());
+    if (!opened.ok) throw new Error("store open failed");
+    const applied = ImportBackup(opened.store, "replace", treeVaultJson());
+    if (!applied.ok) throw new Error(applied.error);
+    const service = new Service(opened.store);
+    const dispatch = (action: string, payload: Record<string, unknown>) =>
+      service.Dispatch(action, JSON.stringify(payload)) as Record<string, unknown>;
+    return { dispatch, service };
+  }
+
+  /** The top-level folder names a rows set shows, in row order. */
+  const topFolders = (rows: ReturnType<typeof buildTreeRows>): string[] =>
+    rows.filter((r) => r.rowKind === "folder" && r.depth === 0).map((r) => (r.rowKind === "folder" ? r.name : ""));
+
+  /** The loose item names under Credentials, in row order. */
+  const credItems = (rows: ReturnType<typeof buildTreeRows>): string[] =>
+    rows
+      .filter((r) => r.rowKind === "item" && r.memberOf === null && r.parentId === "c1")
+      .map((r) => (r.rowKind === "item" ? r.row.name : ""));
+
+  it("the freeze round-trip: applyTreeOrder(name-asc rows) → manual renders the name-asc order", () => {
+    const { dispatch, service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    const shown = buildTreeRows(model, new Set(), "name-asc");
+    /* The fixture's two orders genuinely differ (the trap's ground):
+     * manual c1,w,a1 vs name-asc Credentials,Level 1,Work. */
+    expect(topFolders(buildTreeRows(model, new Set(), "manual"))).toEqual(["Credentials", "Work", "Level 1"]);
+    expect(topFolders(shown)).toEqual(["Credentials", "Level 1", "Work"]);
+    const snap = displayOrderSnapshot(shown);
+    const r = dispatch("applyTreeOrder", { categories: snap.categories, entries: snap.entries });
+    expect(r["ok"]).toBe(true);
+    const after = buildLibraryModel(service.GetState());
+    expect(topFolders(buildTreeRows(after, new Set(), "manual"))).toEqual(["Credentials", "Level 1", "Work"]);
+    /* The loose items under c1 ride the same freeze (the finding rank
+     * order becomes the explicit ranks). */
+    expect(credItems(buildTreeRows(after, new Set(), "manual"))).toEqual(
+      credItems(buildTreeRows(model, new Set(), "name-asc")),
+    );
+  });
+
+  it("the freeze snapshots entries at 1..n (0 stays 'never ordered') and folders at 0..n-1", () => {
+    const { service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    const snap = displayOrderSnapshot(buildTreeRows(model, new Set(), "name-asc"));
+    const cat = snap.categories.find((c) => c.id === "w");
+    const entry = snap.entries.find((e) => e.id === "i1");
+    expect(cat?.sortOrder).toBe(2); /* Credentials 0, Level 1 1, Work 2 */
+    expect(entry?.sortOrder).toBeGreaterThan(0);
+    expect(snap.entries.every((e) => e.sortOrder >= 1)).toBe(true);
+    /* Member rows never ride the snapshot (itemIds owns them). */
+    expect(snap.entries.filter((e) => ["i1", "i3"].includes(e.id)).length).toBe(2); /* their loose rows */
+  });
+
+  it("planDrop in manual mode is resolveDrop verbatim (no freeze: the display IS the ranks)", () => {
+    const { service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const plan = planDrop(model, rows, "manual", { kind: "folder", id: "w" }, {
+      kind: "position",
+      parentId: null,
+      beforeId: null,
+    });
+    expect(plan.freeze).toBeNull();
+    expect(plan.action.op).toBe("move");
+  });
+
+  it("THE TRAP CLOSED: a folder drop under name-asc re-anchors to the DISPLAYED segment (the old silent noop is gone)", () => {
+    const { dispatch, service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    const rows = buildTreeRows(model, new Set(), "name-asc");
+    /* Displayed: Credentials, Level 1, Work. The owner drags Work onto
+     * the gap above Level 1 — a real visual move. resolveDrop ALONE reads
+     * the manual ranks (w already sits before a1 there) and answers a
+     * silent noop; planDrop freezes + re-anchors instead. */
+    const raw = resolveDrop(model, { kind: "folder", id: "w" }, { kind: "position", parentId: null, beforeId: "a1" });
+    expect(raw.op).toBe("noop"); /* the trap, documented */
+    const plan = planDrop(model, rows, "name-asc", { kind: "folder", id: "w" }, {
+      kind: "position",
+      parentId: null,
+      beforeId: "a1",
+    });
+    expect(plan.freeze).not.toBeNull();
+    expect(plan.action.op).toBe("move");
+    if (plan.action.op === "move" && plan.freeze !== null) {
+      expect(plan.action.payload["index"]).toBe(1); /* before Level 1 among [Credentials, Level 1] */
+      const r0 = dispatch("applyTreeOrder", { categories: plan.freeze.categories, entries: plan.freeze.entries });
+      expect(r0["ok"]).toBe(true);
+      const r1 = dispatch(plan.action.verb, plan.action.payload);
+      expect(r1["ok"]).toBe(true);
+      const after = buildTreeRows(buildLibraryModel(service.GetState()), new Set(), "manual");
+      /* The screen the owner saw, with Work where the finger left it. */
+      expect(topFolders(after)).toEqual(["Credentials", "Work", "Level 1"]);
+    }
+  });
+
+  it("the visual same-slot drop under a finding sort: freeze only, no move verb", () => {
+    const { service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    const rows = buildTreeRows(model, new Set(), "name-asc");
+    /* Displayed: Credentials, Level 1, Work. Dragging Level 1 above Work
+     * changes nothing ON SCREEN (it is already above Work) — the plan
+     * freezes (the ranks become the displayed order) but moves nothing.
+     * The OLD path dispatched a phantom move off the manual ranks. */
+    const plan = planDrop(model, rows, "name-asc", { kind: "folder", id: "a1" }, {
+      kind: "position",
+      parentId: null,
+      beforeId: "w",
+    });
+    expect(plan.freeze).not.toBeNull();
+    expect(plan.action.op).toBe("noop");
+  });
+
+  it("an item drop under name-asc lands at its DISPLAYED slot (freeze + re-anchored index)", () => {
+    const { dispatch, service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    const rows = buildTreeRows(model, new Set(), "name-asc");
+    const shown = credItems(rows); /* Backup codes, GitHub token, Grafana token, Postal code */
+    expect(shown).toEqual(["Backup codes", "GitHub token", "Grafana token", "Postal code"]);
+    /* Drag Postal code (displayed 4th) above Backup codes (displayed 1st). */
+    const plan = planDrop(model, rows, "name-asc", { kind: "item", id: "i4" }, {
+      kind: "position",
+      parentId: "c1",
+      beforeId: "i2",
+    });
+    expect(plan.freeze).not.toBeNull();
+    expect(plan.action.op).toBe("move");
+    if (plan.action.op === "move" && plan.freeze !== null) {
+      expect(plan.action.payload["index"]).toBe(0);
+      expect(dispatch("applyTreeOrder", { categories: plan.freeze.categories, entries: plan.freeze.entries })["ok"]).toBe(true);
+      expect(dispatch(plan.action.verb, plan.action.payload)["ok"]).toBe(true);
+      expect(credItems(buildTreeRows(buildLibraryModel(service.GetState()), new Set(), "manual"))).toEqual([
+        "Postal code",
+        "Backup codes",
+        "GitHub token",
+        "Grafana token",
+      ]);
+    }
+  });
+
+  it("a member-position drop under name-asc: freeze only — the members' itemIds never diverge from the display", () => {
+    const { service } = fresh();
+    const model = buildLibraryModel(service.GetState());
+    const rows = buildTreeRows(model, new Set(), "name-asc");
+    const plan = planDrop(model, rows, "name-asc", { kind: "item", id: "i3" }, {
+      kind: "member-position",
+      groupId: "g1",
+      beforeId: "i1",
+    });
+    expect(plan.freeze).not.toBeNull();
+    expect(plan.action.op).toBe("move");
+    if (plan.action.op === "move") {
+      expect(plan.action.verb).toBe("reorderGroupItems");
+    }
+  });
+
+  it("applyTreeOrder refuses unknown ids (the store's own notFound voice)", () => {
+    const { dispatch } = fresh();
+    const r0 = dispatch("applyTreeOrder", { categories: [{ id: "nope", sortOrder: 0 }], entries: [] });
+    expect(r0["ok"]).toBe(false);
+    const r1 = dispatch("applyTreeOrder", { categories: [], entries: [{ id: "nope", sortOrder: 1 }] });
+    expect(r1["ok"]).toBe(false);
   });
 });

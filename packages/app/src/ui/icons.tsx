@@ -60,6 +60,7 @@ import Plus from "lucide-react-native/dist/esm/icons/plus";
 import Search from "lucide-react-native/dist/esm/icons/search";
 import Settings from "lucide-react-native/dist/esm/icons/settings";
 import Star from "lucide-react-native/dist/esm/icons/star";
+import StickyNote from "lucide-react-native/dist/esm/icons/sticky-note";
 import Trash2 from "lucide-react-native/dist/esm/icons/trash-2";
 import X from "lucide-react-native/dist/esm/icons/x";
 
@@ -130,6 +131,9 @@ export const IcGripVertical = withClasses(GripVertical);
 export const IcHome = withClasses(Home);
 /** The Favorites tab + the favorite/star toggle (one star, both apps). */
 export const IcStar = withClasses(Star);
+/** §122: the item form's collapsible note — the sticky-note mark IS the
+ *  field's affordance (tap to expand the note under it). */
+export const IcStickyNote = withClasses(StickyNote);
 /** The Settings tab (the gear). */
 export const IcSettings = withClasses(Settings);
 /** The Recent tab (the desktop's History clock). */
