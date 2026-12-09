@@ -38,7 +38,8 @@ import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryMo
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcChevronLeft, IcPlus, IcStar } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { detail, library, strings } from "../strings";
+import { appStringsFor, useStrings } from "../strings";
+import { mirrorLocale } from "../core/locale";
 
 /** The dispatch seam (session.dispatch — §9.2). */
 export type DispatchFn = (action: string, payload: Record<string, unknown>) => Record<string, unknown>;
@@ -68,18 +69,21 @@ export function runCopy(dispatch: DispatchFn, kind: "item" | "group", id: string
   }
 }
 
-/** The copy toast voice (desktop messages.ts, §5.4): sentence by outcome. */
+/** The copy toast voice (desktop messages.ts, §5.4): sentence by outcome.
+ *  §120: a pure helper — resolves through the current-locale mirror, never
+ *  the hook (the mirror defaults to en, so callers see today's voice). */
 export function copyToastText(outcome: CopyOutcome): string {
+  const c = appStringsFor(mirrorLocale()).strings.copy;
   if (!outcome.ok) {
-    return strings.copy.failed;
+    return c.failed;
   }
   if (outcome.containsSecret) {
-    return strings.copy.copiedSecretNote;
+    return c.copiedSecretNote;
   }
   if (outcome.lineCount > 1) {
-    return strings.copy.copiedLines(outcome.lineCount);
+    return c.copiedLines(outcome.lineCount);
   }
-  return strings.copy.copied;
+  return c.copied;
 }
 
 /* ── the shared shell ───────────────────────────────────────────────────── */
@@ -102,6 +106,8 @@ function DetailShell({
   favoriteAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const t = useStrings();
+
   /* §89: the measured top-pin — the shell's scroll frame measured and
    * fed back as the content container's minHeight. This is the fix for
    * the ORIGINAL centering report ("when items are low numbers in a
@@ -116,7 +122,7 @@ function DetailShell({
       <View className="flex-row items-center gap-2 px-4 pt-4">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={detail.back}
+          accessibilityLabel={t.detail.back}
           onPress={onBack}
           className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
         >
@@ -166,9 +172,11 @@ function MetaChip({ label }: { label: string }) {
 }
 
 function StatsLine({ row }: { row: LibraryRow }) {
+  const t = useStrings();
+
   return (
     <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-      {row.useCount > 0 ? detail.used(row.useCount) : detail.neverUsed}
+      {row.useCount > 0 ? t.detail.used(row.useCount) : t.detail.neverUsed}
     </Text>
   );
 }
@@ -176,14 +184,16 @@ function StatsLine({ row }: { row: LibraryRow }) {
 /* ── §86: the header's Edit action + the favorite star ──────────────────── */
 
 function EditAction({ onPress }: { onPress: () => void }) {
+  const t = useStrings();
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={detail.edit}
+      accessibilityLabel={t.detail.edit}
       onPress={onPress}
       className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
     >
-      <Text className="text-base font-medium text-brand">{detail.edit}</Text>
+      <Text className="text-base font-medium text-brand">{t.detail.edit}</Text>
     </Pressable>
   );
 }
@@ -199,10 +209,12 @@ function StarAction({
   favorite: boolean;
   onToggle: () => void;
 }) {
+  const t = useStrings();
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={favorite ? `${detail.unfavorite} ${name}` : `${detail.favorite} ${name}`}
+      accessibilityLabel={favorite ? `${t.detail.unfavorite} ${name}` : `${t.detail.favorite} ${name}`}
       onPress={onToggle}
       className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
     >
@@ -223,32 +235,34 @@ function StarAction({
  *  The library-UX round fills BOTH states with the pastel danger surface
  *  (dangerSoft + dangerText — the "filled with pastel red" ask). */
 function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const t = useStrings();
+
   const [confirming, setConfirming] = useState(false);
   if (confirming) {
     return (
       <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         <Text className="text-sm font-medium text-ink dark:text-ink-night">
-          {detail.deleteConfirmTitle(name)}
+          {t.detail.deleteConfirmTitle(name)}
         </Text>
         <View className="flex-row gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={strings.editor.cancel}
+            accessibilityLabel={t.strings.editor.cancel}
             onPress={() => setConfirming(false)}
             className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <Text className="text-base font-medium text-ink dark:text-ink-night">
-              {strings.editor.cancel}
+              {t.strings.editor.cancel}
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={detail.deleteAction}
+            accessibilityLabel={t.detail.deleteAction}
             onPress={onDelete}
             className="min-h-11 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
           >
             <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
-              {detail.deleteAction}
+              {t.detail.deleteAction}
             </Text>
           </Pressable>
         </View>
@@ -258,12 +272,12 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={detail.deleteAction}
+      accessibilityLabel={t.detail.deleteAction}
       onPress={() => setConfirming(true)}
       className="min-h-11 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
     >
       <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
-        {detail.deleteAction}
+        {t.detail.deleteAction}
       </Text>
     </Pressable>
   );
@@ -293,6 +307,8 @@ function ShareRow({
   sheetTitle: string;
   showToast: (text: string, opts?: ShowToastOpts) => void;
 }) {
+  const t = useStrings();
+
   const [busy, setBusy] = useState(false);
 
   const run = async (): Promise<void> => {
@@ -305,7 +321,7 @@ function ShareRow({
       try {
         await Share.share({ message: body, title: sheetTitle });
       } catch {
-        showToast(detail.shareFailed);
+        showToast(t.detail.shareFailed);
       }
     } finally {
       setBusy(false);
@@ -315,12 +331,12 @@ function ShareRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={detail.share}
+      accessibilityLabel={t.detail.share}
       onPress={() => void run()}
       disabled={busy}
       className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
     >
-      <Text className="text-base font-medium text-brand">{busy ? "…" : detail.share}</Text>
+      <Text className="text-base font-medium text-brand">{busy ? "…" : t.detail.share}</Text>
     </Pressable>
   );
 }
@@ -382,6 +398,8 @@ export function ItemDetail({
   favorite?: boolean;
   onToggleFavorite?: (next: boolean) => void;
 }) {
+  const t = useStrings();
+
   // The revealed value lives ONLY here — unmount (back) clears it. The
   // state snapshot never carried it (D12); this is the on-demand read.
   // §59 (Phase 2.5): the same read now carries the item's custom FIELDS —
@@ -455,7 +473,7 @@ export function ItemDetail({
       {/* meta chips: category · shared · tags */}
       <View className="flex-row flex-wrap gap-2">
         {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
-        {row.shared ? <MetaChip label={strings.shared.tab} /> : null}
+        {row.shared ? <MetaChip label={t.strings.shared.tab} /> : null}
         {row.tags.map((tag) => (
           <MetaChip key={tag} label={`#${tag}`} />
         ))}
@@ -468,17 +486,17 @@ export function ItemDetail({
       <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">
-            {detail.value}
+            {t.detail.value}
           </Text>
           {isFull ? null : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={revealed !== null ? detail.hide : detail.reveal}
+              accessibilityLabel={revealed !== null ? t.detail.hide : t.detail.reveal}
               onPress={toggleReveal}
               className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
             >
               <Text className="text-sm font-medium text-brand">
-                {revealed !== null ? detail.hide : detail.reveal}
+                {revealed !== null ? t.detail.hide : t.detail.reveal}
               </Text>
             </Pressable>
           )}
@@ -500,17 +518,17 @@ export function ItemDetail({
       {/* copy — the primary action (the app's success metric, §1) */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={detail.copyValue}
+        accessibilityLabel={t.detail.copyValue}
         onPress={copy}
         className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
       >
-        <Text className="text-base font-medium text-onBrand">{detail.copyValue}</Text>
+        <Text className="text-base font-medium text-onBrand">{t.detail.copyValue}</Text>
       </Pressable>
 
       {/* §111.1: the share row — ONE affordance, Android's own sheet. The
        *  value is fetched on demand at share time (T3) and never stored. */}
       <ShareRow
-        sheetTitle={detail.shareSheetTitleItem}
+        sheetTitle={t.detail.shareSheetTitleItem}
         buildBody={() =>
           itemShareBody(row, () => {
             try {
@@ -530,7 +548,7 @@ export function ItemDetail({
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (
         <View className="gap-1 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-          <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.key}</Text>
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.detail.key}</Text>
           <Text className="text-base text-ink dark:text-ink-night">{row.key}</Text>
         </View>
       ) : null}
@@ -538,7 +556,7 @@ export function ItemDetail({
       {/* the note (metadata — never redacted) */}
       {row.note !== "" ? (
         <View className="gap-1 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-          <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.note}</Text>
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.detail.note}</Text>
           <Text className="text-base text-ink dark:text-ink-night">{row.note}</Text>
         </View>
       ) : null}
@@ -552,16 +570,16 @@ export function ItemDetail({
       {row.fieldsCount > 0 ? (
         <View className="gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-sm font-medium text-ink dark:text-ink-night">{detail.fields}</Text>
+            <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.detail.fields}</Text>
             {isFull ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={revealedFields !== null ? detail.hide : detail.reveal}
+                accessibilityLabel={revealedFields !== null ? t.detail.hide : t.detail.reveal}
                 onPress={toggleFieldReveal}
                 className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
               >
                 <Text className="text-sm font-medium text-brand">
-                  {revealedFields !== null ? detail.hide : detail.reveal}
+                  {revealedFields !== null ? t.detail.hide : t.detail.reveal}
                 </Text>
               </Pressable>
             ) : null}
@@ -624,6 +642,8 @@ export function GroupDetail({
   /** The library-UX round: open the whole-document editor (§40 groups). */
   onEditDocument?: () => void;
 }) {
+  const t = useStrings();
+
   const copy = () => {
     const outcome = runCopy(dispatch, "group", row.id);
     showToast(copyToastText(outcome), { check: outcome.ok });
@@ -670,16 +690,16 @@ export function GroupDetail({
       {/* copy the whole block — the desktop's row copy for groups */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={detail.copyAllMarkdown}
+        accessibilityLabel={t.detail.copyAllMarkdown}
         onPress={copy}
         className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
       >
-        <Text className="text-base font-medium text-onBrand">{detail.copyAllMarkdown}</Text>
+        <Text className="text-base font-medium text-onBrand">{t.detail.copyAllMarkdown}</Text>
       </Pressable>
 
       {/* §111.1: the share row — the exact group copy payload, on demand. */}
       <ShareRow
-        sheetTitle={detail.shareSheetTitleGroup}
+        sheetTitle={t.detail.shareSheetTitleGroup}
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}
       />
@@ -689,12 +709,12 @@ export function GroupDetail({
       <View className="gap-2 rounded-xl border border-wellLine bg-well p-2 dark:border-wellLine-night dark:bg-well-night">
         <View className="flex-row items-center justify-between gap-2 px-2 pt-1">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">
-            {detail.members}
+            {t.detail.members}
           </Text>
           {readOnly ? null : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={detail.addMember}
+              accessibilityLabel={t.detail.addMember}
               onPress={onAddMember}
               className="min-h-9 items-center justify-center rounded-lg bg-brand px-3 active:opacity-80"
             >
@@ -732,7 +752,7 @@ export function GroupDetail({
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={detail.copyAction}
+              accessibilityLabel={t.detail.copyAction}
               onPress={() => {
                 const outcome = runCopy(dispatch, "item", member.id);
                 showToast(copyToastText(outcome), { check: outcome.ok });
@@ -745,7 +765,7 @@ export function GroupDetail({
         ))}
         {members.length === 0 ? (
           <Text className="px-2 pb-2 text-sm text-ink-muted dark:text-ink-muted-night">
-            {library.noResultsPlain}
+            {t.library.noResultsPlain}
           </Text>
         ) : null}
       </View>
@@ -784,6 +804,8 @@ function DocumentGroupDetail({
   /** The library-UX round: open the whole-document editor. */
   onEditDocument?: () => void;
 }) {
+  const t = useStrings();
+
   // The document is fetched ON DEMAND (getGroupDocument — the state snapshot
   // never carries it, D12); it dies with the screen like the item value.
   const [document, setDocument] = useState<string | null>(null);
@@ -817,7 +839,7 @@ function DocumentGroupDetail({
       action={readOnly ? undefined : <EditAction onPress={onEdit} />}
     >
       <View className="flex-row flex-wrap gap-2">
-        <MetaChip label={library.kindDocument} />
+        <MetaChip label={t.library.kindDocument} />
         {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
         {row.tags.map((tag) => (
           <MetaChip key={tag} label={`#${tag}`} />
@@ -825,21 +847,21 @@ function DocumentGroupDetail({
       </View>
 
       <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-        {strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0)}
+        {t.strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0)}
       </Text>
       {row.docRich ? (
         <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-          {strings.doc.richHint}
+          {t.strings.doc.richHint}
         </Text>
       ) : null}
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={detail.copyDocument}
+        accessibilityLabel={t.detail.copyDocument}
         onPress={copy}
         className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
       >
-        <Text className="text-base font-medium text-onBrand">{detail.copyDocument}</Text>
+        <Text className="text-base font-medium text-onBrand">{t.detail.copyDocument}</Text>
       </Pressable>
 
       {/* The library-UX round: the whole-document editor's entry point
@@ -848,19 +870,19 @@ function DocumentGroupDetail({
       {readOnly || onEditDocument === undefined ? null : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={detail.editDocument}
+          accessibilityLabel={t.detail.editDocument}
           onPress={onEditDocument}
           className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
         >
           <Text className="text-base font-medium text-brand dark:text-brandNight">
-            {detail.editDocument}
+            {t.detail.editDocument}
           </Text>
         </Pressable>
       )}
 
       {/* §111.1: the share row — the document's copy payload, on demand. */}
       <ShareRow
-        sheetTitle={detail.shareSheetTitleGroup}
+        sheetTitle={t.detail.shareSheetTitleGroup}
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}
       />

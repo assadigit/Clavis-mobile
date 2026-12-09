@@ -236,20 +236,20 @@ describe("§114 the Settings wiring (source scan)", () => {
   const ui = src("ui/SettingsScreen.tsx");
 
   it("the danger section carries the §8.2 title and the desktop-voiced strings", () => {
-    expect(ui).toContain('strings.settings.reset.title');
-    expect(ui).toContain("{resetData.description}");
-    expect(ui).toContain("{resetData.eraseButton}");
-    expect(ui).toContain("{resetData.modalTitle}");
-    expect(ui).toContain("{resetData.erasesTitle}");
-    expect(ui).toContain("resetData.bulletEntries");
-    expect(ui).toContain("resetData.bulletDeletionMemory");
-    expect(ui).toContain("resetData.bulletBackups(model.backups.length)");
-    expect(ui).toContain("{resetData.keepLine}");
-    expect(ui).toContain("{resetData.alsoResetSettings}");
-    expect(ui).toContain("{resetData.confirmButton}");
-    expect(ui).toContain("show(resetData.erasedToast)");
+    expect(ui).toContain('t.strings.settings.reset.title');
+    expect(ui).toContain("{t.resetData.description}");
+    expect(ui).toContain("{t.resetData.eraseButton}");
+    expect(ui).toContain("{t.resetData.modalTitle}");
+    expect(ui).toContain("{t.resetData.erasesTitle}");
+    expect(ui).toContain("t.resetData.bulletEntries");
+    expect(ui).toContain("t.resetData.bulletDeletionMemory");
+    expect(ui).toContain("t.resetData.bulletBackups(model.backups.length)");
+    expect(ui).toContain("{t.resetData.keepLine}");
+    expect(ui).toContain("{t.resetData.alsoResetSettings}");
+    expect(ui).toContain("{t.resetData.confirmButton}");
+    expect(ui).toContain("show(t.resetData.erasedToast)");
     // §8.2's exact warning sentence, from the pinned strings module.
-    expect(ui).toContain("strings.settings.reset.confirm");
+    expect(ui).toContain("t.strings.settings.reset.confirm");
   });
 
   it("dispatches the core's resetAllData with keepSettings = NOT also-reset", () => {
@@ -263,8 +263,8 @@ describe("§114 the Settings wiring (source scan)", () => {
     // The LAST read-only guard in the file is the reset section's own
     // (the Data-tools Import row carries an earlier one).
     const guardAt = ui.lastIndexOf("model.readOnly ? null : (");
-    const aboutAt = ui.indexOf('title={settingsContent.about}');
-    const backupsAt = ui.indexOf("dataTools.backupsCount(model.backups.length)");
+    const aboutAt = ui.indexOf('title={t.settingsContent.about}');
+    const backupsAt = ui.indexOf("t.dataTools.backupsCount(model.backups.length)");
     expect(guardAt).toBeGreaterThan(-1);
     expect(resetAt).toBeGreaterThan(-1);
     // The §114 guard wraps the reset section (after Backups, before About).
@@ -275,9 +275,9 @@ describe("§114 the Settings wiring (source scan)", () => {
   });
 
   it("the section sits between Backups and About (the desktop's own order)", () => {
-    const resetSection = ui.indexOf('title={strings.settings.reset.title}');
-    const backupsSection = ui.indexOf('dataTools.backupsCount(model.backups.length)');
-    const aboutSection = ui.indexOf('title={settingsContent.about}');
+    const resetSection = ui.indexOf('title={t.strings.settings.reset.title}');
+    const backupsSection = ui.indexOf('t.dataTools.backupsCount(model.backups.length)');
+    const aboutSection = ui.indexOf('title={t.settingsContent.about}');
     expect(resetSection).toBeGreaterThan(backupsSection);
     expect(aboutSection).toBeGreaterThan(resetSection);
   });

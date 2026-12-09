@@ -321,13 +321,13 @@ describe("§16 the wiring scan (D36 source discipline)", () => {
 
   it("the summon buttons render — the Library header's (§103.8) and the tab bar's (§99/§112); the sheet mounts at the tab shell", () => {
     const home = src("../ui/LibraryHome.tsx");
-    expect(home).toContain("accessibilityLabel={quick.summon}");
+    expect(home).toContain("accessibilityLabel={t.quick.summon}");
     expect(home).toContain("setQuickOpen(true)");
     // §112: the sheet + its state hoisted to the tab shell (any tab can
     // summon); the header button stays and sets the shell's state.
     const shell = src("../ui/TabShell.tsx");
     expect(shell).toContain("<QuickSheet");
-    expect(shell).toContain("accessibilityLabel={quick.summon}");
+    expect(shell).toContain("accessibilityLabel={t.quick.summon}");
     expect(shell).toContain("setQuickOpen(true)");
   });
 
@@ -349,9 +349,9 @@ describe("§114 the read-only action card + the dead-strings tidy (the ledger de
     // action is the pin write — the card would be empty).
     expect(sheet).toContain("!(model.readOnly && actionRow.kind === \"category\")");
     // The write rows ride inside the read-only guard, after Copy.
-    const copyAt = sheet.indexOf("quick.actionCopy");
+    const copyAt = sheet.indexOf("t.quick.actionCopy");
     const guardAt = sheet.indexOf("model.readOnly ? null : (");
-    const deleteAt = sheet.indexOf("quick.actionDelete");
+    const deleteAt = sheet.indexOf("t.quick.actionDelete");
     expect(copyAt).toBeGreaterThan(-1);
     expect(guardAt).toBeGreaterThan(copyAt);
     expect(deleteAt).toBeGreaterThan(guardAt);
@@ -359,15 +359,15 @@ describe("§114 the read-only action card + the dead-strings tidy (the ledger de
 
   it("the Library's card mirrors the sheet's: the write actions inside the guard, Copy outside", () => {
     const home = scan("ui/LibraryHome.tsx");
-    const copyAt = home.indexOf("quick.actionCopy");
+    const copyAt = home.indexOf("t.quick.actionCopy");
     // The LAST read-only guard in the file is the action card's own (the
     // + menu and the header affordances carry earlier ones).
     const guardAt = home.lastIndexOf("model.readOnly ? null : (");
-    const deleteAt = home.indexOf("quick.actionDelete");
+    const deleteAt = home.indexOf("t.quick.actionDelete");
     expect(copyAt).toBeGreaterThan(-1);
     expect(guardAt).toBeGreaterThan(copyAt);
     expect(deleteAt).toBeGreaterThan(guardAt);
-    expect(home).toContain("quick.actionDelete");
+    expect(home).toContain("t.quick.actionDelete");
   });
 
   it("the dead §88 strings are retired — nothing references the removed share labels", () => {

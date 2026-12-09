@@ -59,7 +59,8 @@ import {
   type QuickRow,
 } from "../core/quickSheetModel";
 import type { LibraryModel } from "../core/libraryModel";
-import { quick, strings } from "../strings";
+import { appStringsFor, useStrings } from "../strings";
+import { mirrorLocale } from "../core/locale";
 
 /** The copied-row hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -113,6 +114,8 @@ export function QuickSheet({
   onEditRow,
   onDeleteRow,
 }: QuickSheetProps) {
+  const t = useStrings();
+
   const [query, setQuery] = useState("");
   const [stack, setStack] = useState<QuickLoc[]>([]);
   const [copied, setCopied] = useState<CopiedState | null>(null);
@@ -199,11 +202,11 @@ export function QuickSheet({
       }
       // Success: the in-row ✓ + label, the haptic (D11), the secret-note
       // toast in-sheet, and the 500 ms auto-close (desktop parity).
-      const label = outcome.lineCount > 1 ? strings.copy.copiedLines(outcome.lineCount) : strings.copy.copied;
+      const label = outcome.lineCount > 1 ? t.strings.copy.copiedLines(outcome.lineCount) : t.strings.copy.copied;
       setCopied({ rowKey: `${row.kind}:${row.id}`, label });
       hapticSuccess();
       if (outcome.containsSecret) {
-        setToast(strings.copy.copiedSecretNote);
+        setToast(t.strings.copy.copiedSecretNote);
         if (toastTimer.current !== null) {
           clearTimeout(toastTimer.current);
         }
@@ -265,7 +268,7 @@ export function QuickSheet({
        *  root (flex-1) — a content-sized carrier collapses the scrim. */}
       <View className={dark ? "dark flex-1" : "flex-1"}>
         <Pressable
-          accessibilityLabel={quick.close}
+          accessibilityLabel={t.quick.close}
           className="absolute inset-0 bg-scrim dark:bg-scrim-night"
           onPress={onClose}
         />
@@ -280,7 +283,7 @@ export function QuickSheet({
               <View className="flex-row items-center gap-2 border-b border-line px-4 py-2 dark:border-line-night">
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={quick.back}
+                  accessibilityLabel={t.quick.back}
                   onPress={pop}
                   className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
                 >
@@ -305,8 +308,8 @@ export function QuickSheet({
             <View className="px-4 py-2">
               <View className="flex-row items-center gap-2">
                 <TextInput
-                  accessibilityLabel={quick.searchLabel}
-                  placeholder={quick.searchPlaceholder}
+                  accessibilityLabel={t.quick.searchLabel}
+                  placeholder={t.quick.searchPlaceholder}
                   value={query}
                   onChangeText={setQuery}
                   autoFocus
@@ -317,7 +320,7 @@ export function QuickSheet({
                 />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={quick.close}
+                  accessibilityLabel={t.quick.close}
                   onPress={onClose}
                   className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
                 >
@@ -360,16 +363,16 @@ export function QuickSheet({
                 noData ? (
                   <View className="items-center gap-1 px-6 py-10">
                     <Text className="text-base text-center text-ink dark:text-ink-night">
-                      {quick.emptyNothingYet}
+                      {t.quick.emptyNothingYet}
                     </Text>
                     <Text className="text-sm text-center text-ink-muted dark:text-ink-muted-night">
-                      {quick.emptyHint}
+                      {t.quick.emptyHint}
                     </Text>
                   </View>
                 ) : (
                   <View className="items-center justify-center px-6 py-10">
                     <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-                      {quick.emptyNotFound}
+                      {t.quick.emptyNotFound}
                     </Text>
                   </View>
                 )
@@ -392,15 +395,15 @@ export function QuickSheet({
                 numberOfLines={2}
                 className="flex-1 text-xs text-ink-muted dark:text-ink-muted-night"
               >
-                {quick.hintTap} · {quick.hintDrill}
+                {t.quick.hintTap} · {t.quick.hintDrill}
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={quick.openLibrary}
+                accessibilityLabel={t.quick.openLibrary}
                 onPress={onOpenLibrary ?? onClose}
                 className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
               >
-                <Text className="text-sm font-semibold text-onBrand">{quick.openLibrary}</Text>
+                <Text className="text-sm font-semibold text-onBrand">{t.quick.openLibrary}</Text>
               </Pressable>
             </View>
 
@@ -409,7 +412,7 @@ export function QuickSheet({
              *  this overlays the list; §111.5 extracted the card into
              *  ui/ActionCard.tsx so the Library's rows reuse it). */}
             {actionRow !== null && !(model.readOnly && actionRow.kind === "category") ? (
-              <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
+              <ActionCard closeLabel={t.quick.close} onClose={() => setActionRow(null)}>
                 <ActionCardHeader
                   kind={actionRow.kind}
                   isSecret={actionRow.isSecret}
@@ -424,7 +427,7 @@ export function QuickSheet({
                      * §114: a read-only vault never gets here — the only
                      * action would be a write, so the card never opens. */
                     <ActionRow
-                      label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                      label={actionRow.pinned ? t.quick.actionUnpin : t.quick.actionPin}
                       onPress={() => {
                         onTogglePin(dispatch, actionRow);
                         setActionRow(null);
@@ -434,7 +437,7 @@ export function QuickSheet({
                   ) : (
                     <>
                       <ActionRow
-                        label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
+                        label={actionRow.kind === "group" ? t.quick.copyGroup : t.quick.actionCopy}
                         onPress={() => {
                           setActionRow(null);
                           copyRow(actionRow);
@@ -448,7 +451,7 @@ export function QuickSheet({
                       {model.readOnly ? null : (
                         <>
                           <ActionRow
-                            label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                            label={actionRow.pinned ? t.quick.actionUnpin : t.quick.actionPin}
                             onPress={() => {
                               onTogglePin(dispatch, actionRow);
                               setActionRow(null);
@@ -456,14 +459,14 @@ export function QuickSheet({
                             }}
                           />
                           <ActionRow
-                            label={quick.actionEdit}
+                            label={t.quick.actionEdit}
                             onPress={() => {
                               setActionRow(null);
                               onEditRow(actionRow);
                             }}
                           />
                           <ActionRow
-                            label={quick.actionDelete}
+                            label={t.quick.actionDelete}
                             destructive
                             onPress={() => {
                               setActionRow(null);
@@ -502,6 +505,8 @@ function SheetRow({
   onCopyGroup: () => void;
   onLongPress: () => void;
 }) {
+  const t = useStrings();
+
   if (copied) {
     // The copied state (desktop rows.tsx clavis-copied): the row swaps to
     // ✓ + the label — the sheet closes 500 ms later.
@@ -537,7 +542,7 @@ function SheetRow({
         ) : null}
         {row.shared ? (
           <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
-            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{strings.shared.tab}</Text>
+            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
           </View>
         ) : null}
       </View>
@@ -551,7 +556,7 @@ function SheetRow({
         // the material copy mark replaces the COPY text (the label stays).
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={quick.copyGroup}
+          accessibilityLabel={t.quick.copyGroup}
           onPress={onCopyGroup}
           className="min-h-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
         >
@@ -583,7 +588,9 @@ function a11yLabelOf(row: QuickRow): string {
   if (row.kind === "group") {
     return row.name;
   }
-  return `${strings.copy.label} ${row.name}`;
+  /* §120: a pure helper — the mirror's live tables (the a11y label rides
+   *  the copy voice, exactly as the toast helpers do). */
+  return `${appStringsFor(mirrorLocale()).strings.copy.label} ${row.name}`;
 }
 
 /**

@@ -56,7 +56,7 @@ import { Toast, useToast } from "./Toast";
 import { TrashView } from "./TrashView";
 import { IcHistory, IcHome, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
-import { editorToasts, quick, strings, tabs } from "../strings";
+import { useStrings } from "../strings";
 
 /** §5.7: the delete toast's Undo window (8 s, desktop parity). */
 const UNDO_MS = 8000;
@@ -106,6 +106,8 @@ export function TabShell({
   /** §86: the effective theme (the Modals are separate roots). */
   dark: boolean;
 }) {
+  const t = useStrings();
+
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [activeTab, setActiveTab] = useState<TabKind>("home");
   /** §112: bumped after every shell-side vault mutation — the Library (and
@@ -142,7 +144,7 @@ export function TabShell({
   const showUndoToast = useCallback(
     (text: string, undoToken: string) => {
       show(text, {
-        actionLabel: strings.undo.toast("").action,
+        actionLabel: t.strings.undo.toast("").action,
         onAction: () => {
           try {
             dispatch("undoDelete", { undoToken });
@@ -196,16 +198,16 @@ export function TabShell({
         const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
         if (r["ok"] === true && typeof r["undoToken"] === "string") {
           refresh();
-          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          showUndoToast(t.editorToasts.deleted(row.name), r["undoToken"] as string);
           return;
         }
         if (r["ok"] === true) {
           refresh();
           return;
         }
-        show(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+        show(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
       } catch {
-        show(editorToasts.deleteFailed);
+        show(t.editorToasts.deleteFailed);
       }
     },
     [dispatch, refresh, show, showUndoToast],
@@ -384,30 +386,32 @@ function TabBar({
   onTab: (tab: TabKind) => void;
   onSummonQuick: () => void;
 }) {
+  const t = useStrings();
+
   return (
     <View className="flex-row items-center border-t border-line bg-surface dark:border-line-night dark:bg-surface-night">
-      <TabButton icon={IcHome} label={tabs.home} active={active === "home"} onPress={() => onTab("home")} />
+      <TabButton icon={IcHome} label={t.tabs.home} active={active === "home"} onPress={() => onTab("home")} />
       <TabButton
         icon={IcStar}
-        label={tabs.favorites}
+        label={t.tabs.favorites}
         active={active === "favorites"}
         onPress={() => onTab("favorites")}
       />
       <TabButton
         icon={IcSettings}
-        label={tabs.settings}
+        label={t.tabs.settings}
         active={active === "settings"}
         onPress={() => onTab("settings")}
       />
       <TabButton
         icon={IcHistory}
-        label={tabs.recent}
+        label={t.tabs.recent}
         active={active === "recent"}
         onPress={() => onTab("recent")}
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={quick.summon}
+        accessibilityLabel={t.quick.summon}
         onPress={onSummonQuick}
         className="min-h-14 min-w-14 items-center justify-center active:opacity-80"
       >

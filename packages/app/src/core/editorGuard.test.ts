@@ -270,10 +270,10 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
   });
 
   it("the stacked dialog carries the §8.2 title + the desktop's sentences", () => {
-    expect(ui).toContain("strings.editor.dirtyCloseTitle");
-    expect(ui).toContain("cancelLabel={editorDirty.keepEditing}");
-    expect(ui).toContain("confirmLabel={editorDirty.discard}");
-    expect(ui).toContain("editorDirty.body(name.trim() !== \"\" ? name.trim() : title)");
+    expect(ui).toContain("t.strings.editor.dirtyCloseTitle");
+    expect(ui).toContain("cancelLabel={t.editorDirty.keepEditing}");
+    expect(ui).toContain("confirmLabel={t.editorDirty.discard}");
+    expect(ui).toContain("t.editorDirty.body(name.trim() !== \"\" ? name.trim() : title)");
     // The dialog's own back/scrim = Keep editing (ConfirmDialog's onCancel).
     expect(ui).toContain('nextGuardState(g, { type: "keepEditing" })');
     expect(ui).toContain('nextGuardState(g, { type: "discard" })');
@@ -297,8 +297,8 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
 
   it("§59: the Custom fields section + the three-way control are wired", () => {
     // The fields section renders the rows with add/remove affordances…
-    expect(ui).toContain("editorFields.customFields");
-    expect(ui).toContain("editorFields.addField");
+    expect(ui).toContain("t.editorFields.customFields");
+    expect(ui).toContain("t.editorFields.addField");
     // …the save payload trims names, drops empty rows, and clears masked.
     expect(ui).toContain("fieldsPayload");
     expect(ui).toContain('visibility === "masked" ? "" : visibility');

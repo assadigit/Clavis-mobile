@@ -126,7 +126,7 @@ export function RecentView({
       out.push({ kind: "row", key: `r:${row.id}`, row });
     }
     return out;
-  }, odel]);
+  }, [model]);
 
   useEffect(() => {
     return () => {

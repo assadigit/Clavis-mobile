@@ -2514,3 +2514,64 @@ pattern: DECIDED, tail questions non-blocking, recommendations standing).
    registry-only v1; subfolders-only v1 with a reserved registry path
    field so any-folder is a purely additive v2). None block; the owner
    overrides by answering.
+
+## Build Session 39 (§120) — 2026-12-09 — the bilingual mobile half ships: v0.21.0 / versionCode 23
+
+The app-level implementation of §120, one session across two sandbox
+windows (the code half landed in the first — commits c9cc1c6…efad4a0 —
+the release half in this one; a mid-session recycle cost the toolchain
+and the uncommitted ledgers once, re-done and committed the same hour).
+The desktop v1.22.0 reference was already live; this closes the pair.
+The implementation notes:
+
+1. **THE SEAM (the spec §2's mechanical migration, realized):**
+   `AppStrings` = the 22 app tables + the shared `strings` table,
+   widened; `appStringsFor(locale)` assembles one set per locale;
+   `useStrings()` reads the set through `StringsContext`, `useLocale()`
+   carries `{ locale, setLocale, rtl, bootLocale }` through
+   `LocaleContext`. Both contexts default to English — provider-less
+   renders (the node-pure suites) stay green without knowing the locale
+   exists.
+2. **THE MIRROR (the desktop's i18n-core shape, ported):** pure
+   modules that cannot read React context resolve their strings through
+   `mirrorLocale()` at call time (libraryTree's drag toasts,
+   backupImport's failure sentences); App.tsx keeps the mirror in sync.
+   The mirror defaults to "en" — the 375-test baseline ran unchanged,
+   exactly as designed.
+3. **THE WIDEN DISCIPLINE extended to the app seam:** every fa table is
+   `Widen<typeof englishTable>`-typed (the `as const` literals lift to
+   base) — a missing or extra key is a compile error, the same gate
+   @clavis/strings' own fa.ts carries. The shared voice is lifted from
+   the vendored desktop dictionary (zero drift, §119); the mobile-only
+   surfaces are translated fresh; the mobile's rewordings are honored
+   (pinned speaks Favorites — «علاقه‌مندی» — while the desktop's fa
+   keeps «سنجاق‌شده» for its own "Pinned"; category «دسته» vs folder
+   «پوشه» — this app has both concepts).
+4. **THE BOOTLOCALE CONTRACT (the honesty rule, made structural):**
+   the restart notice renders only while `locale !== bootLocale` (the
+   process's boot-time snapshot) — Android applies RTL at process
+   start, and the notice says exactly that, translated (never echoed).
+   No silent half-applied RTL, no permanent nag after the restart.
+5. **THE TEST HONESTY (§110):** the fa smoke test is node-pure — this
+   repo has no component-test infrastructure; it walks the seam's
+   completeness (every English key, no extras, shape match, no empty
+   leaves), pins the Farsi digit set (U+06F3, never the Arabic U+0663),
+   the singular-after-numeral plural rule, the «» quoting, and the
+   notice contract. The VISUAL check (mirrored indents, flipped
+   chevrons, RTL drag) rides the Release notes' device checklist — the
+   honest ledger, as always.
+6. **THE RELEASE CHANNEL, HONESTLY (the constraint that shaped this
+   session):** this sandbox window has NO GitHub credential — no PAT,
+   no gh CLI, and no push-capable MCP tools (the Session-28 full-clone
+   push and the Session-33 release upload had channels this window
+   lacks). So the tag v0.21.0, the release commit, and the paste-ready
+   notes (`docs/releases/v0.21.0-release-notes.md`, the 292-leaf
+   glossary + the device checklist) landed in the LOCAL clone, and the
+   APK (the §78 ritual, rebuilt from a zero toolchain) ships to the
+   owner via the session's download/ directory with a git bundle and
+   the exact push/tag/release commands. The remote's ~70% push state
+   from the session's first window (the MCP push_files log in the
+   HANDOFF) is unverified from here and may stand or be superseded by
+   the bundle's force-with-lease adoption — the owner runs the
+   commands; the two repos stay two (D§63), the PAT never enters any
+   file (D48/§7).

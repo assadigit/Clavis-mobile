@@ -126,9 +126,9 @@ export default function App() {
    *  backgrounds the app exactly like the first-run import's picker). */
   const settingsImportBusyRef = useRef(false);
   /* §100 (D53): boot-visible fires ONCE — the first commit of a CONTENT
-   *  screen (anything but the boot mask). Under §80's no-lock posture this is
-   *  the honest “lock screen visible” stand-in; Phase 8's lock moves the mark
-   *  to the lock screen and reactivates §3.5's unlock→list budget (§100). */
+   * screen (anything but the boot mask). Under §80's no-lock posture this is
+   * the honest “lock screen visible” stand-in; Phase 8's lock moves the mark
+   * to the lock screen and reactivates §3.5's unlock→list budget (§100). */
   const bootVisibleMarkedRef = useRef(false);
   /** §82: this process already created/imported a vault — a background→
    *  return cycle re-opens an empty vault straight in (never re-asks the
@@ -249,8 +249,8 @@ export default function App() {
   }, [boot]);
 
   /* §100 (D53): the boot-visible mark — fires on the first commit of any
-   *  content phase (welcome / ready / keyloss / loadfailed); boot and mask
-   *  are placeholder screens, never the budget's end point. */
+   * content phase (welcome / ready / keyloss / loadfailed); boot and mask
+   * are placeholder screens, never the budget's end point. */
   useEffect(() => {
     if (bootVisibleMarkedRef.current) {
       return;

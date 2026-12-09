@@ -75,7 +75,7 @@ import { SearchGlyph } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
-import { appName, detail, editorToasts, library, newMenu, quick, sortMenu, strings } from "../strings";
+import { appName, useStrings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -83,16 +83,9 @@ const COPIED_FEEDBACK_MS = 1400;
 const UNDO_MS = 8000;
 
 /* The tree's sort picker (the modes live in libraryTree.ts — one source;
- * the labels in strings.ts). The set mirrors the desktop's list header
+ * the labels in t.strings.ts). The set mirrors the desktop's list header
  * verbatim: Manual · A → Z · Z → A · Recently used · Recently added. */
 const SORT_MODES = ["manual", "name-asc", "name-desc", "recent-used", "recent-added"] as const;
-const SORT_LABELS: Record<SortMode, string> = {
-  manual: sortMenu.manual,
-  "name-asc": sortMenu.nameAsc,
-  "name-desc": sortMenu.nameDesc,
-  "recent-used": sortMenu.recentUsed,
-  "recent-added": sortMenu.recentAdded,
-};
 
 export function LibraryHome({
   getModel,
@@ -133,6 +126,15 @@ export function LibraryHome({
    *  DocumentEditorSheet lives at the shell). */
   onOpenDocEditor?: (row: LibraryRow) => void;
 }) {
+  const t = useStrings();
+  const SORT_LABELS: Record<SortMode, string> = {
+    manual: t.sortMenu.manual,
+    "name-asc": t.sortMenu.nameAsc,
+    "name-desc": t.sortMenu.nameDesc,
+    "recent-used": t.sortMenu.recentUsed,
+    "recent-added": t.sortMenu.recentAdded,
+  };
+
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [query, setQuery] = useState("");
   const [detailStack, setDetailStack] = useState<LibraryRow[]>([]);
@@ -219,7 +221,7 @@ export function LibraryHome({
   const showUndoToast = useCallback(
     (text: string, undoToken: string) => {
       showToast(text, {
-        actionLabel: strings.undo.toast("").action,
+        actionLabel: t.strings.undo.toast("").action,
         onAction: () => {
           try {
             dispatch("undoDelete", { undoToken });
@@ -342,16 +344,16 @@ export function LibraryHome({
         const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
         if (r["ok"] === true && typeof r["undoToken"] === "string") {
           refresh();
-          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          showUndoToast(t.editorToasts.deleted(row.name), r["undoToken"] as string);
           return;
         }
         if (r["ok"] === true) {
           refresh();
           return;
         }
-        showToast(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
       } catch {
-        showToast(editorToasts.deleteFailed);
+        showToast(t.editorToasts.deleteFailed);
       }
     },
     [dispatch, refresh, showToast, showUndoToast],
@@ -365,7 +367,7 @@ export function LibraryHome({
         if (r["ok"] === true && typeof r["undoToken"] === "string") {
           setDetailStack((stack) => stack.slice(0, -1));
           refresh();
-          showUndoToast(editorToasts.deleted(row.name), r["undoToken"] as string);
+          showUndoToast(t.editorToasts.deleted(row.name), r["undoToken"] as string);
           return;
         }
         if (r["ok"] === true) {
@@ -373,9 +375,9 @@ export function LibraryHome({
           refresh();
           return;
         }
-        showToast(typeof r["error"] === "string" ? (r["error"] as string) : editorToasts.deleteFailed);
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
       } catch {
-        showToast(editorToasts.deleteFailed);
+        showToast(t.editorToasts.deleteFailed);
       }
     },
     [dispatch, refresh, showToast, showUndoToast],
@@ -446,7 +448,7 @@ export function LibraryHome({
              *  the shell's state). */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={quick.summon}
+              accessibilityLabel={t.quick.summon}
               onPress={() => setQuickOpen(true)}
               className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
             >
@@ -479,7 +481,7 @@ export function LibraryHome({
             <Text className="flex-1 text-sm text-ink dark:text-ink-night">{importNotice}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={detail.back}
+              accessibilityLabel={t.detail.back}
               onPress={onDismissImportNotice}
               className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
             >
@@ -497,14 +499,14 @@ export function LibraryHome({
             <View className="flex-row items-center gap-2">
               <View className="relative min-h-12 flex-1 justify-center">
                 <View
-                  className="absolute left-3 top-0 bottom-0 justify-center"
+                  className="absolute start-3 top-0 bottom-0 justify-center"
                   accessibilityElementsHidden
                 >
                   <SearchGlyph />
                 </View>
                 <TextInput
-                  accessibilityLabel={strings.search.ariaLabel}
-                  placeholder={strings.search.placeholder}
+                  accessibilityLabel={t.strings.search.ariaLabel}
+                  placeholder={t.strings.search.placeholder}
                   value={query}
                   onChangeText={setQuery}
                   autoCorrect={false}
@@ -519,7 +521,7 @@ export function LibraryHome({
               {query === "" ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={sortMenu.title}
+                  accessibilityLabel={t.sortMenu.title}
                   onPress={() => setSortMenuOpen(true)}
                   className="h-12 w-12 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
@@ -532,7 +534,7 @@ export function LibraryHome({
               {model.readOnly ? null : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={newMenu.title}
+                  accessibilityLabel={t.newMenu.title}
                   onPress={() => setNewSheetOpen(true)}
                   className="h-12 w-12 items-center justify-center rounded-lg bg-brand active:opacity-80"
                 >
@@ -558,29 +560,29 @@ export function LibraryHome({
               accessibilityRole="header"
               className="text-2xl font-semibold text-center text-ink dark:text-ink-night"
             >
-              {strings.welcome.title}
+              {t.strings.welcome.title}
             </Text>
             <Text className="text-sm text-center text-ink-muted dark:text-ink-muted-night">
-              {strings.welcome.emptyHint}
+              {t.strings.welcome.emptyHint}
             </Text>
             {model.readOnly ? null : (
               <View className="gap-2 self-stretch px-4">
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={newMenu.item}
+                  accessibilityLabel={t.newMenu.item}
                   onPress={() => onOpenEditor({ mode: "newItem" })}
                   className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
                 >
-                  <Text className="text-base font-medium text-onBrand">{newMenu.item}</Text>
+                  <Text className="text-base font-medium text-onBrand">{t.newMenu.item}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={newMenu.group}
+                  accessibilityLabel={t.newMenu.group}
                   onPress={() => onOpenEditor({ mode: "newGroup" })}
                   className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <Text className="text-base font-medium text-ink dark:text-ink-night">
-                    {newMenu.group}
+                    {t.newMenu.group}
                   </Text>
                 </Pressable>
               </View>
@@ -646,22 +648,22 @@ export function LibraryHome({
               query !== "" ? (
                 <View className="flex-1 items-center justify-center gap-1 py-12">
                   <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-                    {strings.search.noResults(query)}
+                    {t.strings.search.noResults(query)}
                   </Text>
                 </View>
               ) : (
                 <View className="flex-1 items-center justify-center gap-4 py-12">
                   <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-                    {library.noResultsPlain}
+                    {t.library.noResultsPlain}
                   </Text>
                   {model.readOnly ? null : (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={newMenu.item}
+                      accessibilityLabel={t.newMenu.item}
                       onPress={() => onOpenEditor({ mode: "newItem" })}
                       className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
                     >
-                      <Text className="text-base font-medium text-onBrand">{newMenu.item}</Text>
+                      <Text className="text-base font-medium text-onBrand">{t.newMenu.item}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -676,7 +678,7 @@ export function LibraryHome({
        *  favorite / edit / delete, the destructive one in the pastel danger
        *  voice. */}
       {actionRow !== null ? (
-        <ActionCard closeLabel={quick.close} onClose={() => setActionRow(null)}>
+        <ActionCard closeLabel={t.quick.close} onClose={() => setActionRow(null)}>
           <ActionCardHeader
             kind={actionRow.kind}
             isSecret={actionRow.isSecret}
@@ -686,7 +688,7 @@ export function LibraryHome({
           />
           <View className="pb-2">
             <ActionRow
-              label={actionRow.kind === "group" ? quick.copyGroup : quick.actionCopy}
+              label={actionRow.kind === "group" ? t.quick.copyGroup : t.quick.actionCopy}
               onPress={() => {
                 const row = actionRow;
                 setActionRow(null);
@@ -700,7 +702,7 @@ export function LibraryHome({
             {model.readOnly ? null : (
               <>
                 <ActionRow
-                  label={actionRow.pinned ? quick.actionUnpin : quick.actionPin}
+                  label={actionRow.pinned ? t.quick.actionUnpin : t.quick.actionPin}
                   onPress={() => {
                     onTogglePin(dispatch, actionRow);
                     setActionRow(null);
@@ -708,14 +710,14 @@ export function LibraryHome({
                   }}
                 />
                 <ActionRow
-                  label={quick.actionEdit}
+                  label={t.quick.actionEdit}
                   onPress={() => {
                     const row = actionRow;
                     setActionRow(null);
                     onOpenEditor(row.kind === "group" ? { mode: "editGroup", row } : { mode: "editItem", row });
                   }}
                 />
-                <ActionRow label={quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
+                <ActionRow label={t.quick.actionDelete} destructive onPress={() => handleRowDelete(actionRow)} />
               </>
             )}
           </View>
@@ -745,7 +747,7 @@ export function LibraryHome({
          *  native root — descendant-scoped dark variants need it). */}
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <Pressable
-            accessibilityLabel={strings.editor.cancel}
+            accessibilityLabel={t.strings.editor.cancel}
             className="absolute inset-0 bg-scrim dark:bg-scrim-night"
             onPress={() => setSortMenuOpen(false)}
           />
@@ -755,7 +757,7 @@ export function LibraryHome({
                 accessibilityRole="header"
                 className="text-base font-semibold text-ink dark:text-ink-night"
               >
-                {sortMenu.title}
+                {t.sortMenu.title}
               </Text>
               {SORT_MODES.map((mode) => (
                 <Pressable

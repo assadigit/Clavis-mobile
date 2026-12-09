@@ -1873,6 +1873,52 @@ owner's install IS the device test — the notes' checklist); the §3.5
 cold-start numbers (unmeasured, no device session — the per-icon deep
 imports are the budget's structural guard, not the proof); iOS (§63).
 
+## Build Session 39 (v0.21.0) — 2026-12-09 — the bilingual fa/en release (the §78 build, rebuilt from zero twice)
+
+- The code half is §120's items 1–7 (DECISIONS Session 39 has the notes):
+  the fa dictionary for the app seam, `core/locale.ts` (SecureStore +
+  the pure-modules' mirror), the LocaleContext/I18nManager wiring, the
+  20-file screen sweep, the RTL audit, the Settings Language row, the
+  node-pure fa smoke test. Gates on the release tree: typecheck ×4 at
+  ZERO, vitest **395/395** (375 baseline + 20: 12 fa-seam + 8 locale),
+  ESLint, token lint, AA contrast 30/30, D52 ×5 at 0.21.0/23/23.
+- THE SANDBOX WAS FULLY RECYCLED once mid-session (the Session-33
+  pattern, again): toolchain, gradle caches, and the CNG tree all gone;
+  the uncommitted ledgers were rolled back once and re-done (commit
+  ab84781 — commit early, the recycle lesson). Rebuilt from zero:
+  cmdline-tools + platform android-37.0 + build-tools 37 + NDK 27.1
+  (arm64-trimmed), Temurin JDK 21, prebuild under CLAVIS_ENV=production.
+  THE OOM WAR (dmesg-confirmed): the daemon died at tasks 100 and 201
+  (sdkmanager children + the Kotlin daemon's default heap); the fix =
+  `kotlin.daemon.jvmargs=-Xmx512m` + the 640m/SerialGC/1-worker daemon
+  through the compile phases, then R8's own 1792m override for the
+  minify pass (Session 33's two-phase recipe, now in
+  scripts/build-all.sh). THE DISK WAR: ENOSPC rounds at the lint
+  toolchain download, the NDK re-extraction (the stub-NDK source.properties
+  + real meta/ trick passed config, then the real arm64-only toolchain
+  was re-extracted from the r27b zip in one pass); the transforms cache
+  and the done-modules' CXX staging swept mid-build. BUILD SUCCESSFUL
+  after the sweeps.
+- **The APK: 30,330,969 bytes, sha256
+  88289b26a5bb81da558e159776323685c1adf9aef53b04182ffd3ea5734bde63.**
+  aapt: versionCode 23 / versionName 0.21.0, minSdk 33, VIBRATE only
+  (no INTERNET — the §80 production block held), arm64-v8a. apksigner:
+  V2 cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359
+  (the §73 lineage — installs over every prior release).
+- THE RELEASE CHANNEL, HONESTLY: this sandbox window has NO GitHub
+  credential (no PAT, no gh, no push-capable MCP — Session 28/33's
+  channels are gone; the private repo is unreadable anonymously). So
+  nothing was pushed: the tag v0.21.0 and the release commit (with
+  `docs/releases/v0.21.0-release-notes.md` — the 292-leaf fa/en glossary
+  + the §78 device checklist) are LOCAL, and the owner's kit ships via
+  the session's download/ directory: the APK, the notes, a git bundle
+  (the full history + tag), and the exact push/tag/release commands.
+  The remote's ~70% MCP-push state from this session's first window
+  (HANDOFF's push log) is unverified from here; the bundle's
+  force-with-lease adoption supersedes it. **NOT VERIFIED:** anything
+  on a device (the owner's install IS the device test — the notes'
+  checklist); iOS (§63).
+
 ## Build Session 35 (v0.20.1) — 2026-12-07 — the reorder-visibility fix
 
 - The v0.20.0 device report: "it shows the guiding line now, but when

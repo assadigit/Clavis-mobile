@@ -46,6 +46,14 @@ vi.mock("expo-file-system/legacy", () => ({
   readAsStringAsync: vi.fn(async () => ""),
   EncodingType: { UTF8: "utf8" },
 }));
+/* §120: the import flow's failures now resolve through the locale mirror —
+   backupImport's import of ./locale brings expo-secure-store into this
+   node-pure graph; the theme.test.ts mock pattern covers the native seam
+   (the suite's subjects never call it). */
+vi.mock("expo-secure-store", () => ({
+  getItemAsync: vi.fn(async () => null),
+  setItemAsync: vi.fn(async () => undefined),
+}));
 
 import {
   ExportEntryFragment,
@@ -389,10 +397,10 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
   it("SettingsScreen: the Import row starts App's flow; Share backup rides the OS sheet; the backups list restores by name", () => {
     const view = src("../ui/SettingsScreen.tsx");
     expect(view).toContain("onPress={onImportStart}");
-    expect(view).toContain("dataTools.importBackup");
-    expect(view).toContain("dataTools.shareBackup");
+    expect(view).toContain("t.dataTools.importBackup");
+    expect(view).toContain("t.dataTools.shareBackup");
     expect(view).toContain('dispatch("restoreBackup"');
-    expect(view).toContain("dataTools.restored(backup.name)");
+    expect(view).toContain("t.dataTools.restored(backup.name)");
     expect(view).toContain("onVaultMutation()");
     // The restore's toast rides the extracted Toast surface.
     expect(view).toContain("<Toast toast={toast} onDismiss={dismiss} />");
@@ -402,10 +410,10 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     const view = src("../ui/ImportSheet.tsx");
     expect(view).toContain('dispatch("importBackupPreview"');
     expect(view).toContain('dispatch("importBackup", { mode, json: draft.text }');
-    expect(view).toContain("dataTools.contains(");
-    expect(view).toContain("dataTools.replaceDiscards(");
-    expect(view).toContain("dataTools.preImportNote");
-    expect(view).toContain("dataTools.imported(");
+    expect(view).toContain("t.dataTools.contains(");
+    expect(view).toContain("t.dataTools.replaceDiscards(");
+    expect(view).toContain("t.dataTools.preImportNote");
+    expect(view).toContain("t.dataTools.imported(");
     expect(view).toContain('apply("merge")');
     expect(view).toContain('apply("replace")');
     // A fragment is not a vault: Replace-everything is withheld.
@@ -439,7 +447,7 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     expect(stringsFile).not.toContain("shareEmail:");
     expect(stringsFile).not.toContain("messageNoApp:");
     // The share backup row keeps the plaintext warning beneath it.
-    expect(src("../ui/SettingsScreen.tsx")).toContain("strings.export.plaintextWarning");
+    expect(src("../ui/SettingsScreen.tsx")).toContain("t.strings.export.plaintextWarning");
   });
 
   it("§111.3: the type set — five kinds, the brand pair, the document distinction (Build Session 26: the LUCIDE swap — the pack's marks flow through ui/icons.tsx, and the brand pair is the STROKE color now: dark:text-brandNight)", () => {
@@ -483,14 +491,14 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     const row = src("../ui/EntryRow.tsx");
     expect(row).toContain("onLongPress={onLongPress}");
     expect(home).toContain("<ActionCard ");
-    expect(home).toContain("quick.actionCopy");
+    expect(home).toContain("t.quick.actionCopy");
     expect(home).toContain("onTogglePin(dispatch, actionRow)");
-    expect(home).toContain("quick.actionEdit");
+    expect(home).toContain("t.quick.actionEdit");
     expect(home).toContain("handleRowDelete(actionRow)");
     // Back closes the card first.
     expect(home).toContain("if (actionRow !== null) {");
     // The card is shared with the sheet (one component, two surfaces).
-    expect(src("../ui/QuickSheet.tsx")).toContain('<ActionCard closeLabel={quick.close}');
+    expect(src("../ui/QuickSheet.tsx")).toContain('<ActionCard closeLabel={t.quick.close}');
   });
 
   it("§119 (Session 26 part 2): the consumers' text pseudo-glyphs are retired — every drawn-character stand-in (‹ › × ✓ + ▾ ▸ ≡) renders the pack's marks, imported by name from ui/icons.tsx", () => {

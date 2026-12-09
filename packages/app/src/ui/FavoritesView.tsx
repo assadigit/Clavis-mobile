@@ -63,7 +63,7 @@ export function FavoritesView({
    * carries the category breadcrumb). */
   const rows = useMemo(
     () => model.rows.filter((r) => r.pinned).sort((a, b) => a.name.localeCompare(b.name)),
-    odel],
+    [model],
   );
 
   useEffect(() => {

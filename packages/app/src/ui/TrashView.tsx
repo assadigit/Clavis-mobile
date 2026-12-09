@@ -17,7 +17,7 @@
  * why — the LibraryHome precedent).
  *
  * The library-UX round: the view's title rides its own strings section
- * (trashView.title) — the retired nav tab no longer carries it.
+ * (t.trashView.title) — the retired nav tab no longer carries it.
  */
 
 import { useCallback } from "react";
@@ -27,7 +27,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { strings, trashView } from "../strings";
+import { useStrings } from "../strings";
 import type { LibraryModel, TrashRow } from "../core/libraryModel";
 
 export function TrashView({
@@ -41,6 +41,8 @@ export function TrashView({
   /** The shell's refresh — every mutation re-reads the model everywhere. */
   onChanged: () => void;
 }) {
+  const t = useStrings();
+
   const top = useTopAlignedScroll();
   const { toast, show, dismiss } = useToast();
 
@@ -59,9 +61,9 @@ export function TrashView({
           show(message);
           return;
         }
-        show(typeof r["error"] === "string" ? (r["error"] as string) : trashView.failed);
+        show(typeof r["error"] === "string" ? (r["error"] as string) : t.trashView.failed);
       } catch {
-        show(trashView.failed);
+        show(t.trashView.failed);
       }
     },
     [dispatch, onChanged, show],
@@ -69,15 +71,15 @@ export function TrashView({
 
   const restore = useCallback(
     (row: TrashRow) =>
-      run("restoreEntry", { kind: row.kind, id: row.id }, strings.trash.restored(row.name)),
+      run("restoreEntry", { kind: row.kind, id: row.id }, t.strings.trash.restored(row.name)),
     [run],
   );
   const purge = useCallback(
     (row: TrashRow) =>
-      run("purgeEntry", { kind: row.kind, id: row.id }, strings.trash.purged(row.name)),
+      run("purgeEntry", { kind: row.kind, id: row.id }, t.strings.trash.purged(row.name)),
     [run],
   );
-  const empty = useCallback(() => run("emptyTrash", {}, strings.trash.emptied), [run]);
+  const empty = useCallback(() => run("emptyTrash", {}, t.strings.trash.emptied), [run]);
 
   return (
     <View className="flex-1 gap-3 px-4 py-4">
@@ -88,17 +90,17 @@ export function TrashView({
           accessibilityRole="header"
           className="text-xl font-semibold text-ink dark:text-ink-night"
         >
-          {trashView.title}
+          {t.trashView.title}
         </Text>
         {model.trashRows.length > 0 && !model.readOnly ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={trashView.emptyTrash}
+            accessibilityLabel={t.trashView.emptyTrash}
             onPress={empty}
             className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
-              {trashView.emptyTrash}
+              {t.trashView.emptyTrash}
             </Text>
           </Pressable>
         ) : null}
@@ -123,7 +125,7 @@ export function TrashView({
         ListEmptyComponent={
           <View className="flex-1 items-center justify-center gap-1 py-12">
             <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-              {trashView.emptyHint}
+              {t.trashView.emptyHint}
             </Text>
           </View>
         }
@@ -149,9 +151,11 @@ function TrashRowCard({
   onRestore: () => void;
   onPurge: () => void;
 }) {
+  const t = useStrings();
+
   // The ISO date (YYYY-MM-DD) — stable, Latin digits (§88's numerals rule).
   const deletedOn = row.deletedAt.slice(0, 10);
-  const meta = `${row.kind === "group" ? trashView.kindGroup : trashView.kindItem} · ${trashView.deletedOn(deletedOn)}`;
+  const meta = `${row.kind === "group" ? t.trashView.kindGroup : t.trashView.kindItem} · ${t.trashView.deletedOn(deletedOn)}`;
   return (
     <View className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 dark:border-line-night dark:bg-surface-night">
       <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
@@ -168,20 +172,20 @@ function TrashRowCard({
         <>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={trashView.restore}
+            accessibilityLabel={t.trashView.restore}
             onPress={onRestore}
             className="min-h-11 items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
           >
-            <Text className="text-sm font-medium text-brand">{trashView.restore}</Text>
+            <Text className="text-sm font-medium text-brand">{t.trashView.restore}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={trashView.deleteForever}
+            accessibilityLabel={t.trashView.deleteForever}
             onPress={onPurge}
             className="min-h-11 items-center justify-center rounded-lg px-2 active:opacity-80"
           >
             <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
-              {trashView.deleteForever}
+              {t.trashView.deleteForever}
             </Text>
           </Pressable>
         </>

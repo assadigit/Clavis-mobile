@@ -58,7 +58,7 @@ import {
   type SortMode,
   type TreeRow,
 } from "../core/libraryTree";
-import { library, tree as treeStrings } from "../strings";
+import { useStrings } from "../strings";
 import type { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
 
@@ -187,6 +187,8 @@ function DragGrip({
   onDragMove: (pageX: number, pageY: number) => void;
   onDragEnd: (completed: boolean) => void;
 }) {
+  const t = useStrings();
+
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /* armed: the press landed, the hold is pending; started: the hold landed
    * and the drag is live (moves now hit-test). */
@@ -252,7 +254,7 @@ function DragGrip({
   return (
     <View
       accessibilityRole="button"
-      accessibilityLabel={treeStrings.dragGrip(name)}
+      accessibilityLabel={t.tree.dragGrip(name)}
       className="min-h-11 min-w-11 items-center justify-center"
       {...handlers.panHandlers}
     >
@@ -267,6 +269,8 @@ function DragGrip({
 }
 
 export function TreeList(props: TreeListProps) {
+  const t = useStrings();
+
   const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onManualSortNeeded, showToast, top } = props;
 
   /* Session-only expand state — starts fully expanded, never written to
@@ -555,10 +559,10 @@ export function TreeList(props: TreeListProps) {
             showToast(action.toast);
             onModelChanged();
           } else {
-            showToast(typeof r["error"] === "string" ? (r["error"] as string) : library.moveFailed);
+            showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.library.moveFailed);
           }
         } catch {
-          showToast(library.moveFailed);
+          showToast(t.library.moveFailed);
         }
         return;
       }
@@ -573,21 +577,21 @@ export function TreeList(props: TreeListProps) {
     if (subfolderOf === null) return;
     const name = subfolderName.trim();
     if (name === "") {
-      showToast(treeStrings.subfolderNameEmpty);
+      showToast(t.tree.subfolderNameEmpty);
       return;
     }
     try {
       const r = dispatch("createCategory", { name, parentId: subfolderOf.id });
       if (r["ok"] === true) {
-        showToast(treeStrings.subfolderCreated(name, subfolderOf.name));
+        showToast(t.tree.subfolderCreated(name, subfolderOf.name));
         setSubfolderOf(null);
         setSubfolderName("");
         onModelChanged();
       } else {
-        showToast(typeof r["error"] === "string" ? (r["error"] as string) : treeStrings.subfolderFailed);
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.tree.subfolderFailed);
       }
     } catch {
-      showToast(treeStrings.subfolderFailed);
+      showToast(t.tree.subfolderFailed);
     }
   }, [subfolderOf, subfolderName, dispatch, showToast, onModelChanged]);
 
@@ -678,9 +682,10 @@ export function TreeList(props: TreeListProps) {
             }`}
             /* The library-UX round: subfolders indent by their depth —
              * "Folder Main" and "Folder-sub" finally read as parent and
-             * child (the owner's sketch). */
+             * child (the owner's sketch). §120: paddingStart — the indent
+             * follows the layout direction (mirrored under RTL). */
             style={{
-              paddingLeft: 12 + item.depth * INDENT_PER_LEVEL,
+              paddingStart: 12 + item.depth * INDENT_PER_LEVEL,
               ...(isDragged ? { opacity: 0.6 } : undefined),
             }}
           >
@@ -703,7 +708,7 @@ export function TreeList(props: TreeListProps) {
                 {item.name}
               </Text>
               <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
-                {treeStrings.folderCount(item.count)}
+                {t.tree.folderCount(item.count)}
               </Text>
             </View>
             <DragGrip
@@ -729,7 +734,7 @@ export function TreeList(props: TreeListProps) {
         {expandable ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={item.expanded ? treeStrings.collapse(row.name) : treeStrings.expand(row.name)}
+            accessibilityLabel={item.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
             onPress={() => toggle(row.id)}
             className="min-h-11 min-w-6 items-center justify-center"
           >
@@ -798,12 +803,12 @@ export function TreeList(props: TreeListProps) {
     landing === null
       ? null
       : landing.kind === "before"
-        ? treeStrings.landingBefore(landing.anchorName)
+        ? t.tree.landingBefore(landing.anchorName)
         : landing.kind === "after"
-          ? treeStrings.landingAfter(landing.anchorName)
+          ? t.tree.landingAfter(landing.anchorName)
           : landing.kind === "into"
-            ? treeStrings.landingInto(landing.anchorName)
-            : treeStrings.landingRoot;
+            ? t.tree.landingInto(landing.anchorName)
+            : t.tree.landingRoot;
   /* The dock position: the chip centers on the landing slot's top edge
    * (a "before" gap), the row's bottom edge (an "after" gap), or in
    * the row's middle (an "Into"). */
@@ -848,7 +853,7 @@ export function TreeList(props: TreeListProps) {
               {previewName}
             </Text>
             {landingLabel !== null ? (
-              <View className="ml-1 flex-row items-center gap-1 rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
+              <View className="ms-1 flex-row items-center gap-1 rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
                 <Text numberOfLines={1} className="text-xs font-medium text-brand dark:text-brand-night">
                   {landingLabel}
                 </Text>
@@ -883,7 +888,7 @@ export function TreeList(props: TreeListProps) {
               }`}
             >
               <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-                {treeStrings.rootDrop}
+                {t.tree.rootDrop}
               </Text>
             </View>
           ) : undefined
@@ -891,7 +896,7 @@ export function TreeList(props: TreeListProps) {
         ListEmptyComponent={
           <View className="flex-1 items-center justify-center gap-4 py-12">
             <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-              {library.noResultsPlain}
+              {t.library.noResultsPlain}
             </Text>
           </View>
         }
@@ -911,11 +916,11 @@ export function TreeList(props: TreeListProps) {
         <View className="flex-1 items-center justify-center bg-scrim px-8 dark:bg-scrim-night">
           <View className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
             <Text className="text-base font-semibold text-ink dark:text-ink-night">
-              {subfolderOf !== null ? treeStrings.newSubfolderTitle(subfolderOf.name) : ""}
+              {subfolderOf !== null ? t.tree.newSubfolderTitle(subfolderOf.name) : ""}
             </Text>
             <TextInput
-              accessibilityLabel={treeStrings.subfolderPlaceholder}
-              placeholder={treeStrings.subfolderPlaceholder}
+              accessibilityLabel={t.tree.subfolderPlaceholder}
+              placeholder={t.tree.subfolderPlaceholder}
               value={subfolderName}
               onChangeText={setSubfolderName}
               autoCorrect={false}
@@ -927,19 +932,19 @@ export function TreeList(props: TreeListProps) {
             <View className="flex-row justify-end gap-2">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={treeStrings.subfolderCancel}
+                accessibilityLabel={t.tree.subfolderCancel}
                 onPress={() => setSubfolderOf(null)}
                 className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
               >
-                <Text className="text-base text-ink dark:text-ink-night">{treeStrings.subfolderCancel}</Text>
+                <Text className="text-base text-ink dark:text-ink-night">{t.tree.subfolderCancel}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={treeStrings.subfolderCreate}
+                accessibilityLabel={t.tree.subfolderCreate}
                 onPress={createSubfolder}
                 className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
               >
-                <Text className="text-base font-medium text-onBrand">{treeStrings.subfolderCreate}</Text>
+                <Text className="text-base font-medium text-onBrand">{t.tree.subfolderCreate}</Text>
               </Pressable>
             </View>
           </View>

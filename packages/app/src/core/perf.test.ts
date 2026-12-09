@@ -170,8 +170,8 @@ describe("perf — the wiring scan (§100, D36 source discipline)", () => {
     // The card renders ONLY in instrumented builds (the bundle-time flag).
     expect(settings).toContain("perfEnabled()");
     // Its copy comes from the strings seam (D47 discipline), never literals.
-    expect(settings).toContain("perfStrings.diagnostics");
-    expect(settings).toContain("perfStrings.protocolHint");
+    expect(settings).toContain("t.perf.diagnostics");
+    expect(settings).toContain("t.perf.protocolHint");
     expect(settings).toContain('name: "app-entry"');
     expect(settings).toContain('name: "boot-visible"');
     expect(settings).toContain('name: "list-interactive"');

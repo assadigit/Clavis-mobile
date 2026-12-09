@@ -247,9 +247,9 @@ describe("§112 the wiring scan (D36 source discipline)", () => {
     expect(view).toContain('run("restoreEntry"');
     expect(view).toContain('run("purgeEntry"');
     expect(view).toContain('run("emptyTrash"');
-    expect(view).toContain("strings.trash.restored");
-    expect(view).toContain("strings.trash.purged");
-    expect(view).toContain("strings.trash.emptied");
+    expect(view).toContain("t.strings.trash.restored");
+    expect(view).toContain("t.strings.trash.purged");
+    expect(view).toContain("t.strings.trash.emptied");
   });
 
   it("the trash list wires the §89 measured top-pin (both halves, same element)", () => {
@@ -263,11 +263,11 @@ describe("§112 the wiring scan (D36 source discipline)", () => {
     expect(shell).toContain("<QuickSheet");
     expect(shell).toContain("<EditorSheet");
     expect(shell).toContain("<TrashView");
-    expect(shell).toContain("accessibilityLabel={quick.summon}");
-    expect(shell).toContain("tabs.home");
-    expect(shell).toContain("tabs.favorites");
-    expect(shell).toContain("tabs.settings");
-    expect(shell).toContain("tabs.recent");
+    expect(shell).toContain("accessibilityLabel={t.quick.summon}");
+    expect(shell).toContain("t.tabs.home");
+    expect(shell).toContain("t.tabs.favorites");
+    expect(shell).toContain("t.tabs.settings");
+    expect(shell).toContain("t.tabs.recent");
   });
 
   it("back returns to Home from the other tabs, and to Settings from its trash sub-view (§3.2, tab-shaped)", () => {

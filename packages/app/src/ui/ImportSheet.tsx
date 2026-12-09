@@ -241,7 +241,7 @@ export function ImportSheet({
   );
 }
 
-/* ── the pieces ───────────────────────────────────────────────────────── */
+/* ── the pieces ─────────────────────────────────────────────────────────── */
 
 function SheetText({ text }: { text: string }) {
   return <Text className="text-base text-ink dark:text-ink-night">{text}</Text>;

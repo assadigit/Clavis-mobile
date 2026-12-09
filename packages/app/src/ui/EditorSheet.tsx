@@ -60,7 +60,7 @@ import { EntryTile } from "./TypeGlyph";
 import { IcCheck, IcChevronLeft, IcChevronRight, IcPlus, IcX } from "./icons";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { editorDirty, editorFields, editorToasts, strings } from "../strings";
+import { useStrings } from "../strings";
 
 /* ── the targets ────────────────────────────────────────────────────────── */
 
@@ -123,6 +123,8 @@ export function EditorSheet({
   onClose,
   onSaved,
 }: EditorSheetProps) {
+  const t = useStrings();
+
   const isItem = target.mode === "newItem" || target.mode === "editItem" || target.mode === "newMember";
   const isFolder = target.mode === "newFolder";
 
@@ -230,14 +232,14 @@ export function EditorSheet({
   );
 
   const title = isFolder
-    ? editorFields.newFolder
+    ? t.editorFields.newFolder
     : target.mode === "editItem"
-      ? editorFields.editItem
+      ? t.editorFields.editItem
       : target.mode === "editGroup"
-        ? editorFields.editGroup
+        ? t.editorFields.editGroup
         : target.mode === "newGroup"
-          ? editorFields.newGroup
-          : editorFields.newItem;
+          ? t.editorFields.newGroup
+          : t.editorFields.newItem;
 
   const nameOk = name.trim() !== "";
   const valueOk = !isItem || value.trim() !== "";
@@ -245,7 +247,7 @@ export function EditorSheet({
 
   const save = () => {
     if (!canSave) {
-      setError(nameOk ? editorFields.valueRequired : editorFields.nameRequired);
+      setError(nameOk ? t.editorFields.valueRequired : t.editorFields.nameRequired);
       return;
     }
     setSaving(true);
@@ -255,10 +257,10 @@ export function EditorSheet({
       if (r["ok"] === true) {
         onSaved(
           target.mode === "newFolder"
-            ? editorToasts.folderAdded(name.trim())
+            ? t.editorToasts.folderAdded(name.trim())
             : target.mode === "editItem" || target.mode === "editGroup"
-              ? editorToasts.saved(name.trim())
-              : editorToasts.added(name.trim()),
+              ? t.editorToasts.saved(name.trim())
+              : t.editorToasts.added(name.trim()),
         );
         return; // the caller closes the sheet
       }
@@ -361,12 +363,12 @@ export function EditorSheet({
         <View className="flex-row items-center justify-between gap-2 border-b border-line px-4 pb-3 pt-12 dark:border-line-night">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={strings.editor.cancel}
+            accessibilityLabel={t.strings.editor.cancel}
             /* §114: Cancel is a close path — it funnels through the guard. */
             onPress={requestClose}
             className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
           >
-            <Text className="text-base font-medium text-brand">{strings.editor.cancel}</Text>
+            <Text className="text-base font-medium text-brand">{t.strings.editor.cancel}</Text>
           </Pressable>
           <Text
             accessibilityRole="header"
@@ -377,7 +379,7 @@ export function EditorSheet({
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={strings.editor.save}
+            accessibilityLabel={t.strings.editor.save}
             onPress={save}
             disabled={!canSave}
             className={`min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80 ${
@@ -385,7 +387,7 @@ export function EditorSheet({
             }`}
           >
             <Text className="text-base font-medium text-onBrand">
-              {saving ? editorFields.saving : strings.editor.save}
+              {saving ? t.editorFields.saving : t.strings.editor.save}
             </Text>
           </Pressable>
         </View>
@@ -444,10 +446,10 @@ export function EditorSheet({
             ) : null}
 
             <View className="gap-2">
-              <FieldLabel>{editorFields.name}</FieldLabel>
+              <FieldLabel>{t.editorFields.name}</FieldLabel>
               <TextInput
-                accessibilityLabel={editorFields.name}
-                placeholder={editorFields.namePlaceholder}
+                accessibilityLabel={t.editorFields.name}
+                placeholder={t.editorFields.namePlaceholder}
                 value={name}
                 onChangeText={setName}
                 autoCapitalize="sentences"
@@ -458,10 +460,10 @@ export function EditorSheet({
             {/* §88: the icon — one emoji per entry, the full picker set. */}
             {isFolder ? null : (
               <View className="gap-2">
-                <FieldLabel>{editorFields.icon}</FieldLabel>
+                <FieldLabel>{t.editorFields.icon}</FieldLabel>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={editorFields.icon}
+                  accessibilityLabel={t.editorFields.icon}
                   onPress={() => setIconPickerOpen(true)}
                   className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
                 >
@@ -469,7 +471,7 @@ export function EditorSheet({
                     <Text className="text-xl">{icon}</Text>
                   ) : (
                     <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-                      {editorFields.iconChangeHint}
+                      {t.editorFields.iconChangeHint}
                     </Text>
                   )}
                   <IcChevronRight
@@ -483,10 +485,10 @@ export function EditorSheet({
             {isItem ? (
               <>
                 <View className="gap-2">
-                  <FieldLabel hint={editorFields.keyHint}>{editorFields.key}</FieldLabel>
+                  <FieldLabel hint={t.editorFields.keyHint}>{t.editorFields.key}</FieldLabel>
                   <TextInput
-                    accessibilityLabel={editorFields.key}
-                    placeholder={editorFields.keyPlaceholder}
+                    accessibilityLabel={t.editorFields.key}
+                    placeholder={t.editorFields.keyPlaceholder}
                     value={key}
                     onChangeText={setKey}
                     autoCorrect={false}
@@ -496,10 +498,10 @@ export function EditorSheet({
                   />
                 </View>
                 <View className="gap-2">
-                  <FieldLabel>{editorFields.value}</FieldLabel>
+                  <FieldLabel>{t.editorFields.value}</FieldLabel>
                   <TextInput
-                    accessibilityLabel={editorFields.value}
-                    placeholder={editorFields.valuePlaceholder}
+                    accessibilityLabel={t.editorFields.value}
+                    placeholder={t.editorFields.valuePlaceholder}
                     value={value}
                     onChangeText={setValue}
                     autoCorrect={false}
@@ -510,10 +512,10 @@ export function EditorSheet({
                   />
                 </View>
                 <View className="gap-2">
-                  <FieldLabel>{editorFields.note}</FieldLabel>
+                  <FieldLabel>{t.editorFields.note}</FieldLabel>
                   <TextInput
-                    accessibilityLabel={editorFields.note}
-                    placeholder={editorFields.notePlaceholder}
+                    accessibilityLabel={t.editorFields.note}
+                    placeholder={t.editorFields.notePlaceholder}
                     value={note}
                     onChangeText={setNote}
                     multiline
@@ -526,15 +528,15 @@ export function EditorSheet({
             {isFolder ? null : (
               <>
                 <View className="gap-2">
-                  <FieldLabel>{editorFields.category}</FieldLabel>
+                  <FieldLabel>{t.editorFields.category}</FieldLabel>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={editorFields.category}
+                    accessibilityLabel={t.editorFields.category}
                     onPress={() => setPickerOpen(true)}
                     className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
                   >
                     <Text className="text-base text-ink dark:text-ink-night">
-                      {categoryName ?? editorFields.noneCategory}
+                      {categoryName ?? t.editorFields.noneCategory}
                     </Text>
                     <IcChevronRight
                       className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
@@ -544,10 +546,10 @@ export function EditorSheet({
                 </View>
 
                 <View className="gap-2">
-                  <FieldLabel>{editorFields.tags}</FieldLabel>
+                  <FieldLabel>{t.editorFields.tags}</FieldLabel>
                   <TextInput
-                    accessibilityLabel={editorFields.tags}
-                    placeholder={editorFields.tagsPlaceholder}
+                    accessibilityLabel={t.editorFields.tags}
+                    placeholder={t.editorFields.tagsPlaceholder}
                     value={tagsText}
                     onChangeText={setTagsText}
                     autoCorrect={false}
@@ -565,10 +567,10 @@ export function EditorSheet({
              * Name + Value + Key left empty, the fields carrying the rest. */}
             {isItem ? (
               <View className="gap-2">
-                <FieldLabel hint={editorFields.customFieldsHint}>{editorFields.customFields}</FieldLabel>
+                <FieldLabel hint={t.editorFields.customFieldsHint}>{t.editorFields.customFields}</FieldLabel>
                 {fields.length === 0 ? (
                   <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-                    {editorFields.customFieldsEmpty}
+                    {t.editorFields.customFieldsEmpty}
                   </Text>
                 ) : (
                   fields.map((f, i) => (
@@ -578,8 +580,8 @@ export function EditorSheet({
                     >
                       <View className="flex-row items-center gap-2">
                         <TextInput
-                          accessibilityLabel={`${editorFields.fieldName} ${i + 1}`}
-                          placeholder={editorFields.fieldNamePlaceholder}
+                          accessibilityLabel={`${t.editorFields.fieldName} ${i + 1}`}
+                          placeholder={t.editorFields.fieldNamePlaceholder}
                           value={f.name}
                           onChangeText={(text) =>
                             setFields((rows) => rows.map((row, j) => (j === i ? { ...row, name: text } : row)))
@@ -589,7 +591,7 @@ export function EditorSheet({
                         />
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={editorFields.removeField(f.name, i)}
+                          accessibilityLabel={t.editorFields.removeField(f.name, i)}
                           onPress={() => setFields((rows) => rows.filter((_, j) => j !== i))}
                           className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
                         >
@@ -600,8 +602,8 @@ export function EditorSheet({
                         </Pressable>
                       </View>
                       <TextInput
-                        accessibilityLabel={`${editorFields.fieldValuePlaceholder} ${f.name || i + 1}`}
-                        placeholder={editorFields.fieldValuePlaceholder}
+                        accessibilityLabel={`${t.editorFields.fieldValuePlaceholder} ${f.name || i + 1}`}
+                        placeholder={t.editorFields.fieldValuePlaceholder}
                         value={f.value}
                         onChangeText={(text) =>
                           setFields((rows) => rows.map((row, j) => (j === i ? { ...row, value: text } : row)))
@@ -617,13 +619,13 @@ export function EditorSheet({
                 )}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={editorFields.addField}
+                  accessibilityLabel={t.editorFields.addField}
                   onPress={() => setFields((rows) => [...rows, { name: "", value: "" }])}
                   className="min-h-11 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <IcPlus className="h-4 w-4 text-brand" accessibilityElementsHidden />
                   <Text className="text-base font-medium text-brand dark:text-brand">
-                    {editorFields.addField}
+                    {t.editorFields.addField}
                   </Text>
                 </Pressable>
               </View>
@@ -632,13 +634,13 @@ export function EditorSheet({
             {isItem ? (
               <View className="flex-row items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2 dark:border-line-night dark:bg-surface-night">
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                  {editorFields.secret}
+                  {t.editorFields.secret}
                 </Text>
                 <TokenSwitch
                   value={isSecret}
                   onValueChange={setIsSecret}
                   dark={dark}
-                  label={editorFields.secret}
+                  label={t.editorFields.secret}
                 />
               </View>
             ) : null}
@@ -646,13 +648,13 @@ export function EditorSheet({
             {target.mode === "newMember" ? null : (
               <View className="flex-row items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2 dark:border-line-night dark:bg-surface-night">
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                  {editorFields.pinned}
+                  {t.editorFields.pinned}
                 </Text>
                 <TokenSwitch
                   value={pinned}
                   onValueChange={setPinned}
                   dark={dark}
-                  label={editorFields.pinned}
+                  label={t.editorFields.pinned}
                 />
               </View>
             )}
@@ -665,20 +667,20 @@ export function EditorSheet({
              * mobile-shaped (three buttons, role=radio). */}
             {isItem ? (
               <View className="gap-2">
-                <FieldLabel>{editorFields.visibility}</FieldLabel>
+                <FieldLabel>{t.editorFields.visibility}</FieldLabel>
                 <View className="flex-row gap-2">
                   {(
                     [
-                      { level: "masked", label: editorFields.visibilityMasked, note: editorFields.visibilityMaskedNote },
-                      { level: "partial", label: editorFields.visibilityPartial, note: editorFields.visibilityPartialNote },
-                      { level: "full", label: editorFields.visibilityFull, note: editorFields.visibilityFullNote },
+                      { level: "masked", label: t.editorFields.visibilityMasked, note: t.editorFields.visibilityMaskedNote },
+                      { level: "partial", label: t.editorFields.visibilityPartial, note: t.editorFields.visibilityPartialNote },
+                      { level: "full", label: t.editorFields.visibilityFull, note: t.editorFields.visibilityFullNote },
                     ] as const
                   ).map((opt) => (
                     <Pressable
                       key={opt.level}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: visibility === opt.level }}
-                      accessibilityLabel={`${editorFields.visibility}: ${opt.label}`}
+                      accessibilityLabel={`${t.editorFields.visibility}: ${opt.label}`}
                       onPress={() => setVisibility(opt.level)}
                       className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
                         visibility === opt.level
@@ -700,7 +702,7 @@ export function EditorSheet({
                 </View>
                 {visibility !== "masked" ? (
                   <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-                    {visibility === "partial" ? editorFields.visibilityHintPartial : editorFields.visibilityHintFull}
+                    {visibility === "partial" ? t.editorFields.visibilityHintPartial : t.editorFields.visibilityHintFull}
                   </Text>
                 ) : null}
               </View>
@@ -716,14 +718,14 @@ export function EditorSheet({
         {guard === "confirming" ? (
           <ConfirmDialog
             dark={dark}
-            title={strings.editor.dirtyCloseTitle}
-            cancelLabel={editorDirty.keepEditing}
-            confirmLabel={editorDirty.discard}
+            title={t.strings.editor.dirtyCloseTitle}
+            cancelLabel={t.editorDirty.keepEditing}
+            confirmLabel={t.editorDirty.discard}
             onCancel={() => setGuard((g) => nextGuardState(g, { type: "keepEditing" }))}
             onConfirm={() => setGuard((g) => nextGuardState(g, { type: "discard" }))}
           >
             <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-              {editorDirty.body(name.trim() !== "" ? name.trim() : title)}
+              {t.editorDirty.body(name.trim() !== "" ? name.trim() : title)}
             </Text>
           </ConfirmDialog>
         ) : null}
@@ -749,6 +751,8 @@ function CategoryPicker({
   onCreated: (category: LibraryCategory) => void;
   onBack: () => void;
 }) {
+  const t = useStrings();
+
   const [creating, setCreating] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -787,7 +791,7 @@ function CategoryPicker({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={editorFields.pickCategory}
+        accessibilityLabel={t.editorFields.pickCategory}
         onPress={onBack}
         className="min-h-11 flex-row items-center gap-0.5 self-start rounded-lg px-3 active:opacity-80"
       >
@@ -796,7 +800,7 @@ function CategoryPicker({
           accessibilityElementsHidden
         />
         <Text className="text-base font-medium text-brand dark:text-brandNight">
-          {editorFields.pickCategory}
+          {t.editorFields.pickCategory}
         </Text>
       </Pressable>
 
@@ -810,7 +814,7 @@ function CategoryPicker({
       ) : null}
 
       <PickerRow
-        label={editorFields.noneCategory}
+        label={t.editorFields.noneCategory}
         glyph="none"
         selected={selected === null}
         onPress={() => onPick(null)}
@@ -828,8 +832,8 @@ function CategoryPicker({
       {creating ? (
         <View className="gap-2 rounded-lg border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night">
           <TextInput
-            accessibilityLabel={editorFields.newFolder}
-            placeholder={editorFields.name}
+            accessibilityLabel={t.editorFields.newFolder}
+            placeholder={t.editorFields.name}
             value={folderName}
             onChangeText={setFolderName}
             autoCapitalize="sentences"
@@ -837,16 +841,16 @@ function CategoryPicker({
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={editorFields.addFolder}
+            accessibilityLabel={t.editorFields.addFolder}
             onPress={addFolder}
             className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
           >
-            <Text className="text-base font-medium text-onBrand">{editorFields.addFolder}</Text>
+            <Text className="text-base font-medium text-onBrand">{t.editorFields.addFolder}</Text>
           </Pressable>
         </View>
       ) : (
         <PickerRow
-          label={editorFields.newFolderInline}
+          label={t.editorFields.newFolderInline}
           glyph="new"
           selected={false}
           onPress={() => setCreating(true)}

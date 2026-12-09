@@ -62,7 +62,7 @@ import { TokenSwitch } from "./TokenSwitch";
 import { IcChevronRight, IcTrash2 } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
-import { appName, dataTools, perf as perfStrings, resetData, settingsContent, settingsLock, strings } from "../strings";
+import { appName, useLocale, useStrings, type Locale } from "../strings";
 
 /** One settings section: the uppercase micro header + its card. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -112,6 +112,8 @@ export function SettingsScreen({
   /** The effective dark flag (the Switch's token side). */
   dark: boolean;
 }) {
+  const t = useStrings();
+
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -146,7 +148,7 @@ export function SettingsScreen({
     const outcome = await onExport();
     setExporting(false);
     if (!outcome.ok) {
-      setExportError(settingsContent.exportFailed);
+      setExportError(t.settingsContent.exportFailed);
     }
   };
 
@@ -159,12 +161,12 @@ export function SettingsScreen({
       if (r["ok"] === true) {
         setModel(getModel());
         onVaultMutation();
-        show(dataTools.restored(backup.name));
+        show(t.dataTools.restored(backup.name));
         return;
       }
-      show(typeof r["error"] === "string" ? (r["error"] as string) : dataTools.restoreFailed);
+      show(typeof r["error"] === "string" ? (r["error"] as string) : t.dataTools.restoreFailed);
     } catch {
-      show(dataTools.restoreFailed);
+      show(t.dataTools.restoreFailed);
     }
   };
 
@@ -185,22 +187,34 @@ export function SettingsScreen({
         setResetOpen(false);
         setModel(getModel());
         onVaultMutation();
-        show(resetData.erasedToast);
+        show(t.resetData.erasedToast);
         return;
       }
-      show(typeof r["error"] === "string" ? (r["error"] as string) : resetData.resetFailed);
+      show(typeof r["error"] === "string" ? (r["error"] as string) : t.resetData.resetFailed);
     } catch {
-      show(resetData.resetFailed);
+      show(t.resetData.resetFailed);
     } finally {
       setResetWorking(false);
     }
   };
 
   const themeChoices: ReadonlyArray<{ label: string; pref: ThemePref }> = [
-    { label: settingsContent.themeSystem, pref: "system" },
-    { label: settingsContent.themeLight, pref: "light" },
-    { label: settingsContent.themeDark, pref: "dark" },
+    { label: t.settingsContent.themeSystem, pref: "system" },
+    { label: t.settingsContent.themeLight, pref: "light" },
+    { label: t.settingsContent.themeDark, pref: "dark" },
   ];
+
+  /* §120 (the bilingual round): the Language row — the Appearance section's
+   *  own picker pattern (English / فارسی, each in its own script in either
+   *  mode), plus the honest restart notice whenever the choice moved off
+   *  the locale this process started with (Android applies layout direction
+   *  at process start; the words re-render live). */
+  const { locale, setLocale: chooseLocale, bootLocale } = useLocale();
+  const localeChoices: ReadonlyArray<{ label: string; value: Locale }> = [
+    { label: t.settingsContent.languageEn, value: "en" },
+    { label: t.settingsContent.languageFa, value: "fa" },
+  ];
+  const localeNeedsRestart = locale !== bootLocale;
 
   const liveItems = model.rows.filter((r) => r.kind === "item").length;
   const liveGroups = model.rows.filter((r) => r.kind === "group").length;
@@ -212,7 +226,7 @@ export function SettingsScreen({
           accessibilityRole="header"
           className="text-xl font-semibold text-ink dark:text-ink-night"
         >
-          {settingsLock.title}
+          {t.settingsLock.title}
         </Text>
 
         {/* §89: onLayout + minHeight — Settings rarely runs short, but the
@@ -224,7 +238,7 @@ export function SettingsScreen({
           contentContainerStyle={[{ gap: 16, paddingBottom: 32 }, top.contentContainerStyle]}
         >
           {/* ── Appearance ── */}
-          <Section title={settingsContent.appearance}>
+          <Section title={t.settingsContent.appearance}>
             <View className="flex-row gap-2 p-3">
               {themeChoices.map((choice) => {
                 const active = themePref === choice.pref;
@@ -255,24 +269,62 @@ export function SettingsScreen({
             </View>
           </Section>
 
+          {/* ── Language (§120: the bilingual round; the Appearance section's
+              own picker pattern, the honest restart notice beneath) ── */}
+          <Section title={t.settingsContent.language}>
+            <View className="flex-row gap-2 p-3">
+              {localeChoices.map((choice) => {
+                const active = locale === choice.value;
+                return (
+                  <Pressable
+                    key={choice.value}
+                    accessibilityRole="button"
+                    accessibilityLabel={choice.label}
+                    onPress={() => chooseLocale(choice.value)}
+                    className={`h-11 flex-1 items-center justify-center rounded-full border active:opacity-80 ${
+                      active
+                        ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                        : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                    }`}
+                  >
+                    <Text
+                      className={
+                        active
+                          ? "text-sm font-medium text-brand"
+                          : "text-sm text-ink dark:text-ink-night"
+                      }
+                    >
+                      {choice.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {localeNeedsRestart ? (
+              <Text className="px-4 pb-3 text-sm text-ink-muted dark:text-ink-muted-night">
+                {t.settingsContent.languageRestartNotice}
+              </Text>
+            ) : null}
+          </Section>
+
           {/* ── Vault (the library-UX round adds the recovery row) ── */}
-          <Section title={settingsContent.vault}>
+          <Section title={t.settingsContent.vault}>
             <View className="flex-row items-center justify-between gap-3 px-4 py-2">
               <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                {strings.settings.showLast4}
+                {t.strings.settings.showLast4}
               </Text>
               <TokenSwitch
                 value={model.showLast4}
                 onValueChange={toggleLast4}
                 dark={dark}
-                label={strings.settings.showLast4}
+                label={t.strings.settings.showLast4}
               />
             </View>
             {/* The retired nav tab's new home: Trash & recovery, the §5.7
              *  entry point with its count badge riding the row. */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={settingsContent.trashRow}
+              accessibilityLabel={t.settingsContent.trashRow}
               onPress={onOpenTrash}
               className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line px-4 active:opacity-80 dark:border-line-night"
             >
@@ -282,7 +334,7 @@ export function SettingsScreen({
                   accessibilityElementsHidden
                 />
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                  {settingsContent.trashRow}
+                  {t.settingsContent.trashRow}
                 </Text>
               </View>
               <View className="flex-row items-center gap-2">
@@ -303,17 +355,17 @@ export function SettingsScreen({
 
           {/* ── Data tools (§113: Import joins Share; read-only hides the
            *  import — it writes; Share only reads) ── */}
-          <Section title={settingsContent.dataTools}>
+          <Section title={t.settingsContent.dataTools}>
             {model.readOnly ? null : (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={dataTools.importBackup}
+                accessibilityLabel={t.dataTools.importBackup}
                 onPress={onImportStart}
                 disabled={importBusy}
                 className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
               >
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                  {dataTools.importBackup}
+                  {t.dataTools.importBackup}
                 </Text>
                 {importBusy ? (
                   <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
@@ -327,13 +379,13 @@ export function SettingsScreen({
             )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={dataTools.shareBackup}
+              accessibilityLabel={t.dataTools.shareBackup}
               onPress={() => void runExport()}
               disabled={exporting}
               className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
             >
               <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                {dataTools.shareBackup}
+                {t.dataTools.shareBackup}
               </Text>
               {exporting ? (
                 <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
@@ -346,7 +398,7 @@ export function SettingsScreen({
             </Pressable>
           </Section>
           <Text className="px-1 text-xs text-ink-muted dark:text-ink-muted-night">
-            {strings.export.plaintextWarning}
+            {t.strings.export.plaintextWarning}
           </Text>
           {exportError !== null ? (
             <View
@@ -361,11 +413,11 @@ export function SettingsScreen({
 
           {/* ── Backups (§113: the sealed snapshots, oldest first; a flat
            *  column inside this screen's own scroller — no nested scroll) ── */}
-          <Section title={model.backups.length > 0 ? dataTools.backupsCount(model.backups.length) : dataTools.backups}>
+          <Section title={model.backups.length > 0 ? t.dataTools.backupsCount(model.backups.length) : t.dataTools.backups}>
             {model.backups.length === 0 ? (
               <View className="px-4 py-3">
                 <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-                  {dataTools.noBackups}
+                  {t.dataTools.noBackups}
                 </Text>
               </View>
             ) : (
@@ -384,14 +436,14 @@ export function SettingsScreen({
            *  between Backups and About, the desktop's own order; a write
            *  affordance, so read-only vaults hide it) ── */}
           {model.readOnly ? null : (
-            <Section title={strings.settings.reset.title}>
+            <Section title={t.strings.settings.reset.title}>
               <View className="gap-2 px-4 py-3">
                 <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-                  {resetData.description}
+                  {t.resetData.description}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={resetData.eraseButton}
+                  accessibilityLabel={t.resetData.eraseButton}
                   onPress={() => {
                     setAlsoResetSettings(false);
                     setResetOpen(true);
@@ -399,7 +451,7 @@ export function SettingsScreen({
                   className="min-h-11 self-start items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
                 >
                   <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
-                    {resetData.eraseButton}
+                    {t.resetData.eraseButton}
                   </Text>
                 </Pressable>
               </View>
@@ -407,11 +459,11 @@ export function SettingsScreen({
           )}
 
           {/* ── About ── */}
-          <Section title={settingsContent.about}>
+          <Section title={t.settingsContent.about}>
             <View className="gap-1 px-4 py-3">
               <Text className="text-base text-ink dark:text-ink-night">
-                {settingsContent.entries(liveItems)} · {settingsContent.groups(liveGroups)} ·{" "}
-                {settingsContent.folders(model.categories.length)}
+                {t.settingsContent.entries(liveItems)} · {t.settingsContent.groups(liveGroups)} ·{" "}
+                {t.settingsContent.folders(model.categories.length)}
               </Text>
               <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
                 {appName} {APP_VERSION}
@@ -426,18 +478,18 @@ export function SettingsScreen({
            *  exports the flag. Rows are this-launch cold-start numbers from
            *  core/perf.ts; §0.5 holds — timestamps only, never values. */}
           {perfEnabled() ? (
-            <Section title={perfStrings.diagnostics}>
+            <Section title={t.perf.diagnostics}>
               <View className="gap-2 px-4 py-3">
                 {(
                   [
-                    { label: perfStrings.appEntry, name: "app-entry" },
-                    { label: perfStrings.bootVisible, name: "boot-visible" },
-                    { label: perfStrings.listInteractive, name: "list-interactive" },
+                    { label: t.perf.appEntry, name: "app-entry" },
+                    { label: t.perf.bootVisible, name: "boot-visible" },
+                    { label: t.perf.listInteractive, name: "list-interactive" },
                     /* §16/§100: the Quick sheet's marks (wired with Phase 1)
                      * — the owner reads the sheet budget (§3.5: first frame
                      *  ≤ 350 ms) at the v0.12.0 gate. */
-                    { label: perfStrings.quickSheetOpen, name: "quick-sheet-open" },
-                    { label: perfStrings.quickFirstFrame, name: "quick-first-frame" },
+                    { label: t.perf.quickSheetOpen, name: "quick-sheet-open" },
+                    { label: t.perf.quickFirstFrame, name: "quick-first-frame" },
                   ] as const
                 ).map((row) => {
                   const delta = perfDelta(row.name);
@@ -453,7 +505,7 @@ export function SettingsScreen({
                   );
                 })}
                 <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-                  {perfStrings.protocolHint}
+                  {t.perf.protocolHint}
                 </Text>
               </View>
             </Section>
@@ -467,9 +519,9 @@ export function SettingsScreen({
       {resetOpen ? (
         <ConfirmDialog
           dark={dark}
-          title={resetData.modalTitle}
-          cancelLabel={strings.editor.cancel}
-          confirmLabel={resetData.confirmButton}
+          title={t.resetData.modalTitle}
+          cancelLabel={t.strings.editor.cancel}
+          confirmLabel={t.resetData.confirmButton}
           disabled={resetWorking}
           onCancel={() => {
             if (!resetWorking) setResetOpen(false);
@@ -477,14 +529,14 @@ export function SettingsScreen({
           onConfirm={runReset}
         >
           <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-            {resetData.erasesTitle}
+            {t.resetData.erasesTitle}
           </Text>
           <View className="gap-1">
             {(
               [
-                resetData.bulletEntries,
-                resetData.bulletDeletionMemory,
-                resetData.bulletBackups(model.backups.length),
+                t.resetData.bulletEntries,
+                t.resetData.bulletDeletionMemory,
+                t.resetData.bulletBackups(model.backups.length),
               ] as const
             ).map((bullet) => (
               <Text
@@ -497,21 +549,21 @@ export function SettingsScreen({
             ))}
           </View>
           <View className="gap-1">
-            <Text className="text-sm text-ink dark:text-ink-night">{resetData.keepLine}</Text>
+            <Text className="text-sm text-ink dark:text-ink-night">{t.resetData.keepLine}</Text>
             <View className="flex-row items-center justify-between gap-3">
               <Text className="flex-1 text-sm text-ink-muted dark:text-ink-muted-night">
-                {resetData.alsoResetSettings}
+                {t.resetData.alsoResetSettings}
               </Text>
               <TokenSwitch
                 value={alsoResetSettings}
                 onValueChange={setAlsoResetSettings}
                 dark={dark}
-                label={resetData.alsoResetSettings}
+                label={t.resetData.alsoResetSettings}
               />
             </View>
           </View>
           <Text className="text-xs text-dangerText dark:text-dangerText-night">
-            {strings.settings.reset.confirm}
+            {t.strings.settings.reset.confirm}
           </Text>
         </ConfirmDialog>
       ) : null}
@@ -535,6 +587,8 @@ function BackupRowCard({
   readOnly: boolean;
   onRestore: () => void;
 }) {
+  const t = useStrings();
+
   const takenOn = backup.takenAt.slice(0, 10);
   return (
     <View className="min-h-14 flex-row items-center gap-3 border-b border-line px-4 dark:border-line-night">
@@ -543,17 +597,17 @@ function BackupRowCard({
           {backup.name}
         </Text>
         <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
-          {takenOn} · {dataTools.bytes(backup.sizeBytes)}
+          {takenOn} · {t.dataTools.bytes(backup.sizeBytes)}
         </Text>
       </View>
       {readOnly ? null : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={dataTools.restore}
+          accessibilityLabel={t.dataTools.restore}
           onPress={onRestore}
           className="min-h-11 items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
         >
-          <Text className="text-sm font-medium text-brand">{dataTools.restore}</Text>
+          <Text className="text-sm font-medium text-brand">{t.dataTools.restore}</Text>
         </Pressable>
       )}
     </View>

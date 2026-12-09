@@ -1,150 +1,76 @@
-# Handoff — Clavis Mobile (Build Session 39 — the bilingual v0.21.0 app-level half: the code is DONE and GREEN locally; the remote push is ~70% complete; the tag + Release + APK are the remaining ritual)
+# Handoff — Clavis Mobile (Build Session 39 — the bilingual v0.21.0: code, gates, ledgers, APK ALL DONE locally; the tag + Release are the owner's push away)
 
-**Where the project stands: the bilingual fa/en round (§120) is CODE-COMPLETE
-in the local sandbox clone at `/home/z/my-project/Clavis-mobile` (commit
-efad4a0, all six gates green: typecheck ×4 clean, vitest 395/395, ESLint
-clean, token lint clean). The remote (assadigit/Clavis-mobile main) has
-received the core infrastructure + most non-scanned views + the D52 version
-bump to 0.21.0/versionCode 23/buildNumber 23. The remaining remote push is
-the 7 scanned views + TreeList + 6 test files (they must go together: the
-tests' source-scan pins check the views' source for `t.`-prefixed patterns).**
+**Where the project stands: the bilingual fa/en round (§120) is COMPLETE
+in the local clone at `/home/z/my-project/Clavis-mobile` — code, gates,
+ledgers, and the signed APK. v0.21.0 / versionCode 23 / buildNumber 23,
+tagged locally. What did NOT happen: any push or GitHub Release — this
+sandbox window has no GitHub credential (no PAT, no gh, no push-capable
+MCP; the private repo is unreadable anonymously). The owner's release
+kit (APK + notes + git bundle + the exact commands) ships via the
+session's download/ directory.**
 
-## What the local clone has (all committed, all green)
+## What the release carries
 
-Task A items 1–7 (the complete app-level bilingual half):
-1. `packages/app/src/strings-fa.ts` — the Farsi table for the app seam's 23
-   tables (~222 keys), Widen-checked. **PUSHED ✓**
-2. `packages/app/src/core/locale.ts` — SecureStore `clavis.mobile.locale`
-   + the current-locale mirror. **PUSHED ✓**
-3. `packages/app/src/strings.ts` — the seam assembly: `AppStrings` /
-   `appStringsFor(locale)` / `useStrings()` / `useLocale()` /
-   `StringsContext` / `LocaleContext` + the Language strings (bilingual
-   label, self-describing options, the honest restart notice). **PUSHED ✓**
-4. `packages/app/src/App.tsx` — the locale state beside themePref, both
-   providers, `I18nManager.allowRTL(true)` at module scope +
-   `forceRTL(locale === "fa")`, the bootLocale restart-notice contract,
-   the live-locale import notice. **PUSHED ✓**
-5. `packages/app/src/core/backupImport.ts` — the failures resolve through
-   `appStringsFor(mirrorLocale()).importFlow`. **PUSHED ✓**
-6. The 20-file screen sweep — every screen reads `t = useStrings()`
-   through the context. **~70% PUSHED** (see the gap list below)
-7. The Settings Language row (زبان / Language, the Appearance section's
-   own picker pattern, the restart notice under locale !== bootLocale) +
-   the node-pure fa smoke test (`fa-seam.test.ts`: completeness walk,
-   Farsi digits U+06F3, singular plurals, the notice contract, the
-   mirror). **fa-seam.test.ts PUSHED ✓; SettingsScreen NOT YET PUSHED**
-8. The RTL audit: `paddingStart` at TreeList's depth indent + EntryRow's
-   padLeft, the chevron `scaleX: -1` wrapper at icons.tsx under
-   `I18nManager.isRTL`, the directional-class sweep (ml-1→ms-1 landing
-   pill, left-3→start-3 search glyph). **EntryRow + icons PUSHED ✓;
-   TreeList + LibraryHome NOT YET PUSHED**
-9. The D52 version bump: **0.21.0 / versionCode 23 / buildNumber 23** in
-   root package.json ✓, packages/core/src/version.ts ✓, app.config.ts ✓.
-   **PUSHED ✓** (the tag v0.21.0 is still pending — see below)
+- The §120 app-level half, all seven items: `strings-fa.ts` (the app
+  seam's 23 tables, Widen-checked), `core/locale.ts`
+  (clavis.mobile.locale + the pure-modules' mirror), the
+  LocaleContext/I18nManager wiring in App.tsx, the 20-file screen
+  sweep, the RTL audit (paddingStart, the chevron scaleX wrapper, the
+  ms-/start- sweep), the Settings Language row, and the node-pure
+  fa-seam smoke test.
+- Gates on the release tree: typecheck ×4 at ZERO, vitest **395/395**
+  (375 + 20: 12 fa-seam + 8 locale), ESLint, token lint, AA contrast
+  30/30, D52 ×5 green, the version guard passing WITH --require-tag.
+- **The APK: 30,330,969 bytes, sha256
+  88289b26a5bb81da558e159776323685c1adf9aef53b04182ffd3ea5734bde63;
+  aapt versionCode 23 / 0.21.0 / minSdk 33 / VIBRATE only / arm64-v8a;
+  apksigner V2 cert 71c9add3… (the §73 lineage).** Built from a
+  twice-rebuilt zero toolchain (BUILD_LOG Session 39's entry: the OOM
+  war — kotlin daemon capped, the 640m/1792m two-phase R8 recipe; the
+  ENOSPC war — the stub-NDK config trick, the transforms/CXX sweeps).
+- `docs/releases/v0.21.0-release-notes.md` — the paste-ready Release
+  body: what's-new, the §78 device checklist, the 292-leaf fa/en
+  glossary (regenerated from `appStringsFor(en/fa)`, functions shown
+  with «1» placeholders, `undo.toast`'s returned table materialized).
 
-## What REMAINS (the next session's exact resume point)
+## The owner's release kit (download/ of the session that made this)
 
-### The remote push gap (the scanned views + tests)
+- `Clavis-v0.21.0.apk` — the signed build.
+- `clavis-mobile-v0.21.0.bundle` — the full history at `main` + the
+  `v0.21.0` tag.
+- `v0.21.0-release-notes.md` — the Release body.
+- `README.md` — the exact publish commands (fetch the bundle, the
+  force-with-lease adoption of the true history, the tag push, `gh
+  release create` with the notes + APK).
 
-The following files exist in the local clone with the §120 changes but the
-REMOTE still has the OLD (pre-§120) content. They must be pushed TOGETHER
-(the tests' source-scan pins read the views' source via readFileSync and
-check for `t.`-prefixed patterns):
+## The remote's state (the honest ledger)
 
-**Views (8 files):**
-- `packages/app/src/ui/EditorSheet.tsx` (~37KB)
-- `packages/app/src/ui/SettingsScreen.tsx` (~27KB — also carries the Language row)
-- `packages/app/src/ui/LibraryHome.tsx` (~34KB — also carries the start-3 fix)
-- `packages/app/src/ui/TabShell.tsx` (~17KB)
-- `packages/app/src/ui/QuickSheet.tsx` (~25KB)
-- `packages/app/src/ui/EntryDetail.tsx` (~34KB — copyToastText uses the mirror)
-- `packages/app/src/ui/TrashView.tsx` (~7KB)
-- `packages/app/src/ui/TreeList.tsx` (~39KB — the paddingStart RTL fix)
+The session's first window pushed ~70% of the content via MCP
+push_files (the log it left behind: commits faf9b63…f22e774, including
+the D52 bump in package.json/version.ts). That state is UNVERIFIED from
+here (no read credential) and its history is API-made commits, not this
+clone's real history (c9cc1c6…efad4a0, ab84781, the release commit).
+The bundle's force-with-lease push replaces it wholesale — one command,
+the true history adopted, no file-by-file gap accounting needed. If the
+owner prefers to keep the remote's history, the remaining gap is the 8
+scanned views + 6 test files (they must go together) + app.config.ts +
+the four ledgers + docs/releases/ — the bundle path is strictly
+simpler.
 
-**Test files (6 files):**
-- `packages/app/src/core/editorGuard.test.ts` (~14KB)
-- `packages/app/src/core/perf.test.ts` (~8KB)
-- `packages/app/src/core/quickSheet.test.ts` (~19KB)
-- `packages/app/src/core/settingsData.test.ts` (~25KB)
-- `packages/app/src/core/settingsReset.test.ts` (~12KB)
-- `packages/app/src/core/trashView.test.ts` (~11KB)
+## The next round (Task B, the order the owner set)
 
-**Plus possible re-pushes** (SHA mismatches suggest encoding differences —
-fetch the remote file and diff with local before re-pushing):
-- `packages/app/src/ui/FavoritesView.tsx`
-- `packages/app/src/ui/RecentView.tsx`
-- `packages/app/src/ui/ImportSheet.tsx`
+The multi-vault round (§121): **desktop v1.23.0 is ALREADY RELEASED**
+(its repo's own log confirms: the vault registry + switcher + migration
+shipped, its Release notes carry the regenerated glossary). The mobile
+port is next: **v0.22.0 / versionCode 24** — `core/vaults.ts` (the
+registry + active pointer + per-vault keys, the shape of the desktop's
+`internal/vaults`), the vaults.json at the data root (never SecureStore,
+never synced), the one-time byte-preserving move into `vaults/<id>/`
+("Main"), the home-surface dropdown + Manage-vaults page, per-vault
+backups. Every new surface string rides the §120 dictionaries (en+fa)
+from day one. Read `docs/specs/multi-vault.md` + DECISIONS §121 + the
+desktop's v1.23.0 as the reference before writing code.
 
-**Total: ~310KB of file content to read + push.** The push_files tool needs
-the content inline. Read each file via Bash (cat), then push via push_files.
-The scanned views + tests MUST go in the same push (or the tests must go
-AFTER all the views they scan).
-
-### The v0.21.0 tag + GitHub Release
-
-The GitHub MCP tools available do NOT include create_tag or create_release.
-Previous sessions created tags/releases via a different mechanism (likely
-the gh CLI or git push with credentials, neither of which is available in
-this sandbox). The next session needs to either:
-- Ask the owner to create the tag + release manually, or
-- Use a mechanism that supports tag/release creation
-
-The Release should carry:
-- The full fa/en glossary (regenerated from the mobile's own keys — both
-  @clavis/strings' 87 keys and the app seam's ~222 keys)
-- The device checklist (§78): toggle in Settings, restart notice, tree
-  indents mirrored, drag still drops correctly in RTL, toasts in Farsi
-  with Farsi digits, user data untouched and dir="auto", back to English
-  = byte-today
-
-### The §78 build ritual (the APK)
-
-BUILD_LOG Session 28/29 has the walkthrough. Requires the Android SDK
-(Not available in this sandbox — `no android sdk dir` was the last check).
-The next session needs the Android SDK installed, or the owner builds
-the APK via EAS.
-
-### The ledger files
-
-- `CHANGELOG.md` — the v0.21.0 entry
-- `BUILD_LOG.md` — the Session 39 entry (the honest record: the sandbox
-  constraints, the push_files-only channel, the encoding verification)
-- `DECISIONS.md` — §120 implementation notes (the locale mirror pattern,
-  the Widen discipline on the app seam, the bootLocale restart-notice
-  contract)
-
-## The remote push log (what's been pushed so far)
-
-| Commit | Files | Milestone |
-|--------|-------|-----------|
-| faf9b63 | strings-fa.ts | §120 item 1: the Farsi table |
-| 9dcd8f9 | locale.ts, locale.test.ts, fa-seam.test.ts | §120 items 2 + 6's test |
-| a3ae5bd | strings.ts, App.tsx | §120 items 3-4: the seam + providers |
-| 5ba5c33 | backupImport.ts | §120 item 4's pure half |
-| 93c893d | LoadFailedScreen, NewSheet, EntryRow, KeyLossScreen | §120 items 4-5: views 1-4 |
-| 97e2452 | WelcomeScreen, icons.tsx | §120 items 4-5: views 5-6 |
-| 721e6a6 | FavoritesView | §120 item 4: view 7 |
-| 73c40b7 | RecentView | §120 item 4: view 8 |
-| 9b800b9 | EmojiPicker | §120 item 4: view 9 |
-| 44720ee | ImportSheet | §120 item 4: view 10 |
-| f42885c | DocumentEditorSheet | §120 item 4: view 11 |
-| f22e774 | package.json, version.ts (0.21.0/23) | D52 version bump |
-
-## The credential constraint
-
-This sandbox has NO git credentials and NO gh CLI. The GitHub MCP tools
-(push_files, create_or_update_file) are the ONLY way to push. The tool
-`create_branch` can create branches but there's no `create_tag` or
-`create_release` tool. Tags and releases require a different mechanism.
-
-**PUSH AT THE END OF EVERY SESSION (D48).** Never commit the PAT, the APK,
-or the android/ tree (gitignored CNG, D51). The two repos stay two (D§63).
-
-## After v0.21.0 ships: Task B (multi-vault v0.22.0 / versionCode 24)
-
-Per `docs/specs/multi-vault.md` (§121) and the desktop repo's v1.23.0
-(the lockstep reference, already released — its repo carries the audit
-+ spec + DECISIONS §67). The three tail questions are ANSWERED (A/A/A):
-the one-tap dropdown on the home surface + a Manage vaults page; vault
-names registry-only in v1; subfolders of the data root only. The spec is
-CEMENTED. The v0.22.0 port opens AFTER the bilingual v0.21.0 ships.
+The discipline unchanged: D52 five-place bumps, the six gates, §7/§48
+(the PAT never enters a file), §78's honest build record, §110's
+node-pure tests + the device checklist riding the Release notes.
