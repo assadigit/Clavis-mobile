@@ -2233,3 +2233,25 @@ cold-start numbers (unmeasured, no device session); iOS (§63).
   — the v0.21 flow: non-destructive graft, Release + asset, the
   server-served digest check). **NOT VERIFIED:** anything on a device;
   iOS (§63).
+
+## Build Session 40 addendum — round 4 (the same day, fresh box): the OOM diagnosis closed, the build re-flown
+
+- THE RECYCLE between messages ate the working box (commits safe on the
+  remote — fetched back to 5a5cd55; the from-zero toolchain rebuilt;
+  vitest sanity 408/408 on the restored tree). The fresh upper layer
+  gave 7.2G of quota — the disk war of rounds 1–3 dissolved.
+- ROUNDS 1–3's autopsy: ALL OOM (dmesg: `Out of memory: Killed process
+  (java)`, the clang++ 688M stack beside the daemons). Phase 2's
+  "Gradle build daemon disappeared unexpectedly" + an hour lost to
+  ORPHANED Kotlin daemons that read as "alive" (2 daemons × 512m,
+  <1% CPU, zero writes in 8 minutes — the wedge signature: check
+  `find -newermt`, not `ps`). THE FIX (in scripts/build-all.sh now):
+  `pkill -f kotlin-daemon` between the phases, phase 2 at 1536m (not
+  1792m — the 512m×2 daemon stack beside it killed the box twice), and
+  `kotlin.compiler.execution.strategy=in-process` for phase 2.
+- ROUND 4 was IN FLIGHT at this reply's cutoff (phase 1 compiling, the
+  daemon healthy); its completion lands the APK in download/ by the
+  script itself (aapt + apksigner verified, build/apk-facts.json
+  written). The next message's resume order is in download/README.md:
+  the APK check → the tag push → create-release.py (patched for
+  v0.22.0) → this ledger's resolution.
