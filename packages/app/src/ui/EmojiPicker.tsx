@@ -20,7 +20,7 @@ import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import dataByGroup from "unicode-emoji-json/data-by-group.json";
-import { emojiPicker, editorFields } from "../strings";
+import { useStrings } from "../strings";
 
 /** One dataset category, pruned to what a phone grid wants. */
 interface EmojiCategory {
@@ -54,6 +54,8 @@ export function EmojiPickerLevel({
   onClear: () => void;
   onBack: () => void;
 }) {
+  const t = useStrings();
+
   const [tab, setTab] = useState(0);
   /* §89: the measured top-pin — a sparse category (few emojis) must pin
    * to the top of the picker body, same rule as every scroller. */
@@ -66,17 +68,17 @@ export function EmojiPickerLevel({
     <View className="flex-1">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={emojiPicker.title}
+        accessibilityLabel={t.emojiPicker.title}
         onPress={onBack}
         className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
       >
-        <Text className="text-base font-medium text-brand">‹ {emojiPicker.title}</Text>
+        <Text className="text-base font-medium text-brand">‹ {t.emojiPicker.title}</Text>
       </Pressable>
 
       {/* the "No icon" row — back to the entry-type glyph */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={emojiPicker.none}
+        accessibilityLabel={t.emojiPicker.none}
         onPress={onClear}
         className={`min-h-12 flex-row items-center gap-3 rounded-lg border px-4 active:opacity-80 ${
           selected === ""
@@ -92,7 +94,7 @@ export function EmojiPickerLevel({
               : "flex-1 text-base text-ink dark:text-ink-night"
           }
         >
-          {emojiPicker.none}
+          {t.emojiPicker.none}
         </Text>
         {selected === "" ? <Text className="text-base font-medium text-brand">✓</Text> : null}
       </Pressable>
@@ -158,7 +160,7 @@ export function EmojiPickerLevel({
         ListEmptyComponent={
           <View className="items-center py-12">
             <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-              {editorFields.iconNone}
+              {t.editorFields.iconNone}
             </Text>
           </View>
         }
