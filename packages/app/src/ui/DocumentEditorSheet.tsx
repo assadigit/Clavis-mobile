@@ -23,7 +23,7 @@ import type { LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { docEditor, editorDirty, editorToasts, quick, strings } from "../strings";
+import { useStrings } from "../strings";
 
 /** The save-failure fallback when the core's error string is unusable. */
 const SAVE_FAILED = "Could not save. Try again.";
@@ -49,6 +49,8 @@ export function DocumentEditorSheet({
   /** A successful save — the caller toasts, refreshes, and closes. */
   onSaved: (message: string) => void;
 }) {
+  const t = useStrings();
+
   /* The document is fetched ONCE on mount (getGroupDocument — the state
    * snapshot never carries it, D12); the draft dies with the sheet. */
   const [initial, setInitial] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export function DocumentEditorSheet({
     try {
       const r = dispatch("setGroupDocument", { id: row.id, document: draft });
       if (r["ok"] === true) {
-        onSaved(editorToasts.saved(row.name));
+        onSaved(t.editorToasts.saved(row.name));
         return; // the caller closes the sheet
       }
       setError(typeof r["error"] === "string" ? (r["error"] as string) : SAVE_FAILED);
@@ -119,7 +121,7 @@ export function DocumentEditorSheet({
     const text = draft ?? "";
     const chars = [...text].length;
     const lines = text === "" ? 0 : text.split("\n").length;
-    return docEditor.stats(chars, lines);
+    return t.docEditor.stats(chars, lines);
   }, [draft]);
 
   return (
@@ -131,39 +133,39 @@ export function DocumentEditorSheet({
           <View className="flex-row items-center justify-between gap-2 border-b border-line px-4 pb-3 pt-12 dark:border-line-night">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={strings.editor.cancel}
+              accessibilityLabel={t.strings.editor.cancel}
               onPress={requestClose}
               className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
             >
-              <Text className="text-base font-medium text-brand">{strings.editor.cancel}</Text>
+              <Text className="text-base font-medium text-brand">{t.strings.editor.cancel}</Text>
             </Pressable>
             <Text
               accessibilityRole="header"
               numberOfLines={1}
               className="flex-1 text-center text-lg font-semibold text-ink dark:text-ink-night"
             >
-              {docEditor.title}
+              {t.docEditor.title}
             </Text>
             {isRich ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={quick.close}
+                accessibilityLabel={t.quick.close}
                 onPress={onClose}
                 className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
               >
-                <Text className="text-base font-medium text-brand">{quick.close}</Text>
+                <Text className="text-base font-medium text-brand">{t.quick.close}</Text>
               </Pressable>
             ) : (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={strings.editor.save}
+                accessibilityLabel={t.strings.editor.save}
                 onPress={save}
                 disabled={!canSave}
                 className={`min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80 ${
                   canSave ? "" : "opacity-50"
                 }`}
               >
-                <Text className="text-base font-medium text-onBrand">{strings.editor.save}</Text>
+                <Text className="text-base font-medium text-onBrand">{t.strings.editor.save}</Text>
               </Pressable>
             )}
           </View>
@@ -188,7 +190,7 @@ export function DocumentEditorSheet({
                 accessibilityRole="alert"
                 className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
               >
-                <Text className="text-sm text-ink dark:text-ink-night">{docEditor.richNote}</Text>
+                <Text className="text-sm text-ink dark:text-ink-night">{t.docEditor.richNote}</Text>
               </View>
               <View className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
                 <Text selectable className="text-base text-ink dark:text-ink-night">
@@ -217,7 +219,7 @@ export function DocumentEditorSheet({
               ) : null}
               <View className="rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night">
                 <TextInput
-                  accessibilityLabel={docEditor.title}
+                  accessibilityLabel={t.docEditor.title}
                   value={draft}
                   onChangeText={setDraft}
                   autoCorrect={false}
@@ -236,9 +238,9 @@ export function DocumentEditorSheet({
         {guardOpen ? (
           <ConfirmDialog
             dark={dark}
-            title={strings.editor.dirtyCloseTitle}
-            cancelLabel={editorDirty.keepEditing}
-            confirmLabel={editorDirty.discard}
+            title={t.strings.editor.dirtyCloseTitle}
+            cancelLabel={t.editorDirty.keepEditing}
+            confirmLabel={t.editorDirty.discard}
             onCancel={() => setGuardOpen(false)}
             onConfirm={() => {
               setGuardOpen(false);
@@ -246,7 +248,7 @@ export function DocumentEditorSheet({
             }}
           >
             <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-              {editorDirty.body(row.name)}
+              {t.editorDirty.body(row.name)}
             </Text>
           </ConfirmDialog>
         ) : null}
