@@ -1,83 +1,71 @@
-# Handoff — Clavis Mobile (Build Session 40 — v0.22.0 IS SHIPPED via the designed fallback: pushed, tagged, released, asset verified — the runner armed but billing-walled; the §122 custom-sort round + the آیتم جدید restructure are live)
+# Handoff — Clavis Mobile (Build Session 41 — v0.23.0 IS SHIPPED: the multi-vault round, the mobile half of §121 in lockstep with the desktop's v1.23.0; the option the owner asked for is live on the device)
 
-**Where the project stands: v0.22.0 / versionCode 24 / buildNumber 24 is
-RELEASED.** The §122 code tree (aa3fa3c — the gated 408/408 tree) was built,
-verified, tagged and released by the §123 pipeline's designed fallback: a
-capable box running the repo's own scripts. **Release 476071282 is live
-at https://github.com/assadigit/Clavis-mobile/releases/tag/v0.22.0** with the signed APK attached (`app-release.apk`,
-30,339,837 bytes, sha256 5b5471e742b8d688b20a1fdc955ca95de961c3e1a9c6c22d9aaf711b2a032980) — the server-served asset digest
-byte-identical to the build, releases/latest returning v0.22.0. The tag
-v0.22.0 sits on the release tree (the D52 guard green with `--require-tag`);
-aapt read versionCode 24 / 0.22.0 / minSdk
-33 / arm64-v8a / INTERNET absent (D9); apksigner V2 cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359…
-(the §73 lineage — installs over every prior release). The never-started
-runner flight (zero minutes billed): https://github.com/assadigit/Clavis-mobile/actions/runs/48432626903; the flying tree
-516adb5424223f01c9276e5b781be432d195e6ae.
+**Where the project stands: v0.23.0 / versionCode 25 / buildNumber 25 is
+RELEASED.** The §124 tree (0f12fcb — the §124 code beneath it plus two
+repairs this session: the orphan sheet retired, the workflow copy un-wedged)
+was built, verified, tagged and released from this window's capable box.
+**Release 477462993 is live at
+https://github.com/assadigit/Clavis-mobile/releases/tag/v0.23.0** with the
+signed APK attached (`app-release.apk`, 30,373,305 bytes, sha256
+9eaadf4f01906ea54bf1888ea82c37c84ee88b80e8c68402af8f71db260e60a5) — the
+server-served asset digest byte-identical to the build, releases/latest
+returning v0.23.0. The tag v0.23.0 sits on the release tree (the D52 guard
+green with `--require-tag`); aapt read versionCode 25 / 0.23.0 / minSdk 33 /
+arm64-v8a / INTERNET absent (D9); apksigner V2 cert
+71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359… (the
+§73 lineage — installs over every prior release). The gates at the flying
+tree: typecheck ×4 ZERO, vitest 453/453, ESLint, token lint, AA contrast
+30/30.
 
-## The release pipeline is now repo infrastructure (§123)
+## What shipped (§124 — the multi-vault round)
 
-Every future release flies the same ritual from the repo's own source:
-`.github/workflows/release-v0.22.0.yml` + `scripts/build-all.sh` (the six
-gates, the production prebuild, the §40 memory guards, the
-aapt/apksigner verification) + `scripts/create-release.py` (the tag, the
-guard, the Release, the asset, the digest re-check) +
-`scripts/graft-ledgers.py` (the ledger append/rewrite — this file) +
-`scripts/report-status.py` (a failed run writes STATUS.md back to the
-repo; the repo is its own report channel). The trigger: the owner's Run
-button or a push touching `scripts/**` / the workflow file; the fallback:
-`bash scripts/build-all.sh` on any capable box. **v0.22.0 itself flew the
-fallback** — THE FIRST RUNNER FLIGHT NEVER STARTED: the account's Actions
-billing wall (the annotation, verbatim: "recent account payments have
-failed or your spending limit needs to be increased. Please check the
-'Billing & plans' section in your settings"). The owner's one-minute step
-is now that billing fix (GitHub Settings → Billing and plans → a payment
-method / the spending limit); until it is lifted, the runner bills zero
-minutes and any release rides a capable box — the same source either way.
-Copy the workflow for each new vX.Y.Z (bump the tag + title in the deploy
-step) — the D52 five-place guard refuses any mismatch.
+One Clavis, many vaults — the Obsidian model, Clavis-shaped. The registry
+(`core/vaults.ts` — vaults.json beside the vaults/ folders, device-local,
+never SecureStore, never synced), the one-time byte-preserving migration
+(the pre-migration backup first, the registry written last, idempotent —
+the existing vault becomes "Main", renamable), the per-vault key
+(one vault's dead key never locks the others), the per-vault export slug.
+The surface the owner could not find is now the home screen's own title:
+the Library header's appName is REPLACED by the vault chip (the active
+vault's name + chevron) — one tap opens the switcher sheet (the vaults
+list with the Active chip, «New vault…», «Manage vaults…»), the same door
+in Settings' Vault row. Switching drops the session and boots the chosen
+vault through the ONE shared open path; **«New vault…» names it and Create
+makes it and switches in one action** (a fresh key + folder + starter
+vault); rename/remove are registry-only with the refusals inline; the
+notices ride the §85 one-shot banner. The 24-leaf vaults.* table rides
+both languages («گاوصندوق» throughout).
 
-## What shipped (the §122 round — the code half's own record, unchanged)
+## The owner's device checklist (the honest gate — also rides the Release notes)
 
-The Custom sort (drag once → Custom, sticky; the override modal
-«ترتیب دلخواه جایگزین شود؟»; the folder-drag trap closed — planDrop's
-freeze + re-anchored drop) and the آیتم جدید restructure (نام آیتم +
-محتوای آیتم primary, کلید retired, یادداشت behind the sticky-note icon,
-«تنظیمات پیشرفته», the owner's visibility wordings, paddingBottom 64).
-Gates on the release tree: typecheck ×4 at ZERO, vitest **408/408**, ESLint,
-token lint, AA contrast 30/30, D52 ×5 green with `--require-tag`. The
-Release notes: `docs/releases/v0.22.0-release-notes.md` (what's-new, the
-§78 device checklist, the 295-leaf fa/en glossary).
+Install v0.23.0 over the current build (same signing key — no uninstall);
+the migrated first launch with its one-time banner; create a second vault,
+switch back and forth, per-vault backups with the vault-id filename,
+rename/remove with their refusal sentences; the same surfaces in فارسی.
 
-## The honest ledger for the record
+## The runner (§123) — a change in the weather
 
-- The APK war's boxes died twice; round 5 armed the runner (§123 — DECISIONS
-  carries the decision; BUILD_LOG Session 40 round 5 carries the flight's
-  facts). The runner's first flight never billed a minute (the billing
-  wall); the release flew from this window's capable box — the same window
-  that closed the last missing piece (the workflow file, via a PAT with the
-  workflow scope) also flew the fallback when the runner refused to start.
-- **NOT VERIFIED, as ever:** anything on a device — the owner's install IS
-  the device test (the v0.22.0 notes' checklist: install over the current
-  build, the Custom sort + override modal, the folder drag under A→Z, the
-  آیتم جدید form in both languages, user data untouched); iOS (§63).
+The billing wall is LIFTED: the workflow flights now START (three
+completed-failure runs on the record). The arming push's flight (run
+48673590522) failed with no step detail in the API and an empty log
+archive — a startup-class failure the OWNER should inspect in the Actions
+tab (Settings → Billing and plans is now about the spending limit, not a
+failed payment, if the annotation reappears). This release flew from the
+window's box regardless — the designed fallback; the pipeline's source
+(`.github/workflows/release-v0.23.0.yml` + `scripts/build-all.sh` +
+`scripts/create-release.py` + `scripts/report-status.py`) is unchanged and
+re-flyable from the Run button.
 
-## The next round (the order the owner set)
+## The next round (the owner picks)
 
-The multi-vault round (§121): **desktop v1.23.0 is ALREADY RELEASED** (the
-vault registry + switcher + migration shipped; its Release notes carry the
-regenerated glossary). The mobile port is next: **v0.23.0 / versionCode
-25** — `core/vaults.ts` (the registry + active pointer + per-vault keys,
-the shape of the desktop's `internal/vaults`), the vaults.json at the data
-root (never SecureStore, never synced), the one-time byte-preserving move
-into `vaults/<id>/` ("Main"), the home-surface dropdown + Manage-vaults
-page, per-vault backups. Every new surface string rides the §120
-dictionaries (en+fa) from day one. Read `docs/specs/multi-vault.md` +
-DECISIONS §121 + the desktop's v1.23.0 as the reference before writing
-code. When the round is green, bump D52's five places to 0.23.0/25/25 and
-copy the release workflow for v0.23.0 — the pipeline ships it (the runner
-if the billing wall is lifted by then; a capable box otherwise — the
-source is the same).
+The §121 multi-vault line is DONE on both platforms (desktop v1.23.0,
+mobile v0.23.0). The roadmap's open Phase 2 board (SPEC §12.1): the
+shared scan/merge home (§5.10's UI — the engine already ships in core), the
+zip import/export successors (D58 — replacing the folder-import/export
+deferred items), the block-screenshots toggle (§6.4, Android FLAG_SECURE),
+plus the §121 tail's documented v2 candidates (open-any-folder-as-vault,
+vault-to-vault entry copy). Read SPEC §12 + DECISIONS before writing code.
 
 The discipline unchanged: D52 five-place bumps, the six gates, §7/§48 (the
-PAT never enters a file), §78's honest build record, §110's node-pure
-tests + the device checklist riding the Release notes.
+PAT never enters a file), §78's honest build record, §110's node-pure tests
++ the device checklist riding the Release notes.

@@ -2326,3 +2326,82 @@ cold-start numbers (unmeasured, no device session); iOS (§63).
   the device test — the v0.22.0 notes' checklist: the Custom sort flow,
   the override modal, the folder-drag fix, the آیتم جدید form, both
   languages); iOS (§63).
+
+## Build Session 41 (v0.23.0) — 2026-12-10 (night) — the multi-vault release: the four walls of this window's box, the flight that converged
+
+The round's code half was already green at HEAD (§124's seven commits, the
+§121 round flown as the mobile half in lockstep with the desktop's v1.23.0):
+typecheck ×4 at zero, vitest 453/453, ESLint, token lint, AA 30/30, the D52
+four in-tree places at 0.23.0/25. What this session added: two tree repairs
+(the orphan VaultSwitcherSheet.tsx — a parallel window's uncoordinated
+"(1/5)" duplicate of the already-wired switcher, imported by nothing —
+retired at 5758cda; the v0.23.0 workflow copy's report step un-wedged at
+0f12fcb — its run: line had been uploaded at 18 spaces, invalid YAML, the
+Run-button flight could never parse) and the flight itself.
+
+**The four walls (honest, box-local — none of the workarounds touched a
+committed file):**
+
+1. **The disk (9.9G rootfs).** The full toolchain (SDK+NDK+JDK+gradle
+   caches+node_modules+the repo's build state) peaks at ~9.5G; every ENOSPC
+   mid-flight corrupted something new (a killed linker's SIGBUS, a ninja
+   whose state files could not be written, a settings evaluation whose node
+   resolution died). The flight converged by deleting dead weight in
+   stages (the NDK after the natives were done — then a partial reassembly
+   of exactly its toolchain pieces when the CMake configures proved they
+   were still read: source.properties, meta/abis.json (its absence made
+   AGP's CXX model default to minSdk 22 and fail the hermestooling prefab
+   check), the clang toolchain bin/sysroot and the clang builtin includes
+   whose absence broke ::size_t), and by keeping the last state of every
+   compile across interruptions.
+2. **Maven Central's 429s.** repo.maven.apache.org rate-limited this box's
+   IP on gradle's parallel resolution bursts. Box-local: a
+   $GRADLE_USER_HOME init.d script + node_modules gradle-file rewrites
+   pointing every mavenCentral() at Google's mirror of Central (the same
+   artifacts, the same digests) — the repo's own build files untouched.
+3. **The platform's node_modules GC.** The sandbox deletes node_modules
+   trees under disk pressure, unpredictably, killing mid-flight builds and
+   every incremental state under node_modules. The first counter (relocating
+   build outputs to a persistent store) converged only the Java/Kotlin
+   half; the natives needed the .cxx CMakeFiles/ ninja-state persistence
+   plus mtime normalization of the reinstalled sources (fresh mtimes
+   invalidate the PCH and everything under it). The final counter: the
+   workspace itself moved outside the GC's tree (the repo at a path of
+   byte-identical length so every binary state file kept its offsets),
+   after which no further wipes occurred and the build completed.
+4. **A truncated platform install.** The yes| sdkmanager pipe had died
+   under pipefail (SIGPIPE) leaving platforms/android-37.0 without
+   android.jar — AGP's lazy provider over it surfaces as "Cannot query the
+   value of this provider because it has no value available" at task-graph
+   time (the v0.22.0 flights never saw this because their SDK base image
+   carried the platform whole).
+
+**The flight:** once the walls were down, `:app:assembleRelease` completed
+in 3m19s (482 tasks: 112 executed, 9 from cache, 361 up-to-date — the
+natives all warm from the persistent stores). The verification: aapt
+package app.clavis.mobile / versionCode 25 / 0.23.0 / minSdk 33 /
+native-code arm64-v8a / INTERNET absent (D9); apksigner V2 cert
+71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359 (the §73
+lineage). The APK 30,373,305 bytes, sha256
+9eaadf4f01906ea54bf1888ea82c37c84ee88b80e8c68402af8f71db260e60a5. The
+gates re-ran green at the flying tree before the release half.
+
+**The release half:** main pushed (0f12fcb), then the repo's own
+scripts/create-release.py: the annotated tag v0.23.0 at 0f12fcb, the D52
+guard green with --require-tag, the tag pushed, Release 477462993 live with
+app-release.apk as asset 862826777, the server-served digest byte-identical
+to the build, releases/latest → v0.23.0.
+
+**The runner (§123):** the billing wall is LIFTED — the workflow flights
+now START (three completed-failure runs on the record, the latest
+48673590522 fired on the workflow-fix push itself). That run failed with no
+step detail in the API and an empty log archive — a startup-class failure
+left for the owner/next window to inspect in the Actions tab with fresh
+quota; the release flew from this box, the designed fallback.
+
+**NOT VERIFIED, as ever:** anything on a device — the owner's install IS
+the device test (the v0.23.0 notes' checklist: install over the current
+build, the migrated first launch with its one-time banner, create a second
+vault, switch back and forth, per-vault backups with the vault-id filename,
+rename/remove with their refusal sentences, both languages' surfaces).
+iOS (§63).

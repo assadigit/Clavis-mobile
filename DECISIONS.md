@@ -2696,3 +2696,72 @@ The implementation notes:
    owner's phone. iOS stays out of scope (§63). The billing wall is
    recorded in its own words, not paraphrased: this round shipped by the
    fallback box, and the record says so.
+
+## Build Session 41 (§124) — 2026-12-10 (night) — the multi-vault round ships: v0.23.0 / versionCode 25 — the mobile half of §121 in lockstep with the desktop's v1.23.0, the option the owner asked for live on the device
+
+1. **THE DECISION (and why):** the owner's ask ("I want to add a new option to clavis
+   mobile and desktop, which is being able to have different Vaults… easily clickable
+   and able to swap by a drop down menu", §121) — and the device report that started
+   this session ("I dont see any option for creating a vault") — is answered by the
+   §124 round: the registry (`core/vaults.ts`: vaults.json beside the vaults/ folders,
+   never SecureStore, never synced — it must survive a key loss; the defensive parse,
+   the Obsidian newest-opened rule, the per-device active pointer), the one-time
+   byte-preserving legacy migration (the pre-migration backup first, the moves tracked
+   for rollback, the registry written last, idempotent by construction), the per-vault
+   key (`clavis.envelope.key.<vaultId>` — one vault's dead key never locks the others,
+   D21 per vault), the export filename's vault slug, and the UI half: the Library
+   header's appName REPLACED by the vault chip (the active vault's name + chevron —
+   the Obsidian vault-profile position), one tap opening the switcher sheet (the vaults
+   list with the Active chip, «New vault…», «Manage vaults…»), the same door in
+   Settings' Vault row, switching dropping the session (D18) and booting the chosen
+   vault through the ONE shared open path, createAdditionalVault landing the
+   «New vault…» flow (a fresh key + folder + starter vault, switched in one action —
+   §82 answered), rename/remove as registry-only verbs (Q2=A) with the refusals
+   inline, and the §85 one-shot banner carrying the switched/created/renamed/
+   removed/migrated notices. The 24-leaf vaults.* string table rides both languages
+   («گاوصندوق» throughout). Two repairs landed beside the round: the orphan
+   `VaultSwitcherSheet.tsx` (cecca1d, a parallel window's "(1/5)" duplicate of the
+   already-wired VaultSwitcher.tsx — a strict subset imported by nothing) retired,
+   and the v0.23.0 workflow copy's report step un-wedged (its `run:` line had landed
+   at 18 spaces — invalid YAML, the Run-button flight could never even parse).
+
+2. **THE DISCIPLINE, PRESERVED:** the six gates ran green before anything shipped
+   (typecheck ×4 at zero, vitest 453/453 — the vaults' 31 and the switcher model's 11
+   inside, ESLint, token lint, AA contrast 30/30); the D52 guard bumped and green with
+   `--require-tag` (0.23.0/25/25 in the four in-tree places + the tag); the tag sits
+   on the flying tree; the §73 keystore never left the private repo (read at prebuild by
+   withAndroidSigning — the V2 cert is the 71c9add3… lineage, installs over every
+   prior release); no credential entered a file (the PAT rode the environment and a
+   one-shot credential helper for the pushes — D48/§7 held, the box-local scripts that
+   carry the build-environment workarounds live outside the repo and die with the box).
+
+3. **THE LEDGER (the flight's own facts):** the APK 30,373,305 bytes, sha256
+   9eaadf4f01906ea54bf1888ea82c37c84ee88b80e8c68402af8f71db260e60a5; aapt versionCode
+   25 / 0.23.0 / minSdk 33 / arm64-v8a / INTERNET absent (D9); apksigner V2 cert
+   71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359… Release
+   477462993 live at https://github.com/assadigit/Clavis-mobile/releases/tag/v0.23.0
+   with app-release.apk as asset 862826777, the server-served digest byte-identical,
+   releases/latest → v0.23.0. The flying tree: 0f12fcb (the workflow un-wedging; the
+   §124 code tree beneath it — cdf0906 the registry, 75a51d8 the per-vault keyPort,
+   54abf4a the persistPort physicalRoot, ebcefc1 the session machine, b8c50da+07a0988
+   the strings, 09b935a the UI half + D52, 5758cda the orphan retired). The runner:
+   its billing wall is LIFTED (the flights now start) but the arming push's flight
+   (run 48673590522) completed-failure with no step detail in the API and an empty log
+   archive — a startup-class failure for the owner to inspect; the release flew from
+   this window's capable box, the designed §123 fallback.
+
+4. **THE REVERT:** delete the §124 code (the registry, the session machine's per-vault
+   seams, the switcher surfaces) and the vaults/ layout reverts at the next boot
+   through the migration's inverse — the vault file format never changed (the parity
+   suites' strongest gate held: the byte-exact clavis-data.json inside every envelope).
+
+5. **THE HONESTY NOTE (recorded):** the device checklist remains the owner's test, as
+   ever — the §78 checklist rides the v0.23.0 Release notes (create a second vault,
+   switch back and forth, per-vault backups with the vault-id filename, the migrated
+   first launch, the fa/en surfaces). The build war is recorded in BUILD_LOG Session
+   41 without decoration: this window's box fought four walls (the 9.9G disk, the
+   Maven Central 429s, the platform's node_modules GC, a truncated platform install),
+   and the flight converged only after the workspace moved outside the GC's reach —
+   the workarounds are box-local and NOT part of the repo. iOS stays out of scope
+   (§63). The runner's startup failure is un-diagnosed from this window (no step
+   detail, empty logs) — the next window reads it with fresh quota.
