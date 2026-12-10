@@ -11,7 +11,20 @@
  * options return in a later phase, designed against a working MVP. No
  * biometric API is reachable in any code path.
  *
- * Failure routing:
+ * §124 (the multi-vault round, docs/specs/multi-vault.md §4): the key
+ * becomes PER VAULT — `clavis.envelope.key.<vaultId>` — so key loss,
+ * keystore invalidation and the key-loss screen become per-vault ("Clavis
+ * can't unlock «<vault>» on this device") and one vault's invalidated key
+ * never locks the others. The one-time handoff from the legacy single item
+ * (`clavis.envelope.key`) rides the UNWRAP path, self-healing: when the
+ * per-vault item is absent but the legacy item exists, the bytes are
+ * written to the per-vault item, VERIFIED by reading back (a keystore that
+ * silently dropped the write must not lose the only copy — the delete-old
+ * runs only after the verify), and the legacy item deleted. This closes the
+ * crash window between the data migration (registry written last) and the
+ * key handoff: ANY later boot heals the key exactly where it left off.
+ *
+ * Failure routing (unchanged in kind, now per vault):
  * - `unwrapKey()` resolving `null` ⇔ no entry OR the key was invalidated
  *   (keystore wiped by the OS, restore to a new device) ⇒ the port's
  *   KEY_LOSS value ⇒ the D21 key-loss screen. The envelope file stays on
@@ -19,20 +32,21 @@
  * - `unwrapKey()` REJECTING ⇔ a v0.1.0 artifact (the item was written with
  *   `requireAuthentication: true` — the v0.1.0 install crashed at its
  *   second prompt, potentially leaving that item behind; a plain read of an
- *   auth-bound item cannot be authorized without the very prompt class that
- *   crashed) or a hard keystore failure. No user data can live behind such
- *   an item (v0.1.0 never reached a state where the owner entered any), so
- *   the session wiring routes a rejection to KEY_LOSS too — the key-loss
- *   screen's "Import a backup" / "Start a new vault" exits are exactly the
- *   right recoveries.
+ *   auth-bound item cannot be authorized without the very prompt class
+ *   that crashed) or a hard keystore failure. No user data can live behind
+ *   such an item (v0.1.0 never reached a state where the owner entered
+ *   any), so the session wiring routes a rejection to KEY_LOSS too — the
+ *   key-loss screen's "Import a backup" / "Start a new vault" exits are
+ *   exactly the right recoveries.
  */
 
 import type { KeyLoss, KeyPort } from "@clavis/core";
 import { KEY_LOSS } from "@clavis/core";
 import * as SecureStore from "expo-secure-store";
 
-/** ARCH §3: the secure-store item that wraps the envelope key. */
-const KEY_ITEM = "clavis.envelope.key";
+/** ARCH §3 → §124: the legacy single wrapped-key item — pre-v0.23.0's only
+ *  key; the migration source, kept until the per-vault handoff verifies. */
+const LEGACY_KEY_ITEM = "clavis.envelope.key";
 
 /** The secure-store options every access uses — §79/§80: no auth binding. */
 function itemOptions(): SecureStore.SecureStoreOptions {
@@ -44,46 +58,100 @@ function itemOptions(): SecureStore.SecureStoreOptions {
   };
 }
 
-export const secureKeyPort: KeyPort = {
-  requiresAuth: false, // §80 — no lock surface anywhere in Phase 1
-
-  async wrapKey(bytes: Uint8Array): Promise<void> {
-    await SecureStore.setItemAsync(KEY_ITEM, base64Encode(bytes), itemOptions());
-  },
-
-  async unwrapKey(): Promise<Uint8Array | KeyLoss> {
-    let stored: string | null;
-    try {
-      stored = await SecureStore.getItemAsync(KEY_ITEM, itemOptions());
-    } catch {
-      // A v0.1.0 auth-bound item or a hard keystore failure — see the
-      // module header; D21's key-loss route, never the corruption banner.
-      return KEY_LOSS;
-    }
-    if (stored === null) {
-      // No entry, or the OS dropped it (keystore wipe, OS repair):
-      // D21 — the key-loss route, never the corruption banner.
-      return KEY_LOSS;
-    }
-    return base64Decode(stored, KEY_ITEM);
-  },
-};
+/** The per-vault wrapped-key item: clavis.envelope.key.<vaultId>. */
+function keyItemFor(vaultId: string): string {
+  return `${LEGACY_KEY_ITEM}.${vaultId}`;
+}
 
 /**
- * Drops the wrapped-key item (the key-loss "start fresh" path and every
- * re-key — create/import — D21): a leftover entry (including a dead v0.1.0
- * auth-bound one) must not collide with the re-key's write. Best-effort —
- * a missing item is fine; the subsequent wrapKey overwrites either way.
+ * The per-vault KeyPort (§124): wrapKey writes THIS vault's item; unwrapKey
+ * reads it, healing the legacy single-key handoff when the per-vault item
+ * is still absent (see the module header — write-new, verify, delete-old,
+ * self-healing on any later boot).
  */
-export async function deleteWrappedKey(): Promise<void> {
+export function secureKeyPortFor(vaultId: string): KeyPort {
+  const item = keyItemFor(vaultId);
+  return {
+    requiresAuth: false, // §80 — no lock surface anywhere in Phase 1
+
+    async wrapKey(bytes: Uint8Array): Promise<void> {
+      await SecureStore.setItemAsync(item, base64Encode(bytes), itemOptions());
+    },
+
+    async unwrapKey(): Promise<Uint8Array | KeyLoss> {
+      let stored: string | null;
+      try {
+        stored = await SecureStore.getItemAsync(item, itemOptions());
+      } catch {
+        // A hard keystore failure — see the module header; D21's key-loss
+        // route, never the corruption banner.
+        return KEY_LOSS;
+      }
+      if (stored !== null) {
+        // The per-vault item is authoritative: a stale legacy item (the
+        // handoff died between write-new and delete-old) must never shadow
+        // it — best-effort drop, the bytes never re-read from it.
+        await dropItem(LEGACY_KEY_ITEM);
+        return base64Decode(stored, item);
+      }
+
+      // The per-vault item is absent — the legacy handoff window.
+      let legacy: string | null;
+      try {
+        legacy = await SecureStore.getItemAsync(LEGACY_KEY_ITEM, itemOptions());
+      } catch {
+        // A v0.1.0 auth-bound artifact or a hard keystore failure — the
+        // module header's rejection class; D21's key-loss route.
+        return KEY_LOSS;
+      }
+      if (legacy === null) {
+        // No entry anywhere, or the OS dropped it (keystore wipe, OS
+        // repair): D21 — the key-loss route, never the corruption banner.
+        return KEY_LOSS;
+      }
+
+      // §124's handoff: write-new, VERIFY, delete-old. A failed write (the
+      // catch) or an unverified one leaves the legacy item in place — the
+      // bytes still open the vault this boot, and the next unwrap retries
+      // the handoff exactly where it left off.
+      try {
+        await SecureStore.setItemAsync(item, legacy, itemOptions());
+        const verified = await SecureStore.getItemAsync(item, itemOptions());
+        if (verified === legacy) {
+          await SecureStore.deleteItemAsync(LEGACY_KEY_ITEM, itemOptions());
+        }
+      } catch {
+        /* the handoff retries on the next unwrap; the legacy bytes below
+           still open the vault */
+      }
+      return base64Decode(legacy, LEGACY_KEY_ITEM);
+    },
+  };
+}
+
+/** Best-effort item drop (a missing item is fine; a dead entry failing to
+ *  delete is harmless: setItemAsync overwrites either way). */
+async function dropItem(item: string): Promise<void> {
   try {
-    await SecureStore.deleteItemAsync(KEY_ITEM);
+    await SecureStore.deleteItemAsync(item, itemOptions());
   } catch {
-    /* a dead entry failing to delete is harmless: setItemAsync overwrites */
+    /* see the header */
   }
 }
 
-/* ── base64 (RFC 4648 §4) ──────────────────────────────────────────────────
+/**
+ * Drops the wrapped-key artifacts before a re-key (the key-loss "start
+ * fresh" path and every create/import re-key, D21): the vault's own item
+ * AND the legacy single item — a leftover entry (including a dead v0.1.0
+ * auth-bound one) must not collide with the re-key's write, and a dead
+ * legacy item must never resurrect through the handoff's fallback.
+ */
+export async function deleteWrappedKey(vaultId: string): Promise<void> {
+  await dropItem(keyItemFor(vaultId));
+  await dropItem(LEGACY_KEY_ITEM);
+}
+
+/* ── base64 (RFC 4648 §4) ──────────────────────────────────────────────
  * expo-secure-store stores strings; the raw 32-byte key travels as standard
  * padded base64. A local codec (like the envelope module's, which keeps its
  * own) avoids any dependency on a DOM/btoa polyfill. */
