@@ -81,4 +81,4 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
           OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
-                  run: python3 scripts/report-status.py
+        run: python3 scripts/report-status.py
