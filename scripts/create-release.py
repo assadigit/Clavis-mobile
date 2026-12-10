@@ -82,7 +82,11 @@ def api(method: str, path: str, tok: str, body: dict | None = None,
     try:
         with urllib.request.urlopen(req) as resp:
             raw = resp.read()
-            return resp.status, (json.loads(raw) if raw and accept.startswith("application/json") else raw)
+            # Parse whenever the accept header implies JSON - "application/vnd.github+json"
+        # included (the earlier startswith("application/json") check returned RAW
+        # BYTES for every SUCCESS response, crashing the Release step on
+        # created["id"]; the octet-stream asset download stays raw bytes).
+        return resp.status, (json.loads(raw) if raw and "json" in accept else raw)
     except urllib.error.HTTPError as e:
         try:
             payload = e.read()
