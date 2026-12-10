@@ -12,7 +12,7 @@
  *
  * §80: the §74/§79 lock surfaces (the no-biometrics copy, the lock toggle
  * labels, the lock-screen strings) are REMOVED from Phase 1 entirely — they
- * return with the later security phase, against a working MVP.
+ * return with the later security phase, designed against a working MVP.
  */
 
 import { createContext, useContext } from "react";
@@ -440,7 +440,7 @@ export const resetData = {
   /** The confirmation's lead-in (desktop-verbatim). */
   erasesTitle: "This erases, permanently:",
   /** The three bullets — entries, the deletion memory, the backups
-   * (the backups line carries the count, desktop-verbatim both ways). */
+   *  (the backups line carries the count, desktop-verbatim both ways). */
   bulletEntries: "Every item, group and folder — the Trash, recent and pinned state too",
   bulletDeletionMemory: "The deletion memory (what keeps deleted entries deleted)",
   bulletBackups: (n: number) =>
@@ -551,6 +551,47 @@ export const trashView = {
 } as const;
 
 /**
+ * The vault switcher (§124 — the multi-vault round; the desktop's v1.23.0
+ * `vault` table is the lockstep voice, one voice both apps, mobile-voiced
+ * only where the affordances differ: the remove-confirm body says "this
+ * device" where the desktop says "your disk"). Proposed §8.2 keys:
+ * `vault.*`. The one-time migration notice (`migrated`) rides the same
+ * table (the Library's notice banner after a migrated boot).
+ */
+export const vaults = {
+  /** The switcher sheet's header + the Settings row's a11y voice. */
+  label: "Vaults",
+  /** The chip / row's a11y voice (the name rides beside it). */
+  switcherAria: "Switch vault",
+  /** The active vault's chip in the switcher list. */
+  activeChip: "Active",
+  new: "New vault…",
+  manage: "Manage vaults…",
+  createTitle: "New vault",
+  createName: "Vault name",
+  createPlaceholder: "e.g. Notes",
+  createButton: "Create vault",
+  /** The create/rename refusal when the name is blank. */
+  nameRequired: "Name the vault first.",
+  renameTitle: "Rename vault",
+  renameButton: "Rename",
+  remove: "Remove from list",
+  removeConfirmTitle: "Remove this vault from the list?",
+  /** The Obsidian wording: removal keeps the files. */
+  removeConfirmBody: "Its folder and files stay on this device — nothing is deleted.",
+  lastOneRefusal: "At least one vault must stay in the list.",
+  switchAwayFirst: "Switch to another vault first.",
+  manageTitle: "Manage vaults",
+  done: "Done",
+  switched: (n: string) => `Switched to “${n}”.`,
+  created: (n: string) => `Vault “${n}” created.`,
+  renamed: "Vault renamed.",
+  removed: "Removed from the list. The files stay on your device.",
+  /** §124's one-time migration notice (the banner after a migrated boot). */
+  migrated: "Your vault moved into its own folder — nothing inside it changed.",
+} as const;
+
+/**
  * The D53 Diagnostics card (§100 candidate, Roadmap Phase 0 — the §3.5
  * measurement instrument's owner-facing surface, rendered in Settings ONLY
  * in builds compiled with the perf flag). Proposed §8.2 keys:
@@ -582,8 +623,8 @@ export const perf = {
  * provider-less renders — the node-pure suites — stay green. */
 
 import {
-  faDetail,
   faDataTools,
+  faDetail,
   faDocEditor,
   faEditorDirty,
   faEditorFields,
@@ -604,6 +645,7 @@ import {
   faTabs,
   faTrashView,
   faTree,
+  faVaults,
 } from "./strings-fa";
 
 /** One table set: every surface the screens read, widened (the `as const`
@@ -631,6 +673,7 @@ export type AppStrings = {
   quick: Widen<typeof quick>;
   tabs: Widen<typeof tabs>;
   trashView: Widen<typeof trashView>;
+  vaults: Widen<typeof vaults>;
   perf: Widen<typeof perf>;
 };
 
@@ -657,6 +700,7 @@ const appStringsEn: AppStrings = {
   quick,
   tabs,
   trashView,
+  vaults,
   perf,
 };
 
@@ -683,6 +727,7 @@ const appStringsFa: AppStrings = {
   quick: faQuick,
   tabs: faTabs,
   trashView: faTrashView,
+  vaults: faVaults,
   perf: faPerf,
 };
 
