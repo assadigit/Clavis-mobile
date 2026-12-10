@@ -14,6 +14,14 @@
  * the mobile-only surfaces (landing, library, detail, the tree pills,
  * the toasts, tabs, trash, perf) are translated fresh in the same voice.
  *
+ * §124 (the multi-vault round): the vault-switcher table rides the
+ * desktop v1.23.0's own Farsi wording where the mobile kept the surface
+ * (the refusals, the confirms, the switched/created/renamed/removed
+ * sentences), with ONE deliberate divergence: the word for vault. The
+ * mobile's established fa voice says «گاوصندوق» (landing, settings — landed
+ * §79/§120, owner-visible for two releases); the desktop's fa dictionary
+ * says «خزانه». One app, one word: the mobile keeps «گاوصندوق».
+ *
  * Mobile rewordings honored: pinned speaks Favorites here (one star, one
  * concept, both apps — the desktop's fa still says «سنجاق‌شده» for its own
  * "Pinned" EN, which the mobile no longer says); category is «دسته» so it
@@ -47,6 +55,7 @@ import type {
   quick,
   tabs,
   trashView,
+  vaults,
   perf,
 } from "./strings";
 
@@ -314,7 +323,7 @@ export const faDataTools: Widen<typeof dataTools> = {
   restoreFailed: "بازگردانی آن پشتیبان ممکن نشد. دوباره تلاش کنید.",
   bytes: (n: number) =>
     n < 1024
-      ? `${n.toLocaleString("fa-IR")} بایت`
+      ? `${n.toLocaleString("fa-IR")} بایت"
       : n < 1024 * 1024
         ? `${(n / 1024).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} کیلوبایت`
         : `${(n / (1024 * 1024)).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} مگابایت`,
@@ -393,6 +402,35 @@ export const faTrashView: Widen<typeof trashView> = {
   kindItem: "آیتم",
   kindGroup: "گروه",
   failed: "به‌روزرسانی سطل زباله ممکن نشد. دوباره تلاش کنید.",
+};
+
+/* ── the vault switcher (§124 — the desktop v1.23.0's fa sentences where
+ *    the mobile kept the surfaces; «گاوصندوق» throughout — see the header) ── */
+export const faVaults: Widen<typeof vaults> = {
+  label: "گاوصندوق‌ها",
+  switcherAria: "تغییر گاوصندوق",
+  activeChip: "فعال",
+  new: "گاوصندوق جدید…",
+  manage: "مدیریت گاوصندوق‌ها…",
+  createTitle: "گاوصندوق جدید",
+  createName: "نام گاوصندوق",
+  createPlaceholder: "مثلاً یادداشت‌ها",
+  createButton: "ساختن گاوصندوق",
+  nameRequired: "نخست نام گاوصندوق را بنویسید.",
+  renameTitle: "تغییر نام گاوصندوق",
+  renameButton: "تغییر نام",
+  remove: "حذف از فهرست",
+  removeConfirmTitle: "این گاوصندوق از فهرست حذف شود؟",
+  removeConfirmBody: "پوشه و فایل‌های آن روی همین دستگاه می‌ماند — هیچ چیزی حذف نمی‌شود.",
+  lastOneRefusal: "حداقل یک گاوصندوق باید در فهرست بماند.",
+  switchAwayFirst: "اول به گاوصندوق دیگری تغییر دهید.",
+  manageTitle: "مدیریت گاوصندوق‌ها",
+  done: "تمام",
+  switched: (n: string) => `گاوصندوق «${n}» فعال شد.`,
+  created: (n: string) => `گاوصندوق «${n}» ساخته شد.`,
+  renamed: "نام گاوصندوق تغییر کرد.",
+  removed: "از فهرست حذف شد؛ فایل‌ها روی دستگاه می‌مانند.",
+  migrated: "گاوصندوق شما به پوشهٔ مخصوص خودش منتقل شد — درون آن هیچ چیزی تغییر نکرده است.",
 };
 
 /* ── the Diagnostics card (perf-flag builds only) ── */
