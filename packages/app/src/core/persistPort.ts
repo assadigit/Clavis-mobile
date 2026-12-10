@@ -9,41 +9,46 @@
  * that seals every vault-family write into an envelope and opens every
  * vault-family read, transparently to the store.
  *
- * ── The complete logical↔physical mapping (ARCH §3, D35) ──────────────────
+ * ── The complete logical↔physical mapping (ARCH §3, D35) ──────────
  *
  *   LOGICAL (store)                     PHYSICAL (app sandbox)      TREATMENT
- *   vault/clavis-data.json          →   vault/clavis-mobile-envelope  SEALED
+ *   vault/clavis-data.json          →   <root>/clavis-mobile-envelope  SEALED
  *                                      (the D32 envelope file: read =
  *                                      openEnvelope, write = sealEnvelope
  *                                      with a fresh nonce)
- *   vault/clavis-data.json.tmp-*    →   vault/clavis-mobile-envelope.tmp-*
+ *   vault/clavis-data.json.tmp-*    →   <root>/clavis-mobile-envelope.tmp-*
  *                                      (atomic-write temps: sealed too —
  *                                      the tmp holds the full plaintext
  *                                      payload, never unsealed on disk)
- *   vault/clavis-data.broken-*      →   vault/clavis-mobile-envelope.broken-*
+ *   vault/clavis-data.broken-*      →   <root>/clavis-mobile-envelope.broken-*
  *                                      (recoverFromBackupLocked's verbatim
  *                                      keep of damaged bytes — sealed; the
  *                                      store's "kept verbatim" refers to
  *                                      the bytes it hands this port)
- *   vault/deletions.json            →   vault/deletions.json          PLAIN
- *                                      (ARCH §3: ids + timestamps only)
- *   vault/deletions.json.tmp-*      →   vault/deletions.json.tmp-*    PLAIN
- *   vault/backups/clavis-data-*.json →  vault/backups/clavis-data-*.json
+ *   vault/deletions.json            →   <root>/deletions.json          PLAIN
+ *   vault/deletions.json.tmp-*      →   <root>/deletions.json.tmp-*    PLAIN
+ *   vault/backups/clavis-data-*.json →  <root>/backups/clavis-data-*.json
  *                                      SEALED (4-D3: a plaintext backup
  *                                      would defeat D6; same envelope
  *                                      shape, fresh nonce per copy)
- *   vault/backups/index.json        →   vault/backups/index.json     SEALED
+ *   vault/backups/index.json        →   <root>/backups/index.json     SEALED
  *                                      (sealed with the backups family — a
  *                                      re-keyed vault cannot read the old
  *                                      index, matching the fact that it
  *                                      cannot read the old backups either)
  *
- * Physical root: `Paths.document/vault` — the app sandbox's durable
- * documents directory. Names outside the sealed set map 1:1 and stay plain
- * (the store writes no such names today; the default is explicit so a future
- * file kind fails visibly in review, not silently).
+ * <root> is the port's PHYSICAL ROOT under `Paths.document`:
+ *   - `["vault"]` (the default) — the pre-v0.23.0 single-vault root;
+ *   - `["vaults", "<id>"]` — §124's multi-vault per-vault folder
+ *     (core/vaults.ts owns the registry and the migration). The LOGICAL
+ *     root ("vault") the store speaks NEVER changes — the mapping above
+ *     holds verbatim inside whichever physical root the port is built on.
  *
- * ── Crash-safe rename (the atomic-write commit) ────────────────────────────
+ * Names outside the sealed set map 1:1 and stay plain (the store writes no
+ * such names today; the default is explicit so a future file kind fails
+ * visibly in review, not silently).
+ *
+ * ── Crash-safe rename (the atomic-write commit) ──────────────────────
  *
  * The port contract is os.Rename semantics: atomically move `from` onto
  * `to`. expo-file-system's `moveSync(..., { overwrite: true })` DELETES the
@@ -82,7 +87,7 @@
  * sweep can observe an inconsistent tree. Same-directory moves are plain
  * rename(2) calls on both platforms, so each step is individually atomic.
  *
- * ── Key lifetime ───────────────────────────────────────────────────────────
+ * ── Key lifetime ───────────────────────────────────────────────────
  *
  * The adapter holds the RAW 32-byte key it is constructed with (post-unlock,
  * KeyPort-unwrapped) and zeroes it in `dispose()` — the session calls that
@@ -97,7 +102,8 @@ import {
 } from "@clavis/core";
 import { Directory, File, Paths } from "expo-file-system/next";
 
-/** The store's logical root (the dir passed to `New`) — also the physical folder name. */
+/** The store's logical root (the dir passed to `New`) — the logical path
+ *  prefix every store write speaks, unchanged under §124. */
 export const LOGICAL_ROOT = "vault";
 
 /** The logical vault data path the store reads/writes through this port. */
@@ -120,6 +126,11 @@ export interface SealedPersistOptions {
   readonly key: Uint8Array;
   /** Stamped into every envelope header verbatim (D52: informational, not AAD-bound). */
   readonly appVersion: string;
+  /** §124: the PHYSICAL root under the app documents dir that the logical
+   *  "vault/" family maps onto — `["vault"]` (the legacy single-vault
+   *  root, the default) or `["vaults", "<id>"]` (the multi-vault folder,
+   *  vaults.ts's vaultDirOf). The logical paths never change. */
+  readonly physicalRoot?: ReadonlyArray<string>;
 }
 
 export interface SealedPersistPort extends PersistPort {
@@ -131,11 +142,11 @@ export interface SealedPersistPort extends PersistPort {
 }
 
 export function createSealedPersistPort(options: SealedPersistOptions): SealedPersistPort {
-  const { key, appVersion } = options;
+  const { key, appVersion, physicalRoot = [LOGICAL_ROOT] } = options;
 
   let ready = false;
 
-  /* ── name translation ─────────────────────────────────────────────────── */
+  /* ── name translation ─────────────────────────────────────── */
 
   /** Splits a logical store path into its physical parent directory + file name. */
   function resolve(logicalPath: string): { parent: Directory; name: string } {
@@ -144,7 +155,9 @@ export function createSealedPersistPort(options: SealedPersistOptions): SealedPe
       throw new Error(`persistPort: path outside the vault root: ${logicalPath}`);
     }
     const name = segments[segments.length - 1]!;
-    const parent = new Directory(Paths.document, ...segments.slice(0, -1));
+    // The logical root segment ("vault") is replaced by the physical root —
+    // the store's paths never know the difference (§124's mapping).
+    const parent = new Directory(Paths.document, ...physicalRoot, ...segments.slice(1, -1));
     return { parent, name };
   }
 
@@ -200,7 +213,7 @@ export function createSealedPersistPort(options: SealedPersistOptions): SealedPe
     return new File(parent, physicalName(name));
   }
 
-  /* ── the port ─────────────────────────────────────────────────────────── */
+  /* ── the port ─────────────────────────────────────────────── */
 
   const port: SealedPersistPort = {
     write(logicalPath: string, bytes: Uint8Array): void {
@@ -282,7 +295,7 @@ export function createSealedPersistPort(options: SealedPersistOptions): SealedPe
       if (segments[0] !== LOGICAL_ROOT) {
         return [];
       }
-      const dir = new Directory(Paths.document, ...segments);
+      const dir = new Directory(Paths.document, ...physicalRoot, ...segments.slice(1));
       if (!dir.exists) {
         return [];
       }
@@ -313,39 +326,37 @@ export function createSealedPersistPort(options: SealedPersistOptions): SealedPe
   function ensureReady(): void {
     if (!ready) {
       ready = true;
-      recoverParkedFiles();
+      recoverParkedFiles(rootDir(physicalRoot));
     }
   }
 
   return port;
 }
 
-/* ── physical root helpers ──────────────────────────────────────────────── */
+/* ── physical root helpers ──────────────────────────────────── */
 
-function vaultDir(): Directory {
-  return new Directory(Paths.document, LOGICAL_ROOT);
-}
-
-/** True when the sealed envelope exists — the session's first-run probe. */
-export function envelopeFileExists(): boolean {
-  return new File(vaultDir(), ENVELOPE_NAME).exists;
+/** The port's physical root folder under the app documents dir. */
+function rootDir(physicalRoot: ReadonlyArray<string>): Directory {
+  return new Directory(Paths.document, ...physicalRoot);
 }
 
 /**
- * Key-loss "Start a new vault" (D21): remove the old-key artifacts before
- * re-keying. The old envelope, backups and tombstones are all sealed with
- * the lost key — unreadable forever; the explicit user action discards them
- * (the key-loss screen warns that only an earlier exported backup can bring
- * the data back). The folder is recreated on demand by the next write.
+ * Key-loss "Start a new vault" / every re-key (D21, per vault under §124):
+ * remove the target vault's physical folder before re-keying. The old
+ * envelope, backups and tombstones are all sealed with the lost key —
+ * unreadable forever; the explicit user action discards them (the key-loss
+ * screen warns that only an earlier exported backup can bring the data
+ * back). The folder is recreated on demand by the next write. Only the
+ * TARGET vault's folder is ever touched — the others stay.
  */
-export function wipeVaultData(): void {
-  const dir = vaultDir();
+export function wipeVaultData(physicalRoot: ReadonlyArray<string> = [LOGICAL_ROOT]): void {
+  const dir = rootDir(physicalRoot);
   if (dir.exists) {
     dir.delete();
   }
 }
 
-/* ── helpers ────────────────────────────────────────────────────────────── */
+/* ── helpers ────────────────────────────────────────────── */
 
 function dirOf(logicalPath: string): string {
   const segments = logicalPath.split("/");
@@ -360,8 +371,11 @@ function dirOf(logicalPath: string): string {
  * discards the orphaned temp); target present ⇒ the swap committed — the
  * parked copy is stale, delete it.
  */
-function recoverParkedFiles(): void {
-  for (const dir of [vaultDir(), new Directory(vaultDir(), "backups")]) {
+function recoverParkedFiles(root: Directory): void {
+  // §124: the pass is wired by the CURRENT port instance over its own
+  // physical root — a port opened for another vault heals its own tree
+  // when IT is next opened (its own ensureReady).
+  for (const dir of [root, new Directory(root, "backups")]) {
     if (!dir.exists) {
       continue;
     }
