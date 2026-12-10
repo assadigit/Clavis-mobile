@@ -52,6 +52,7 @@ import { StatusBar } from "expo-status-bar";
 import { useColorScheme as useNativeWindColorScheme } from "nativewind";
 import type { Locale } from "@clavis/strings";
 import {
+  createAdditionalVault,
   createNewVault,
   importFromBackup,
   openVault,
@@ -59,13 +60,21 @@ import {
 } from "./core/session";
 import { exportAndShareBackup } from "./core/backupExport";
 import { pickAndReadBackup, type ImportDraft, type ImportSummary } from "./core/backupImport";
-import { envelopeFileExists } from "./core/persistPort";
+import {
+  ensureVaultLayout,
+  listVaults,
+  removeVaultEntry,
+  renameVaultEntry,
+  type VaultEntry,
+} from "./core/vaults";
+import { phaseAfterOpen } from "./core/vaultSwitcherModel";
 import { loadLocale, saveLocale, setMirrorLocale } from "./core/locale";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
 import { LoadFailedScreen } from "./ui/LoadFailedScreen";
 import { MaskScreen } from "./ui/MaskScreen";
 import { TabShell } from "./ui/TabShell";
+import type { VerbOutcome } from "./ui/VaultSwitcher";
 import { WelcomeScreen } from "./ui/WelcomeScreen";
 import { appStringsFor, LocaleContext, StringsContext } from "./strings";
 import { perfMark } from "./core/perf";
@@ -91,6 +100,14 @@ type Phase =
   | { readonly kind: "keyloss" }
   | { readonly kind: "loadfailed" }
   | { readonly kind: "mask" };
+
+/** §124: the active vault's live identity (App's state — the header chip,
+ *  the Settings row, and the switcher's active row read it; refreshed at
+ *  every adopt and on rename). */
+interface ActiveVault {
+  readonly id: string;
+  readonly name: string;
+}
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>({ kind: "boot" });
@@ -134,6 +151,17 @@ export default function App() {
    *  return cycle re-opens an empty vault straight in (never re-asks the
    *  user who just answered). A cold start resets it with the process. */
   const explicitSetupRef = useRef(false);
+  /* ── §124: the multi-vault state — the registry's entries, the active
+   *  vault's identity, and the key-loss target (the exits' §124 target:
+   *  one vault's dead key never locks the others). */
+  const [vaultEntries, setVaultEntries] = useState<VaultEntry[]>([]);
+  const [activeVault, setActiveVault] = useState<ActiveVault | null>(null);
+  /** The active id's ref mirror — §113's reopenAfterPicker reads it after
+   *  the picker's background cycle (the session is gone; the id stays). */
+  const activeVaultRef = useRef<ActiveVault | null>(null);
+  /** The vault whose key was lost (D21, §124 — the landing's exits target
+   *  it: createNewVault/importFromBackup re-key THAT vault). */
+  const keylossVaultRef = useRef<string | null>(null);
 
   useEffect(() => {
     void loadThemePref().then(setThemePref);
@@ -219,30 +247,84 @@ export default function App() {
 
   /* ── boot: the §80 decision tree (cold start, retry, mask→active) ────── */
 
+  /** §124: refreshes the multi-vault state from the registry (the
+   *  switcher's list + the active identity). The registry is the one
+   *  source; the session's own id names the active entry. */
+  const refreshVaultState = useCallback((activeId: string | null) => {
+    const entries = listVaults();
+    setVaultEntries(entries);
+    const active = activeId === null ? null : (entries.find((e) => e.id === activeId) ?? null);
+    setActiveVault(active);
+    activeVaultRef.current = active;
+  }, []);
+
+  /**
+   * §124: the ONE open path every surface shares — boot, a switch, the
+   * mask→active return. Opens the vault by id, routes the outcome through
+   * the pure phase model (§80's straight-in, §82's empty-vault landing
+   * with the justAnswered exemption, D21's keyloss, §5.11's loadfailed),
+   * refreshes the multi-vault state, and adopts with the caller's notice
+   * (the migrated boot / the switched / created sentences — §85's one-shot
+   * banner channel).
+   */
+  const openAndAdopt = useCallback(
+    async (id: string, notice: string | null): Promise<void> => {
+      const outcome = await openVault(id, listVaults());
+      if (outcome.ok) {
+        if (
+          phaseAfterOpen(
+            { ok: true, firstRun: outcome.session.libraryView().firstRun },
+            explicitSetupRef.current,
+          ) === "welcome"
+        ) {
+          // §82: an empty vault is pre-setup — the landing, unless this
+          // process just created/imported it (the exemption above).
+          outcome.session.dispose();
+          refreshVaultState(id);
+          goPhase({ kind: "welcome" });
+          return;
+        }
+        refreshVaultState(id);
+        adoptSession(outcome.session, notice);
+        return;
+      }
+      if (phaseAfterOpen({ ok: false, kind: outcome.kind }, explicitSetupRef.current) === "keyloss") {
+        // D21 (per vault, §124): the exits target the LOST vault.
+        keylossVaultRef.current = id;
+        goPhase({ kind: "keyloss" });
+        return;
+      }
+      goPhase({ kind: "loadfailed" });
+    },
+    [adoptSession, goPhase, refreshVaultState],
+  );
+
   const boot = useCallback(async () => {
     goPhase({ kind: "boot" });
     setBootstrapError(null);
-    if (!envelopeFileExists()) {
+    // §124: the boot seam — the one-time legacy migration (byte-preserving,
+    // idempotent), the registry heal, and the active resolution; the
+    // migration's honest failure is the load-failure panel (retry re-runs
+    // the whole boot, the legacy layout byte-identical on disk).
+    const layout = await ensureVaultLayout();
+    if (!layout.ok) {
+      goPhase({ kind: "loadfailed" });
+      return;
+    }
+    setVaultEntries(layout.entries);
+    if (layout.activeId === null) {
+      // Nothing on disk (or an empty registry): the §79/§82 landing owns
+      // first run — nothing is auto-created.
       goPhase({ kind: "welcome" });
       return;
     }
-    const outcome = await openVault(); // §80: straight in, no prompt
-    if (outcome.ok) {
-      // §82: an empty vault (no items, no groups) is pre-setup — the
-      // landing shows instead of the dead library page, unless this
-      // process already created/imported it (no re-asking mid-session).
-      if (outcome.session.libraryView().firstRun && !explicitSetupRef.current) {
-        outcome.session.dispose();
-        goPhase({ kind: "welcome" });
-        return;
-      }
-      adoptSession(outcome.session);
-    } else if (outcome.kind === "keyloss") {
-      goPhase({ kind: "keyloss" });
-    } else if (outcome.kind === "loadfailed") {
-      goPhase({ kind: "loadfailed" });
-    }
-  }, [adoptSession, goPhase]);
+    // §80: straight in, no prompt. A migrated boot carries the one-time
+    // §124 notice ("Your vault moved into its own folder…").
+    await openAndAdopt(
+      layout.activeId,
+      layout.migrated ? appStringsFor(locale).vaults.migrated : null,
+    );
+  }, [goPhase, locale, openAndAdopt]);
 
   useEffect(() => {
     void boot();
@@ -294,7 +376,8 @@ export default function App() {
 
   /* ── handlers ─────────────────────────────────────────────────────────── */
 
-  /** WELCOME "Create new Clavis" and KEY_LOSS "Start a new vault" — one flow. */
+  /** WELCOME "Create new Clavis" and KEY_LOSS "Start a new vault" — one flow
+   *  (§124: the key-loss exit re-keys the LOST vault — the ref target). */
   const handleCreateNew = useCallback(() => {
     if (bootstrapBusyRef.current) {
       return;
@@ -304,9 +387,10 @@ export default function App() {
     setBootstrapError(null);
     void (async () => {
       try {
-        const outcome = await createNewVault();
+        const outcome = await createNewVault(keylossVaultRef.current);
         if (outcome.ok) {
           explicitSetupRef.current = true; // §82: answered in this process
+          refreshVaultState(outcome.session.vaultId);
           adoptSession(outcome.session);
           return;
         }
@@ -321,7 +405,7 @@ export default function App() {
         setBootstrapBusy(false);
       }
     })();
-  }, [adoptSession, goPhase]);
+  }, [adoptSession, goPhase, refreshVaultState]);
 
   /**
    * WELCOME/KEY_LOSS "Import from Backup": pick → validate → become the
@@ -352,7 +436,7 @@ export default function App() {
         if (picked.kind === "failed") {
           setBootstrapError(picked.error);
         } else if (picked.kind === "ok") {
-          const outcome = await importFromBackup(picked.text);
+          const outcome = await importFromBackup(picked.text, keylossVaultRef.current);
           if (outcome.ok) {
             explicitSetupRef.current = true; // §82: answered in this process
             // §85: the counted import lands as the Library's one-shot
@@ -366,6 +450,7 @@ export default function App() {
                 ? appStringsFor(locale).library.imported(outcome.importedCount)
                 : null,
             );
+            refreshVaultState(outcome.session.vaultId);
             settled = true;
           } else if (outcome.kind === "import") {
             setBootstrapError(outcome.error);
@@ -390,7 +475,7 @@ export default function App() {
         }
       }
     })();
-  }, [adoptSession, goPhase, locale]);
+  }, [adoptSession, goPhase, locale, refreshVaultState]);
 
   /** LOAD_FAILED → Try again: the honest retry re-runs the whole boot. */
   const handleRetry = useCallback(() => {
@@ -412,12 +497,25 @@ export default function App() {
       return true; // the app never left the foreground (overlay pickers)
     }
     try {
-      const reopened = await openVault();
+      // §124: the ACTIVE vault reopens — the ref mirror (the session is
+      // gone after the mask; the id stays). The keyloss route targets the
+      // reopened vault's own key.
+      const id = activeVaultRef.current?.id;
+      if (id === undefined) {
+        goPhase({ kind: "loadfailed" });
+        return false;
+      }
+      const reopened = await openVault(id, listVaults());
       if (reopened.ok) {
         adoptSession(reopened.session);
         return true;
       }
-      goPhase(reopened.kind === "keyloss" ? { kind: "keyloss" } : { kind: "loadfailed" });
+      if (reopened.kind === "keyloss") {
+        keylossVaultRef.current = id;
+        goPhase({ kind: "keyloss" });
+      } else {
+        goPhase({ kind: "loadfailed" });
+      }
       return false;
     } catch {
       goPhase({ kind: "loadfailed" });
@@ -466,6 +564,128 @@ export default function App() {
   const handleImportApplied = useCallback((summary: ImportSummary) => {
     setImportDraft((d) => (d === null ? d : { ...d, appliedSummary: summary }));
   }, []);
+
+  /* ── §124: the vault switcher's verbs (the multi-vault round) ────────── */
+
+  /** The registry's name for an id (the switched notice's sentence). */
+  const vaultNameFor = useCallback((id: string): string => {
+    const active = activeVaultRef.current;
+    if (active?.id === id) {
+      return active.name;
+    }
+    return listVaults().find((e) => e.id === id)?.name ?? id;
+  }, []);
+
+  /**
+   * Switch vaults — the switcher's one tap (§5/§124). The session drops
+   * (D18: the key zeroes, the mask owns the in-between), the chosen vault
+   * boots through the SAME open path as a cold start (§82's empty-vault
+   * landing included — an empty vault is pre-setup; the landing's create
+   * re-keys THAT vault in place), and the switched notice rides the §85
+   * banner. The other vaults' keys and data are never touched (sealed
+   * worlds).
+   */
+  const handleVaultSwitch = useCallback(
+    (id: string) => {
+      if (bootstrapBusyRef.current || id === activeVaultRef.current?.id) {
+        return;
+      }
+      bootstrapBusyRef.current = true;
+      setBootstrapBusy(true);
+      dropSession();
+      goPhase({ kind: "boot" }); // the mask while the vault opens
+      const name = vaultNameFor(id);
+      void (async () => {
+        try {
+          await openAndAdopt(id, appStringsFor(locale).vaults.switched(name));
+        } finally {
+          bootstrapBusyRef.current = false;
+          setBootstrapBusy(false);
+        }
+      })();
+    },
+    [dropSession, goPhase, locale, openAndAdopt],
+  );
+
+  /**
+   * The switcher's "New vault…" (§124): a NEW registry entry + folder +
+   * fresh per-vault key + the starter vault, switched to in one action —
+   * `explicitSetupRef` answers §82 in this process (a just-created vault
+   * is empty by construction; never bounce its creator to the landing).
+   * The created notice rides the §85 banner.
+   */
+  const handleVaultCreate = useCallback(
+    (name: string) => {
+      if (bootstrapBusyRef.current) {
+        return;
+      }
+      bootstrapBusyRef.current = true;
+      setBootstrapBusy(true);
+      dropSession(); // a create IS a switch — the old session's key zeroes
+      goPhase({ kind: "boot" }); // the mask while the vault is created
+      void (async () => {
+        try {
+          const outcome = await createAdditionalVault(name.trim());
+          if (outcome.ok) {
+            explicitSetupRef.current = true; // §82: answered in this process
+            refreshVaultState(outcome.session.vaultId);
+            adoptSession(outcome.session, appStringsFor(locale).vaults.created(outcome.session.vaultName));
+            return;
+          }
+          goPhase({ kind: "loadfailed" });
+        } catch {
+          goPhase({ kind: "loadfailed" });
+        } finally {
+          bootstrapBusyRef.current = false;
+          setBootstrapBusy(false);
+        }
+      })();
+    },
+    [adoptSession, goPhase, locale, refreshVaultState],
+  );
+
+  /**
+   * Rename — registry-only, instant (Q2=A: no file moves, the vault file
+   * format untouched). A rename of the ACTIVE vault refreshes the header
+   * chip + the Settings row; the renamed notice rides the §85 banner. The
+   * verb's refusals return to the sheet's inline line.
+   */
+  const handleVaultRename = useCallback(
+    (id: string, name: string): VerbOutcome => {
+      const outcome = renameVaultEntry(id, name);
+      if (outcome.ok) {
+        setVaultEntries(listVaults());
+        const active = activeVaultRef.current;
+        if (active !== null && active.id === id) {
+          const next = { id, name: name.trim() };
+          setActiveVault(next);
+          activeVaultRef.current = next;
+        }
+        setImportNotice(appStringsFor(locale).vaults.renamed);
+      }
+      return outcome;
+    },
+    [locale],
+  );
+
+  /**
+   * Remove from list (the Obsidian wording: the folder and files stay on
+   * this device — nothing is deleted). The active and the last vault are
+   * refused by the registry verb (the sheet shows the sentence); a
+   * successful remove refreshes the switcher's list, the removed notice
+   * rides the §85 banner.
+   */
+  const handleVaultRemove = useCallback(
+    (id: string): VerbOutcome => {
+      const outcome = removeVaultEntry(id, activeVaultRef.current?.id ?? null);
+      if (outcome.ok) {
+        setVaultEntries(listVaults());
+        setImportNotice(appStringsFor(locale).vaults.removed);
+      }
+      return outcome;
+    },
+    [locale],
+  );
 
   /* ── render ───────────────────────────────────────────────────────────── */
 
@@ -526,6 +746,13 @@ export default function App() {
                 onImportDismiss={() => setImportDraft(null)}
                 onImportApplied={handleImportApplied}
                 importBusy={settingsImportBusy}
+                vaultEntries={vaultEntries}
+                activeVaultId={activeVault?.id ?? ""}
+                activeVaultName={activeVault?.name ?? ""}
+                onVaultSwitch={handleVaultSwitch}
+                onVaultCreate={handleVaultCreate}
+                onVaultRename={handleVaultRename}
+                onVaultRemove={handleVaultRemove}
                 dark={dark}
               />
             ) : (

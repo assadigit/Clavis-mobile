@@ -323,7 +323,7 @@ export const faDataTools: Widen<typeof dataTools> = {
   restoreFailed: "بازگردانی آن پشتیبان ممکن نشد. دوباره تلاش کنید.",
   bytes: (n: number) =>
     n < 1024
-      ? `${n.toLocaleString("fa-IR")} بایت"
+      ? `${n.toLocaleString("fa-IR")} بایت`
       : n < 1024 * 1024
         ? `${(n / 1024).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} کیلوبایت`
         : `${(n / (1024 * 1024)).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} مگابایت`,

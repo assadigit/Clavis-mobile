@@ -8,8 +8,10 @@
  * Pins:
  * - the payload is the byte-exact desktop backup (it re-imports through
  *   the core's own ImportBackupPreview — the round-trip proof);
- * - the filename is the desktop's pattern (clavis-backup-YYYYMMDD-HHmm.json,
- *   app_exports.go) so both ends' exports are indistinguishable;
+ * - the filename is the desktop's pattern (clavis-backup-YYYYMMDD-HHmm[-
+ *   <vaultID>].json, app_exports.go; §124 appends the ACTIVE vault's id
+ *   so two vaults' exports never collide in a Downloads folder — an
+ *   empty id keeps the pre-§124 shape);
  * - a write/share failure reports its class without throwing.
  */
 
@@ -92,13 +94,15 @@ describe("backupExport (§86 — D7's mobile→desktop half)", () => {
 
   it("shares the byte-exact desktop backup under the desktop's filename pattern", async () => {
     const store = realStore();
-    const outcome = await exportAndShareBackup({ store } as never);
+    const outcome = await exportAndShareBackup({ store, vaultId: "d4e5f67890ab" } as never);
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) {
       return;
     }
-    // The filename: clavis-backup-YYYYMMDD-HHmm.json (app_exports.go).
-    expect(outcome.fileName).toMatch(/^clavis-backup-\d{8}-\d{4}\.json$/);
+    // §124: the filename carries the ACTIVE vault's id after the stamp
+    // (clavis-backup-YYYYMMDD-HHmm[-<vaultID>].json) — two vaults' exports
+    // never collide in a Downloads folder.
+    expect(outcome.fileName).toMatch(/^clavis-backup-\d{8}-\d{4}-d4e5f67890ab\.json$/);
     // Exactly one file written to the cache, exactly one share.
     expect(fs.files.size).toBe(1);
     expect(sharing.shared.length).toBe(1);
@@ -106,9 +110,21 @@ describe("backupExport (§86 — D7's mobile→desktop half)", () => {
     expect(sharing.shared[0]?.options.mimeType).toBe("application/json");
   });
 
+  it("keeps the pre-§124 filename shape for an empty vault id (a bare store)", async () => {
+    const store = realStore();
+    const outcome = await exportAndShareBackup({ store, vaultId: "" } as never);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) {
+      return;
+    }
+    // An empty id (a bare store, pre-wiring): the pre-§124 shape — old
+    // exports keep working, importers validate content, never filenames.
+    expect(outcome.fileName).toMatch(/^clavis-backup-\d{8}-\d{4}\.json$/);
+  });
+
   it("writes the payload the core itself accepts back (the round trip)", async () => {
     const store = realStore();
-    const outcome = await exportAndShareBackup({ store } as never);
+    const outcome = await exportAndShareBackup({ store, vaultId: "d4e5f67890ab" } as never);
     expect(outcome.ok).toBe(true);
     const [written] = [...fs.files.values()];
     expect(written).toBeDefined();
@@ -123,14 +139,14 @@ describe("backupExport (§86 — D7's mobile→desktop half)", () => {
 
   it("reports a share failure when the sheet cannot open (write class)", async () => {
     fs.failWrites(true);
-    const outcome = await exportAndShareBackup({ store: realStore() } as never);
+    const outcome = await exportAndShareBackup({ store: realStore(), vaultId: "d4e5f67890ab" } as never);
     expect(outcome).toEqual({ ok: false, error: "share" });
     expect(sharing.shared.length).toBe(0);
   });
 
   it("reports a share failure when sharing is unavailable", async () => {
     sharing.available = false;
-    const outcome = await exportAndShareBackup({ store: realStore() } as never);
+    const outcome = await exportAndShareBackup({ store: realStore(), vaultId: "d4e5f67890ab" } as never);
     expect(outcome).toEqual({ ok: false, error: "share" });
     expect(sharing.shared.length).toBe(0);
   });

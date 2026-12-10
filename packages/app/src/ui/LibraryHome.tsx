@@ -72,11 +72,12 @@ import { IcArrowDownUp, IcCheck, IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
 import { onTogglePin } from "./QuickSheet";
 import { TreeList } from "./TreeList";
+import { VaultChip } from "./VaultSwitcher";
 import { SearchGlyph } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
-import { appName, useStrings } from "../strings";
+import { useStrings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -96,6 +97,8 @@ export function LibraryHome({
   editorOpen,
   setQuickOpen,
   vaultVersion,
+  vaultName,
+  onOpenVaultSwitcher,
   importNotice,
   onDismissImportNotice,
   pendingOpen,
@@ -116,6 +119,11 @@ export function LibraryHome({
   /** §112: bumped by the shell after every shell-side vault mutation —
    *  the model re-reads and the detail stack heals (rows re-read by id). */
   vaultVersion: number;
+  /** §124: the ACTIVE vault's name — the header chip (the one-tap
+   *  switcher surface; App's state, refreshed on rename). */
+  vaultName: string;
+  /** §124: opens the vault switcher (the sheet lives at the tab shell). */
+  onOpenVaultSwitcher: () => void;
   /** §85: "Imported N entries." — shown once after a completed import. */
   importNotice: string | null;
   onDismissImportNotice: () => void;
@@ -485,14 +493,12 @@ export function LibraryHome({
   return (
     <View className="flex-1">
       <View className="flex-1 gap-3 px-4 py-4">
-        {/* header */}
+        {/* header — §124: the title IS the vault chip (the active vault's
+         *  name + chevron, the one-tap switcher surface; the Obsidian
+         *  vault-profile position; the app name lives on the Welcome
+         *  screen and Settings). */}
         <View className="flex-row items-center justify-between">
-          <Text
-            accessibilityRole="header"
-            className="text-xl font-semibold text-ink dark:text-ink-night"
-          >
-            {appName}
-          </Text>
+          <VaultChip name={vaultName} onOpen={onOpenVaultSwitcher} />
           <View className="flex-row items-center gap-1">
             {/* §16 (Roadmap Phase 1, §103.8): the Quick sheet's header
              *  summon — one summon point here; §112 adds the tab-bar key

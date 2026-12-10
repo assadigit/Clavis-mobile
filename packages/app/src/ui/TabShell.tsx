@@ -43,6 +43,8 @@ import type { ImportDraft, ImportSummary } from "../core/backupImport";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import type { QuickRow } from "../core/quickSheetModel";
 import type { DispatchFn } from "./EntryDetail";
+import type { VaultEntry } from "../core/vaults";
+import type { VerbOutcome } from "./VaultSwitcher";
 import { DocumentEditorSheet } from "./DocumentEditorSheet";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
 import { FavoritesView } from "./FavoritesView";
@@ -54,6 +56,7 @@ import { RecentView } from "./RecentView";
 import { SettingsScreen } from "./SettingsScreen";
 import { Toast, useToast } from "./Toast";
 import { TrashView } from "./TrashView";
+import { VaultSwitcher } from "./VaultSwitcher";
 import { IcHistory, IcHome, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
 import { useStrings } from "../strings";
@@ -78,6 +81,13 @@ export function TabShell({
   onImportDismiss,
   onImportApplied,
   importBusy,
+  vaultEntries,
+  activeVaultId,
+  activeVaultName,
+  onVaultSwitch,
+  onVaultCreate,
+  onVaultRename,
+  onVaultRemove,
   dark,
 }: {
   getModel: () => LibraryModel;
@@ -103,6 +113,24 @@ export function TabShell({
   onImportApplied: (summary: ImportSummary) => void;
   /** §113: true while the picker flow runs (the row defers). */
   importBusy: boolean;
+  /** §124: the registry's entries (App's state — the switcher's list,
+   *  refreshed after every verb). */
+  vaultEntries: ReadonlyArray<VaultEntry>;
+  /** §124: the ACTIVE vault's id (the switcher's chip row + the remove
+   *  refusals' rule). */
+  activeVaultId: string;
+  /** §124: the ACTIVE vault's name (the header chip + the Settings row). */
+  activeVaultName: string;
+  /** §124: switch vaults — App drops the session and boots the chosen
+   *  vault (the sheet closes; the mask owns the in-between). */
+  onVaultSwitch: (id: string) => void;
+  /** §124: the switcher's "New vault…" — a NEW registry entry + folder +
+   *  fresh key + starter vault, switched to in one action. */
+  onVaultCreate: (name: string) => void;
+  /** §124: rename — registry-only, instant (Q2=A). */
+  onVaultRename: (id: string, name: string) => VerbOutcome;
+  /** §124: remove from list — the files stay (the Obsidian wording). */
+  onVaultRemove: (id: string) => VerbOutcome;
   /** §86: the effective theme (the Modals are separate roots). */
   dark: boolean;
 }) {
@@ -126,6 +154,10 @@ export function TabShell({
   /** The library-UX round: a row handed over from Favorites/Recent — Home
    *  opens its detail once, then the hand-off is reported handled. */
   const [pendingRow, setPendingRow] = useState<LibraryRow | null>(null);
+  /** §124: the vault switcher — shell-owned (§112's rule: a sheet summoned
+   *  from ANY tab; the Library header chip and the Settings Vaults row
+   * both open it). */
+  const [vaultSwitcherOpen, setVaultSwitcherOpen] = useState(false);
   const { toast, show, dismiss } = useToast();
 
   /* The model follows the session (App re-render = a new getModel). */
@@ -263,6 +295,8 @@ export function TabShell({
             editorOpen={editor !== null}
             setQuickOpen={setQuickOpen}
             vaultVersion={vaultVersion}
+            vaultName={activeVaultName}
+            onOpenVaultSwitcher={() => setVaultSwitcherOpen(true)}
             importNotice={importNotice}
             onDismissImportNotice={onDismissImportNotice}
             pendingOpen={pendingRow}
@@ -298,6 +332,8 @@ export function TabShell({
             importBusy={importBusy}
             onVaultMutation={refresh}
             onOpenTrash={() => setTrashOpen(true)}
+            activeVaultName={activeVaultName}
+            onOpenVaults={() => setVaultSwitcherOpen(true)}
             dark={dark}
           />
         )}
@@ -356,6 +392,30 @@ export function TabShell({
             refresh();
             onImportApplied(summary);
           }}
+        />
+      ) : null}
+      {/* §124: the vault switcher — shell-owned, conditionally mounted per
+       *  the open flag (the EditorSheet pattern); the verbs are App's (a
+       *  switch/create remounts the whole shell — the sheet's own close
+       *  rides the tree change). */}
+      {vaultSwitcherOpen ? (
+        <VaultSwitcher
+          visible={vaultSwitcherOpen}
+          onClose={() => setVaultSwitcherOpen(false)}
+          dark={dark}
+          entries={vaultEntries}
+          activeId={activeVaultId}
+          busy={false}
+          onSwitch={(id) => {
+            setVaultSwitcherOpen(false);
+            onVaultSwitch(id);
+          }}
+          onCreate={(name) => {
+            setVaultSwitcherOpen(false);
+            onVaultCreate(name);
+          }}
+          onRename={onVaultRename}
+          onRemove={onVaultRemove}
         />
       ) : null}
     </SafeAreaView>

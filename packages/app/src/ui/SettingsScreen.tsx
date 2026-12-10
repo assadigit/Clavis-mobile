@@ -88,6 +88,8 @@ export function SettingsScreen({
   importBusy,
   onVaultMutation,
   onOpenTrash,
+  activeVaultName,
+  onOpenVaults,
   dark,
 }: {
   /** Fresh model reads (the session seam — refreshed after the toggle). */
@@ -109,6 +111,12 @@ export function SettingsScreen({
   /** The library-UX round: opens the Trash & recovery view (the retired
    *  nav tab's new home — the shell swaps the tab content). */
   onOpenTrash: () => void;
+  /** §124: the ACTIVE vault's name — the Vaults row's value (the
+   *  Appearance picker pattern: the row shows the live choice). */
+  activeVaultName: string;
+  /** §124: opens the vault switcher (the shell-owned sheet, the same one
+   *  the Library header's chip opens). */
+  onOpenVaults: () => void;
   /** The effective dark flag (the Switch's token side). */
   dark: boolean;
 }) {
@@ -307,8 +315,33 @@ export function SettingsScreen({
             ) : null}
           </Section>
 
-          {/* ── Vault (the library-UX round adds the recovery row) ── */}
+          {/* ── Vault (the library-UX round adds the recovery row; §124 adds
+              the Vaults row — the one-tap switcher's second door) ── */}
           <Section title={t.settingsContent.vault}>
+            {/* §124: the Vaults row (the Appearance picker pattern — the
+             *  live choice as the value, one tap to the switcher sheet). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.vaults.label}
+              onPress={onOpenVaults}
+              className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
+            >
+              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                {t.vaults.label}
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <Text
+                  className="max-w-40 text-sm text-ink-muted dark:text-ink-muted-night"
+                  numberOfLines={1}
+                >
+                  {activeVaultName}
+                </Text>
+                <IcChevronRight
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              </View>
+            </Pressable>
             <View className="flex-row items-center justify-between gap-3 px-4 py-2">
               <Text className="flex-1 text-base text-ink dark:text-ink-night">
                 {t.strings.settings.showLast4}

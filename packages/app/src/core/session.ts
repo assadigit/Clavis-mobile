@@ -154,7 +154,7 @@ export type VaultCreateOutcome =
  * stamps the registry's lastOpenedAt + the per-device pointer (the
  * Obsidian reopen rule, §124's active record).
  */
-export async function openVault(vaultId: string, entries?: ReadonlyArray<VaultEntry>): VaultOpenOutcome {
+export async function openVault(vaultId: string, entries?: ReadonlyArray<VaultEntry>): Promise<VaultOpenOutcome> {
   let unwrapped: Uint8Array | KeyLoss;
   try {
     unwrapped = await secureKeyPortFor(vaultId).unwrapKey();
