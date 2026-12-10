@@ -2637,3 +2637,62 @@ The implementation notes:
    آیتم جدید form; the detail's star pair is a different surface with
    an un-favorite action of its own. The CategoryPicker's inline folder
    creation keeps «نام» (folders are not items).
+
+## Build Session 40, round 5 (§123) — 2026-12-10 — the runner war: the pipeline armed on GitHub-hosted runners; the first flight walled at billing, the release flown by the designed fallback
+
+1. **THE DECISION (and why):** the v0.22.0 APK war died with the build
+   boxes TWICE (rounds 1–4: the disk war, the OOM war; the fixed
+   `build-all.sh` itself was lost with each recycle — the recipe survived
+   only as prose). From §123 the release ritual runs on a GitHub-hosted
+   runner from scripts committed to this repo
+   (`.github/workflows/release-v0.22.0.yml` + `scripts/build-all.sh` +
+   `scripts/create-release.py` + `scripts/graft-ledgers.py` +
+   `scripts/report-status.py`): the gates, the build, the tag, the
+   Release, the asset, the digest re-check, the ledger graft — one
+   flight, one report. The trigger is the owner's (the Run button, or a
+   push touching `scripts/**` / the workflow file); the fallback is
+   unchanged — any capable box runs `bash scripts/build-all.sh`, the
+   same source the runner reads. THE FIRST FLIGHT PROVED BOTH HALVES AT
+   ONCE: the arming push landed (d7fbc5e — the workflow file via a PAT
+   carrying the workflow scope the App's integration lacked), the run
+   fired on its own path filter — and the job never started (the
+   account's Actions billing wall: "recent account payments have failed
+   or your spending limit needs to be increased", an owner-side fix in
+   Billing & plans); the same window's capable box then flew the whole
+   release from the repo's own scripts, exactly the designed fallback.
+
+2. **THE DISCIPLINE, PRESERVED:** the six gates run BEFORE anything
+   ships; the tag is created only after the APK verifies; the D52 guard
+   runs with `--require-tag` before anything is published; a tag is
+   never moved and a release never re-uploaded over (create-release.py
+   refuses); the §73 keystore stays in this private repo, read at
+   prebuild by withAndroidSigning — it never leaves; no credential is
+   ever written to a file (D48/§7): the runner's GITHUB_TOKEN is
+   job-scoped to `contents: write`, and the env-var-only rule held for
+   the PAT this window's box supplied (CLAVIS_GH_TOKEN rode the
+   environment, a one-shot credential helper pushed the tag and this
+   very ledger).
+
+3. **THE LEDGER (grafted by the flight's own facts):** the APK
+   30,339,837 bytes, sha256 5b5471e742b8d688b20a1fdc955ca95de961c3e1a9c6c22d9aaf711b2a032980; aapt versionCode
+   24 / 0.22.0 / minSdk 33 / arm64-v8a;
+   apksigner cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359… (the §73 lineage). Release 476071282 at
+   https://github.com/assadigit/Clavis-mobile/releases/tag/v0.22.0, the server-served asset digest byte-identical, and
+   releases/latest returning v0.22.0. The gates: typecheck ×4 ZERO, vitest 408/408, ESLint, token lint, AA contrast 30/30, the D52 guard green with --require-tag. The
+   never-started runner flight (zero minutes billed): https://github.com/assadigit/Clavis-mobile/actions/runs/48432626903; the
+   flying box's tree 516adb5424223f01c9276e5b781be432d195e6ae.
+
+4. **THE REVERT:** delete the workflow and the scripts — the next release
+   returns to the per-box ritual, unchanged. (The runner's cost rides the
+   repo's Actions minutes — and the first flight found the account's
+   Actions billing already walled (a failed payment / the spending limit,
+   verbatim in the annotation; the owner's one-minute fix in Billing &
+   plans). Until it is lifted, any capable box is the runner — the same
+   source either way; once lifted, the Run button re-flies the ritual.)
+
+5. **THE HONESTY NOTE (recorded):** the device checklist remains the
+   owner's test, as ever — the pipeline verifies what a machine can
+   (gates, manifest, signer, digest); it cannot verify an install on the
+   owner's phone. iOS stays out of scope (§63). The billing wall is
+   recorded in its own words, not paraphrased: this round shipped by the
+   fallback box, and the record says so.

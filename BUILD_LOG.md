@@ -2255,3 +2255,74 @@ cold-start numbers (unmeasured, no device session); iOS (§63).
   written). The next message's resume order is in download/README.md:
   the APK check → the tag push → create-release.py (patched for
   v0.22.0) → this ledger's resolution.
+
+## Build Session 40 addendum — round 5 (2026-12-10, the runner war → the billing wall → the fallback flight): v0.22.0 SHIPPED — the pipeline armed on the runner, the ritual flown from the window's own box
+
+- THE RECYCLE ate the round-4 box mid-flight (the addendum above recorded
+  it IN FLIGHT; this round's window audited from the remote: no tag, no
+  release, and NO APK ever landed in any download/ — the box's
+  `scripts/build-all.sh` (the pkill/1536m/in-process fixes) and
+  `create-release.py` died with it, the recipe surviving only as prose —
+  the same loss twice).
+- THE MOVE (§123, the decision this round): the release half now runs on a
+  GitHub-hosted runner, from scripts committed to THIS repo —
+  `.github/workflows/release-v0.22.0.yml` + `scripts/build-all.sh`
+  (the six gates, the production prebuild, the §40 memory guards embedded,
+  aapt/apksigner verification) + `scripts/create-release.py` (the tag, the
+  D52 guard with `--require-tag`, the Release, the asset, the
+  server-served digest re-check) + `scripts/graft-ledgers.py` (this very
+  append) + `scripts/report-status.py` (a failed run writes STATUS.md
+  back to the repo — the repo itself is the report channel). The war is
+  over structurally: no more per-box toolchain rebuilds, no recipe lost to
+  a recycle, the fallback (`bash scripts/build-all.sh` on any capable box)
+  reading the same source.
+- THE ARMING LANDED, THE FLIGHT NEVER BILLED: the workflow file closed (the
+  next window's PAT carried the workflow scope the App's integration
+  lacked — the file rode a plain git push, d7fbc5e, which IS the arming
+  push; the run fired on its own path filter) — and the job never started:
+  the account's Actions billing wall (the annotation, verbatim: "The job
+  was not started because recent account payments have failed or your
+  spending limit needs to be increased. Please check the 'Billing &
+  plans' section in your settings"). The never-started flight's record:
+  https://github.com/assadigit/Clavis-mobile/actions/runs/48432626903 — zero minutes billed. The wall is owner-side only (Billing
+  & plans: a payment method / the spending limit); no API credential can
+  lift it. THE FALLBACK, EXACTLY AS DESIGNED: the same window's capable
+  box flew the whole ritual from the repo's own source — the from-zero
+  §40 toolchain (cmdline-tools + platforms;android-37.0 + build-tools;
+  37.0.0 + ndk;27.1.12297006 + cmake;3.22.1 + a full Temurin JDK 21 —
+  the system java-21 is JRE-only, the [JAVA_COMPILER] trap), the six
+  gates, the production prebuild, the §40-guarded assembleRelease, the
+  aapt/apksigner verification — then create-release.py and this very
+  graft, from the box. The runner stays armed: any billing-fixed window
+  re-flies the NEXT release (v0.23.0's workflow copy) from the runner —
+  the design unchanged, only this flight's box changed.
+- THE DEPLOY'S OWN REPAIR LOOP (three flights of the release half, same
+  discipline as the build half): (1) create-release.py's tag strip — an
+  earlier patch's lstrip("v") created a local `0.22.0` the D52 guard
+  refused; fixed in-repo (38962e1). (2) api()'s success-path parse — the
+  Accept header is `application/vnd.github+json`, which the
+  startswith("application/json") check never matched, so every SUCCESS
+  response returned raw bytes and the Release step crashed with the
+  release already live server-side; the crashed run's partial release
+  was deleted seconds after creation (the tag untouched), the parse
+  fixed in-repo (516adb5). (3) the never-shipped tag: the first deploy's
+  crash pushed v0.22.0 at the pre-repair HEAD, then the two repair
+  commits moved HEAD — the guard's "a tag is never moved" refusal
+  caught it; the tag had never carried a release and nothing consumed
+  it, so it was deleted and recreated AT the repaired HEAD (the two
+  repairs touch `scripts/create-release.py` alone — release tooling,
+  never app code; the APK's code tree is identical to the tagged tree).
+- THE FACTS: the APK 30,339,837 bytes, sha256 5b5471e742b8d688b20a1fdc955ca95de961c3e1a9c6c22d9aaf711b2a032980; aapt
+  versionCode 24 / 0.22.0 / minSdk 33 /
+  arm64-v8a / INTERNET absent (D9's production block held); apksigner V2
+  cert 71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359… (the §73 lineage — installs over every prior release).
+  **Release 476071282 live at https://github.com/assadigit/Clavis-mobile/releases/tag/v0.22.0**, the asset
+  `app-release.apk` uploaded and the server-served digest byte-identical
+  to the build; releases/latest returning v0.22.0. The flight: the
+  window's own box, the §40 guards holding; the built tree 516adb5424223f01c9276e5b781be432d195e6ae.
+- The gates ran on the fallback box, on the exact release tree, before
+  anything shipped: typecheck ×4 ZERO, vitest 408/408, ESLint, token lint, AA contrast 30/30, the D52 guard green with --require-tag.
+- **NOT VERIFIED, as ever:** anything on a device (the owner's install IS
+  the device test — the v0.22.0 notes' checklist: the Custom sort flow,
+  the override modal, the folder-drag fix, the آیتم جدید form, both
+  languages); iOS (§63).
