@@ -125,7 +125,13 @@ def main() -> None:
     facts = json.load(open(os.path.join(root, args.facts)))
     apk_path = os.path.join(root, facts["path"])
     apk_sha = facts["sha256"]
-    tag = args.tag.lstrip("v")
+    # The tag rides verbatim (vX.Y.Z - the house convention the D52 guard's
+    # fifth place reads and the whole tag history carries). An earlier patch
+    # stripped the v here, creating a local "0.22.0" the guard refused
+    # ("no vX.Y.Z tag at HEAD") - the runner would hit the same wall; the
+    # tag, the ref paths, the Release's tag_name and release-facts.json all
+    # take args.tag exactly as passed.
+    tag = args.tag
 
     tok = token()
     repo = args.repo
