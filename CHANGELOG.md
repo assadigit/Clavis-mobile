@@ -2,6 +2,11 @@
 
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 
+## Spec Session 43 — 2026-12-12 — §126 the UX & reliability round: the owner's four reports → the spec grafted (no code)
+
+The owner's four reports (the "GitHub token" placeholder in the new-folder form; the jagged drag/drop reorder; name-only search vs the Obsidian-style full-content mandate; the backups 3-recent + show-all + manual ask) audited at code level in BOTH apps, the roots found (mobile strings.ts:188 one-string-three-editors; the §59 values-never-matched index; the hand-rolled PanResponder pipeline + the desktop's dnd-kit integration gaps; DailyKeep=10 flat lists, no manual verb) — and the four-workstream spec grafted: docs/specs/ux-reliability-round.md + DECISIONS §126 (the twin of the desktop's §71). Four sessions, four lockstep pairs: W1 writing v0.25.0/vc27, W2 search v0.26.0/vc28, W3 drag v0.27.0/vc29, W4 backups v0.28.0/vc30 — guardrails G1–G6 pinned (§59 envelope untouched, keys frozen, vault format never changes, semantics kept, fa walked, gates green). No code this session; the build sessions execute their own halves.
+
+
 ## Build Session 42 — 2026-12-12 — §125 the folder-word round: v0.24.0 RELEASED (the code 4a0ed18 + the flight this entry)
 The round (docs/specs/folder-category-unification.md — the owner's consultation settled): folder and category were always ONE entity; the word unifies to **Folder** everywhere, both languages, keys frozen (wire names `categoryId`/`categories[]` stay forever — G5/D3). Strings-only, five leaves reworded: `editorFields.category` Category→**Folder** / دسته→**پوشه**; `editorFields.noneCategory` None→**No folder** / بدون دسته→**بدون پوشه** (the round's fifth find — the spec's audit had missed the fa mirror); `editorFields.pickCategory` Pick a category→**Pick a folder** / گزینش دسته→**گزینش پوشه**; `library.uncategorized` Uncategorized→**No folder** / بدون دسته→**بدون پوشه**; `dataTools.contains` categories→**folders** / دسته→**پوشه**. The fa header's old-ontology note retired; keys frozen, wire names stay; no schema/store/test-bytes changed (the untouched 453-test suite is the proof). Gates green twice at the flying tree: typecheck ×4 ZERO, vitest **453/453**, ESLint, token lint, AA contrast 30/30, D52 ×5 at 0.24.0/26/26.
 

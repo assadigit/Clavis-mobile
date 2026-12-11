@@ -74,3 +74,23 @@ DECISIONS before writing code.
 The discipline unchanged: D52 five-place bumps, the six gates, §7/§48
 (the PAT never enters a file), §78's honest build record, §110's
 node-pure tests + the device checklist riding the Release notes.
+
+## The next round (§126 — the UX & reliability round, SPECCED 2026-12-12, no code yet)
+
+The owner's four reports are audited and the spec is grafted:
+`docs/specs/ux-reliability-round.md` (DECISIONS §126; the desktop twin's
+spec + DECISIONS §71 in its repo). **Four sessions, four lockstep pairs:**
+W1 the UX-writing round v0.25.0/vc27 + desktop v1.25.0 (the per-target
+placeholders killing the "GitHub token" new-folder bug + the full
+sentence-level audit of every strings table, both languages, the
+glossary riding the Release notes); W2 full-content search v0.26.0/vc28 +
+v1.26.0 (the §59 amendment, SEARCH-ONLY — the content index at tier 1,
+ids-not-snippets, the redaction envelope untouched); W3 the drag/drop
+rework v0.27.0/vc29 + v1.27.0 (the hit-test/render pipeline rework + the
+drag preview + smooth autoscroll; the §122/tri-zone semantics kept);
+W4 backups v0.28.0/vc30 + v1.28.0 (the BackupNow manual verb, retention
+cap 30, the 3-recent + Show-all UI). The next session starts at W1 —
+read the spec + §126 + this file first. The §41 box-local build recipe
+(the §40 guards + **-Xmx1152m + org.gradle.parallel=false** — the
+BUILD_LOG S42 lesson) stands for every mobile flight while the runner's
+billing wall is up.
