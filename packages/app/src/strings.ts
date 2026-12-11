@@ -75,7 +75,7 @@ export const importFlow = {
  */
 export const library = {
   all: "All",
-  uncategorized: "Uncategorized",
+  uncategorized: "No folder",
   imported: (n: number) => `Imported ${n} ${n === 1 ? "entry" : "entries"}.`,
   memberCount: (n: number) => `${n} ${n === 1 ? "member" : "members"}`,
   kindDocument: "Document",
@@ -201,11 +201,11 @@ export const editorFields = {
   valuePlaceholder: "Example: postal code",
   note: "Note",
   notePlaceholder: "Optional note…",
-  /* §122: the Advanced section — icon, category, tags live behind one
+  /* §122: the Advanced section — icon, folder, tags live behind one
    * collapsed toggle; the primary form is Item name + Item content. */
   advanced: "Advanced options",
-  category: "Category",
-  noneCategory: "None",
+  category: "Folder",
+  noneCategory: "No folder",
   newFolderInline: "New folder…",
   tags: "Tags",
   tagsPlaceholder: "Comma-separated",
@@ -240,7 +240,7 @@ export const editorFields = {
   nameRequired: "Name is required.",
   valueRequired: "Item content is required.",
   saving: "Saving…",
-  pickCategory: "Pick a category",
+  pickCategory: "Pick a folder",
   addFolder: "Add folder",
 } as const;
 
@@ -388,7 +388,7 @@ export const dataTools = {
   /* the import sheet (the desktop's Import backup dialog) */
   importTitle: "Import backup",
   contains: (items: number, groups: number, cats: number) =>
-    `The backup contains ${items} items, ${groups} groups and ${cats} categories.`,
+    `The backup contains ${items} items, ${groups} groups and ${cats} folders.`,
   replaceDiscards: (items: number, groups: number) =>
     `Replacing discards your current ${items} items and ${groups} groups. Merging keeps both sides.`,
   preImportNote: "A backup of your current data is made first, either way.",

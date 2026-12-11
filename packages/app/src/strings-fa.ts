@@ -24,9 +24,9 @@
  *
  * Mobile rewordings honored: pinned speaks Favorites here (one star, one
  * concept, both apps — the desktop's fa still says «سنجاق‌شده» for its own
- * "Pinned" EN, which the mobile no longer says); category is «دسته» so it
- * never collides with folder «پوشه» (the desktop mapped its category onto
- * «پوشه» — a desktop with one grouping; this app has both).
+ * "Pinned" EN, which the mobile no longer says); §125 retired the second
+ * container word — the one user-created container is «پوشه» throughout,
+ * both apps, both languages (keys stay frozen, wire names stay).
  *
  * Farsi digits (toLocaleString("fa-IR")) appear in UI chrome counts only;
  * user data (names, values) is never re-digitized and never translated.
@@ -81,7 +81,7 @@ export const faImportFlow: Widen<typeof importFlow> = {
 /* ── the Library home ── */
 export const faLibrary: Widen<typeof library> = {
   all: "همه",
-  uncategorized: "بدون دسته",
+  uncategorized: "بدون پوشه",
   imported: (n: number) => `${n.toLocaleString("fa-IR")} ورودی درون‌ریزی شد.`,
   memberCount: (n: number) => `${n.toLocaleString("fa-IR")} عضو`,
   kindDocument: "سند",
@@ -171,8 +171,8 @@ export const faEditorFields: Widen<typeof editorFields> = {
   /* §122: the Advanced section — icon, category, tags behind one
    * collapsed toggle. */
   advanced: "تنظیمات پیشرفته",
-  category: "دسته",
-  noneCategory: "بدون دسته",
+  category: "پوشه",
+  noneCategory: "بدون پوشه",
   newFolderInline: "پوشهٔ جدید…",
   tags: "برچسب‌ها",
   tagsPlaceholder: "با ویرگول جدا شده",
@@ -204,7 +204,7 @@ export const faEditorFields: Widen<typeof editorFields> = {
   nameRequired: "نام لازم است.",
   valueRequired: "محتوای آیتم لازم است.",
   saving: "در حال ذخیره…",
-  pickCategory: "گزینش دسته",
+  pickCategory: "گزینش پوشه",
   addFolder: "افزودن پوشه",
 };
 
@@ -294,13 +294,13 @@ export const faDocEditor: Widen<typeof docEditor> = {
 };
 
 /* ── the Data tools surfaces (the desktop's sentences where the mobile
- *    kept them verbatim; categories are «دسته» here — see the header) ── */
+ *    kept them verbatim; folders are «پوشه» here — §125) ── */
 export const faDataTools: Widen<typeof dataTools> = {
   importBackup: "درون‌ریزی پشتیبان",
   shareBackup: "هم‌رسانی پشتیبان",
   importTitle: "درون‌ریزی پشتیبان",
   contains: (items: number, groups: number, cats: number) =>
-    `این پشتیبان ${items.toLocaleString("fa-IR")} آیتم، ${groups.toLocaleString("fa-IR")} گروه و ${cats.toLocaleString("fa-IR")} دسته دارد.`,
+    `این پشتیبان ${items.toLocaleString("fa-IR")} آیتم، ${groups.toLocaleString("fa-IR")} گروه و ${cats.toLocaleString("fa-IR")} پوشه دارد.`,
   replaceDiscards: (items: number, groups: number) =>
     `جایگزینی، ${items.toLocaleString("fa-IR")} آیتم و ${groups.toLocaleString("fa-IR")} گروه کنونی‌تان را دور می‌ریزد. ادغام هر دو سویه را نگه می‌دارد.`,
   preImportNote: "هر چه بشود، نخست از داده‌های کنونی‌تان پشتیبان گرفته می‌شود.",

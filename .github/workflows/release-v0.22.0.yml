@@ -21,12 +21,11 @@
 name: release-v0.22.0
 
 on:
+  # §125: the push trigger retired — a scripts/** push now arms only the
+  # CURRENT release copy. This historical one stays re-flyable from the
+  # Run button (workflow_dispatch); its create-release step is idempotent
+  # and a tag is never moved, so a re-flight is a no-op after a success.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.22.0.yml'
 
 permissions:
   contents: write

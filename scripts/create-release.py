@@ -121,6 +121,8 @@ def main() -> None:
     ap.add_argument("--title", required=True, help="the Release title")
     ap.add_argument("--notes-file", required=True, help="paste-ready Release body")
     ap.add_argument("--facts", required=True, help="apk-facts.json from build-all.sh")
+    ap.add_argument("--tag-message", default=None,
+                    help="the annotated tag's message (default: '<tag> — the release (the §78 ritual)')")
     ap.add_argument("--repo", default=REPO_DEFAULT)
     ap.add_argument("--out", default="build/release-facts.json")
     args = ap.parse_args()
@@ -166,7 +168,7 @@ def main() -> None:
         print(f"create-release: tag {tag} already at HEAD; resuming at the release step.")
     else:
         # 1. The annotated tag at HEAD (locally), then the D52 guard.
-        git("tag", "-a", tag, "-m", f"{tag} — the §122 release (the runner war, §123)", cwd=root)
+        git("tag", "-a", tag, "-m", args.tag_message or f"{tag} — the release (the §78 ritual)", cwd=root)
         guard = subprocess.run(["node", "tools/check-version.mjs", "--require-tag"],
                                cwd=root, capture_output=True, text=True)
         print(guard.stdout.strip())
