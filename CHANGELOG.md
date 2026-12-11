@@ -2,6 +2,8 @@
 
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 
+## Build Session 42 — 2026-12-12 — §125 the folder-word round: v0.24.0's code half DONE + PUSHED (4a0ed18); the release flight UNRESOLVED (runner billing + the box's disk)
+
 ## Build Session 40 — 2026-12-09 — the custom-sort round + the آیتم جدید restructure: v0.22.0 / versionCode 24
 
 The owner's ask (§122, two halves in one message): (a) the sort menu gains **Custom** — "user sort by drag and dropping; if user even used it once, it will be set custom, until user use sort again and override custom sorting with a modal" — and the folder-drag report ("the sorting prevents user to move and sort folders, it shows the guide but it's not applied"); (b) the آیتم جدید form slims to **نام آیتم + محتوای آیتم** as the primary pair with everything else (کلید removed outright; آیکون, دسته, برچسب‌ها behind one Advanced toggle; یادداشت behind a sticky-note icon), علاقه‌مندی → **افزودن به علاقه‌مندی‌ها**, the three-way visibility buttons in the owner's Farsi («پوشانده: مخفی» / «نیمه پوشانده» / «کامل: قابل دیدن»), and generous bottom padding (the buttons "too close to the edge").

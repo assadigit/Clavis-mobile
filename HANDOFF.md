@@ -1,4 +1,38 @@
-# Handoff — Clavis Mobile (Build Session 41 — v0.23.0 IS SHIPPED: the multi-vault round, the mobile half of §121 in lockstep with the desktop's v1.23.0; the option the owner asked for is live on the device)
+# Handoff — Clavis Mobile (Build Session 42 — §125 the folder-word round: the code half SHIPPED to origin/main as 4a0ed18; the v0.24.0 RELEASE FLIGHT UNRESOLVED — the owner's billing wall on the runner + this window's box lost the disk for the fallback)
+
+**Where the project stands: the §125 strings round (folder ≡ category, one
+container, one word — پوشه throughout) is DONE, all six gates green twice,
+D52 ×5 at 0.24.0/26/26, the release plumbing (release-v0.24.0.yml armed,
+create-release.py --tag-message, build-all.sh guards bumped, the old copies'
+push triggers retired) and the paste-ready notes all PUSHED.** What did NOT
+land: the v0.24.0 release itself. Two walls: (1) the GitHub runner refuses
+to provision — the arming push and the Run-button flight both
+completed-failure with ZERO steps and a 22-byte log archive (the §123
+billing wall; the OWNER must lift it: Settings → Billing and plans — the
+workflow is armed and will fly on the next qualifying push or dispatch);
+(2) this window's box built deep into the natives (the 429 wall BROKEN —
+see BUILD_LOG Session 42 for the aliyun beforeSettings init script) but
+lost the disk war (the §41 recipe rides the same entry — the exact resume
+steps, caches to clear, the NDK-after-natives staging, the copy-the-APK-out
+rule). The desktop twin shipped as v1.24.0/v1.24.1.
+
+## The next session's flight (the exact steps)
+
+1. The runner path first: dispatch release-v0.24.0.yml (Run button) — if
+   it starts (steps appear), the conductor does everything (gates →
+   build-all.sh → create-release.py → report-status.py).
+2. The box-local fallback: follow BUILD_LOG Session 42's recipe verbatim
+   (aliyun init script, cache clears, staged frees, CMAKE_BUILD_PARALLEL_LEVEL=1).
+3. The ledgers to finish: DECISIONS §125 is grafted (code + facts so far);
+   CHANGELOG's v0.24.0 entry + the flight's facts (APK sha/bytes, release
+   id, digest re-check) ride the release commit.
+
+## The owner's device checklist (rides the v0.24.0 Release notes)
+
+The editor's Folder label + picker (Pick a folder / No folder / New
+folder…), the Library's "No folder" chip, the import count "folders", the
+same surfaces in فارسی («پوشه»، «گزینش پوشه»، «بدون پوشه») — install over
+v0.23.0, same signing key, data stays.
 
 **Where the project stands: v0.23.0 / versionCode 25 / buildNumber 25 is
 RELEASED.** The §124 tree (0f12fcb — the §124 code beneath it plus two
