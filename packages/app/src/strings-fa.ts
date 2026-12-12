@@ -257,6 +257,11 @@ export const faSettingsContent: Widen<typeof settingsContent> = {
   languageEn: "English",
   languageFa: "فارسی",
   languageRestartNotice: "جهت چیدمان با باز شدن دوبارهٔ Clavis اعمال می‌شود.",
+  /* §126 W2: دامنهٔ جستجو — پیش‌فرض خاموش = هیچ چیزی از جستجو پاک
+   * نمی‌شود = جستجوی همهٔ محتوا؛ روشن = رفتار امروز (فقط فراداده‌ها).
+   * تنظیم دستگاه (device-local)، نه در گاوصندوق — G3 برقرار. */
+  searchRedact: "پاک‌کردن محتوا از جستجو",
+  searchRedactNote: "روشن باشد، مقدارهای سری هنگام جستجو نادیده گرفته می‌شوند.",
 };
 
 /* ── the Favorites tab ── */

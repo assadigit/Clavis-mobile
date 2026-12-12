@@ -171,11 +171,17 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
  * index — the empty query is the Recent-first default the audit demanded
  * (M-03: "the most-recently-used credential is NOT first" until now);
  * a query searches every entry, unpinned folders included.
+ *
+ * §126 W2: the content-bearing pair (the toggle OFF — the default) is the
+ * pool when present, so the sheet's search finds VALUES, custom-field
+ * values and group documents at tier 1 too; rows still render from the
+ * redacted model (a hit reveals the row, never the matched text).
  */
 export function buildQuickRows(model: LibraryModel, query: string): QuickRow[] {
   // A mutable copy of the index (the core's Go-mirror signatures take
   // SearchEntry[]; the model exposes the honest readonly view).
-  return buildTopEntries(query, [...model.searchIndex]).map((entry) => quickRowFromEntry(model, entry));
+  const pool = [...(model.contentSearchIndex ?? model.searchIndex)];
+  return buildTopEntries(query, pool).map((entry) => quickRowFromEntry(model, entry));
 }
 
 /**
@@ -191,7 +197,7 @@ export function quickSectionHeaders(model: LibraryModel, query: string): Map<num
   }
   // Mirrors buildTopEntries' split over the same pool: recent = used
   // entries, most-recent-first, capped; fill = the rest, pinned/most-used.
-  const pool = homeEntries([...model.searchIndex]);
+  const pool = homeEntries([...(model.contentSearchIndex ?? model.searchIndex)]);
   const used = pool.filter((e) => e.lastUsedAt > 0).sort(compareRecent);
   const recentCount = Math.min(used.length, RECENT_LIMIT);
   if (recentCount > 0) {
@@ -236,8 +242,10 @@ export function buildQuickDrillRows(model: LibraryModel, loc: QuickLoc, query: s
     // The classic member list (§3.3b): the group's live members, searched
     // within the level; the member's dotenv key is the meta (keyById —
     // a re-ranked result still finds each member's own key).
+    // §126 W2: the content-bearing pair when the scope allows it.
     const memberIds = new Set(membersOf(model, group).map((m) => m.id));
-    const memberEntries = model.searchIndex.filter((e) => e.kind === "item" && memberIds.has(e.id));
+    const memberPool = model.contentSearchIndex ?? model.searchIndex;
+    const memberEntries = memberPool.filter((e) => e.kind === "item" && memberIds.has(e.id));
     const results = Search(query, memberEntries);
     const keyById = memberKeyById(model, group);
     return results.map((entry) => {
@@ -260,7 +268,9 @@ export function buildQuickDrillRows(model: LibraryModel, loc: QuickLoc, query: s
     });
   }
   // Folder view: what lives directly inside this folder.
-  const inside = model.searchIndex.filter((entry) => {
+  // §126 W2: the content-bearing pair when the scope allows it.
+  const insidePool = model.contentSearchIndex ?? model.searchIndex;
+  const inside = insidePool.filter((entry) => {
     if (entry.kind === "category") {
       return entry.parentId === loc.id;
     }

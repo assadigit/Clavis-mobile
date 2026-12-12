@@ -44,7 +44,7 @@
  *   compareRecent / homeEntries / buildTopEntries / RECENT_LIMIT —
  *       frontend-only, mirrored verbatim from search.ts / rows.tsx.
  */
-import type { EntryKind, VaultData } from "../store/model";
+import type { CustomField, EntryKind, Item, VaultData } from "../store/model";
 import type { UIVaultData } from "../service/service";
 
 /**
@@ -57,6 +57,24 @@ import type { UIVaultData } from "../service/service";
  * values-never-matched rule makes the two inputs index-identical).
  */
 export type IndexableVault = VaultData | UIVaultData;
+
+/**
+ * §126 W2 (the §59 amendment, search-only): the full-content scope. With
+ * `content: true` AND a store VaultData input, BuildEntries also carries
+ * each entry's CONTENT — the item's value + custom-field VALUES + group
+ * document text — in an optional `content` field that matches at TIER 1
+ * only (a content hit ranks like a note hit; names keep tiers 3/2). The
+ * default (and the UIVaultData path, and content:false) builds TODAY's
+ * index byte-identically — no content field at all (§59 intact).
+ *
+ * The content lives in memory only: never persisted, never rendered; a hit
+ * reveals the row (name), never the matched text. G1: this is the search
+ * amendment's own surface — the redaction envelope (snapshots, previews,
+ * clipboard verdicts) is untouched.
+ */
+export interface BuildOptions {
+  content?: boolean;
+}
 
 /**
  * SearchEntry is the indexed view of an item, group or folder — NO values
@@ -84,6 +102,15 @@ export interface SearchEntry {
    * values-never-matched rule extends to them).
    */
   fieldNames: string[];
+  /**
+   * §126 W2: the entry's CONTENT (item value + custom-field values joined,
+   * or a document group's text) — present ONLY when BuildOptions.content
+   * asked for it AND the input was the store's full VaultData. Absent on
+   * the UIVaultData path (the redacted input yields "" — the parity
+   * harness unchanged) and when the scope toggle is ON (today's §59 index
+   * builds no content field at all). Matched at tier 1 only.
+   */
+  content?: string;
   pinned: boolean;
   useCount: number;
   lastUsedAt: number; // epoch ms; 0 when never used
@@ -103,8 +130,26 @@ export type Entry = SearchEntry;
  * Go index (the desktop frontend added them in v1.11.0 — buildSearchEntries
  * below). Go's `DeletedAt != nil` treats a non-nil pointer to "" as deleted
  * and nil as live: `!= null` mirrors both (JSON absent ⇔ undefined ⇔ nil).
+ *
+ * §126 W2: opts.content builds the optional content field — ONLY when the
+ * input is the store's full VaultData (a UIVaultData input yields "" on
+ * every content path: its values are redacted to "" and documents absent,
+ * so the redacted path is index-identical to today's — the parity harness
+ * unchanged). A full-vault string discriminates the two: UIItem's value is
+ * always "" for masked items, but VaultData's Item.value may be anything —
+ * so the DISCRIMINATOR is the shape itself: data.items carrying `fields`
+ * with `value` (CustomField[]), which only VaultData's items can hold
+ * (UIItem.fields is the name-only UIField[] shadow). Both shapes are
+ * checked before any value is read.
  */
-export function BuildEntries(data: IndexableVault): Entry[] {
+export function BuildEntries(data: IndexableVault, opts: BuildOptions = {}): Entry[] {
+  /* §126 W2: the content index is built ONLY for the store's full
+   * VaultData — never for the redacted UIVaultData (the desktop twin's
+   * input). The test below reads a full-vault-only member; on the
+   * envelope's items the property is undefined, so the whole content
+   * path is skipped and the entry is byte-identical to today's. */
+  const fullVault = isFullVaultData(data);
+  const wantContent = opts.content === true && fullVault;
   const catNames = new Map<string, string>();
   for (const c of data.categories) {
     catNames.set(c.id, c.name);
@@ -126,6 +171,9 @@ export function BuildEntries(data: IndexableVault): Entry[] {
       tags: it.tags,
       // v1.17.0 §59: names only — values never enter the index.
       fieldNames: it.fields !== undefined ? it.fields.map((f) => f.name) : [],
+      // §126 W2: the content index (value + custom-field values), built
+      // only when asked AND only on the full VaultData path.
+      ...(wantContent ? { content: itemContent(it as Item) } : {}),
       pinned: it.pinned,
       useCount: it.useCount,
       lastUsedAt: epochMillis(it.lastUsedAt),
@@ -146,12 +194,68 @@ export function BuildEntries(data: IndexableVault): Entry[] {
       parentId: "",
       tags: g.tags,
       fieldNames: [],
+      // §126 W2: a document group's text is its content. On the
+      // UIVaultData path `document` is always absent (redacted) — the
+      // same full-vault gate holds.
+      ...(wantContent && g.document !== undefined ? { content: g.document } : {}),
       pinned: g.pinned,
       useCount: g.useCount,
       lastUsedAt: epochMillis(g.lastUsedAt),
     });
   }
   return entries;
+}
+
+/**
+ * §126 W2: isFullVaultData discriminates the store's full VaultData from
+ * the service's redacted UIVaultData — the ONLY inputs BuildEntries ever
+ * receives. The discrimination is honest about its one blind spot: a
+ * full-vault string WITH a content-bearing custom field is unmistakable
+ * (CustomField carries `value`; the envelope's UIField is name-only), but
+ * a vault whose every item is fields-free is structurally identical to
+ * its redacted twin on that member. For THAT case the tell is the
+ * envelope itself: redactState always emits `value: ""` on every item and
+ * NEVER emits a `document` on any group, while the store's real VaultData
+ * has no such constraint — so a live item whose `value` is a non-empty
+ * string, or a live group whose `document` is present, can only have come
+ * from the full shape. All-full/""-everywhere inputs are then treated as
+ * full (the safe reading: a genuinely redacted input would yield "" /
+ * absent content, so building the field there changes nothing), and the
+ * UIVaultData parity harness — whose items are exactly value:"" with
+ * name-only fields — still yields NO content field, index-identical to
+ * today's (§59).
+ */
+function isFullVaultData(data: IndexableVault): boolean {
+  for (const it of data.items) {
+    if (it.fields !== undefined && it.fields.some((f) => (f as CustomField).value !== undefined)) {
+      return true;
+    }
+    if (it.value !== "") {
+      return true;
+    }
+  }
+  for (const g of data.groups) {
+    if (g.document !== undefined) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * §126 W2: one item's content — its value + its custom-field values, joined
+ * by newlines so a query's word can match across either surface (the same
+ * field-ls shape the desktop's dotenv copy renders). NEVER rendered,
+ * NEVER persisted: the index row is memory-only.
+ */
+function itemContent(it: Item): string {
+  const parts: string[] = [it.value];
+  if (it.fields !== undefined) {
+    for (const f of it.fields) {
+      parts.push(f.value);
+    }
+  }
+  return parts.filter((p) => p !== "").join("\n");
 }
 
 /**
@@ -163,8 +267,8 @@ export function BuildEntries(data: IndexableVault): Entry[] {
  * categoryName/tags are empty), and ranking treats them as never-used
  * entries (pinning is what puts one on the home list).
  */
-export function buildSearchEntries(data: IndexableVault): SearchEntry[] {
-  const entries = BuildEntries(data);
+export function buildSearchEntries(data: IndexableVault, opts: BuildOptions = {}): SearchEntry[] {
+  const entries = BuildEntries(data, opts);
   for (const c of data.categories) {
     entries.push({
       kind: "category",
@@ -299,6 +403,11 @@ export function IsSubsequence(word: string, field: string): boolean {
  * name. (search.go:125-149; the frontend twin search.ts:140-156 is
  * identical — the name is checked once more inside the tier-1 field list,
  * so a non-prefix subsequence of the name still matches at tier 1.)
+ *
+ * §126 W2: when the entry carries a content field (the full-content
+ * scope, default OFF's index), it joins the TIER-1 field list — a value
+ * hit ranks exactly like a note hit. Names keep their tiers 3/2; a
+ * content hit can never outrank them.
  */
 function wordTier(word: string, e: SearchEntry): number {
   const name = e.name.toLowerCase();
@@ -316,6 +425,9 @@ function wordTier(word: string, e: SearchEntry): number {
     ...e.tags.map((t) => t.toLowerCase()),
     // v1.17.0 §59: custom-field NAMES match like note; values never do.
     ...e.fieldNames.map((f) => f.toLowerCase()),
+    // §126 W2: the content field (present only on the full-vault index
+    // the toggle OFF builds) matches like note — tier 1 only.
+    ...(e.content !== undefined ? [e.content.toLowerCase()] : []),
   ];
   for (const f of fields) {
     if (f.startsWith(word) || IsSubsequence(word, f)) {

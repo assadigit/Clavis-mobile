@@ -64,11 +64,13 @@ import {
   New,
   isKeyLoss,
   type Store,
+  type VaultData,
 } from "@clavis/core";
 import { getRandomValues } from "expo-crypto";
 import { createClipboardPort } from "./clipboardPort";
 import { deleteWrappedKey, secureKeyPortFor } from "./keyPort";
 import { buildLibraryModel, type LibraryModel } from "./libraryModel";
+import { loadSearchRedact, saveSearchRedact } from "./searchPref";
 import { createMemPort } from "./memPort";
 import {
   createSealedPersistPort,
@@ -97,9 +99,13 @@ export type { LibraryModel } from "./libraryModel";
 /** What LibraryHome needs from the redacted snapshot (values never cross — T3).
  *  §85: v2 — the full model (rows, chips, counts) from libraryModel.ts; the
  *  v0.2.0 toLibraryView() hid uncategorized items and every group, which the
- *  v0.7.0 device report read as "only 10% of my data imported". */
-function toLibraryView(state: StateEnvelope): LibraryModel {
-  return buildLibraryModel(state);
+ *  v0.7.0 device report read as "only 10% of my data imported".
+ *  §126 W2: the store's FULL VaultData is handed in beside the redacted
+ *  envelope (the content index is built IN-PROCESS — no envelope crossed),
+ *  gated on the LIVE search-scope state (device-local, never the vault).
+ */
+function toLibraryView(state: StateEnvelope, fullData: VaultData, searchRedact: boolean): LibraryModel {
+  return buildLibraryModel(state, fullData, searchRedact);
 }
 
 /* ── the session ────────────────────────────────────────────── */
@@ -113,8 +119,13 @@ export interface VaultSession {
   /** The open vault's registry name (renames are registry-only, Q2=A). */
   readonly vaultName: string;
   readonly store: Store;
-  /** The redacted model rendered by the Library home (§9.2 seam; §85 v2). */
+  /** §126 W2: the LIVE search-scope state (device-local — read at model
+   *  build; a flip re-reads the model for an instant re-index). */
+  searchRedact: boolean;
   libraryView(): LibraryModel;
+  /** §126 W2: flips the live scope and re-reads the model (the Settings
+   *  row's one call — an instant re-index, no restart). */
+  setSearchRedact(next: boolean): void;
   /** §85: the screens' dispatch seam — actions through the service (the
    *  values never cross to the UI: copy/getValue/getGroupDocument read them
    *  inside the core and return metadata only, T3). */
@@ -374,13 +385,32 @@ function openStoreWith(port: SealedPersistPort, vaultId: string, vaultName: stri
   // §85: the clipboard port is wired — copy becomes real (the D36 seam
   // over modules/clipboard-html; fail-closed when the native side is gone).
   const service = createService(opened.store, createClipboardPort());
+  /* §126 W2: the search-scope state — device-local (never the vault), read
+   * once at open (the async load lands before any model read in practice;
+   * Settings' row re-syncs it on every flip). The closure reads it live so
+   * a flip is an instant re-index with no restart. */
+  let searchRedact = true; // the safe default until the pref lands
+  void loadSearchRedact().then((loaded) => {
+    searchRedact = loaded;
+  });
   return {
     ok: true,
     session: {
       vaultId,
       vaultName,
       store: opened.store,
-      libraryView: () => toLibraryView(service.GetState()),
+      /* §126 W2: the LIVE scope — a getter over the closure variable, so
+       * the interface's `searchRedact` reads the truth at call time (the
+       * placeholder above is never observed: Object.defineProperty
+       * installs the getter over it). */
+      get searchRedact() {
+        return searchRedact;
+      },
+      libraryView: () => toLibraryView(service.GetState(), opened.store.data, searchRedact),
+      setSearchRedact: (next: boolean) => {
+        searchRedact = next;
+        void saveSearchRedact(next);
+      },
       dispatch: (action: string, payload: Record<string, unknown>) =>
         service.Dispatch(action, JSON.stringify(payload)),
       dispose: () => port.dispose(),

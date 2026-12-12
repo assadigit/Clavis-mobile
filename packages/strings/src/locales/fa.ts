@@ -44,6 +44,9 @@ export const fa: Widen<typeof strings> = {
     placeholder: "جستجوی Clavis…",
     ariaLabel: "جستجوی Clavis",
     noResults: (query: string) => `چیزی پیدا نشد. برای ساختن «${query}»، «افزودن» را بزنید.`,
+    /* §126 W2: راهنمای دامنهٔ جستجو زیر جعبهٔ جستجو — وضعیت زندهٔ کلید. */
+    scopeFull: "نام‌ها، یادداشت‌ها و محتوا را جستجو می‌کند",
+    scopeMetadata: "فقط نام‌ها، یادداشت‌ها و برچسب‌ها",
   },
 
   /* ---- the shared copy voice (vendored, byte-identical) ---- */

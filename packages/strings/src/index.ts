@@ -34,6 +34,11 @@ export const strings = {
     ariaLabel: "Search Clavis",
     /** Mobile wording (D16): the desktop says "Press Enter to create …". */
     noResults: (query: string) => `Nothing found. Tap Add to create “${query}”.`,
+    /** §126 W2 (the §59 amendment's live scope hint): shown under the search
+     *  box, reflecting the LIVE toggle state — OFF (the default) = nothing
+     *  redacted = the full content search; ON = today's metadata-only index. */
+    scopeFull: "Searches names, notes and content",
+    scopeMetadata: "Names, notes and tags only",
   },
 
   /* ---- copy feedback (the desktop messages.ts voice, §5.4) ---- */

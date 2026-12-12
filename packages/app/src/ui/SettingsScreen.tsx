@@ -90,6 +90,7 @@ export function SettingsScreen({
   onOpenTrash,
   activeVaultName,
   onOpenVaults,
+  onToggleSearchRedact,
   dark,
 }: {
   /** Fresh model reads (the session seam — refreshed after the toggle). */
@@ -117,6 +118,10 @@ export function SettingsScreen({
   /** §124: opens the vault switcher (the shell-owned sheet, the same one
    *  the Library header's chip opens). */
   onOpenVaults: () => void;
+  /** §126 W2: flips the device-local search scope (the session's
+   *  setSearchRedact — persist + live state) and re-reads the model so
+   *  every search surface re-indexes instantly, no restart. */
+  onToggleSearchRedact: (next: boolean) => void;
   /** The effective dark flag (the Switch's token side). */
   dark: boolean;
 }) {
@@ -145,6 +150,14 @@ export function SettingsScreen({
       // A refused write leaves the switch where it was; the vault's own
       // banners (read-only) already explain why.
     }
+  };
+
+  /** §126 W2: the search-scope flip — device-local (never a dispatch into
+   *  the vault), then the model re-read: every search surface re-indexes
+   *  instantly (the Library list, the Quick sheet, the hint under the box). */
+  const toggleSearchRedact = (next: boolean) => {
+    onToggleSearchRedact(next);
+    setModel(getModel());
   };
 
   const runExport = async () => {
@@ -351,6 +364,29 @@ export function SettingsScreen({
                 onValueChange={toggleLast4}
                 dark={dark}
                 label={t.strings.settings.showLast4}
+              />
+            </View>
+            {/* §126 W2 (the §59 amendment's setting): "Redact content from
+             * search" — DEFAULT OFF (nothing redacted = the full content
+             * search, the owner's "off mode"); ON restores today's
+             * metadata-only index. Device-local, never the vault (G3). The
+             * showLast4 row's neighbor; the note is the one-sentence
+             * recovery-why. The flip is LIVE — the caller re-reads the
+             * model, an instant re-index, no restart. */}
+            <View className="flex-row items-center justify-between gap-3 px-4 py-2">
+              <View className="flex-1">
+                <Text className="text-base text-ink dark:text-ink-night">
+                  {t.settingsContent.searchRedact}
+                </Text>
+                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                  {t.settingsContent.searchRedactNote}
+                </Text>
+              </View>
+              <TokenSwitch
+                value={model.searchRedact}
+                onValueChange={toggleSearchRedact}
+                dark={dark}
+                label={t.settingsContent.searchRedact}
               />
             </View>
             {/* The retired nav tab's new home: Trash & recovery, the §5.7

@@ -28,12 +28,10 @@
 name: release-v0.25.0
 
 on:
+  # §126 W2 retired this copy's push trigger (a scripts/** push arms only
+  # the CURRENT release copy); it stays re-flyable from the Run button —
+  # the create-release step is idempotent and a tag is never moved.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.25.0.yml'
 
 permissions:
   contents: write

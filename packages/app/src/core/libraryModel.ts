@@ -30,6 +30,7 @@ import {
   type StateEnvelope,
   type UIGroup,
   type UIItem,
+  type VaultData,
 } from "@clavis/core";
 
 /* ── the row: one live entry, redacted (values never cross — T3) ────────── */
@@ -169,6 +170,20 @@ export interface LibraryModel {
    *  heir needs folder rows; the Library list keeps `entries`, Go's
    *  folder-less index, unchanged). */
   readonly searchIndex: ReadonlyArray<SearchEntry>;
+  /** §126 W2: the CONTENT-bearing index pair — built from the store's FULL
+   *  VaultData (in-process — values readable, no envelope crossed) when
+   *  the scope toggle is OFF (the default: nothing redacted = the full
+   *  content search); NULL when the toggle is ON (today's §59 metadata-only
+   *  index — the pair above IS the index then). Memory-only fields: the
+   *  content they carry is never rendered, never persisted (G3). */
+  readonly contentEntries: ReadonlyArray<SearchEntry> | null;
+  readonly contentSearchIndex: ReadonlyArray<SearchEntry> | null;
+  /**
+   * §126 W2: the LIVE scope state this model was built under — true when
+   * "Redact content from search" is ON. The search-hint and the engine
+   * read it; a flip re-reads the model (an instant re-index, no restart).
+   */
+  readonly searchRedact: boolean;
   readonly categories: ReadonlyArray<LibraryCategory>;
   /** §118 (v0.15.0): the folders as flat nodes (parentId/sortOrder + the
    *  subtree counts) — `buildTreeRows`'s nesting input. */
@@ -270,8 +285,18 @@ function buildTrashRows(
 /**
  * buildLibraryModel: the whole redacted snapshot → rows + chips + counts.
  * Every live entry becomes a row — nothing is invisible by construction.
+ *
+ * §126 W2: the scope parameters. `fullData` is the STORE's full VaultData
+ * (the in-process read — values present, no envelope crossed) and
+ * `searchRedact` the LIVE toggle state; when the toggle is OFF (the
+ * default), the content-bearing index pair is built from fullData and
+ * search surfaces prefer it (values, custom-field values and group
+ * documents match at tier 1); when ON, both fields are null and every
+ * surface uses the metadata-only pair — today's §59 behavior, byte
+ * identical. A null fullData (the node-pure test path) also yields null
+ * content fields — the §59 default holds.
  */
-export function buildLibraryModel(state: StateEnvelope): LibraryModel {
+export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, searchRedact = true): LibraryModel {
   const data = state.data;
   const names = new Map<string, string>();
   for (const c of data.categories) {
@@ -420,6 +445,15 @@ export function buildLibraryModel(state: StateEnvelope): LibraryModel {
     // §16: the desktop frontend's index (folders appended) — the Quick
     // sheet's pool (buildTopEntries/homeEntries operate over it verbatim).
     searchIndex: buildSearchEntries(data),
+    // §126 W2: the content-bearing pair — built ONLY when the toggle is
+    // OFF (the default, nothing redacted) AND the store's full VaultData
+    // was handed in. Memory-only content fields (G3); a null pair is the
+    // ON state — every surface falls back to the metadata index above.
+    contentEntries: !searchRedact && fullData !== undefined ? BuildEntries(fullData, { content: true }) : null,
+    contentSearchIndex:
+      !searchRedact && fullData !== undefined ? buildSearchEntries(fullData, { content: true }) : null,
+    // §126 W2: the LIVE scope state the model was built under.
+    searchRedact,
     categories,
     categoryNodes,
     subtreeByCategory,
@@ -464,6 +498,13 @@ export function membersOf(model: LibraryModel, row: LibraryRow): LibraryRow[] {
  * query is the desktop's default ranking (pinned first, then most-used —
  * Search's own contract); a query is instant-search ranked exactly like
  * the desktop's list (no debounce, §3.4).
+ *
+ * §126 W2: when the model carries the content-bearing pair (the toggle
+ * OFF — the default), the query runs over IT (values, custom-field values
+ * and group documents match at tier 1); rows are still looked up in the
+ * redacted row map, so a hit reveals the ROW (name), never the matched
+ * text. The toggle ON (a null pair) keeps this function on today's
+ * metadata-only index — byte-identical behavior.
  */
 export function filterAndRank(
   model: LibraryModel,
@@ -488,8 +529,11 @@ export function filterAndRank(
 
   // The prebuilt core index, filtered to the same world (entries and rows
   // are 1:1 by id — BuildEntries skipped exactly the deleted entries).
+  // §126 W2: the content-bearing index when the scope allows it (the
+  // toggle OFF — the default; the entry set is the same live world).
+  const pool = model.contentEntries ?? model.entries;
+  const entries = pool.filter((e) => filteredRows.some((r) => r.id === e.id));
   const rowOf = new Map(filteredRows.map((r) => [r.id, r]));
-  const entries = model.entries.filter((e) => rowOf.has(e.id));
 
   const ranked = Search(query, entries);
   return ranked

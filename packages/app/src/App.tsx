@@ -753,6 +753,7 @@ export default function App() {
                 onVaultCreate={handleVaultCreate}
                 onVaultRename={handleVaultRename}
                 onVaultRemove={handleVaultRemove}
+                onToggleSearchRedact={(next) => session.setSearchRedact(next)}
                 dark={dark}
               />
             ) : (

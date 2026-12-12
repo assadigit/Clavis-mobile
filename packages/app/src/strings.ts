@@ -313,6 +313,13 @@ export const settingsContent = {
   languageEn: "English",
   languageFa: "فارسی",
   languageRestartNotice: "The layout direction applies when Clavis restarts.",
+  /* §126 W2 (the §59 amendment's setting): the search-scope toggle — the
+   * row lives in the Vault section, the showLast4 row's neighbor. DEFAULT
+   * OFF = nothing redacted = the full content search (the owner's "off
+   * mode"); ON restores today's metadata-only index. Device-local, never
+   * the vault (G3). The note is the one-sentence recovery-why shape. */
+  searchRedact: "Redact content from search",
+  searchRedactNote: "When on, secret values are skipped when searching.",
 } as const;
 
 /**

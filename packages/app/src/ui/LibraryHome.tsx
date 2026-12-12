@@ -573,6 +573,13 @@ export function LibraryHome({
                   className="min-h-12 rounded-lg border border-line bg-surface pl-9 pr-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
                 />
               </View>
+              {/* §126 W2: the scope hint under the box — the LIVE state of
+               * "Redact content from search" (OFF = the full content search;
+               * ON = today's metadata-only index), so the scope is always
+               * visible. The model re-read on a flip moves these words. */}
+              <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+                {model.searchRedact ? t.strings.search.scopeMetadata : t.strings.search.scopeFull}
+              </Text>
               {/* The library-UX round: the tree's sort picker — visible
                *  while the tree is (an empty query), the same five modes
                *  the desktop's list header gained. */}

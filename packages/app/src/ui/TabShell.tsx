@@ -88,6 +88,7 @@ export function TabShell({
   onVaultCreate,
   onVaultRename,
   onVaultRemove,
+  onToggleSearchRedact,
   dark,
 }: {
   getModel: () => LibraryModel;
@@ -131,6 +132,9 @@ export function TabShell({
   onVaultRename: (id: string, name: string) => VerbOutcome;
   /** §124: remove from list — the files stay (the Obsidian wording). */
   onVaultRemove: (id: string) => VerbOutcome;
+  /** §126 W2: flips the device-local search scope (App owns the session's
+   *  setSearchRedact call) — the model re-read re-indexes every surface. */
+  onToggleSearchRedact: (next: boolean) => void;
   /** §86: the effective theme (the Modals are separate roots). */
   dark: boolean;
 }) {
@@ -334,6 +338,7 @@ export function TabShell({
             onOpenTrash={() => setTrashOpen(true)}
             activeVaultName={activeVaultName}
             onOpenVaults={() => setVaultSwitcherOpen(true)}
+            onToggleSearchRedact={onToggleSearchRedact}
             dark={dark}
           />
         )}

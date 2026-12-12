@@ -330,6 +330,11 @@ export function QuickSheet({
                   />
                 </Pressable>
               </View>
+              {/* §126 W2: the scope hint under the box — the LIVE toggle state
+               * (the same sentence the Library's search box carries). */}
+              <Text className="pt-1 text-xs text-ink-muted dark:text-ink-muted-night">
+                {model.searchRedact ? t.strings.search.scopeMetadata : t.strings.search.scopeFull}
+              </Text>
             </View>
 
             {/* the rows (§89 top-pin + §100 quick-first-frame on the same
