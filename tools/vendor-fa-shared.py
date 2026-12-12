@@ -14,11 +14,14 @@ The verification (the §119 lesson, fetch-back shape):
 Idempotent: re-running re-verifies and rewrites the same bytes."""
 import hashlib
 import json
+import os
 import subprocess
 import urllib.request
 from pathlib import Path
 
-PAT = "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"
+PAT = os.environ.get("CLAVIS_GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+if not PAT:
+    raise SystemExit("vendor-fa-shared: no CLAVIS_GH_TOKEN/GITHUB_TOKEN in the environment — the PAT rides the environment only, never a file (D48/§7).")
 DESKTOP = Path("/home/z/my-project/clavis")
 OUT = Path("/home/z/my-project/clavis-mobile/packages/strings/src/locales/fa-vendored.ts")
 TAG = "v1.22.0"
