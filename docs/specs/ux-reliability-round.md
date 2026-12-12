@@ -25,6 +25,17 @@ rule — order is by blast radius: writing → search → drag → backups).
 4. **Backups** — "must show the 3 recent ones, but have a button that
    shows all backups (up to 30 backups) + manual backup option."
 
+**The follow-up (2026-12-12, later — the mandate's amendment):** the
+full-content scope is a SETTING, not a hardwired change — the owner's
+words: "add a setting item for search, which user can on and off, in
+off mode nothing gets redacted from search and it will full search."
+The toggle's semantics are the owner's own: **OFF = nothing redacted
+from search = the full content search, and the DEFAULT** (the original
+mandate's intent); ON = today's §59 metadata-only index, for whoever
+wants the old behavior back. W2 ships the engine AND the setting
+together — the toggle is the shipped surface of the amendment, not a
+later addition. Nothing about the round's other workstreams changes.
+
 ## The audit (this session, code-level — the facts the four workstreams ride)
 
 - **W1's smoking gun:** `packages/app/src/strings.ts:188` —
@@ -104,34 +115,56 @@ aliased; wire names/UI keys untouched; tests asserting old strings
 updated in the same commit; six gates green; D52 ×5 bumped
 v0.25.0/versionCode 27/buildNumber 27.
 
-## W2 — full-content search (Session 2, both apps, v0.26.0/v1.26.0)
+## W2 — full-content search + the scope setting (Session 2, both apps, v0.26.0/v1.26.0)
 
-**The design (the §59 amendment, deliberate):** the owner's Obsidian-style
-mandate wins for SEARCH ONLY; the redaction envelope (state snapshots,
-masked previews, the clipboard verdicts) is untouched.
+**The design (the §59 amendment, deliberate + the follow-up's toggle):**
+the owner's Obsidian-style mandate wins for SEARCH ONLY; the redaction
+envelope (state snapshots, masked previews, the clipboard verdicts) is
+untouched. **The scope is a SETTING (the follow-up): "Redact content from
+search" — default OFF (nothing redacted = the full search, the owner's
+"off mode"); ON restores today's §59 metadata-only behavior.** The
+setting is DEVICE-LOCAL (§105's locale/appearance precedent — a
+privacy preference belongs to the device, never the vault; G3 holds),
+en+fa, one row in the Settings' Search group (mobile: SettingsScreen's
+toggles block; desktop: the Settings' toggles column, the showLast4
+row's neighbor), storage in the app-local settings store (mobile: the
+settingsData session store, the `showLast4` shape; desktop: Go's
+settings on the state envelope, the `ShowLast4` shape) — and the
+engine gates on it LIVE (an instant re-index on flip, no restart).
 
 - **Mobile (in-process — no envelope to cross):** `BuildEntries` gains an
   optional `content` field per entry — the item's value + custom-field
   VALUES + group document text — built ONLY when the input is the store's
   full `VaultData` (the `UIVaultData` redacted path yields `""` — the
-  parity harness unchanged). Content matches at tier 1 only (name
-  exact/prefix keep tiers 3/2; a value hit ranks like a note hit). The
-  index lives in memory only, never persisted, never rendered; a hit
-  reveals the row (name), never the matched text.
+  parity harness unchanged). **With the toggle ON, the content field is
+  simply not built** (the §59 index of today, byte-identical behavior).
+  Content matches at tier 1 only (name exact/prefix keep tiers 3/2; a
+  value hit ranks like a note hit). The index lives in memory only,
+  never persisted, never rendered; a hit reveals the row (name), never
+  the matched text.
 - **Desktop (values must NOT cross to the webview — §59):** a new Go
   binding `ContentMatches(query string) []id` — the store's decrypted
   vault in Go runs the same tier-1 content match and returns MATCH IDS
-  ONLY (no snippets). The frontend's instant engine stays the primary
+  ONLY (no snippets). **With the toggle ON the frontend never calls
+  ContentMatches** — the envelope isn't even crossed, metadata-only by
+  construction. The frontend's instant engine stays the primary
   (metadata fields unchanged); per keystroke it merges the Go ids into
   the candidate pool. #tag/@folder filters stay frontend (metadata).
   Small-vault speed keeps the no-debounce contract (SPEC §5.1).
-- **Both:** search-hint string added under the box ("Searches names,
-  notes and content" / fa mirror) so the widened scope is visible; the
-  "Nothing found. Press Enter to create…" flow untouched.
+- **Both:** the toggle's row carries the explanation ("When on, secret
+  values are skipped when searching" / fa mirror — one sentence, the
+  recovery-why shape); the search-hint string under the box reflects
+  the LIVE state ("Searches names, notes and content" when OFF / "Names,
+  notes and tags only" when ON — / fa mirrors) so the scope is always
+  visible; the "Nothing found. Press Enter to create…" flow untouched.
 - **Tests:** content-hit cases (value, field value, group doc; masked
   item still found by value; fa content); ranking (name beats content);
-  the §59 parity tests re-run green (the envelope tests must stay green
-  unchanged — they are the proof nothing else leaked).
+  the toggle gates BOTH engines (mobile: ON → content field absent,
+  behavior identical to today's; desktop: ON → ContentMatches never
+  called); device-local persistence (a vault import/export carries no
+  trace — G3 proof); the §59 parity tests re-run green (the envelope
+  tests must stay green unchanged — they are the proof nothing else
+  leaked).
 
 ## W3 — the drag/drop rework (Session 3, mobile-heavy + desktop polish, v0.27.0/v1.27.0)
 
@@ -195,7 +228,7 @@ rect math is scroll-relative. The rework makes that true.
 | Session | Workstream | Mobile | Desktop |
 | --- | --- | --- | --- |
 | 1 | W1 UX-writing (strings-only) | v0.25.0 / vc 27 | v1.25.0 |
-| 2 | W2 full-content search | v0.26.0 / vc 28 | v1.26.0 |
+| 2 | W2 search + the scope setting | v0.26.0 / vc 28 | v1.26.0 |
 | 3 | W3 drag/drop rework | v0.27.0 / vc 29 | v1.27.0 |
 | 4 | W4 backups | v0.28.0 / vc 30 | v1.28.0 |
 
@@ -212,6 +245,11 @@ surface; each release carries its own device checklist.
 
 - **G1:** §59's redaction envelope is untouched by W2; search-only
   amendment, ids-not-snippets on the desktop, in-process-only on mobile.
+  The scope setting (the follow-up) is the USER's live gate on the
+  amendment: OFF (default) = nothing redacted = the full search; ON =
+  today's §59 behavior — and the setting is device-local, never vault
+  state (G3), so the envelope's on-the-wire shape never changes either
+  way.
 - **G2:** keys frozen where they exist; new keys added, never aliased;
   wire names (`categoryId`/`categories[]`) stay forever (§125 G5).
 - **G3:** the vault format never changes in any workstream — no

@@ -2,6 +2,10 @@
 
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 
+## Spec Session 44 — 2026-12-12 (later) — the §126 amendment: the search-scope SETTING (the owner's follow-up; no code)
+
+The owner's follow-up — "add a setting item for search, which user can on and off, in off mode nothing gets redacted from search and it will full search" — folded into W2: the setting is **"Redact content from search", default OFF** (nothing redacted = the full content search — the mandate's intent is the DEFAULT), ON restores today's §59 metadata-only index. Device-local (never vault state — G3), en+fa, one row in Settings' toggles, the engine gates on it LIVE (instant re-index on flip; the search-hint reflects the state); ON simply does not build the content field (today's index, byte-identical behavior). The spec's W2 + G1 + session table updated in place; DECISIONS §126 amended (add-only); the desktop twin's §71 amended + pushed in its repo. W2 ships the engine AND the setting together as v0.26.0/vc28 + v1.26.0. No code this session.
+
 ## Spec Session 43 — 2026-12-12 — §126 the UX & reliability round: the owner's four reports → the spec grafted (no code)
 
 The owner's four reports (the "GitHub token" placeholder in the new-folder form; the jagged drag/drop reorder; name-only search vs the Obsidian-style full-content mandate; the backups 3-recent + show-all + manual ask) audited at code level in BOTH apps, the roots found (mobile strings.ts:188 one-string-three-editors; the §59 values-never-matched index; the hand-rolled PanResponder pipeline + the desktop's dnd-kit integration gaps; DailyKeep=10 flat lists, no manual verb) — and the four-workstream spec grafted: docs/specs/ux-reliability-round.md + DECISIONS §126 (the twin of the desktop's §71). Four sessions, four lockstep pairs: W1 writing v0.25.0/vc27, W2 search v0.26.0/vc28, W3 drag v0.27.0/vc29, W4 backups v0.28.0/vc30 — guardrails G1–G6 pinned (§59 envelope untouched, keys frozen, vault format never changes, semantics kept, fa walked, gates green). No code this session; the build sessions execute their own halves.

@@ -83,9 +83,12 @@ spec + DECISIONS §71 in its repo). **Four sessions, four lockstep pairs:**
 W1 the UX-writing round v0.25.0/vc27 + desktop v1.25.0 (the per-target
 placeholders killing the "GitHub token" new-folder bug + the full
 sentence-level audit of every strings table, both languages, the
-glossary riding the Release notes); W2 full-content search v0.26.0/vc28 +
-v1.26.0 (the §59 amendment, SEARCH-ONLY — the content index at tier 1,
-ids-not-snippets, the redaction envelope untouched); W3 the drag/drop
+glossary riding the Release notes); W2 full-content search
+v0.26.0/vc28 + v1.26.0 (the §59 amendment, SEARCH-ONLY — the content
+index at tier 1, ids-not-snippets, the redaction envelope untouched —
+NOW WITH THE SCOPE SETTING per the owner's follow-up: "Redact content
+from search", default OFF = the full search, ON = today's §59 behavior,
+device-local, live re-index on flip — the spec's W2 carries the design); W3 the drag/drop
 rework v0.27.0/vc29 + v1.27.0 (the hit-test/render pipeline rework + the
 drag preview + smooth autoscroll; the §122/tri-zone semantics kept);
 W4 backups v0.28.0/vc30 + v1.28.0 (the BackupNow manual verb, retention
