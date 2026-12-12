@@ -1,12 +1,33 @@
-# Handoff — Clavis Mobile (Build Session 46 — §126 W2 the full-content search round: the code verified + the APK FLOWN box-local 2026-12-13 — the release half next; the lockstep pair with the desktop's v1.26.0 IN FLIGHT)
+# Handoff — Clavis Mobile (Build Session 46 — §126 W2 the full-content search round: v0.26.0 RELEASED 2026-12-13 — the lockstep pair with the desktop's v1.26.0 closes with the twin)
 
-## W2, IN FLIGHT (2026-12-13) — the code verified, the APK flown; the release half next
+## W2, SHIPPED (2026-12-13) — the mobile half of the pair CLOSED
 
-**The reconciliation first (this window's honest find): mobile main already carried the W2 code commit 9205bdf** (a prior window's pushed work — the round's prompt declared a fresh start; the repo said otherwise). The tree was WALKED against the spec (the engine's content field, the isFullVaultData discriminator, the tier-1-only match, the scope setting + its SecureStore seam, the en+fa strings, the release plumbing), and the six gates re-run TWICE MORE by this window: typecheck ×4 ZERO, vitest **480/480**, ESLint, token lint, AA 30/30, D52 ×5 at 0.26.0/28/28. The code stands as-is — this session flew the APK and carries the release half.
+**v0.26.0 / versionCode 28 / buildNumber 28 is RELEASED.** The code (9205bdf — the prior window's pushed engine + setting, WALKED and re-gated by this window: the tree was read against the spec, the six gates run twice more, vitest 480/480 every pass), the ledgers (2d4a572), the box-local flight (three gradle rounds: the allprojects 429 find — the RN root template's repositories apply BEFORE beforeProject, so the init script's new fourth leg REWRITES every mavenCentral() URL to the aliyun mirror at add time; the modules-2 mid-flight lesson — frees ride BETWEEN rounds; the converged 14m59s round with the NDK freed right after the last native task — 1.9G under R8's feet at 99% full — and the copy-out watcher's mid-signature catch sharpened: pull early, read the facts from the FINAL bytes after apksigner verifies), and the release half (create-release.py from the flight tree: the D52 guard green with --require-tag, **Release 479694764 live** with `app-release.apk` as asset 871149941, the APK 30,378,929 bytes, sha256 d5b843210de90e803b94ee00f048bb062c14d28397c5ef3087feb648a440c3dc, the server-served digest byte-identical — GitHub's own asset digest answers the same sha256 — releases/latest → v0.26.0). The runner's billing wall stands (runs 48984072195 + 49000804448: ZERO steps, the fifth and sixth §123 signatures — owner-liftable in Settings → Billing and plans; release-v0.26.0.yml stays armed and re-flyable). The owner's copy: `download/Clavis-v0.26.0.apk`. The desktop twin (v1.26.0) is in flight in its repo — the W2 pair closes with the twin.
 
-**The flight (the §41/§42 recipe, the third flight): Path A walled twice more** (the arming push's run 48984072195 + the dispatch's run 49000804448 — both ZERO steps, the fifth and sixth §123 signatures; the wall is owner-liftable in Settings → Billing and plans). **Path B flew in THREE gradle rounds**, with two new lessons for the recipe: (1) the RN template's root `allprojects { repositories { google(); mavenCentral(); … } }` applies during ROOT EVALUATION — BEFORE beforeProject — so append-first mirrors ride BEHIND MavenRepo; the init script's new FOURTH leg rewrites every mavenCentral() URL to the aliyun mirror AT ADD TIME (configureEach over every project's two repository lists — evaluation-order-proof). (2) modules-2 freed MID-FLIGHT bit unpackExpoModulesV2Cpp — frees ride BETWEEN rounds, never during. (3) the converged 14m59s round: the tiered frees (wrapper zip, bun cache, modules-2 between rounds, the NDK's non-arm64 sysroots, then the NDK itself right after :app:stripReleaseDebugSymbols — 1.9G under R8's feet at 99% full), and the copy-out watcher fired (its first catch was a MID-SIGNATURE snapshot — the rule sharpened: pull early, but read the facts from the FINAL bytes after apksigner verifies).
+## The owner's device checklist (rides the v0.26.0 Release notes)
 
-**The verified APK: 30,378,929 bytes, sha256 d5b843210de90e803b94ee00f048bb062c14d28397c5ef3087feb648a440c3dc** — aapt versionCode 28 / 0.26.0 / minSdk 33 / arm64-v8a / INTERNET absent; apksigner V2 cert 71c9add3…f1359 (the §73 lineage). The owner's copy: `download/Clavis-v0.26.0.apk`. **The release half rides the next step from this entry's tree: create-release.py --require-tag from the flight tree at /home/z/persist-01/Clavis-mobile** (the annotated tag at the ledgers commit, the Release from docs/releases/v0.26.0-release-notes.md, the server-served digest re-check, releases/latest → v0.26.0) — then the flown record + this file's rewrite for the shipped state, pointing at W3 (the drag/drop rework v0.27.0/vc29 + the desktop's v1.27.0; the desktop's v1.26.0 in flight in its repo — the pair closes together).
+Install v0.26.0 over v0.25.0 (same signing key — no uninstall, data
+stays); **search a word that lives ONLY inside an item's value or a
+group's document** (a hostname, a code word) — it is FOUND with the
+default; **flip Settings → "Redact content from search" ON** → the same
+word is not found, the hint under the box changes, live, no restart;
+flip it back — found again; the Quick sheet searches the same way;
+toggle زبان to فارسی and check «پاک‌کردن محتوا از جستجو» + the fa hint
+under the box + a fa word inside a value. Nothing about the data
+changes — no migration, no format change (the untouched 454-test
+§59-parity suite is the proof).
+
+## The next round: W3 — the drag/drop rework (v0.27.0/vc29 + the desktop's v1.27.0)
+
+The mobile half per the spec's W3 section (its own repo's spec is the plan
+of record): the hand-rolled drag pipeline gets the full rework — the
+content-relative hit tests, the drag previews, memoized row rendering, the
+250 ms settle, smooth autoscroll, the §122 three-zone semantics
+preserved. The desktop half: the dnd-kit polish (container autoscroll,
+the GapStrip ≥ 8px band, the 150 ms drop settle). Read the spec + §126 +
+this file + BUILD_LOG Session 46's flight lessons (the allprojects leg +
+the between-rounds frees) before writing code. W4 backups v0.28.0/vc30
+follows.
 
 ## W1, SHIPPED (2026-12-12) — the lockstep pair CLOSED
 
