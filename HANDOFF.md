@@ -1,55 +1,34 @@
-# Handoff — Clavis Mobile (Build Session 45 — §126 W1 the UX-writing round: v0.25.0's code half DONE + PUSHED; the release flight in progress — Path A down (the fourth §123 signature), the box-local §41/§42 recipe armed)
-## Where W1 stands (2026-12-12, the flight window)
+# Handoff — Clavis Mobile (Build Session 45 — §126 W1 the UX-writing round: v0.25.0 RELEASED 2026-12-12 — the lockstep pair with the desktop's v1.25.0 CLOSED)
+## W1, SHIPPED (2026-12-12) — the lockstep pair CLOSED
 
-The strings round is DONE and PUSHED (5663601): the per-target placeholders
-(the "GitHub token" new-folder bug killed at the root), the full
-sentence-level audit (23 glossary rows — every failure toast to the
-recovery-first shape, the empty states to why+next, the star concept to
-Favorites everywhere, three fa-walk finds), the six gates green
-(typecheck ×4, vitest 454/454, ESLint, token lint, AA 30/30, D52 ×5 at
-0.25.0/27/27), the release plumbing armed (release-v0.25.0.yml + the
-23-row glossary notes at docs/releases/v0.25.0-release-notes.md + the
-v0.24.0 copy's push trigger retired). The desktop twin's code half is
-pushed with CI green in its repo.
+**v0.25.0 / versionCode 27 / buildNumber 27 is RELEASED.** The code (5663601 — the per-target placeholders, the 23-row sentence audit, both languages), the ledgers (c032dac), the box-local flight (four gradle rounds: the buildscript 429 wall broken, the `org.gradle.parallel=true` survivor REPLACED in place, the ENOSPC wall beaten by the staged frees, the signed APK copied out the moment it existed), and the release half (create-release.py from the flight tree: the D52 guard green with --require-tag, **Release 479106213 live** with `app-release.apk` as asset 868326107, the APK 30,374,585 bytes, sha256 7eaa37c4324fe2603c66ab224cd1a89ffbbe5e0b3e500e095134422a9321664b, the server-served digest byte-identical, releases/latest → v0.25.0). The desktop twin shipped as v1.25.0 (Release 479080578, both artifacts byte-verified) — the W1 pair CLOSED. The runner's billing wall stands (the fourth §123 signature at the arming push — owner-liftable in Settings → Billing and plans; release-v0.25.0.yml stays armed and re-flyable for whenever a capable runner returns).
 
-**The flight:** Path A flew and failed at ZERO steps (run 48915882747 —
-the FOURTH §123 signature; the billing wall stands until the owner lifts
-the private-repo spending limit in Settings → Billing and plans). Path B
-(the box-local §41/§42 recipe) is armed from this window's box: the
-toolchain provisioned (Temurin 21.0.13.1 + the SDK list), the aliyun
-beforeSettings init script in place, the repo at the
-byte-identical-length path outside the GC tree, the caches cleared — the
-next steps are the gradle convergence (start at the S42 lesson:
--Xmx1152m + org.gradle.parallel=false beside the §40 guards), the APK
-copied out the moment it exists, then
-`scripts/create-release.py --tag v0.25.0 --title "Clavis Mobile v0.25.0 —
-The UX-writing round (every sentence audited)" --notes-file
-docs/releases/v0.25.0-release-notes.md --facts
-packages/app/android/app/build/outputs/apk/apk-facts.json --tag-message
-"v0.25.0 — §126 W1 the UX-writing round: per-target placeholders + the
-full sentence-level audit, both languages (the lockstep pair with the
-desktop's v1.25.0)"` with the token riding the environment (D48/§7). When
-the Release is live, this handoff is rewritten for the shipped state and
-points at W2.
+## The owner's device checklist (rides the v0.25.0 Release notes)
 
+Install v0.25.0 over v0.24.0 (same signing key — no uninstall, data stays);
+the + New menu's three create forms each carry their own placeholder — New
+folder (نام پوشه), New group (مثلاً کلیدهای Acme API), New item (مثلاً توکن
+GitHub); the item content field says "e.g. postal code — or anything"; the
+Quick sheet's section header says Favorites & frequent; any failing action
+leads with "Try again —"; empty states say what's next (Nothing here yet —
+add an item / the trash's 30 days sentence); toggle زبان to فارسی and
+check the same surfaces. Nothing about the data changes — no migration, no
+format change (the untouched suites the proof); the 23-row glossary rides
+the Release notes as the review surface.
 
+## The next round: W2 — full-content search + the scope setting (v0.26.0/vc28; the desktop's v1.26.0)
 
-**Where the project stands: v0.24.0 / versionCode 26 / buildNumber 26 is
-RELEASED.** The §125 strings round (folder ≡ category, one container, one
-word — پوشه throughout; the code 4a0ed18, the ledgers 50311d9) was built,
-verified, tagged and released from this window's box. **Release 478872910
-is live at
-https://github.com/assadigit/Clavis-mobile/releases/tag/v0.24.0** with the
-signed APK attached (`app-release.apk`, 30,373,137 bytes, sha256
-32b5f7148ab638e60936218a26b6fa037a35ad837b3cbc8924748632c93f06e0) — the
-server-served asset digest byte-identical to the build, releases/latest
-returning v0.24.0. The annotated tag v0.24.0 sits on the release tree
-50311d9 (the D52 guard green with `--require-tag`); aapt read
-versionCode 26 / 0.24.0 / minSdk 33 / arm64-v8a / INTERNET absent (D9);
-apksigner V2 cert
-71c9add38421d4e6437b884e056a559a9df0f1360c96a0476dbf30ba296f1359 (the
-§73 lineage — installs over every prior release). The desktop twin shipped
-as v1.24.0/v1.24.1 — the lockstep pair is CLOSED.
+The spec's W2 section + the §126 amendment are the plan of record:
+**"Redact content from search" — default OFF** (nothing redacted = the
+full content search, the owner's "off mode"; ON restores today's §59
+metadata-only index), device-local (never vault state — G3), en+fa, one
+row in Settings' toggles, the engine gates LIVE (instant re-index on
+flip; the search-hint reflects the state); mobile: BuildEntries gains the
+optional content field built only when the store's full VaultData feeds
+it (in-process — no envelope to cross); the tests: content-hit cases,
+ranking, the toggle gating, the device-local-persistence proof. W3 drag
+v0.27.0/vc29, W4 backups v0.28.0/vc30 follow; the spec's split table is
+the plan of record. Read the ledgers + the spec before writing code.
 
 ## The flight (the honest record — BUILD_LOG Session 42's flown entry)
 
