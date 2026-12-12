@@ -246,10 +246,10 @@ describe("§16 the drill views — folders first, members keyed (§3.3b)", () =>
 });
 
 describe("§16 sections, path, masking, redaction", () => {
-  it("the headers mark Recent at 0 and Pinned & frequent at the fill — none with a query", () => {
+  it("the headers mark Recent at 0 and Favorites & frequent at the fill — none with a query", () => {
     const headers = quickSectionHeaders(model, "");
     expect(headers.get(0)).toBe("Recent");
-    expect(headers.get(4)).toBe("Pinned & frequent");
+    expect(headers.get(4)).toBe("Favorites & frequent");
     expect(headers.size).toBe(2);
     expect(quickSectionHeaders(model, "x").size).toBe(0);
   });

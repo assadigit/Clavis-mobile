@@ -149,8 +149,8 @@ BADGING="$($BT/aapt dump badging "$APK")"
 echo "$BADGING" | grep "^package:" || true
 NAME_LINE="$(echo "$BADGING" | grep "^package:")"
 echo "$NAME_LINE" | grep -q "package: name='app.clavis.mobile'" || { echo "FATAL: wrong package id"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionCode='26'" || { echo "FATAL: versionCode != 26"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionName='0.24.0'" || { echo "FATAL: versionName != 0.24.0"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionCode='27'" || { echo "FATAL: versionCode != 27"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionName='0.25.0'" || { echo "FATAL: versionName != 0.25.0"; exit 1; }
 echo "$BADGING" | grep -q "sdkVersion:'33'" || { echo "FATAL: minSdk != 33 (D60)"; exit 1; }
 if echo "$BADGING" | grep -q "android.permission.INTERNET"; then
   echo "FATAL: the INTERNET permission leaked into a production build (D9)"; exit 1
@@ -173,8 +173,8 @@ facts = {
   "path": apk,
   "bytes": int(size),
   "sha256": sha,
-  "versionName": "0.24.0",
-  "versionCode": 26,
+  "versionName": "0.25.0",
+  "versionCode": 27,
   "minSdk": 33,
   "abi": "arm64-v8a",
   "package": "app.clavis.mobile",
@@ -188,7 +188,7 @@ PY
 # ── 8. The owner's copy (local-box nicety; untracked, never committed) ─────
 OUT_DIR="${CLAVIS_OUT_DIR:-$REPO_ROOT/download}"
 if mkdir -p "$OUT_DIR" 2>/dev/null; then
-  cp "$APK" "$OUT_DIR/Clavis-v0.24.0.apk" || true
+  cp "$APK" "$OUT_DIR/Clavis-v0.25.0.apk" || true
   cp "$FACTS" "$OUT_DIR/apk-facts.json" || true
 fi
 

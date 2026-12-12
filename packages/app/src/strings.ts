@@ -56,8 +56,11 @@ export const settingsLock = {
  * Proposed §8.2 keys: `importFlow.pickerFailed` / `importFlow.readFailed`.
  */
 export const importFlow = {
-  pickerFailed: "Could not open the file picker. Try again.",
-  readFailed: "Could not read that file. Try again.",
+  /* §126 W1: the error voice — one sentence, the recovery first, the
+   * cause second (the checklist item 3 shape; every failure row in this
+   * table reworded to it, fa mirrored). */
+  pickerFailed: "Try again — the file picker did not open.",
+  readFailed: "Try again — the file could not be read.",
 } as const;
 
 /**
@@ -67,10 +70,10 @@ export const importFlow = {
  * `library.memberCount`, `library.kindDocument`, `library.noResultsPlain`,
  * `detail.*`.
  *
- * `noResultsPlain` is a temporary mobile variant: the canonical
- * `search.noResults` says "Tap Add to create …" and the create flow is not
- * built yet (the editor slice is next) — an honest "Nothing found." until
- * then. Same story as the §8.2 `welcome.emptyHint`'s "Tap Add" (kept as-is:
+ * `noResultsPlain` is the list/tree/members empty (the §126 W1 shape:
+ * why-empty + what-next; the search path itself speaks the canonical
+ * `search.noResults` — "Nothing found. Tap Add to create …". Same story
+ * as the §8.2 `welcome.emptyHint`'s "Tap Add" (kept as-is:
  * the landing's empty vault is the create flow's own surface, pre-§85).
  */
 export const library = {
@@ -79,10 +82,10 @@ export const library = {
   imported: (n: number) => `Imported ${n} ${n === 1 ? "entry" : "entries"}.`,
   memberCount: (n: number) => `${n} ${n === 1 ? "member" : "members"}`,
   kindDocument: "Document",
-  noResultsPlain: "Nothing found.",
+  noResultsPlain: "Nothing here yet — add an item.",
   /* §118 (v0.15.0): the drag engine's failure fallbacks (the dispatch
    * refused or threw — the resolveDrop toasts carry everything else). */
-  moveFailed: "Could not move. Try again.",
+  moveFailed: "Try again — the move did not go through.",
 } as const;
 
 /** The entry detail screens (§85 candidate). Proposed §8.2 keys: `detail.*`. */
@@ -119,7 +122,7 @@ export const detail = {
   /* §88: the share share-sheet title (what Android shows above the targets). */
   shareSheetTitleItem: "Share item",
   shareSheetTitleGroup: "Share group",
-  shareFailed: "Could not share. Try again.",
+  shareFailed: "Try again — the share did not go through.",
   /* The library-UX round: the whole-document editor's entry point on a
    * document group's detail (the §40 "later" promise, kept). */
   editDocument: "Edit document",
@@ -173,7 +176,7 @@ export const tree = {
   subfolderCreate: "Create subfolder",
   subfolderCancel: "Cancel",
   subfolderCreated: (name: string, parent: string) => `Created “${name}” inside “${parent}”.`,
-  subfolderFailed: "Could not create the subfolder. Try again.",
+  subfolderFailed: "Try again — the subfolder was not created.",
   subfolderNameEmpty: "Name the subfolder first.",
 } as const;
 
@@ -185,7 +188,13 @@ export const editorFields = {
   editGroup: "Edit group",
   newFolder: "New folder",
   name: "Name",
-  namePlaceholder: "GitHub token",
+  /* §126 W1 (the owner's placeholder report): per-target placeholders —
+   * one string served three editors before, so a NEW FOLDER's name field
+   * rendered "GitHub token" (the desktop's item-editor heritage). Each
+   * editor now carries its own; the item default rewords to an example. */
+  namePlaceholder: "e.g. GitHub token",
+  namePlaceholderFolder: "Folder name",
+  namePlaceholderGroup: "e.g. Acme API keys",
   /* §122: the item form's primary field carries its own label; the
    * group/folder editors keep the bare "Name". */
   nameItem: "Item name",
@@ -198,7 +207,10 @@ export const editorFields = {
    * a stored key still rides the save verbatim, there is just no field
    * to change it through). */
   value: "Item content",
-  valuePlaceholder: "Example: postal code",
+  /* §126 W1: the example shape (e.g.) + the not-just-postal-codes note
+   * ("or anything") — the field takes any single value; fa keeps its
+   * «مثال: کدپستی» (the spec's keep). */
+  valuePlaceholder: "e.g. postal code — or anything",
   note: "Note",
   notePlaceholder: "Optional note…",
   /* §122: the Advanced section — icon, folder, tags live behind one
@@ -252,7 +264,7 @@ export const editorToasts = {
   restored: (name: string) => `Restored “${name}”.`,
   deleted: (name: string) => `Deleted “${name}”.`,
   undo: "Undo",
-  deleteFailed: "Could not delete. Try again.",
+  deleteFailed: "Try again — the delete did not go through.",
 } as const;
 
 /** The emoji picker sheet (§88 — one emoji per item/group, the full
@@ -287,7 +299,7 @@ export const settingsContent = {
   entries: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
   groups: (n: number) => `${n} ${n === 1 ? "group" : "groups"}`,
   folders: (n: number) => `${n} ${n === 1 ? "folder" : "folders"}`,
-  exportFailed: "The export was not saved.",
+  exportFailed: "Try again — the export was not saved.",
   /* The library-UX round: the Trash & recovery row — the recovery entry
    * point that replaced the navbar's Trash tab (the owner's ask). */
   trashRow: "Trash & recovery",
@@ -369,7 +381,7 @@ export const docEditor = {
   /** Rich documents: the honest refusal — formatting edits happen on the
    *  desktop (Clavis), where the rich editor lives. */
   richNote: "This document has formatting. Edit it in Clavis on your computer to keep the styling.",
-  saveFailed: "Could not save the document. Try again.",
+  saveFailed: "Try again — the document did not save.",
 } as const;
 
 /**
@@ -402,14 +414,14 @@ export const dataTools = {
   imported: (added: number, updated: number, skipped: number) =>
     `Imported — added ${added}, updated ${updated}, skipped ${skipped}.`,
   done: "Done",
-  importFailed: "Could not import that backup. Try again.",
+  importFailed: "Try again — the import did not finish.",
   /* the backups list (the desktop's Backups section) */
   backups: "Backups",
   backupsCount: (n: number) => `Backups (${n})`,
   noBackups: "No backups yet — one is made automatically each day you change something.",
   restore: "Restore",
   restored: (name: string) => `Backup “${name}” restored.`,
-  restoreFailed: "Could not restore that backup. Try again.",
+  restoreFailed: "Try again — the restore did not finish.",
   /** The desktop's formatBytes (settings-view.tsx): B, KB, MB — one decimal. */
   bytes: (n: number) =>
     n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`,
@@ -455,7 +467,7 @@ export const resetData = {
   /** The success toast (desktop-verbatim). */
   erasedToast: "Everything was erased. Starting fresh.",
   /** The honest fallback when the core's error string is unusable. */
-  resetFailed: "Could not erase. Try again.",
+  resetFailed: "Try again — the erase did not finish.",
 } as const;
 
 /**
@@ -488,7 +500,10 @@ export const quick = {
   searchPlaceholder: "Search Clavis…",
   /** The section headers (desktop popup.tsx topHeaders, verbatim). */
   recent: "Recent",
-  pinnedFrequent: "Pinned & frequent",
+  /* §126 W1: the star concept speaks Favorites here too (§122's one
+   * star, one concept — the header was the last "Pinned" survivor on
+   * the mobile; both apps say the same words now). */
+  pinnedFrequent: "Favorites & frequent",
   /** The footer's primary affordance — on mobile the Library is beneath
    *  the sheet, so the desktop's "Open Clavis" is voiced as returning. */
   openLibrary: "Open Clavis",
@@ -510,7 +525,7 @@ export const quick = {
    *  (no Ctrl+N: the Library's + button is the create surface). */
   emptyNothingYet: "Nothing here yet.",
   emptyHint: "Add items in Clavis, then copy them from here.",
-  emptyNotFound: "Nothing found.",
+  emptyNotFound: "Nothing found — try another word.",
   /** The sheet's back affordance (the path header). */
   back: "Back",
   /** The sheet's close affordance. */
@@ -540,14 +555,16 @@ export const tabs = {
  */
 export const trashView = {
   title: "Trash",
-  emptyHint: "Trash is empty.",
+  /* §126 W1: the desktop's trash-empty sentence (lockstep — why empty
+   * + what happens next; the core keeps deleted entries 30 days). */
+  emptyHint: "Trash is empty. Deleted items rest here for 30 days.",
   restore: "Restore",
   deleteForever: "Delete forever",
   emptyTrash: "Empty trash",
   deletedOn: (date: string) => `Deleted ${date}`,
   kindItem: "Item",
   kindGroup: "Group",
-  failed: "Could not update the trash. Try again.",
+  failed: "Try again — the trash did not refresh.",
 } as const;
 
 /**

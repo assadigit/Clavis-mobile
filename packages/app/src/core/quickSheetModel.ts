@@ -12,7 +12,7 @@
  *   verbatim (M-03's wiring: the empty query is Recent 10 + pinned/frequent
  *   fill, items AND groups, pinned folders riding; a query searches EVERY
  *   entry, unpinned folders included).
- * - quickSectionHeaders: "Recent" / "Pinned & frequent" section markers,
+ * - quickSectionHeaders: "Recent" / "Favorites & frequent" section markers,
  *   mirroring the desktop popup's topHeaders (presentation-only indices
  *   over the flat list).
  * - buildQuickDrillRows: one drill level — inside a FOLDER the subfolders
@@ -180,7 +180,7 @@ export function buildQuickRows(model: LibraryModel, query: string): QuickRow[] {
 
 /**
  * The root view's section markers (desktop popup.tsx topHeaders): "Recent"
- * over index 0 when any used entry exists, "Pinned & frequent" over the
+ * over index 0 when any used entry exists, "Favorites & frequent" over the
  * fill block — presentation-only; indices address the flat row list.
  * A query view has no sections.
  */
@@ -199,7 +199,7 @@ export function quickSectionHeaders(model: LibraryModel, query: string): Map<num
   }
   const fillCount = Math.min(pool.length - used.length, Math.max(0, RECENT_LIMIT - recentCount));
   if (fillCount > 0) {
-    map.set(recentCount, "Pinned & frequent");
+    map.set(recentCount, "Favorites & frequent");
   }
   return map;
 }

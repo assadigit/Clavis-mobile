@@ -23,10 +23,13 @@
  * says «خزانه». One app, one word: the mobile keeps «گاوصندوق».
  *
  * Mobile rewordings honored: pinned speaks Favorites here (one star, one
- * concept, both apps — the desktop's fa still says «سنجاق‌شده» for its own
- * "Pinned" EN, which the mobile no longer says); §125 retired the second
- * container word — the one user-created container is «پوشه» throughout,
- * both apps, both languages (keys stay frozen, wire names stay).
+ * concept, both apps — §126 W1 finished the sweep: the Quick sheet's
+ * header said «سنجاق‌شده و پرکاربرد» until it too became Favorites; the
+ * desktop's fa now matches on its own star surfaces, its «سنجاق» words
+ * remaining only for FOLDER pinning, a different concept); §125 retired
+ * the second container word — the one user-created container is «پوشه»
+ * throughout, both apps, both languages (keys stay frozen, wire names
+ * stay).
  *
  * Farsi digits (toLocaleString("fa-IR")) appear in UI chrome counts only;
  * user data (names, values) is never re-digitized and never translated.
@@ -74,8 +77,9 @@ export const faSettingsLock: Widen<typeof settingsLock> = {
 
 /* ── the import flow's own failures (content errors are core constants) ── */
 export const faImportFlow: Widen<typeof importFlow> = {
-  pickerFailed: "باز کردن انتخاب‌گر پرونده ممکن نشد. دوباره تلاش کنید.",
-  readFailed: "خواندن آن پرونده ممکن نشد. دوباره تلاش کنید.",
+  /* §126 W1: صدای خطا — یک جمله، نخست راه‌حل، سپس علت (آینهٔ انگلیسی). */
+  pickerFailed: "دوباره تلاش کنید — باز کردن انتخاب‌گر پرونده ممکن نشد.",
+  readFailed: "دوباره تلاش کنید — خواندن آن پرونده ممکن نشد.",
 };
 
 /* ── the Library home ── */
@@ -85,8 +89,8 @@ export const faLibrary: Widen<typeof library> = {
   imported: (n: number) => `${n.toLocaleString("fa-IR")} ورودی درون‌ریزی شد.`,
   memberCount: (n: number) => `${n.toLocaleString("fa-IR")} عضو`,
   kindDocument: "سند",
-  noResultsPlain: "چیزی پیدا نشد.",
-  moveFailed: "جابه‌جا کردن ممکن نشد. دوباره تلاش کنید.",
+  noResultsPlain: "هنوز چیزی اینجا نیست — یک آیتم بیفزایید.",
+  moveFailed: "دوباره تلاش کنید — جابه‌جا کردن ممکن نشد.",
 };
 
 /* ── the entry detail screens ── */
@@ -112,7 +116,7 @@ export const faDetail: Widen<typeof detail> = {
   deleteConfirmTitle: (name: string) => `حذف «${name}»؟`,
   shareSheetTitleItem: "هم‌رسانی آیتم",
   shareSheetTitleGroup: "هم‌رسانی گروه",
-  shareFailed: "هم‌رسانی ممکن نشد. دوباره تلاش کنید.",
+  shareFailed: "دوباره تلاش کنید — هم‌رسانی ممکن نشد.",
   editDocument: "ویرایش سند",
   favorite: "علاقه‌مندی",
   unfavorite: "حذف علاقه‌مندی",
@@ -142,7 +146,7 @@ export const faTree: Widen<typeof tree> = {
   subfolderCreate: "ساختن پوشه",
   subfolderCancel: "لغو",
   subfolderCreated: (name: string, parent: string) => `«${name}» درون «${parent}» ساخته شد.`,
-  subfolderFailed: "ساختن پوشه ممکن نشد. دوباره تلاش کنید.",
+  subfolderFailed: "دوباره تلاش کنید — ساختن پوشه ممکن نشد.",
   subfolderNameEmpty: "نخست نام پوشه را بنویسید.",
 };
 
@@ -155,7 +159,12 @@ export const faEditorFields: Widen<typeof editorFields> = {
   editGroup: "ویرایش گروه",
   newFolder: "پوشهٔ جدید",
   name: "نام",
-  namePlaceholder: "توکن GitHub",
+  /* §126 W1: جانگهدارهای هدفمند — هر ویرایشگر جانگهدار خودش را دارد
+   * (پیش از این یک رشته برای سه ویرایشگر بود و «توکن GitHub» در
+   * فیلد نامِ پوشهٔ جدید می‌افتاد — گزارش مالک). */
+  namePlaceholder: "مثلاً توکن GitHub",
+  namePlaceholderFolder: "نام پوشه",
+  namePlaceholderGroup: "مثلاً کلیدهای Acme API",
   /* §122: نام آیتم — the item form's primary label (the owner's
    * wording); the group/folder editors keep the bare «نام». */
   nameItem: "نام آیتم",
@@ -195,11 +204,11 @@ export const faEditorFields: Widen<typeof editorFields> = {
   visibilityMasked: "پوشانده: مخفی",
   visibilityMaskedNote: "قوانین امروز (نقطه‌ها)",
   visibilityPartial: "نیمه پوشانده",
-  visibilityPartialNote: "نقطه‌ها + ۴ رقم آخر",
+  visibilityPartialNote: "نقطه‌ها + ۴ نویسهٔ آخر",
   visibilityFull: "کامل: قابل دیدن",
-  visibilityFullNote: "در فضای باز نشان می‌دهد",
+  visibilityFullNote: "همان‌گونه که هست نشان می‌دهد",
   visibilityHintPartial:
-    "راهنمای ۴ رقم آخر در فهرست‌ها و پاپ‌آپ دیده می‌شود (وقتی «نمایش ۴ رقم آخر» در تنظیمات روشن است).",
+    "راهنمای ۴ نویسهٔ آخر در فهرست‌ها و پاپ‌آپ دیده می‌شود (وقتی «نمایش ۴ نویسهٔ آخر» در تنظیمات روشن است).",
   visibilityHintFull: "مقدار در فهرست‌ها، پاپ‌آپ و ردیف‌های عضو همان‌گونه که هست دیده می‌شود — انتخاب صریح شما.",
   nameRequired: "نام لازم است.",
   valueRequired: "محتوای آیتم لازم است.",
@@ -216,7 +225,7 @@ export const faEditorToasts: Widen<typeof editorToasts> = {
   restored: (name: string) => `«${name}» بازگردانی شد.`,
   deleted: (name: string) => `«${name}» حذف شد.`,
   undo: "واگرد",
-  deleteFailed: "حذف ممکن نشد. دوباره تلاش کنید.",
+  deleteFailed: "دوباره تلاش کنید — حذف ممکن نشد.",
 };
 
 /* ── the emoji picker sheet ── */
@@ -238,7 +247,7 @@ export const faSettingsContent: Widen<typeof settingsContent> = {
   entries: (n: number) => `${n.toLocaleString("fa-IR")} ورودی`,
   groups: (n: number) => `${n.toLocaleString("fa-IR")} گروه`,
   folders: (n: number) => `${n.toLocaleString("fa-IR")} پوشه`,
-  exportFailed: "خروجی گرفته نشد.",
+  exportFailed: "دوباره تلاش کنید — خروجی گرفته نشد.",
   trashRow: "سطل زباله و بازیابی",
   /* §120: the Language row — the label is bilingual by design (a language
    * choice names itself in both languages); the options stay in their own
@@ -290,7 +299,7 @@ export const faDocEditor: Widen<typeof docEditor> = {
   stats: (chars: number, lines: number) =>
     `${chars.toLocaleString("fa-IR")} ${chars === 1 ? "نویسه" : "نویسه"} · ${lines.toLocaleString("fa-IR")} ${lines === 1 ? "خط" : "خط"}`,
   richNote: "این سند قالب‌بندی دارد. برای نگه‌داشتن سبک، آن را در Clavis روی رایانه‌تان ویرایش کنید.",
-  saveFailed: "ذخیره سند ممکن نشد. دوباره تلاش کنید.",
+  saveFailed: "دوباره تلاش کنید — ذخیره سند ممکن نشد.",
 };
 
 /* ── the Data tools surfaces (the desktop's sentences where the mobile
@@ -314,13 +323,13 @@ export const faDataTools: Widen<typeof dataTools> = {
   imported: (added: number, updated: number, skipped: number) =>
     `درون‌ریزی شد — ${added.toLocaleString("fa-IR")} افزوده، ${updated.toLocaleString("fa-IR")} به‌روزرسانی، ${skipped.toLocaleString("fa-IR")} نادیده گرفته شد.`,
   done: "تمام",
-  importFailed: "درون‌ریزی آن پشتیبان ممکن نشد. دوباره تلاش کنید.",
+  importFailed: "دوباره تلاش کنید — درون‌ریزی آن پشتیبان ممکن نشد.",
   backups: "پشتیبان‌ها",
   backupsCount: (n: number) => `پشتیبان‌ها (${n.toLocaleString("fa-IR")})`,
   noBackups: "هنوز پشتیبانی نیست — هر روزی چیزی را تغییر دهید یکی خودکار ساخته می‌شود.",
   restore: "بازگردانی",
   restored: (name: string) => `پشتیبان «${name}» بازگردانی شد.`,
-  restoreFailed: "بازگردانی آن پشتیبان ممکن نشد. دوباره تلاش کنید.",
+  restoreFailed: "دوباره تلاش کنید — بازگردانی آن پشتیبان ممکن نشد.",
   bytes: (n: number) =>
     n < 1024
       ? `${n.toLocaleString("fa-IR")} بایت`
@@ -347,7 +356,7 @@ export const faResetData: Widen<typeof resetData> = {
   alsoResetSettings: "بازنشانی تنظیمات برنامه هم (نمایش ۴ نویسهٔ آخر)",
   confirmButton: "پاک‌کردن همه‌چیز",
   erasedToast: "همه‌چیز پاک شد. از نو شروع می‌کنیم.",
-  resetFailed: "پاک‌کردن ممکن نشد. دوباره تلاش کنید.",
+  resetFailed: "دوباره تلاش کنید — پاک‌کردن ممکن نشد.",
 };
 
 /* ── the dirty-close guard (the desktop's sentence verbatim) ── */
@@ -364,7 +373,9 @@ export const faQuick: Widen<typeof quick> = {
   searchLabel: "جستجوی Clavis",
   searchPlaceholder: "جستجوی Clavis…",
   recent: "اخیر",
-  pinnedFrequent: "سنجاق‌شده و پرکاربرد",
+  /* §126 W1: مفهوم ستاره اینجا هم «علاقه‌مندی» می‌گوید — آخرین جای‌مانده
+   * «سنجاق‌شده» در برگهٔ سریع. */
+  pinnedFrequent: "علاقه‌مندی‌ها و پرکاربرد",
   openLibrary: "باز کردن Clavis",
   hintTap: "بزنید تا کپی شود",
   hintDrill: "پوشه یا گروه را بزنید تا باز شود",
@@ -378,7 +389,7 @@ export const faQuick: Widen<typeof quick> = {
   actionDelete: "حذف",
   emptyNothingYet: "هنوز چیزی اینجا نیست.",
   emptyHint: "در Clavis آیتم‌ها را بیفزایید، سپس از همین‌جا کپی‌شان کنید.",
-  emptyNotFound: "چیزی پیدا نشد.",
+  emptyNotFound: "چیزی پیدا نشد — واژهٔ دیگری را امتحان کنید.",
   back: "بازگشت",
   close: "بستن",
 };
@@ -394,14 +405,15 @@ export const faTabs: Widen<typeof tabs> = {
 /* ── the Trash view (§5.7's toasts ride @clavis/strings' fa trash.*) ── */
 export const faTrashView: Widen<typeof trashView> = {
   title: "سطل زباله",
-  emptyHint: "سطل زباله خالی است.",
+  /* §126 W1: جملهٔ دوقلوی دسکتاپ — چرا خالی + چه پیش می‌آید (۳۰ روز). */
+  emptyHint: "سطل زباله خالی است. آیتم‌های حذف‌شده تا ۳۰ روز اینجا می‌مانند.",
   restore: "بازگردانی",
   deleteForever: "حذف برای همیشه",
   emptyTrash: "خالی‌کردن سطل زباله",
   deletedOn: (date: string) => `حذف‌شده ${date}`,
   kindItem: "آیتم",
   kindGroup: "گروه",
-  failed: "به‌روزرسانی سطل زباله ممکن نشد. دوباره تلاش کنید.",
+  failed: "دوباره تلاش کنید — به‌روزرسانی سطل زباله ممکن نشد.",
 };
 
 /* ── the vault switcher (§124 — the desktop v1.23.0's fa sentences where

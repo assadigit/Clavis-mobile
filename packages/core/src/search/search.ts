@@ -484,7 +484,7 @@ export const RECENT_LIMIT = 10;
  * used entries (items AND groups — copying a whole group counts as using
  * it), topped up with pinned/most-used rows so the list is never sparse; a
  * non-empty query is a plain search over EVERY entry (unpinned folders
- * included). The UI mapping (rows, previews, "Recent"/"Pinned & frequent"
+ * included). The UI mapping (rows, previews, "Recent"/"Favorites & frequent"
  * headers) stays app-side.
  *
  * Frontend-only feature, so the frontend's own gate is kept verbatim:

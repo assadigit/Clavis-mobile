@@ -344,3 +344,20 @@ describe("§122 the EditorSheet restructure (source scan)", () => {
     expect(ui).toContain("paddingBottom: 64");
   });
 });
+
+describe("§126 W1 the per-target placeholders (source scan)", () => {
+  const ui = src("ui/EditorSheet.tsx");
+
+  it("the name field's placeholder is selected per target, never the bare key", () => {
+    // The three-way selection: folder → the plain restate, item → the
+    // example default, group → the credentials example.
+    expect(ui).toContain("const namePlaceholder = isFolder");
+    expect(ui).toContain("t.editorFields.namePlaceholderFolder");
+    expect(ui).toContain("t.editorFields.namePlaceholderGroup");
+    expect(ui).toContain("t.editorFields.namePlaceholder");
+    expect(ui).toContain("placeholder={namePlaceholder}");
+    // The one-string-serves-three-editors bug is dead: the name input
+    // never reads the shared key directly.
+    expect(ui).not.toContain("placeholder={t.editorFields.namePlaceholder}");
+  });
+});

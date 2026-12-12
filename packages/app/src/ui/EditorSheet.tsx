@@ -254,6 +254,16 @@ export function EditorSheet({
           ? t.editorFields.newGroup
           : t.editorFields.newItem;
 
+  /* §126 W1: the name field's placeholder per target — folder → the plain
+   * restate, group → the credentials example, item → the reworded
+   * example default (one string served all three before; the new-folder
+   * bug — the owner's first report of the UX & reliability round). */
+  const namePlaceholder = isFolder
+    ? t.editorFields.namePlaceholderFolder
+    : isItem
+      ? t.editorFields.namePlaceholder
+      : t.editorFields.namePlaceholderGroup;
+
   const nameOk = name.trim() !== "";
   const valueOk = !isItem || value.trim() !== "";
   const canSave = nameOk && valueOk && !saving;
@@ -465,7 +475,7 @@ export function EditorSheet({
               <FieldLabel>{isItem ? t.editorFields.nameItem : t.editorFields.name}</FieldLabel>
               <TextInput
                 accessibilityLabel={isItem ? t.editorFields.nameItem : t.editorFields.name}
-                placeholder={t.editorFields.namePlaceholder}
+                placeholder={namePlaceholder}
                 value={name}
                 onChangeText={setName}
                 autoCapitalize="sentences"

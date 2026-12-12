@@ -1,0 +1,89 @@
+# release-v0.25.0.yml — §126 W1: the UX & reliability round's UX-writing
+# half (strings-only, both apps, the lockstep pair with the desktop's
+# v1.25.0).
+#
+# The arming push: this file's landing IS the trigger (its own path matches
+# the filter below); the Run button (workflow_dispatch) re-flies it after.
+# §126 W1 retires the v0.24.0 copy's push trigger — a scripts/** push arms
+# only the CURRENT release copy; the historical ones stay re-flyable from
+# the Run button (their create-release step is idempotent and a tag is
+# never moved, so a re-flight is a no-op after a success).
+#
+# The conductor, unchanged from the §125 flight: checkout (fetch-depth 0)
+# → oven/setup-bun@v2 → actions/setup-java@v4 Temurin 21 → build-all.sh
+# (the ritual: the six gates, the production prebuild, the §40 memory guards,
+# the APK + apk-facts.json — its version guards now read 0.25.0/27) →
+# create-release.py (the deploy: the annotated tag, the D52 guard with
+# --require-tag, the Release from the paste-ready notes, the app-release.apk
+# asset, the server-served digest re-check — the tag message rides
+# --tag-message) → report-status.py (if: always — a failed flight writes
+# STATUS.md back into the repo; the repo is its own report channel).
+#
+# The GITHUB_TOKEN's own commits (the STATUS push) never re-trigger this
+# workflow — a push must ride a real credential to re-fly. Copy this file
+# per release (bump --tag/--title/--notes-file/--tag-message in the deploy
+# step; the D52 five-place guard refuses any mismatch). This copy drops the
+# graft step: the round's ledgers ride the session's own docs commits.
+
+name: release-v0.25.0
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.25.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.25.0 \
+            --title "Clavis Mobile v0.25.0 — The UX-writing round (every sentence audited)" \
+            --notes-file docs/releases/v0.25.0-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.25.0 — §126 W1 the UX-writing round: per-target placeholders + the full sentence-level audit, both languages (the lockstep pair with the desktop's v1.25.0)" \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
