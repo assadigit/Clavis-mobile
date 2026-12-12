@@ -1,4 +1,38 @@
-# Handoff — Clavis Mobile (Build Session 42 — §125 the folder-word round: v0.24.0 RELEASED 2026-12-11 — the §125 round CLOSED on both platforms)
+# Handoff — Clavis Mobile (Build Session 45 — §126 W1 the UX-writing round: v0.25.0's code half DONE + PUSHED; the release flight in progress — Path A down (the fourth §123 signature), the box-local §41/§42 recipe armed)
+## Where W1 stands (2026-12-12, the flight window)
+
+The strings round is DONE and PUSHED (5663601): the per-target placeholders
+(the "GitHub token" new-folder bug killed at the root), the full
+sentence-level audit (23 glossary rows — every failure toast to the
+recovery-first shape, the empty states to why+next, the star concept to
+Favorites everywhere, three fa-walk finds), the six gates green
+(typecheck ×4, vitest 454/454, ESLint, token lint, AA 30/30, D52 ×5 at
+0.25.0/27/27), the release plumbing armed (release-v0.25.0.yml + the
+23-row glossary notes at docs/releases/v0.25.0-release-notes.md + the
+v0.24.0 copy's push trigger retired). The desktop twin's code half is
+pushed with CI green in its repo.
+
+**The flight:** Path A flew and failed at ZERO steps (run 48915882747 —
+the FOURTH §123 signature; the billing wall stands until the owner lifts
+the private-repo spending limit in Settings → Billing and plans). Path B
+(the box-local §41/§42 recipe) is armed from this window's box: the
+toolchain provisioned (Temurin 21.0.13.1 + the SDK list), the aliyun
+beforeSettings init script in place, the repo at the
+byte-identical-length path outside the GC tree, the caches cleared — the
+next steps are the gradle convergence (start at the S42 lesson:
+-Xmx1152m + org.gradle.parallel=false beside the §40 guards), the APK
+copied out the moment it exists, then
+`scripts/create-release.py --tag v0.25.0 --title "Clavis Mobile v0.25.0 —
+The UX-writing round (every sentence audited)" --notes-file
+docs/releases/v0.25.0-release-notes.md --facts
+packages/app/android/app/build/outputs/apk/apk-facts.json --tag-message
+"v0.25.0 — §126 W1 the UX-writing round: per-target placeholders + the
+full sentence-level audit, both languages (the lockstep pair with the
+desktop's v1.25.0)"` with the token riding the environment (D48/§7). When
+the Release is live, this handoff is rewritten for the shipped state and
+points at W2.
+
+
 
 **Where the project stands: v0.24.0 / versionCode 26 / buildNumber 26 is
 RELEASED.** The §125 strings round (folder ≡ category, one container, one
