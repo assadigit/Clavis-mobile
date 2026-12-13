@@ -1,4 +1,16 @@
-# Handoff — Clavis Mobile (Build Session 46 — §126 W2 the full-content search round: v0.26.0 RELEASED 2026-12-13 — the lockstep pair with the desktop's v1.26.0 closes with the twin)
+# Handoff — Clavis Mobile (Build Session 47 — §126 W3 the drag/drop rework round: v0.27.0 RELEASED 2026-12-13 — the lockstep pair with the desktop's v1.27.0 CLOSES; both twins fly)
+
+## W3, SHIPPED (2026-12-13) — the mobile half of the pair CLOSED
+
+**v0.27.0 / versionCode 29 / buildNumber 29 is RELEASED.** The code (a6ad2cf — the five-point engine: content-relative hit-testing, the drag preview, memoized TreeRowItem rows, the 250 ms arm, smooth autoscroll at ~20 dp/60 ms; the §122/tri-zone drop semantics preserved; no new strings), the gates re-run at the flying tree (typecheck ×4, vitest 483/483, ESLint, token lint, AA 30/30, D52 ×5 at 0.27.0/29/29), the ledgers (this commit), the box-local flight (from ZERO — the recycle had eaten every box-side asset including the clone and the on-disk handoff; two rounds: round 20's OOM find — the included builds spawn orphaned KotlinCompileDaemons unless the kotlin guards ride the GLOBAL ~/.gradle/gradle.properties; round 21 converged in 16m26s with the NDK freed at the strip window and the dd probe as the only honest space-meter — df lies on this box), and the release half (create-release.py: the D52 guard green with --require-tag, **Release 480719932 live** with `app-release.apk` as asset 875980226, the APK 30,380,045 bytes, sha256 b6713d3cd1bd815246a1b8d85cebfb419dda12c6843f08a822f9e9fad5e94281, the server-served digest byte-identical, releases/latest → v0.27.0). The runner's billing wall stands (run 49146800174: ZERO steps in 4 s, the ninth §123 signature — owner-liftable in Settings → Billing and plans; release-v0.27.0.yml stays armed and re-flyable; its deploy step is idempotent, a re-flight is a no-op after a success). The owner's copy: `download/Clavis-v0.27.0.apk`. The desktop twin SHIPPED as v1.27.0 (Release 480045555, main e1a1ad2 — the four-ledger record, read-only) — **the W3 pair is CLOSED; both twins fly.**
+
+## The owner's device checklist (rides the v0.27.0 Release notes)
+
+Install v0.27.0 over v0.26.0 (same signing key — no uninstall, data stays); **press-and-hold a folder's grip** (~a quarter second — it arms faster now), drag it onto another folder and release — the "Into" pill docks into the folder as you hover, and the move lands; **drag an entry to the edge of a long list** — the list scrolls smoothly under your finger (no hops) and the rows stay accurate: drop mid-scroll and the landing is where the pill said; **drag between two rows** — the insertion line under your finger highlights and the drop reorders exactly there; **rest the drag on a closed folder** for about half a second — it expands and you can drop inside; toggle زبان to فارسی and repeat the two or three moves — the pills («پیش از …», «پس از …», «درون …») and toasts read clean. Nothing about the data changes — no migration, no format change (the untouched 483-test suite is the proof).
+
+## The next round: W4 — the backups round (v0.28.0/vc30 + the desktop's v1.28.0)
+
+The §126 spec's W4 section is the plan of record (the BackupNow manual verb, retention cap 30, the 3-recent + Show-all UI; the desktop twin's v1.28.0 in its repo). Read the spec + §126 + this file + BUILD_LOG Session 47's flight lessons (the global-kotlin-guards rule for included builds + the dd probe as the only honest space-meter on a df-lying overlayfs) before writing code. The runner's billing wall stays the honest first try (one dispatch only — nine §123 signatures now; if the wall stands, Path B per the §41/§42/§47 recipe).
 
 ## W2, SHIPPED (2026-12-13) — the mobile half of the pair CLOSED
 
@@ -86,8 +98,8 @@ stays); the editor's **Advanced options**: the field says **Folder**
 (بدون پوشه) and **New folder…**; the Library's chip row: **No folder**
 where it said Uncategorized; Data tools → Import backup: the sentence
 counts **folders**; toggle زبان to فارسی and check the same surfaces
-(«پوشه»، «گزینش پوشه»، «بدون پوشه»). Nothing about the data changes —
-no migration, no format change (the untouched 453-test suite is the
+(«پوشه»، «گزینش پوشه»، «بدون پوشه»). Nothing about the data changes — no
+migration, no format change (the untouched 453-test suite is the
 proof); the five reworded leaves' glossary table rides the Release notes
 as the review surface.
 
