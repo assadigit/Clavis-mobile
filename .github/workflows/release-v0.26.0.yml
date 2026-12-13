@@ -29,9 +29,6 @@ name: release-v0.26.0
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
       - 'scripts/**'
       - '.github/workflows/release-v0.26.0.yml'
 

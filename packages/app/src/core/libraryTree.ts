@@ -963,12 +963,36 @@ function arraysEqual(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolea
 
 /* ── the drag hit-test (the gesture engine's pure half, §118 decision 4) ── */
 
-/** One measured row rectangle (the finger's frame of reference — the
- * registry fills these from the view's own measurements at drag start). */
+/**
+ * One measured row rectangle. §126 W3 (the rework): the y is now
+ * CONTENT-RELATIVE — `offsetInList` = (window rect y − scrollY at measure
+ * time), measured ONCE per row-set change and stable for the whole drag
+ * (the content moves, the offsets don't); the height is the row's own.
+ * The async `measureInWindow` drift and the stale-rects-under-autoscroll
+ * class die together: hit-testing runs `pageY − liveScrollY` against
+ * these, so mid-scroll re-measure is unnecessary (content-offset math
+ * recomputes the window position exactly).
+ */
 export interface RowRect {
   readonly key: string;
+  /** Content-relative top (rect y − scrollY when measured). */
   readonly y: number;
   readonly height: number;
+}
+
+/** The content-relative rect derived from a window measurement (the pure
+ * core of the §126 W3 engine): `offsetInList` is invariant under
+ * scrolling, so a rect measured once stays valid while the list scrolls
+ * under the finger. Pure — the rect-derivation tests pin it. */
+export function contentRect(key: string, windowY: number, height: number, scrollY: number): RowRect {
+  return { key, y: windowY - scrollY, height };
+}
+
+/** The window-Y under the finger for a content-relative rect table: the
+ * finger's page-Y minus the live scroll offset. This is the whole
+ * drift-killer — no re-measure mid-scroll. */
+export function windowYOf(pageY: number, scrollY: number): number {
+  return pageY - scrollY;
 }
 
 /** How deep into a row's top edge the finger must sit to mean "insert
@@ -987,17 +1011,25 @@ export interface HitTestResult {
 }
 
 /**
- * hitTestRow — the row whose rectangle contains `y` (the largest top
- * ≤ y < top+height). v0.20.0's TRI-ZONE reading: the top third of a
- * row means the GAP ABOVE it, the bottom third the GAP BELOW it, the
- * middle third the row itself — the touch analog of the desktop's
- * GapStrip, with zones sized so REORDER is as reachable as NEST (the
- * v0.19.0 report: the 14 dp EDGE_ZONE sliver made the folder reorder
- * practically undiscoverable — the finger almost always read "body").
- * A null key means the finger is in no row. Pure — the gesture engine
- * feeds measured rects and the page-Y.
+ * hitTestRow — the row whose content-relative rectangle contains the
+ * CONTENT-Y (`pageY − liveScrollY`; §126 W3: callers pass the finger's
+ * page-Y and the live offset — the rects are content-relative, measured
+ * once and stable while the list scrolls). The largest top ≤ y <
+ * top+height wins. v0.20.0's TRI-ZONE reading: the top third of a row
+ * means the GAP ABOVE it, the bottom third the GAP BELOW it, the middle
+ * third the row itself — the touch analog of the desktop's GapStrip,
+ * with zones sized so REORDER is as reachable as NEST (the v0.19.0
+ * report: the 14 dp EDGE_ZONE sliver made the folder reorder practically
+ * undiscoverable — the finger almost always read "body"). A null key
+ * means the finger is in no row. Pure — the gesture engine feeds the
+ * measured rects and the content-Y.
  */
-export function hitTestRow(rects: ReadonlyArray<RowRect>, y: number): HitTestResult {
+export function hitTestRow(
+  rects: ReadonlyArray<RowRect>,
+  pageY: number,
+  scrollY: number,
+): HitTestResult {
+  const y = pageY - scrollY;
   let best: RowRect | null = null;
   for (const r of rects) {
     if (y >= r.y && y < r.y + r.height) {
@@ -1099,7 +1131,9 @@ export interface LandingHint {
   readonly kind: "before" | "after" | "into" | "root";
   /** The named anchor the label reads ("Before X" / "Into X"). */
   readonly anchorName: string;
-  /** The landing slot's window rectangle (the docked chip rides it). */
+  /** The landing slot's CONTENT-relative rectangle (§126 W3: measured
+   * once, stable under scroll — the docked chip re-derives its window
+   * position from the live offset). */
   readonly slotY: number;
   readonly slotH: number;
   /** The x the docked chip centers on (the slot's left edge — the
@@ -1108,17 +1142,18 @@ export interface LandingHint {
 }
 
 /**
- * The landing hint for a hovered key (v0.19.0; the v0.20.0 after-half):
- * the pure half of the visual confirmation — hovered key + rows + the
- * measured rects map to a LandingHint the chip docks to ("the user has
- * an idea and visual confirmation about the final landing place"). Gap
- * keys dock to the gap's row top with "Before <row>"; after keys dock
- * to the hovered row's BOTTOM with "After <row>" (the append-at-end
- * key included — it names the row it lands after); folder/group rows
- * dock INTO the row with "Into <row>"; the root strip docks at the
- * list's foot with its own label; everything else (an item row under a
- * non-item drag, no row) is no landing at all. Pure — tested headlessly
- * like the rest of the hit-test half.
+ * The landing hint for a hovered key (v0.19.0; the v0.20.0 after-half;
+ * §126 W3: rects are content-relative): the pure half of the visual
+ * confirmation — hovered key + rows + the measured rects map to a
+ * LandingHint the chip docks to ("the user has an idea and visual
+ * confirmation about the final landing place"). Gap keys dock to the
+ * gap's row top with "Before <row>"; after keys dock to the hovered
+ * row's BOTTOM with "After <row>" (the append-at-end key included — it
+ * names the row it lands after); folder/group rows dock INTO the row
+ * with "Into <row>"; the root strip docks at the list's foot with its
+ * own label; everything else (an item row under a non-item drag, no
+ * row) is no landing at all. Pure — tested headlessly like the rest of
+ * the hit-test half.
  */
 export function landingHint(
   hoveredKey: string | null,

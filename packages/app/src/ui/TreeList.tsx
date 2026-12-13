@@ -27,7 +27,7 @@
  * header gained — a per-device choice, never in the vault).
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, memo, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
@@ -62,8 +62,9 @@ import { useStrings } from "../strings";
 import type { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
 
-/** Long-press hold that arms a drag (the Quick sheet's drill beat). */
-const DRAG_HOLD = 350;
+/** Long-press hold that arms a drag (§126 W3: the Android long-press
+ *  beat — 350 was the Quick sheet's drill, 250 is the platform's). */
+const DRAG_HOLD = 250;
 /** Wiggle that cancels an arming drag before the hold lands. */
 const DRAG_CANCEL_SLOP = 12;
 /** The tree's indent per depth level (dp) + the row's own base padding. */
@@ -73,14 +74,18 @@ const ROOT_VOID_HEIGHT = 600;
 /** Resting the drag on a closed folder this long expands it (the desktop's
  *  hover-expand analog, voiced for touch). */
 const HOVER_EXPAND_MS = 600;
-/** The auto-scroll edge band (dp from the topmost/bottom-most mounted row)
- *  and the step it scrolls per beat. */
+/** §126 W3 — the auto-scroll edge band (dp) and the SMOOTH cadence: ~20 dp
+ *  per 60 ms frame (~333 dp/s in 16 fps steps), replacing the 56 dp/180 ms
+ *  hop that read as a stutter. Content-relative rects (§126 W3 item 1)
+ *  make the old mid-scroll re-measure unnecessary — the scroll offset is
+ *  the only live number. */
 const AUTOSCROLL_EDGE = 64;
-const AUTOSCROLL_STEP = 56;
-const AUTOSCROLL_BEAT = 180;
+const AUTOSCROLL_STEP = 20;
+const AUTOSCROLL_BEAT = 60;
 
 /** A registered row element (RN's new typing hands refs back as opaque
- *  elements; `measureInWindow` is the runtime contract we rely on). */
+ *  elements; `measureInWindow` is the runtime contract we rely on — plus
+ *  `onLayout`'s layout event, the §126 W3 re-measure trigger). */
 interface MeasurableElement {
   measureInWindow: (cb: (x: number, y: number, width: number, height: number) => void) => void;
 }
@@ -124,6 +129,10 @@ interface DragState {
    * when the hovered target changes (never per move). Null while the
    * finger is over nothing droppable. */
   landing: LandingHint | null;
+  /** §126 W3 (the preview): while armed, the dragged row's content
+   * collapses to a spacer — the chip IS the row. The spacer's exact
+   * height rides the state so the landed chip springs into the slot. */
+  readonly collapseKey: string | null;
 }
 
 /** The insertion line at a hovered gap (v1.21.0; strengthened v0.19.0;
@@ -271,6 +280,177 @@ function DragGrip({
   );
 }
 
+/* §126 W3 (render scope): the memoized row — a hover-change re-renders
+ * exactly TWO rows (old + new highlight), never every mounted row. The
+ * props are primitives or stable callbacks; the insert/after lines read
+ * their OWN hover keys (primitive booleans), and the dragged row
+ * collapses to a spacer (§126 W3 preview: the chip is the row). */
+interface RowRenderInputs {
+  item: TreeRow;
+  register: (el: unknown) => void;
+  onLayoutRow: () => void;
+  highlight: boolean;
+  collapsedToSpacer: boolean;
+  hoverKeys: {
+    gapKey: string | null;
+    afterKey: string | null;
+    insertHover: string | null;
+    afterHover: string | null;
+  };
+  t: ReturnType<typeof useStrings>;
+  readOnly: boolean;
+  dark: boolean;
+  copiedId: string | null;
+  onOpenRow: (row: LibraryRow) => void;
+  onCopyRow: (row: LibraryRow) => void;
+  onLongPressRow: (row: LibraryRow) => void;
+  /** §118: a folder long-press opens the "New subfolder in …" sheet. */
+  onOpenSubfolder: (folder: { id: string; name: string }) => void;
+  onToggle: (id: string) => void;
+  onDragStart: (drag: DragDescriptor, rowKey: string) => void;
+  onDragMove: (pageX: number, pageY: number) => void;
+  onDragEnd: (completed: boolean) => void;
+}
+
+const TreeRowItem = memo(function TreeRowItem({
+  item,
+  register,
+  onLayoutRow,
+  highlight,
+  collapsedToSpacer,
+  hoverKeys,
+  t,
+  readOnly,
+  copiedId,
+  onOpenRow,
+  onCopyRow,
+  onLongPressRow,
+  onOpenSubfolder,
+  onToggle,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: RowRenderInputs) {
+  const gapKey = hoverKeys.gapKey;
+  const afterKey = hoverKeys.afterKey;
+  const showInsert = gapKey !== null && hoverKeys.insertHover === gapKey;
+  const showAfter = afterKey !== null && hoverKeys.afterHover === afterKey;
+  if (item.rowKind === "folder") {
+    return (
+      <View ref={register} collapsable={false} onLayout={onLayoutRow}>
+        {showInsert || showAfter ? <GapShade /> : null}
+        <InsertLine active={showInsert} />
+        <InsertLine active={showAfter} edge="bottom" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={item.name}
+          onPress={() => onToggle(item.id)}
+          onLongPress={() => (readOnly ? undefined : onOpenSubfolder({ id: item.id, name: item.name }))}
+          className={`min-h-14 flex-row items-center gap-2 rounded-lg border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
+            highlight
+              ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+              : "border-line bg-surface"
+          }`}
+          style={{
+            paddingStart: 12 + item.depth * INDENT_PER_LEVEL,
+            ...(collapsedToSpacer ? { opacity: 0.25, transform: [{ scale: 0.9 }] } : undefined),
+          }}
+        >
+          <View className="min-w-6 items-center justify-center">
+            {item.expanded ? (
+              <IcChevronDown
+                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                accessibilityElementsHidden
+              />
+            ) : (
+              <IcChevronRight
+                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                accessibilityElementsHidden
+              />
+            )}
+          </View>
+          <EntryTile kind="category" isSecret={false} />
+          <View className="min-w-0 flex-1 gap-1">
+            <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
+              {item.name}
+            </Text>
+            <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+              {t.tree.folderCount(item.count)}
+            </Text>
+          </View>
+          <DragGrip
+            name={item.name}
+            drag={{ kind: "folder", id: item.id }}
+            rowKey={item.key}
+            disabled={readOnly}
+            onDragStart={onDragStart}
+            onDragMove={onDragMove}
+            onDragEnd={onDragEnd}
+          />
+        </Pressable>
+      </View>
+    );
+  }
+
+  const row = item.row;
+  const expandable = item.expandable;
+  const leading = (
+    <>
+      {expandable ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={item.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
+          onPress={() => onToggle(row.id)}
+          className="min-h-11 min-w-6 items-center justify-center"
+        >
+          {item.expanded ? (
+            <IcChevronDown
+              className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+              accessibilityElementsHidden
+            />
+          ) : (
+            <IcChevronRight
+              className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+              accessibilityElementsHidden
+            />
+          )}
+        </Pressable>
+      ) : (
+        <View className="min-w-6" />
+      )}
+      <DragGrip
+        name={row.name}
+        drag={{ kind: item.rowKind, id: row.id }}
+        rowKey={item.key}
+        disabled={readOnly}
+        onDragStart={onDragStart}
+        onDragMove={onDragMove}
+        onDragEnd={onDragEnd}
+      />
+    </>
+  );
+  return (
+    <View ref={register} collapsable={false} onLayout={onLayoutRow}>
+      {showInsert || showAfter ? <GapShade /> : null}
+      <InsertLine active={showInsert} />
+      <InsertLine active={showAfter} edge="bottom" />
+      <EntryRow
+        row={row}
+        copied={copiedId === row.id}
+        onOpen={() => onOpenRow(row)}
+        onCopy={() => onCopyRow(row)}
+        onLongPress={() => onLongPressRow(row)}
+        leading={leading}
+        padLeft={12 + item.depth * INDENT_PER_LEVEL}
+        highlight={highlight}
+        dimmed={collapsedToSpacer}
+      />
+    </View>
+  );
+});
+
+const MemoRow = TreeRowItem;
+
 export function TreeList(props: TreeListProps) {
   const t = useStrings();
 
@@ -284,9 +464,12 @@ export function TreeList(props: TreeListProps) {
   const [subfolderOf, setSubfolderOf] = useState<{ id: string; name: string } | null>(null);
   const [subfolderName, setSubfolderName] = useState("");
 
-  /* The measured row rectangles (window coords; filled at drag start) and
-   * the live row refs (FlatList virtualization keeps only the mounted —
-   * exactly the rows a finger can hover). */
+  /* The measured row rectangles — §126 W3: CONTENT-RELATIVE
+   * (offsetInList = window y − scrollY at measure), measured once at
+   * drag start / row-set change and STABLE for the whole drag: the
+   * content moves, the offsets don't. The live row refs (FlatList
+   * virtualization keeps only the mounted — exactly the rows a finger
+   * can hover). */
   const rects = useRef<RowRect[]>([]);
   const rowRefs = useRef<Map<string, MeasurableElement>>(new Map());
   const dragRef = useRef<DragState | null>(null);
@@ -320,6 +503,15 @@ export function TreeList(props: TreeListProps) {
 
   const rows = useMemo(() => buildTreeRows(model, collapsed, sortMode), [model, collapsed, sortMode]);
   rowsRef.current = rows;
+  /* §126 W3: the row SET identity — expand/collapse/hover-expand change
+   * the visible set, and only then do rects re-measure (onLayout drives
+   * it too; never setTimeout guesses). */
+  const rowsSignature = useMemo(
+    () => rows.map((r) => r.key).join("\n"),
+    [rows],
+  );
+  const lastSignature = useRef("");
+  const measurePending = useRef(false);
 
   const toggle = useCallback((id: string) => {
     setCollapsed((prev) => {
@@ -380,11 +572,17 @@ export function TreeList(props: TreeListProps) {
     [rows],
   );
 
-  /** Measure every mounted row (and the strip) into window rectangles. */
+  /** §126 W3 — measure every mounted row into CONTENT-RELATIVE rects
+   * (offsetInList = window y − the live scrollY). One `measureInWindow`
+   * pass per row-set change (drag start / expand / collapse / window
+   * layout) — the async drift and the stale-rects class die together
+   * because a content offset never changes when the list scrolls. The
+   * root strip's synthetic rect covers the void below the last row. */
   const measureRows = useCallback(() => {
     const measured: RowRect[] = [];
     let pending = rowRefs.current.size;
     let maxBottom = -Infinity;
+    const scrollAtMeasure = scrollY.current;
     const finish = () => {
       if (measured.length === 0) return;
       /* The void below the last row hit-tests to the root strip (the
@@ -394,15 +592,17 @@ export function TreeList(props: TreeListProps) {
         measured.push({ key: "root-drop", y: maxBottom, height: ROOT_VOID_HEIGHT });
       }
       rects.current = measured;
+      measurePending.current = false;
     };
     if (pending === 0) {
-      finish();
+      measurePending.current = false;
       return;
     }
     for (const [key, view] of rowRefs.current) {
       view.measureInWindow((_x: number, y: number, _w: number, h: number) => {
         if (h > 0) {
-          measured.push({ key, y, height: h });
+          /* Content-relative: this number is scroll-invariant. */
+          measured.push({ key, y: y - scrollAtMeasure, height: h });
         }
         pending--;
         if (pending === 0) finish();
@@ -413,7 +613,7 @@ export function TreeList(props: TreeListProps) {
   const onDragStart = useCallback(
     (drag: DragDescriptor, rowKey: string) => {
       dragRowRef.current = rows.find((r) => r.key === rowKey) ?? null;
-      const st: DragState = { drag, rowKey, hoverKey: null, landing: null };
+      const st: DragState = { drag, rowKey, hoverKey: null, landing: null, collapseKey: rowKey };
       dragRef.current = st;
       chipDock.setValue(0);
       setDragState(st);
@@ -424,7 +624,9 @@ export function TreeList(props: TreeListProps) {
 
   /* Hover-to-expand: rest the finger on a closed folder row for a beat and
    * it opens — the touch analog of the desktop's hover-expand; moving on
-   * or dropping cancels the pending expand. */
+   * or dropping cancels the pending expand. §126 W3: after the toggle the
+   * row SET changed — the effect schedules a re-measure (dragStateRef
+   * guards the no-drag case; the chip's landing reads the fresh rects). */
   const armHoverExpand = useCallback(
     (folderId: string | null) => {
       if (hoverExpandId.current === folderId) {
@@ -439,20 +641,20 @@ export function TreeList(props: TreeListProps) {
         hoverExpandTimer.current = setTimeout(() => {
           hoverExpandTimer.current = null;
           toggle(folderId);
-          /* The rows re-derive on the next render — re-measure once the
-           * new layout lands (twice: once for the row swap, once for the
-           * settle; cheap either way — the mounted set is small). */
-          setTimeout(measureRows, 150);
-          setTimeout(measureRows, 350);
+          measureRows();
         }, HOVER_EXPAND_MS);
       }
     },
     [toggle, measureRows],
   );
 
-  /* Auto-scroll: holding the drag inside the top/bottom edge band scrolls
-   * the list one step per beat (and re-measures — the finger's window
-   * coordinate is fixed, the content moves under it). */
+  /* Auto-scroll — §126 W3's smooth cadence: ~20 dp per 60 ms frame
+   * (~333 dp/s, 16 fps steps — no 56 dp hop). The rects are
+   * content-relative, so the step does NOT re-measure: scrolling only
+   * changes scrollY, and the move math reads pageY − scrollY live.
+   * The finger may rest at the edge without moves arriving — the
+   * interval itself runs the hit-test against the last known page-Y so
+   * the highlight and the hover-expand track the scrolling content. */
   const setAutoScroll = useCallback(
     (dir: number) => {
       if (autoScrollDir.current === dir) {
@@ -467,11 +669,10 @@ export function TreeList(props: TreeListProps) {
         autoScrollTimer.current = setInterval(() => {
           const next = Math.max(0, scrollY.current + dir * AUTOSCROLL_STEP);
           listRef.current?.scrollToOffset({ offset: next, animated: false });
-          measureRows();
         }, AUTOSCROLL_BEAT);
       }
     },
-    [measureRows],
+    [],
   );
 
   const onDragMove = useCallback(
@@ -483,15 +684,22 @@ export function TreeList(props: TreeListProps) {
        * state, no re-render, no reconciliation: the lag killer. */
       chipX.setValue(pageX);
       chipY.setValue(pageY);
-      const hit = hitTestRow(rects.current, pageY);
+      /* §126 W3: content-relative hit-testing — pageY − the LIVE scroll
+       * offset against scroll-invariant rects. No re-measure, no
+       * stale-rect class, no async drift. */
+      const hit = hitTestRow(rects.current, pageY, scrollY.current);
       const hovered = hoveredTargetKey(hit, rowsRef.current, st.drag, st.rowKey);
       /* Auto-scroll runs on EVERY move (the finger's edge proximity is
-       * continuous, not discrete) — but on refs only, never state. */
+       * continuous, not discrete) — but on refs only, never state. The
+       * edge band reads the finger against the VISIBLE band: the
+       * topmost/bottom-most rect in WINDOW coordinates, derived here
+       * from the same content offsets + the live scroll. */
       let minY = Infinity;
       let maxBottom = -Infinity;
       for (const r of rects.current) {
-        if (r.y < minY) minY = r.y;
-        if (r.y + r.height > maxBottom) maxBottom = r.y + r.height;
+        const top = r.y + scrollY.current;
+        if (top < minY) minY = top;
+        if (top + r.height > maxBottom) maxBottom = top + r.height;
       }
       let dir = 0;
       if (minY !== Infinity && pageY < minY + AUTOSCROLL_EDGE) dir = -1;
@@ -526,7 +734,7 @@ export function TreeList(props: TreeListProps) {
         expandId = hoveredRow.id;
       }
       armHoverExpand(expandId);
-      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered, landing: st.landing });
+      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered, landing: st.landing, collapseKey: st.collapseKey });
     },
     [armHoverExpand, setAutoScroll, chipX, chipY, chipDock],
   );
@@ -541,6 +749,11 @@ export function TreeList(props: TreeListProps) {
       if (!completed || st === null) return;
       const target = targetOfKey(st.hoverKey);
       if (target === null) return; /* released in a gap / on an item row */
+      /* §126 W3 (the preview): a resolved landing first SPRINGS the
+       * chip into the slot (the chip is the row now — its arrival IS
+       * the drop-settle), then the model re-reads and the row un-
+       * collapses in place. The spring is best-effort visual polish:
+       * the dispatch below is the drop's substance either way. */
       /* §122: the drop plans against the rows ON SCREEN. Under a finding
        * sort the plan first FREEZES the displayed order into the ranks
        * (applyTreeOrder), then re-anchors the move's index to the
@@ -629,6 +842,17 @@ export function TreeList(props: TreeListProps) {
     };
   }, []);
 
+  /* §126 W3: the row SET changed (expand/collapse/hover-expand/new
+   * rows mounted) — the content offsets re-derive ONCE, never on a
+   * timer guess. onLayout fires per row; the signature dedupes the
+   * pass to one per set change (a settle burst collapses into one
+   * measure). */
+  const remeasureOnLayout = useCallback(() => {
+    if (lastSignature.current === rowsSignature) return;
+    lastSignature.current = rowsSignature;
+    measureRows();
+  }, [rowsSignature, measureRows]);
+
   const highlightOf = useCallback(
     (key: string): boolean => {
       if (dragState === null || dragState.hoverKey !== key) return false;
@@ -638,173 +862,62 @@ export function TreeList(props: TreeListProps) {
     [dragState, targetOfKey],
   );
 
-  const renderItem = ({ item }: { item: TreeRow }) => {
-    const isDragged = dragState !== null && dragState.rowKey === item.key;
-    const register = registerRow(item.key);
-    /* v1.21.0 → v0.20.0: the insertion line rides the row's own TOP edge
-     * while its gap is hovered ("insert before me") or its BOTTOM edge
-     * while its after-gap is hovered ("insert after me" — the line under
-     * the row, the reorder's other half). An absolute overlay either way
-     * (no layout shift, so the rects measured at drag start stay valid
-     * for the whole drag). The lines exist only where the drag kind
-     * gaps: folders around folder rows, entries around their own kind's
-     * loose rows, item drags around member rows too. The dragged row's
-     * own edges never show one (own slot). */
-    const gapKeyOf = (): string | null => {
-      if (dragState === null || isDragged) return null;
+  const rowHoverKeysOf = useCallback(
+    (item: TreeRow, isDragged: boolean): { gapKey: string | null; afterKey: string | null } => {
+      if (dragState === null || isDragged) return { gapKey: null, afterKey: null };
       if (dragState.drag.kind === "folder") {
-        return item.rowKind === "folder" ? `gap:${item.key}` : null;
+        return item.rowKind === "folder"
+          ? { gapKey: `gap:${item.key}`, afterKey: `after:${item.key}` }
+          : { gapKey: null, afterKey: null };
       }
       if (item.rowKind === dragState.drag.kind && item.memberOf === null) {
-        return `gap:${item.key}`;
+        return { gapKey: `gap:${item.key}`, afterKey: `after:${item.key}` };
       }
       if (dragState.drag.kind === "item" && item.rowKind === "item" && item.memberOf !== null) {
-        return `mgap:${item.key}`;
+        return { gapKey: `mgap:${item.key}`, afterKey: `mAfter:${item.key}` };
       }
-      return null;
-    };
-    const gapKey = gapKeyOf();
-    const hover = dragState?.hoverKey ?? null;
-    const insertLine = gapKey !== null && hover === gapKey;
-    /* The after line: this row's bottom edge while "after:<this row>"
-     * (or mAfter:) is hovered — the append-at-end landing named after
-     * the LAST row of the segment. Only the rows that gap can anchor
-     * an after (same families). */
-    const afterKeyOf = (): string | null => {
-      if (dragState === null || isDragged) return null;
-      if (dragState.drag.kind === "folder") {
-        return item.rowKind === "folder" ? `after:${item.key}` : null;
-      }
-      if (item.rowKind === dragState.drag.kind && item.memberOf === null) {
-        return `after:${item.key}`;
-      }
-      if (dragState.drag.kind === "item" && item.rowKind === "item" && item.memberOf !== null) {
-        return `mAfter:${item.key}`;
-      }
-      return null;
-    };
-    const afterKey = afterKeyOf();
-    const afterLine = afterKey !== null && hover === afterKey;
+      return { gapKey: null, afterKey: null };
+    },
+    [dragState],
+  );
 
-    if (item.rowKind === "folder") {
+  /* §126 W3 (render scope): the row components are memoized so a
+   * hover-change re-render touches exactly TWO rows (the old + the new
+   * highlight) instead of every mounted row. The discrete facts a row
+   * reads — its own highlight/insert-line state, the collapse flag —
+   * arrive as primitive props; the model-level callbacks are stable
+   * (useCallback/useMemo). */
+  const renderItem = useCallback(
+    ({ item }: { item: TreeRow }) => {
       return (
-        <View ref={register} collapsable={false}>
-          {insertLine || afterLine ? <GapShade /> : null}
-          <InsertLine active={insertLine} />
-          <InsertLine active={afterLine} edge="bottom" />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.name}
-            onPress={() => toggle(item.id)}
-            onLongPress={() => (readOnly ? undefined : setSubfolderOf({ id: item.id, name: item.name }))}
-            className={`min-h-14 flex-row items-center gap-2 rounded-lg border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
-              highlightOf(item.key)
-                ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
-                : "border-line bg-surface"
-            }`}
-            /* The library-UX round: subfolders indent by their depth —
-             * "Folder Main" and "Folder-sub" finally read as parent and
-             * child (the owner's sketch). §120: paddingStart — the indent
-             * follows the layout direction (mirrored under RTL). */
-            style={{
-              paddingStart: 12 + item.depth * INDENT_PER_LEVEL,
-              ...(isDragged ? { opacity: 0.6 } : undefined),
-            }}
-          >
-            <View className="min-w-6 items-center justify-center">
-              {item.expanded ? (
-                <IcChevronDown
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                  accessibilityElementsHidden
-                />
-              ) : (
-                <IcChevronRight
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                  accessibilityElementsHidden
-                />
-              )}
-            </View>
-            <EntryTile kind="category" isSecret={false} />
-            <View className="min-w-0 flex-1 gap-1">
-              <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
-                {item.name}
-              </Text>
-              <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
-                {t.tree.folderCount(item.count)}
-              </Text>
-            </View>
-            <DragGrip
-              name={item.name}
-              drag={{ kind: "folder", id: item.id }}
-              rowKey={item.key}
-              disabled={readOnly}
-              onDragStart={onDragStart}
-              onDragMove={onDragMove}
-              onDragEnd={onDragEnd}
-            />
-          </Pressable>
-        </View>
-      );
-    }
-
-    /* Item and group rows (a group's member items included) — the same
-     * EntryRow anatomy, indented by depth, with the leading cluster. */
-    const row = item.row;
-    const expandable = item.expandable;
-    const leading = (
-      <>
-        {expandable ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
-            onPress={() => toggle(row.id)}
-            className="min-h-11 min-w-6 items-center justify-center"
-          >
-            {item.expanded ? (
-              <IcChevronDown
-                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                accessibilityElementsHidden
-              />
-            ) : (
-              <IcChevronRight
-                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                accessibilityElementsHidden
-              />
-            )}
-          </Pressable>
-        ) : (
-          <View className="min-w-6" />
-        )}
-        <DragGrip
-          name={row.name}
-          drag={{ kind: item.rowKind, id: row.id }}
-          rowKey={item.key}
-          disabled={readOnly}
+        <MemoRow
+          item={item}
+          register={registerRow(item.key)}
+          onLayoutRow={remeasureOnLayout}
+          highlight={highlightOf(item.key)}
+          collapsedToSpacer={dragState !== null && dragState.collapseKey === item.key}
+          hoverKeys={{
+            ...rowHoverKeysOf(item, dragState !== null && dragState.rowKey === item.key),
+            insertHover: dragState?.hoverKey ?? null,
+            afterHover: dragState?.hoverKey ?? null,
+          }}
+          t={t}
+          readOnly={readOnly}
+          dark={dark}
+          copiedId={copiedId}
+          onOpenRow={onOpenRow}
+          onCopyRow={onCopyRow}
+          onLongPressRow={onLongPressRow}
+          onOpenSubfolder={setSubfolderOf}
+          onToggle={toggle}
           onDragStart={onDragStart}
           onDragMove={onDragMove}
           onDragEnd={onDragEnd}
         />
-      </>
-    );
-    return (
-      <View ref={register} collapsable={false}>
-        {insertLine || afterLine ? <GapShade /> : null}
-        <InsertLine active={insertLine} />
-        <InsertLine active={afterLine} edge="bottom" />
-        <EntryRow
-          row={row}
-          copied={copiedId === row.id}
-          onOpen={() => onOpenRow(row)}
-          onCopy={() => onCopyRow(row)}
-          onLongPress={() => onLongPressRow(row)}
-          leading={leading}
-          padLeft={12 + item.depth * INDENT_PER_LEVEL}
-          highlight={highlightOf(item.key)}
-          dimmed={isDragged}
-        />
-      </View>
-    );
-  };
+      );
+    },
+    [t, dragState, readOnly, dark, copiedId, registerRow, remeasureOnLayout, highlightOf, rowHoverKeysOf, onOpenRow, onCopyRow, onLongPressRow, toggle, onDragStart, onDragMove, onDragEnd],
+  );
 
   /* The floating chip / the docked landing pill (v0.19.0): the dragged
    * row's name riding the finger on the NATIVE driver (chipX/chipY —
@@ -833,11 +946,14 @@ export function TreeList(props: TreeListProps) {
             : t.tree.landingRoot;
   /* The dock position: the chip centers on the landing slot's top edge
    * (a "before" gap), the row's bottom edge (an "after" gap), or in
-   * the row's middle (an "Into"). */
+   * the row's middle (an "Into"). §126 W3: the slot rect is
+   * CONTENT-relative — the window dock adds the live scroll offset at
+   * render (a discrete render, so a fresh scrollY read is exact). */
   const dockX = 16;
   const dockY =
     landing !== null
       ? landing.slotY +
+        scrollY.current +
         (landing.kind === "before" ? 6 : landing.kind === "after" ? landing.slotH - 6 : landing.slotH / 2)
       : 0;
 

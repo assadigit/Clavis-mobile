@@ -17,6 +17,7 @@ import { buildLibraryModel } from "./libraryModel";
 import {
   acceptsDrop,
   buildTreeRows,
+  contentRect,
   displayOrderSnapshot,
   folderDepth,
   folderHeight,
@@ -26,6 +27,7 @@ import {
   landingHint,
   planDrop,
   resolveDrop,
+  windowYOf,
   type DragDescriptor,
 } from "./libraryTree";
 
@@ -395,26 +397,43 @@ describe("§118 resolveDrop — the five verbs, refusals, no-ops", () => {
     /* hitTestRow: the containing rect wins; no row = null. v0.20.0: the
      * TRI-ZONE reading — a 50 dp row's top third (0–16.7) reads "top"
      * (insert before), the bottom third (33.3–50) "bottom" (insert
-     * after), the middle the body. */
+     * after), the middle the body. §126 W3: the rects are
+     * CONTENT-RELATIVE and hit-testing takes pageY + the LIVE scroll —
+     * the same touch reads the same row at any scroll offset. */
     const rects = [
       { key: "a", y: 0, height: 55 },
       { key: "b", y: 65, height: 55 },
     ];
     /* a: top 0–18.3, body 18.3–36.7, bottom 36.7–55. */
-    expect(hitTestRow(rects, 10)).toEqual({ key: "a", zone: "top" });
-    expect(hitTestRow(rects, 25)).toEqual({ key: "a", zone: "body" });
-    expect(hitTestRow(rects, 45)).toEqual({ key: "a", zone: "bottom" });
+    expect(hitTestRow(rects, 10, 0)).toEqual({ key: "a", zone: "top" });
+    expect(hitTestRow(rects, 25, 0)).toEqual({ key: "a", zone: "body" });
+    expect(hitTestRow(rects, 45, 0)).toEqual({ key: "a", zone: "bottom" });
     /* b: same thirds within its own rect. */
-    expect(hitTestRow(rects, 70)).toEqual({ key: "b", zone: "top" });
-    expect(hitTestRow(rects, 110)).toEqual({ key: "b", zone: "bottom" });
+    expect(hitTestRow(rects, 70, 0)).toEqual({ key: "b", zone: "top" });
+    expect(hitTestRow(rects, 110, 0)).toEqual({ key: "b", zone: "bottom" });
     /* y=58 falls between a (ends 55) and b (starts 65) — no row. */
-    expect(hitTestRow(rects, 58).key).toBeNull();
-    expect(hitTestRow(rects, 999).key).toBeNull();
+    expect(hitTestRow(rects, 58, 0).key).toBeNull();
+    expect(hitTestRow(rects, 999, 0).key).toBeNull();
     /* The zone boundary is exact: rel 1/3 exactly is body (< 1/3 is
      * top), rel 2/3 exactly is body (> 2/3 is bottom). a's thirds sit
      * at 55/3 ≈ 18.33 and 110/3 ≈ 36.67 — probe inside each band. */
-    expect(hitTestRow(rects, 18).zone).toBe("top");
-    expect(hitTestRow(rects, 19).zone).toBe("body");
+    expect(hitTestRow(rects, 18, 0).zone).toBe("top");
+    expect(hitTestRow(rects, 19, 0).zone).toBe("body");
+    /* §126 W3 — content-relative rects + the live scroll: the SAME
+     * page-Y reads the SAME row after the list scrolled 240 dp under
+     * the finger; and a finger holding still while the content moves
+     * (autoscroll) slides across rows exactly as the math says. */
+    expect(hitTestRow(rects, 10 + 240, 240)).toEqual({ key: "a", zone: "top" });
+    expect(hitTestRow(rects, 25 + 240, 240)).toEqual({ key: "a", zone: "body" });
+    expect(hitTestRow(rects, 70 + 240, 240)).toEqual({ key: "b", zone: "top" });
+    expect(hitTestRow(rects, 45 + 240, 240)).toEqual({ key: "a", zone: "bottom" });
+    /* contentRect/windowYOf: the pure rect derivation — a window
+     * measurement minus the scroll at measure time, and back again. */
+    expect(contentRect("r", 300, 55, 240)).toEqual({ key: "r", y: 60, height: 55 });
+    expect(windowYOf(310, 240)).toBe(70);
+    expect(contentRect("r", windowYOf(310, 240) + 240, 55, 240)).toEqual(
+      contentRect("r", 310, 55, 240),
+    );
   });
 
   it("v1.21.0 hoveredTargetKey — the zone gaps exist only where they resolve (v0.20.0 tri-zone)", () => {
@@ -1027,3 +1046,68 @@ describe("§122 the Custom-order round: displayOrderSnapshot + planDrop", () => 
     expect(r1["ok"]).toBe(false);
   });
 });
+
+/* ── §126 W3 — the drag engine rework's pure-half tests ─────────────────── */
+
+describe("§126 W3 the drag rework: content-relative hit-testing", () => {
+  const rects = [
+    { key: "a", y: 0, height: 55 },
+    { key: "b", y: 65, height: 55 },
+    { key: "c", y: 130, height: 55 },
+  ];
+
+  it("THE STALE-SCROLL REGRESSION: rects measured once stay valid at any scroll offset (no mid-scroll re-measure)", () => {
+    /* The drag started at scrollY=0 (rects measured then). The list
+     * then autoscrolls +280; the finger rides the SAME visual rows.
+     * Window-coord rects would read rows 280+ off — the §118 bug
+     * class. Content-relative rects + pageY − scrollY stay exact. */
+    const scrollY = 280;
+    expect(hitTestRow(rects, 10 + scrollY, scrollY)).toEqual({ key: "a", zone: "top" });
+    expect(hitTestRow(rects, 100 + scrollY, scrollY)).toEqual({ key: "b", zone: "body" });
+    expect(hitTestRow(rects, 150 + scrollY, scrollY)).toEqual({ key: "c", zone: "body" });
+    /* A finger holding pageY=150 while the content scrolls under it
+     * slides across rows, exactly as the math says: scroll 0 → c's
+     * body (content-y 150, c spans 130–185); scroll 20 → c's top band
+     * (content-y 130, rel 0 = the insert-before edge); scroll 100 →
+     * a's bottom (content-y 50, rel 0.909). The OLD engine measured
+     * window rects once at drag start — the same finger read ONE
+     * frozen row the whole drag. */
+    expect(hitTestRow(rects, 150, 0)).toEqual({ key: "c", zone: "body" });
+    expect(hitTestRow(rects, 150, 20)).toEqual({ key: "c", zone: "top" });
+    expect(hitTestRow(rects, 150, 100)).toEqual({ key: "a", zone: "bottom" });
+  });
+
+  it("contentRect is the measured window rect minus the scroll at measure time (the rect-derivation purity)", () => {
+    /* Measured at scrollY=240, the row's window top is 300 — its
+     * content offset is 60, at ANY later scroll. */
+    const r = contentRect("x", 300, 55, 240);
+    expect(r).toEqual({ key: "x", y: 60, height: 55 });
+    /* Round trip: window position derives back from offset + scroll. */
+    expect(r.y + 240).toBe(300);
+    expect(r.y + 500).toBe(560); /* scrolled on: same row, new window y */
+    expect(windowYOf(310, 240)).toBe(70);
+  });
+
+  it("landingHint's slot rects are content-relative too (the dock re-derives the window position per discrete render)", () => {
+    /* A gap landing measured at scrollY=0: slotY is the CONTENT
+     * offset. The dock adds the live scroll at render — the chip
+     * lands on the row wherever the list has scrolled to. */
+    const rows = buildTreeRows(model2(), new Set(), "manual");
+    const itemRow = rows.find((r) => r.rowKind === "item" && r.memberOf === null)!;
+    const contentRects = [contentRect(itemRow.key, 100, 55, 40)];
+    const hint = landingHint(`gap:${itemRow.key}`, rows, { kind: "item", id: "zz" }, contentRects);
+    expect(hint).not.toBeNull();
+    expect(hint!.slotY).toBe(60); /* 100 − 40: scroll-invariant */
+    expect(hint!.slotY + 40).toBe(100); /* + the scroll at measure = window */
+  });
+});
+
+/** A minimal one-item model for the W3 landing tests (the shared fixture
+ *  above carries its own tree; this one stays tiny — the memPort idiom). */
+function model2() {
+  const opened = New("/mem2", "0.15.0", memPort());
+  if (!opened.ok) throw new Error("store open failed");
+  const service = new Service(opened.store);
+  service.Dispatch("createItem", JSON.stringify({ name: "Alpha", key: "a", value: "v" }));
+  return buildLibraryModel(service.GetState() as never);
+}
