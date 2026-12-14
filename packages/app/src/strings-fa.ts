@@ -335,6 +335,13 @@ export const faDataTools: Widen<typeof dataTools> = {
   restore: "بازگردانی",
   restored: (name: string) => `پشتیبان «${name}» بازگردانی شد.`,
   restoreFailed: "دوباره تلاش کنید — بازگردانی آن پشتیبان ممکن نشد.",
+  /* §126 W4 (v0.28.0): پنج جملهٔ تازه — پشتیبان‌گرفتن دستی + فهرست ۳ تازه
+   * با نمایش همه (آینهٔ سطرهای انگلیسی، هم‌کلید). */
+  backupNow: "همین حالا پشتیبان بگیر",
+  backupNowTitle: "همین حالا یک پشتیبان تازه از خزانه بگیر",
+  backupNowToast: "پشتیبان ساخته شد.",
+  showAllBackups: (n: number) => `نمایش همهٔ پشتیبان‌ها (${n.toLocaleString("fa-IR")})`,
+  hideAllBackups: "فقط نمایش تازه‌ها",
   bytes: (n: number) =>
     n < 1024
       ? `${n.toLocaleString("fa-IR")} بایت`

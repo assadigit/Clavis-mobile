@@ -789,3 +789,90 @@ describe("service", () => {
     }
   });
 });
+
+/* ── §126 W4 (v0.28.0) — the backups round's dispatch tests (the desktop
+   twin's backupnow_test.go, mirrored): the "backupNow" action creates a
+   `manual` kind backup, returns the FRESH list beside the state, refuses
+   on a read-only store, and never touches the vault's data. ─────────── */
+
+describe("§126 W4 backupNow dispatch", () => {
+  it("TestBackupNowDispatch", () => {
+    const s = newTestService();
+    mustCreateItem(s, "A", "v1", true); // today's daily backup
+
+    const res = dispatchJSON(s, "backupNow", "");
+    if (res["ok"] !== true) {
+      throw new Error(`backupNow failed: ${res["error"]}`);
+    }
+    // The response carries the FRESH backups list (daily + the new manual).
+    const rawList = res["backups"];
+    if (!Array.isArray(rawList)) {
+      throw new Error(`backups must be a plain list: ${typeof rawList}`);
+    }
+    if (rawList.length !== 2) {
+      throw new Error(`backups after backupNow = ${rawList.length}, want 2 (daily + manual)`);
+    }
+    let hasManual = false;
+    for (const b of rawList as Array<{ name: string; takenAt: string }>) {
+      if (/-manual\.json$/.test(b.name)) {
+        hasManual = true;
+        if (b.takenAt === "") {
+          throw new Error(`the manual backup ${b.name} must list its timestamp`);
+        }
+      }
+    }
+    if (!hasManual) {
+      throw new Error(`no -manual backup in the returned list: ${JSON.stringify(rawList)}`);
+    }
+    // The embedded state carries the SAME fresh list (the UI re-renders
+    // from done()'s state embed).
+    const state = res["state"] as Record<string, unknown>;
+    const stateBackups = state["backups"];
+    if (!Array.isArray(stateBackups) || stateBackups.length !== 2) {
+      throw new Error(`state.backups = ${JSON.stringify(state["backups"])}, want 2 entries`);
+    }
+    // The response's keys: ok + backups + state (the done() shape).
+    if (!("ok" in res) || !("backups" in res) || !("state" in res)) {
+      throw new Error(`response keys = ${Object.keys(res)}, want ok/backups/state`);
+    }
+    // Doing it again in the same second: the collision bump, list grows.
+    const res2 = dispatchJSON(s, "backupNow", "");
+    const rawList2 = res2["backups"];
+    if (!Array.isArray(rawList2) || rawList2.length !== 3) {
+      throw new Error(`backups after a second same-second backupNow = ${JSON.stringify(rawList2)}, want 3`);
+    }
+  });
+
+  it("TestBackupNowLeavesVaultDataUnchanged", () => {
+    const s = newTestService();
+    mustCreateItem(s, "A", "v1", true);
+    const res = dispatchJSON(s, "backupNow", "");
+    if (res["ok"] !== true) {
+      throw new Error(`backupNow failed: ${res["error"]}`);
+    }
+    // The vault itself is untouched: same items, same settings, same ids.
+    const state = res["state"] as Record<string, unknown>;
+    const data = state["data"] as Record<string, unknown>;
+    const items = data["items"];
+    if (!Array.isArray(items) || items.length !== 1) {
+      throw new Error(`items = ${JSON.stringify(items)}, want 1 (backupNow changes no vault data)`);
+    }
+    const st = s.store.State();
+    if (st.data.items.length !== 1 || st.data.items[0]!.name !== "A") {
+      throw new Error("the vault's items must be exactly what they were");
+    }
+  });
+
+  it("TestBackupNowRefusesReadOnly", () => {
+    const s = newTestService();
+    mustCreateItem(s, "A", "v1", true);
+    s.store.readOnly = true; // the Go test's fixture reach, mirrored
+    const res = dispatchJSON(s, "backupNow", "");
+    if (res["ok"] !== false) {
+      throw new Error("backupNow on a read-only store must refuse");
+    }
+    if (typeof res["error"] !== "string" || res["error"] === "") {
+      throw new Error("the refusal must carry the core's verbatim sentence");
+    }
+  });
+});

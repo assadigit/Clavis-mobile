@@ -429,6 +429,15 @@ export const dataTools = {
   restore: "Restore",
   restored: (name: string) => `Backup “${name}” restored.`,
   restoreFailed: "Try again — the restore did not finish.",
+  /* §126 W4 (v0.28.0 — the backups round, the owner's "3 recent ones +
+   * show all + manual backup" ask; the desktop twin's five sentences):
+   * the Back-up-now row, its toast, the Show-all disclosure. The fa
+   * mirrors ride the same keys. */
+  backupNow: "Back up now",
+  backupNowTitle: "Save a fresh backup of your vault right now",
+  backupNowToast: "Backup made.",
+  showAllBackups: (n: number) => `Show all backups (${n})`,
+  hideAllBackups: "Show recent only",
   /** The desktop's formatBytes (settings-view.tsx): B, KB, MB — one decimal. */
   bytes: (n: number) =>
     n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`,

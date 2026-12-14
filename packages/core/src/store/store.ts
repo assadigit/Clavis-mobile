@@ -8,9 +8,10 @@
  * policy:
  *   (a) once per day on the first change of that day;
  *   (b) always before any migration, import or backup-restore.
- * Retention: newest 10 daily backups + every pre-* backup from the last 30
- * days. Names: clavis-data-YYYYMMDD-HHMMSS.json (kind tracked in
- * backups/index.json).
+ * Retention: newest 10 daily backups + newest 20 manual backups (§126 W4,
+ * v0.28.0 — the owner's "up to 30" cap) + every pre-* backup from the last
+ * 30 days. Names: clavis-data-YYYYMMDD-HHMMSS.json, the manual kind carrying
+ * the "-manual" suffix (kind tracked in backups/index.json).
  *
  * SECURITY: item values are never logged, never put in error messages.
  *
@@ -91,6 +92,7 @@ import {
   type State,
   type VaultData,
   KindItem,
+  ManualKeep,
   NewerVersionMessage,
   NowISO,
   PreKeepDays,
@@ -393,12 +395,18 @@ function shortID(id: string): string {
 /* ─────────────────────────── backup kinds (store.go:193) ───────────────── */
 
 /** backupKind (store.go:193). Exported for the parity tests (Go keeps the
- *  constants package-private; fragment_test.go asserts kindPreImport). */
-export type BackupKind = "daily" | "pre-migration" | "pre-import" | "pre-restore";
+ *  constants package-private; fragment_test.go asserts kindPreImport).
+ *  §126 W4 (v0.28.0): kindManual joins the set — the owner's "manual backup
+ *  option" (the desktop twin's §71 W4, kindManual at store.go:220), written
+ *  ONLY by BackupNow (the user's explicit verb); retention keeps the newest
+ *  ManualKeep of these beside the newest DailyKeep of dailies (DailyKeep +
+ *  ManualKeep = the 30 cap). */
+export type BackupKind = "daily" | "pre-migration" | "pre-import" | "pre-restore" | "manual";
 export const kindDaily: BackupKind = "daily";
 export const kindPreMigration: BackupKind = "pre-migration";
 export const kindPreImport: BackupKind = "pre-import";
 export const kindPreRestore: BackupKind = "pre-restore";
+export const kindManual: BackupKind = "manual";
 
 /**
  * maxUndoRecords caps the undo ring: every soft delete keeps a full item
@@ -780,12 +788,19 @@ export class Store {
    * backupLocked (store.go:509): copies the CURRENT on-disk data file into
    * backups/ with the spec'd name. Must be called BEFORE modifying data.
    * Same-second name collisions bump the timestamp by 1s.
+   * §126 W4 (v0.28.0): the manual kind writes the suffixed name
+   * (tsNameManual); every other kind keeps today's exact shape. The
+   * collision bump parses with manualNameRe so the "-manual" suffix
+   * survives the bump (the desktop twin's store.go:549).
    */
   private backupLocked(kind: BackupKind): string | null {
     const index = this.readBackupIndexLocked();
     let name = tsName(this.now());
+    if (kind === kindManual) {
+      name = tsNameManual(this.now());
+    }
     while (Object.hasOwn(index, name) && index[name] !== "") {
-      const m = backupNameRe.exec(name);
+      const m = manualNameRe.exec(name);
       if (m === null) {
         break;
       }
@@ -793,7 +808,10 @@ export class Store {
       if (t === null) {
         break;
       }
-      name = tsName(new Date(t.getTime() + 1000));
+      name =
+        kind === kindManual
+          ? tsNameManual(new Date(t.getTime() + 1000))
+          : tsName(new Date(t.getTime() + 1000));
     }
     let text: Uint8Array;
     try {
@@ -810,19 +828,24 @@ export class Store {
     return this.applyRetentionLocked(index);
   }
 
-  /** applyRetentionLocked (store.go:534): newest DailyKeep dailies + every
-   *  pre-* backup newer than PreKeepDays days; unknown names are never
-   *  deleted. */
+  /** applyRetentionLocked (store.go:534): newest DailyKeep dailies + newest
+   *  ManualKeep manual (§126 W4, v0.28.0 — the owner's "up to 30 backups" =
+   *  10 daily + 20 manual) + every pre-* backup newer than PreKeepDays days
+   *  (the pre-* rule untouched, the desktop twin's store.go:582); unknown
+   *  names are never deleted. */
   private applyRetentionLocked(index: Record<string, string>): string | null {
     const names = Object.keys(index);
     sortStrings(names);
 
     const keep = new Set<string>();
     const daily: string[] = [];
+    const manual: string[] = [];
     const pre: string[] = [];
     for (const n of names) {
       if (index[n] === kindDaily) {
         daily.push(n);
+      } else if (index[n] === kindManual) {
+        manual.push(n);
       } else {
         pre.push(n);
       }
@@ -830,9 +853,13 @@ export class Store {
     for (const n of daily.slice(Math.max(0, daily.length - DailyKeep))) {
       keep.add(n);
     }
+    // §126 W4: the manual slice keeps its own newest ManualKeep (the 30 cap).
+    for (const n of manual.slice(Math.max(0, manual.length - ManualKeep))) {
+      keep.add(n);
+    }
     const cutoff = addDays(this.now(), -PreKeepDays);
     for (const n of pre) {
-      const m = backupNameRe.exec(n);
+      const m = manualNameRe.exec(n);
       if (m === null) {
         keep.add(n); // unknown name → never delete
         continue;
@@ -860,6 +887,34 @@ export class Store {
     return this.listBackups();
   }
 
+  /**
+   * BackupNow — §126 W4 (v0.28.0, the owner's "manual backup option"; the
+   * desktop twin's BackupNow, store.go:667 — §71 W4, v1.28.0): the explicit,
+   * user-triggered verb. Writes a `manual` kind backup of the CURRENT
+   * on-disk data file through the same backupLocked path (the same-second
+   * collision bump, the same index, the same retention), WITHOUT touching
+   * this.data — the vault itself does not change, so no writeAtomic and no
+   * vault write are needed; the backups listing is derived from the
+   * folder, and the response carries the fresh list so the UI re-renders.
+   * Read-only refuses (the store's blanket rule). The returned list rides
+   * the service's done() state; the memoized state must not serve a stale
+   * list after the new file lands, so the generation counter bumps exactly
+   * like every other State()-visible change (the ClearRecoveredNotice
+   * precedent: an in-memory-visible change without a vault write).
+   */
+  BackupNow(): { ok: true; backups: BackupInfo[] } | { ok: false; error: string } {
+    const werr = this.assertWritable();
+    if (werr !== null) {
+      return { ok: false, error: werr };
+    }
+    const berr = this.backupLocked(kindManual);
+    if (berr !== null) {
+      return { ok: false, error: berr };
+    }
+    this.version++;
+    return { ok: true, backups: this.listBackups() };
+  }
+
   /** listBackups (store.go:597). Go sizes each file with os.Stat; the port
    *  has no stat, so the size comes from reading the file (the service
    *  memoizes State() on the store version, so this runs per write, not per
@@ -882,7 +937,10 @@ export class Store {
     const out: BackupInfo[] = [];
     for (const name of names) {
       let takenAt = "";
-      const m = backupNameRe.exec(name);
+      // §126 W4 (v0.28.0): manualNameRe parses BOTH shapes (plain +
+      // "-manual") so the suffixed backups list with their real timestamps
+      // (the desktop twin's store.go:701).
+      const m = manualNameRe.exec(name);
       if (m !== null) {
         const t = parseBackupStamp(`${m[1]}-${m[2]}`);
         if (t !== null) {
@@ -2452,7 +2510,10 @@ export class Store {
       return { ok: false, error: werr };
     }
     const safe = baseName(name);
-    if (!backupNameRe.test(safe)) {
+    // §126 W4 (v0.28.0): manualNameRe accepts both the plain and the
+    // "-manual" shapes — a manual backup restores exactly like the rest
+    // (the desktop twin's store.go:2220).
+    if (!manualNameRe.test(safe)) {
       return { ok: false, error: "Invalid backup name" };
     }
     let text: string;
@@ -2886,8 +2947,19 @@ function trimSpace(s: string): string {
   return s.replace(LEADING_GO_SPACE, "").replace(TRAILING_GO_SPACE, "");
 }
 
-/** backupNameRe (store.go:245). */
-const backupNameRe = /^clavis-data-(\d{8})-(\d{6})\.json$/;
+/**
+ * backupNameRe (store.go:245) — retired by §126 W4 (v0.28.0): manualNameRe
+ * above parses BOTH the plain shape and the "-manual" suffix, mirroring the
+ * desktop twin's single manualNameRe (store.go:279). No caller remains.
+ */
+
+/**
+ * §126 W4 (v0.28.0, the desktop twin's store.go:279 — §71 W4, v1.28.0):
+ * manualNameRe matches BOTH shapes (the plain daily/pre-* name and the
+ * "-manual" suffix). The dailies and pre-* kinds keep today's exact name
+ * bytes; the manual kind carries the suffix the owner asked to see.
+ */
+const manualNameRe = /^clavis-data-(\d{8})-(\d{6})(?:-manual)?\.json$/;
 
 /**
  * tsName (store.go:481): `t.Format("clavis-data-20060102-150405.json")` —
@@ -2900,6 +2972,16 @@ function tsName(t: Date): string {
     `clavis-data-${String(t.getFullYear()).padStart(4, "0")}${p2(t.getMonth() + 1)}${p2(t.getDate())}` +
     `-${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}.json`
   );
+}
+
+/**
+ * §126 W4 (v0.28.0, the desktop twin's store.go:282): the manual backup's
+ * name — the existing tsName shape + "-manual" (the spec's wording,
+ * mirrored by the desktop twin's spec). The name is what RestoreBackup
+ * reads and the Settings list shows.
+ */
+function tsNameManual(t: Date): string {
+  return tsName(t).replace(/\.json$/, "-manual.json");
 }
 
 /**

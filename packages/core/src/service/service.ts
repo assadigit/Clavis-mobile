@@ -6,11 +6,11 @@
  *
  * Everything the app can ask for that does NOT need a window, dialog or the
  * update network path lives here, free of React Native imports, so the whole
- * 39-action surface (01-ANALYSIS §3) is unit-testable in Node. The desktop's
- * Windows shell (app.go) wrapped this and injected its OS hooks; the mobile
- * app is the shell now (02-ARCHITECTURE §1: the service sits above the store,
- * below the app; §2: the app talks to the core through exactly GetState +
- * Dispatch, SPEC §9.2).
+ * 40-action surface (01-ANALYSIS §3's 39 + §126 W4's backupNow, v0.28.0) is
+ * unit-testable in Node. The desktop's Windows shell (app.go) wrapped this
+ * and injected its OS hooks; the mobile app is the shell now
+ * (02-ARCHITECTURE §1: the service sits above the store, below the app; §2:
+ * the app talks to the core through exactly GetState + Dispatch, SPEC §9.2).
  *
  * SECURITY (D12, 01-ANALYSIS §4): state snapshots NEVER contain item values
  * or group documents — `value` is always "" (the key IS present: Go's
@@ -405,8 +405,9 @@ export interface ServiceOptions {
 }
 
 /**
- * Service is the pure dispatcher core (service.go:157): the 39-action
- * surface over a Store, plus the redacted state envelope. Field/method
+ * Service is the pure dispatcher core (service.go:157): the 40-action
+ * surface over a Store (01-ANALYSIS §3's 39 + §126 W4's backupNow), plus
+ * the redacted state envelope. Field/method
  * naming follows the landed Store class precedent — Go-exported methods
  * keep PascalCase; struct fields are camelCase (Go's exported AppVersion /
  * Service.Store became appVersion / store there).
@@ -525,7 +526,8 @@ export class Service {
     return out;
   }
 
-  /* ── the 39-action dispatch (service.go:314) ── */
+  /* ── the 40-action dispatch (service.go:314; backupNow joined the set in
+   *    §126 W4, v0.28.0) ── */
 
   private dispatch(action: string, p: Record<string, unknown>): Record<string, unknown> {
     switch (action) {
@@ -999,6 +1001,18 @@ export class Service {
           return FailErr(r.error);
         }
         return this.done(null);
+      }
+      case "backupNow": {
+        /* §126 W4 (v0.28.0, the owner's "manual backup option"; the
+           desktop twin's "backupNow", service.go:846 — §71 W4, v1.28.0):
+           the explicit, user-triggered verb. The response carries the
+           FRESH backups list beside the state (the UI re-renders from
+           done()'s state embed); the payload is empty. */
+        const r = this.store.BackupNow();
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return this.done({ backups: r.backups });
       }
       case "resetAllData": {
         /* v1.7.0 (DECISIONS.md §47): "start from scratch" — wipe the vault,

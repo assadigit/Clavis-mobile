@@ -31,6 +31,10 @@ export const TrashDays = 30;
 export const DailyKeep = 10;
 /** PreKeepDays is how long pre-migration/pre-import backups are kept. */
 export const PreKeepDays = 30;
+/** ManualKeep is the number of newest manual backups kept (§126 W4,
+ *  v0.28.0 — the owner's "up to 30 backups" ask): DailyKeep + ManualKeep =
+ *  the combined 30 cap. The desktop twin's model.go:21 (§71 W4, v1.28.0). */
+export const ManualKeep = 20;
 /**
  * MaxCategoryDepth caps how deep categories may nest (v1.4.0, DECISIONS.md
  * §41). 8 is far beyond any sane sidebar tree while still bounding the

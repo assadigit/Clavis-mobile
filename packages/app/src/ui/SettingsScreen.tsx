@@ -131,11 +131,16 @@ export function SettingsScreen({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   /* §114: the reset's confirmation state — the dialog, the "Also reset app
-   *  settings" switch (desktop parity: default OFF, the settings stay),
+   * settings" switch (desktop parity: default OFF, the settings stay),
    * and the working flag that defers the buttons while the erase runs. */
   const [resetOpen, setResetOpen] = useState(false);
   const [alsoResetSettings, setAlsoResetSettings] = useState(false);
   const [resetWorking, setResetWorking] = useState(false);
+  /* §126 W4 (v0.28.0): the backups disclosure — the list starts at the 3
+   * most recent; Show-all expands the full set inline. Session-only
+   * state, exactly like the reset fields above it (the desktop twin's
+   * showAllBackups, settings-view.tsx). */
+  const [showAllBackups, setShowAllBackups] = useState(false);
   /* §89: the measured top-pin (the rule is default-top everywhere). */
   const top = useTopAlignedScroll();
   /* §113: the restore's result toast (the fourth surface sharing the
@@ -183,6 +188,27 @@ export function SettingsScreen({
         setModel(getModel());
         onVaultMutation();
         show(t.dataTools.restored(backup.name));
+        return;
+      }
+      show(typeof r["error"] === "string" ? (r["error"] as string) : t.dataTools.restoreFailed);
+    } catch {
+      show(t.dataTools.restoreFailed);
+    }
+  };
+
+  /** §126 W4 (v0.28.0 — the owner's "manual backup option"): Back up now —
+   *  the store's BackupNow writes a manual-kind backup of the current
+   *  vault (its own retention slice, newest 20 beside the 10 dailies — the
+   *  30 cap); the response carries the fresh list, the model re-reads, and
+   *  the desktop's toast sentence confirms. A read-only vault refuses in
+   *  the core and the error surfaces verbatim (§8.1/D38 — the row is
+   *  hidden on read-only vaults anyway, the reset card's rule). */
+  const backupNow = () => {
+    try {
+      const r = dispatch("backupNow", {});
+      if (r["ok"] === true) {
+        setModel(getModel());
+        show(t.dataTools.backupNowToast);
         return;
       }
       show(typeof r["error"] === "string" ? (r["error"] as string) : t.dataTools.restoreFailed);
@@ -481,8 +507,25 @@ export function SettingsScreen({
           ) : null}
 
           {/* ── Backups (§113: the sealed snapshots, oldest first; a flat
-           *  column inside this screen's own scroller — no nested scroll) ── */}
+           *  column inside this screen's own scroller — no nested scroll.
+           *  §126 W4 (v0.28.0): the Back-up-now row sits ABOVE the list;
+           *  the list shows the 3 most recent, with a Show-all disclosure
+           *  expanding the full set (≤ 30) inline — the owner's ask, the
+           *  desktop twin's shape; restore per-row unchanged. A read-only
+           *  vault hides the row (a write affordance, the reset rule). ── */}
           <Section title={model.backups.length > 0 ? t.dataTools.backupsCount(model.backups.length) : t.dataTools.backups}>
+            {model.readOnly ? null : (
+              <View className="flex-row items-center gap-3 border-b border-line px-4 dark:border-line-night">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.dataTools.backupNow}
+                  onPress={backupNow}
+                  className="my-2 min-h-11 items-center justify-center rounded-lg bg-brandSoft px-4 active:opacity-80"
+                >
+                  <Text className="text-sm font-medium text-brand">{t.dataTools.backupNow}</Text>
+                </Pressable>
+              </View>
+            )}
             {model.backups.length === 0 ? (
               <View className="px-4 py-3">
                 <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
@@ -490,14 +533,32 @@ export function SettingsScreen({
                 </Text>
               </View>
             ) : (
-              model.backups.map((backup) => (
-                <BackupRowCard
-                  key={backup.name}
-                  backup={backup}
-                  readOnly={model.readOnly}
-                  onRestore={() => restore(backup)}
-                />
-              ))
+              <>
+                {(showAllBackups ? model.backups : model.backups.slice(-3)).map((backup) => (
+                  <BackupRowCard
+                    key={backup.name}
+                    backup={backup}
+                    readOnly={model.readOnly}
+                    onRestore={() => restore(backup)}
+                  />
+                ))}
+                {model.backups.length > 3 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      showAllBackups ? t.dataTools.hideAllBackups : t.dataTools.showAllBackups(model.backups.length)
+                    }
+                    onPress={() => setShowAllBackups((v) => !v)}
+                    className="min-h-11 justify-center px-4 active:opacity-70"
+                  >
+                    <Text className="text-sm font-medium text-brand">
+                      {showAllBackups
+                        ? t.dataTools.hideAllBackups
+                        : t.dataTools.showAllBackups(model.backups.length)}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </>
             )}
           </Section>
 

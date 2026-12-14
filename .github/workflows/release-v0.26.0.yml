@@ -28,9 +28,18 @@
 name: release-v0.26.0
 
 on:
+  # §126 W4 (v0.28.0): this copy's push trigger was BROKEN since W2 — the
+  # paths list sat orphaned under workflow_dispatch with no push: key, so
+  # GitHub's default push fallback triggered it on EVERY push to main (runs
+  # 48984072195, 49058936567, 49151229643, 49151824715 — the §123 wall
+  # signatures that exposed the defect). The fix follows the §125/§126
+  # retirement convention (the shape every historical copy carries): the
+  # push trigger is RETIRED, not repaired — a scripts/** push arms only the
+  # CURRENT release copy (release-v0.28.0.yml); this historical one stays
+  # re-flyable from the Run button (workflow_dispatch); its create-release
+  # step is idempotent and a tag is never moved, so a re-flight is a no-op
+  # after a success.
   workflow_dispatch:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.26.0.yml'
 
 permissions:
   contents: write
