@@ -9,7 +9,7 @@
 # never moved, so a re-flight is a no-op after a success).
 #
 # The conductor, unchanged from the §124 flight: checkout (fetch-depth 0)
-# → oven/setup-bun@v2 → actions/setup-java@v4 Temurin 21 → build-all.sh
+# → oven-sh/setup-bun@v2 → actions/setup-java@v4 Temurin 21 → build-all.sh
 # (the ritual: the six gates, the production prebuild, the §40 memory guards,
 # the APK + apk-facts.json — its version guards now read 0.24.0/26) →
 # create-release.py (the deploy: the annotated tag, the D52 guard with
@@ -52,7 +52,7 @@ jobs:
           fetch-depth: 0
 
       - name: bun
-        uses: oven/setup-bun@v2
+        uses: oven-sh/setup-bun@v2
 
       - name: JDK 21 (Temurin)
         uses: actions/setup-java@v4

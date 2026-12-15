@@ -3,7 +3,7 @@
 # The arming push: this file's landing IS the trigger (its own path matches
 # the filter below); the Run button (workflow_dispatch) re-flies it after.
 # The conductor, verbatim from the interim HANDOFF: checkout (fetch-depth 0)
-# → oven/setup-bun@v2 → actions/setup-java@v4 Temurin 21 → build-all.sh
+# → oven-sh/setup-bun@v2 → actions/setup-java@v4 Temurin 21 → build-all.sh
 # (the ritual: the six gates, the production prebuild, the §40 memory guards,
 # the APK + apk-facts.json) → create-release.py (the deploy: the annotated
 # tag, the D52 guard with --require-tag, the Release from the paste-ready
@@ -47,7 +47,7 @@ jobs:
           fetch-depth: 0
 
       - name: bun
-        uses: oven/setup-bun@v2
+        uses: oven-sh/setup-bun@v2
 
       - name: JDK 21 (Temurin)
         uses: actions/setup-java@v4
