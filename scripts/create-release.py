@@ -168,7 +168,11 @@ def main() -> None:
         print(f"create-release: tag {tag} already at HEAD; resuming at the release step.")
     else:
         # 1. The annotated tag at HEAD (locally), then the D52 guard.
-        git("tag", "-a", tag, "-m", args.tag_message or f"{tag} — the release (the §78 ritual)", cwd=root)
+        # The tag carries its own identity via one-shot -c flags — the
+        # RUNNER's git has none (the box-local flights never saw this; the
+        # same shape the STATUS commit uses; never a config write).
+        git("-c", "user.name=Z User", "-c", "user.email=z@container",
+            "tag", "-a", tag, "-m", args.tag_message or f"{tag} — the release (the §78 ritual)", cwd=root)
         guard = subprocess.run(["node", "tools/check-version.mjs", "--require-tag"],
                                cwd=root, capture_output=True, text=True)
         print(guard.stdout.strip())

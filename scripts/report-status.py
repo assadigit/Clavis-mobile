@@ -24,8 +24,12 @@ TAIL_LINES = 60
 
 
 def main() -> None:
-    outcomes = {k: os.environ.get(k, "unknown")
-                for k in ("OUTCOME_RITUAL", "OUTCOME_DEPLOY", "OUTCOME_GRAFT")}
+    # A phase whose outcome env is UNSET (a conductor shape without that
+    # step — this workflow has no graft step) is ABSENT, not "unknown": a
+    # green flight must not write a failed STATUS for a phase that never
+    # existed. The green check below only counts phases that ran.
+    outcomes = {k: v for k, v in ((k, os.environ.get(k)) for k in
+                ("OUTCOME_RITUAL", "OUTCOME_DEPLOY", "OUTCOME_GRAFT")) if v is not None}
     if all(v == "success" for v in outcomes.values()):
         print("report-status: the run is green — the graft commit is the record; nothing to write.")
         return
