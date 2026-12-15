@@ -4,6 +4,15 @@
  * Session 10 — the write surface: Edit opens the EditorSheet, Delete pops
  * with an Undo toast, classic groups gain members in place).
  *
+ * W5 §127 A3 lands here: the Duplicate row (duplicateItem — the desktop
+ * editor's footer action, the "name (copy)" twin) and the shared-item
+ * sheets' SEAM (§5.6). The seam is choice-first: the desktop asks inside
+ * its editor (Save prepares a patch, the shared modal routes it), but the
+ * mobile's editor sheet is a shell-owned Modal (§112 — its save cannot be
+ * intercepted here), so the sheet that asks "update everywhere or only
+ * for this group?" opens FIRST (SharedSheets.tsx — the parent owns the
+ * dispatches, the toasts, and the read-only gate).
+ *
  * Item detail (the desktop editor's read mode, mobile-shaped): the value is
  * masked by default — Reveal fetches ONE value on demand (getValue, the
  * redaction envelope's on-demand read, D12/T3) and the fetched value dies
@@ -34,12 +43,14 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
-import { membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
+import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcChevronLeft, IcPlus, IcStar } from "./icons";
+import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
+import { SharedDeleteSheet, SharedEditSheet } from "./SharedSheets";
 
 /** The dispatch seam (session.dispatch — §9.2). */
 export type DispatchFn = (action: string, payload: Record<string, unknown>) => Record<string, unknown>;
@@ -233,12 +244,25 @@ function StarAction({
 /** The delete zone: a quiet destructive row that flips into a two-step
  *  confirm (the desktop's destructive-menu pattern, inline — no modal).
  *  The library-UX round fills BOTH states with the pastel danger surface
- *  (dangerSoft + dangerText — the "filled with pastel red" ask). */
-function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) {
+ *  (dangerSoft + dangerText — the "filled with pastel red" ask).
+ *
+ *  W5 A3: `confirmInline: false` routes the press straight to onDelete —
+ *  the shared-item case, whose confirm is the SharedDeleteSheet (the
+ *  desktop's own shape: the shared modal IS the confirm, no double ask). */
+function DeleteZone({
+  name,
+  onDelete,
+  confirmInline = true,
+}: {
+  name: string;
+  onDelete: () => void;
+  /** False = the parent runs its own confirm (the shared delete sheet). */
+  confirmInline?: boolean;
+}) {
   const t = useStrings();
 
   const [confirming, setConfirming] = useState(false);
-  if (confirming) {
+  if (confirmInline && confirming) {
     return (
       <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         <Text className="text-sm font-medium text-ink dark:text-ink-night">
@@ -273,7 +297,13 @@ function DeleteZone({ name, onDelete }: { name: string; onDelete: () => void }) 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t.detail.deleteAction}
-      onPress={() => setConfirming(true)}
+      onPress={() => {
+        if (confirmInline) {
+          setConfirming(true);
+        } else {
+          onDelete();
+        }
+      }}
       className="min-h-11 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
     >
       <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
@@ -372,6 +402,30 @@ function groupShareBody(dispatch: DispatchFn, id: string): string {
   return "";
 }
 
+/* ── W5 A3: the Duplicate row + the shared gate ───────────────────────── */
+
+/**
+ * The Duplicate row (duplicateItem): the desktop editor's footer action,
+ * a full copy born as "name (copy)" — the parent owns the dispatch so the
+ * model refresh and the toast ride the house idiom.
+ */
+function DuplicateRow({ onPress }: { onPress: () => void }) {
+  const t = useStrings();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.duplicate.actionLabel}
+      onPress={onPress}
+      className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+    >
+      <Text className="text-base font-medium text-brand dark:text-brandNight">
+        {t.duplicate.actionLabel}
+      </Text>
+    </Pressable>
+  );
+}
+
 /* ── the item detail ────────────────────────────────────────────────────── */
 
 export function ItemDetail({
@@ -384,6 +438,11 @@ export function ItemDetail({
   onDelete,
   favorite,
   onToggleFavorite,
+  dark,
+  model,
+  currentGroupId,
+  currentGroupName,
+  onModelChanged,
 }: {
   row: LibraryRow;
   dispatch: DispatchFn;
@@ -397,8 +456,108 @@ export function ItemDetail({
   /** The library-UX round: the favorite star (the pinned flag). */
   favorite?: boolean;
   onToggleFavorite?: (next: boolean) => void;
+  /** W5 A3: the effective theme (the shared sheets are RN Modals — own
+   *  native roots that need the dark class carried in). */
+  dark?: boolean;
+  /** W5 A3: the redacted model — the shared gate reads its group
+   *  membership lists (G3: names only; no on-demand value read here). */
+  model?: LibraryModel;
+  /** W5 A3: the group the detail was opened from (null = the item's own
+   *  row — the sheets still show, only the context-bound rows hide). */
+  currentGroupId?: string | null;
+  /** W5 A3: the opening group's name. */
+  currentGroupName?: string | null;
+  /** W5 A3: the model re-read after this surface's dispatches (the
+   *  TreeList onModelChanged idiom). */
+  onModelChanged?: () => void;
 }) {
   const t = useStrings();
+
+  /* W5 A3: the shared gate — >= 2 groups hold this item (the desktop's
+   * usedIn >= 2, the own-row case included: the gate is on the ITEM, not
+   * the opening context — a shared item on its own row still gets the
+   * sheets). G3: membership is model metadata — valueLast4 stays masked,
+   * nothing is fetched here. */
+  const sharedGroups = model !== undefined ? groupsContaining(model, row.id) : [];
+  const isShared = sharedGroups.length >= 2;
+  const hasGroupContext = currentGroupId !== null && currentGroupId !== undefined;
+  const contextGroupName = hasGroupContext ? (currentGroupName ?? null) : null;
+
+  /* W5 A3: which shared question is open — "edit" or "delete" (null =
+   * closed; the sheets render only while a question is pending). */
+  const [sharedSheet, setSharedSheet] = useState<"edit" | "delete" | null>(null);
+
+  /* W5 A3: the Duplicate row — duplicateItem, then the duplicate.toast(name)
+   * copy on success / duplicate.failed on refusal, then the model re-read
+   * (the house dispatch idiom; the copy is born as "name (copy)"). */
+  const duplicate = () => {
+    try {
+      const r = dispatch("duplicateItem", { id: row.id });
+      if (r["ok"] === true) {
+        showToast(t.duplicate.toast(row.name), { check: true });
+        onModelChanged?.();
+        return;
+      }
+      showToast(t.duplicate.failed);
+    } catch {
+      showToast(t.duplicate.failed);
+    }
+  };
+
+  /* W5 A3: "Only for 'X'" — splitItemForGroup. The patch carries ONLY the
+   * item's boolean flags {isSecret, shared, pinned} per the frozen design:
+   * absent keys keep the stored bytes (the split copy inherits everything
+   * the user did not explicitly change — G3's minimal write), and the
+   * value/name edits ride the split patch's name/value keys only through
+   * the EditorSheet's own updateItem (the everywhere route), never here.
+   * Toast separateCopySaved(name); failures splitFailed. */
+  const onlyForGroup = () => {
+    if (!hasGroupContext || currentGroupId === undefined) {
+      setSharedSheet(null);
+      return;
+    }
+    try {
+      const r = dispatch("splitItemForGroup", {
+        id: row.id,
+        groupId: currentGroupId,
+        patch: { isSecret: row.isSecret, shared: row.shared, pinned: row.pinned },
+      });
+      setSharedSheet(null);
+      if (r["ok"] === true) {
+        showToast(t.sharedSheets.separateCopySaved(contextGroupName ?? row.name), { check: true });
+        onModelChanged?.();
+        return;
+      }
+      showToast(t.sharedSheets.splitFailed);
+    } catch {
+      setSharedSheet(null);
+      showToast(t.sharedSheets.splitFailed);
+    }
+  };
+
+  /* W5 A3: "Remove from this group only" — removeItemFromGroup (the item
+   * itself stays; the desktop's sheet ends at Delete everywhere, the
+   * mobile keeps the item). Toast removedFromGroup(groupName); failures
+   * removeFailed. */
+  const removeFromGroup = () => {
+    if (!hasGroupContext || currentGroupId === undefined) {
+      setSharedSheet(null);
+      return;
+    }
+    try {
+      const r = dispatch("removeItemFromGroup", { groupId: currentGroupId, itemId: row.id });
+      setSharedSheet(null);
+      if (r["ok"] === true) {
+        showToast(t.sharedSheets.removedFromGroup(contextGroupName ?? row.name), { check: true });
+        onModelChanged?.();
+        return;
+      }
+      showToast(t.sharedSheets.removeFailed);
+    } catch {
+      setSharedSheet(null);
+      showToast(t.sharedSheets.removeFailed);
+    }
+  };
 
   // The revealed value lives ONLY here — unmount (back) clears it. The
   // state snapshot never carried it (D12); this is the on-demand read.
@@ -422,8 +581,8 @@ export function ItemDetail({
         if (Array.isArray(r["fields"])) {
           setRevealedFields(
             (r["fields"] as Array<{ name?: unknown; value?: unknown }>).map((f) => ({
-              name: typeof f.name === "string" ? f.name : "",
-              value: typeof f.value === "string" ? f.value : "",
+              name: typeof f.name === "string" ? (f.name as string) : "",
+              value: typeof f.value === "string" ? (f.value as string) : "",
             })),
           );
         }
@@ -443,8 +602,8 @@ export function ItemDetail({
   };
 
   /* §59: the fields card's own reveal for FULL items (the value block has
-     none — the value is already in the open); masked/partial items' field
-     values arrive with the value block's reveal (one fetch, both payloads). */
+   * none — the value is already in the open); masked/partial items' field
+   * values arrive with the value block's reveal (one fetch, both payloads). */
   const toggleFieldReveal = () => {
     if (revealedFields !== null) {
       setRevealedFields(null);
@@ -468,7 +627,10 @@ export function ItemDetail({
           <StarAction name={row.name} favorite={favorite === true} onToggle={() => onToggleFavorite(!favorite)} />
         )
       }
-      action={readOnly ? undefined : <EditAction onPress={onEdit} />}
+      /* W5 A3: a shared item's Edit opens the SharedEditSheet FIRST (the
+       * choice routes the save — choice-first, §5.6); every other item
+       * opens the EditorSheet as today. Read-only hides the action. */
+      action={readOnly ? undefined : <EditAction onPress={isShared ? () => setSharedSheet("edit") : onEdit} />}
     >
       {/* meta chips: category · shared · tags */}
       <View className="flex-row flex-wrap gap-2">
@@ -480,9 +642,9 @@ export function ItemDetail({
       </View>
 
       {/* the value block: masked by default, reveal on demand — §59: a
-       *  visibility-FULL item shows its value in the open (the one envelope
-       *  exception — the state carries it; no reveal button), partial and
-       *  masked keep today's masked presentation + reveal. */}
+       * visibility-FULL item shows its value in the open (the one envelope
+       * exception — the state carries it; no reveal button), partial and
+       * masked keep today's masked presentation + reveal. */}
       <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">
@@ -526,7 +688,7 @@ export function ItemDetail({
       </Pressable>
 
       {/* §111.1: the share row — ONE affordance, Android's own sheet. The
-       *  value is fetched on demand at share time (T3) and never stored. */}
+       * value is fetched on demand at share time (T3) and never stored. */}
       <ShareRow
         sheetTitle={t.detail.shareSheetTitleItem}
         buildBody={() =>
@@ -544,6 +706,31 @@ export function ItemDetail({
         }
         showToast={showToast}
       />
+
+      {/* W5 A7: the open-in-browser row — only when the revealed value is a
+       * link (the component gates http/https itself, service.go:597). */}
+      <OpenInBrowserRow
+        value={revealed ?? ""}
+        onOpen={(url) => {
+          dispatch("openUrl", { url });
+        }}
+      />
+
+      {/* W5 A5: the per-entry export rows — the read-only exportEntry verb
+       * (md/txt/json), the body handed to Android's share sheet; no
+       * clipboard, no MarkUsed (the verb never touches either). */}
+      <EntryExportRows
+        kind="item"
+        id={row.id}
+        name={row.name}
+        dispatch={dispatch}
+        onToast={showToast}
+        isGroup={false}
+      />
+
+      {/* W5 A3: the Duplicate row (duplicateItem — the copy is born as
+       *  "name (copy)"); a read-only vault never sees it (§114). */}
+      {readOnly ? null : <DuplicateRow onPress={duplicate} />}
 
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (
@@ -600,8 +787,49 @@ export function ItemDetail({
 
       <StatsLine row={row} />
 
-      {/* §86: delete (read-only vaults never see it) */}
-      {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
+      {/* §86: delete (read-only vaults never see it). W5 A3: a shared
+       *  item's delete confirm is the SharedDeleteSheet FIRST — the
+       *  zone's press opens it (the sheet IS the confirm, mirroring the
+       *  desktop's shared modal); every other item keeps the inline
+       *  two-step zone. */}
+      {readOnly ? null : (
+        <DeleteZone
+          name={row.name}
+          onDelete={isShared ? () => setSharedSheet("delete") : onDelete}
+          confirmInline={!isShared}
+        />
+      )}
+      {/* W5 A3: the shared-item sheets (§5.6) — choice-first over the
+       *  shell-owned editor: Update everywhere opens the normal
+       *  EditorSheet (its save IS the whole-vault updateItem) / Delete
+       *  everywhere runs the caller's existing delete flow. */}
+      {isShared && sharedSheet === "edit" ? (
+        <SharedEditSheet
+          dark={dark === true}
+          groups={sharedGroups}
+          currentGroupName={contextGroupName}
+          onClose={() => setSharedSheet(null)}
+          onUpdateEverywhere={() => {
+            setSharedSheet(null);
+            onEdit();
+          }}
+          onOnlyForGroup={onlyForGroup}
+        />
+      ) : null}
+      {isShared && sharedSheet === "delete" ? (
+        <SharedDeleteSheet
+          dark={dark === true}
+          name={row.name}
+          groups={sharedGroups}
+          currentGroupName={contextGroupName}
+          onClose={() => setSharedSheet(null)}
+          onDeleteEverywhere={() => {
+            setSharedSheet(null);
+            onDelete();
+          }}
+          onRemoveOnly={removeFromGroup}
+        />
+      ) : null}
     </DetailShell>
   );
 }
@@ -702,6 +930,17 @@ export function GroupDetail({
         sheetTitle={t.detail.shareSheetTitleGroup}
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}
+      />
+
+      {/* W5 A5: the group's export rows (markdown/text — the verb refuses
+       * group JSON, so no such row renders). */}
+      <EntryExportRows
+        kind="group"
+        id={row.id}
+        name={row.name}
+        dispatch={dispatch}
+        onToast={showToast}
+        isGroup
       />
 
       {/* members: LIVE only (desktop parity — memberCount counts live),
@@ -885,6 +1124,16 @@ function DocumentGroupDetail({
         sheetTitle={t.detail.shareSheetTitleGroup}
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}
+      />
+
+      {/* W5 A5: the document group's export rows (markdown/text). */}
+      <EntryExportRows
+        kind="group"
+        id={row.id}
+        name={row.name}
+        dispatch={dispatch}
+        onToast={showToast}
+        isGroup
       />
 
       <View className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">

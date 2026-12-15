@@ -41,8 +41,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { ParseCredentialBlock } from "@clavis/core";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EmojiPickerLevel } from "./EmojiPicker";
+import { EnvPastePreview } from "./EnvPastePreview";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
 import {
   createDraft,
@@ -57,7 +59,7 @@ import {
 } from "../core/editorGuard";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
-import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcPlus, IcStickyNote, IcX } from "./icons";
+import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcFileText, IcKey, IcPlus, IcStickyNote, IcX } from "./icons";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
@@ -194,6 +196,23 @@ export function EditorSheet({
   const [noteOpen, setNoteOpen] = useState(() => initial.note !== "");
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
+  /* A4 (W5 §127): the newGroup create-mode toggle — the desktop's two
+   * storage modes (§40), chosen at creation. "items" is the classic group
+   * of named credentials (with the optional whole-.env paste);
+   * "document" stores ONE pasted file verbatim. Like the desktop
+   * (group-editor.tsx:73-79), the mode and the two paste texts are
+   * SEPARATE states — switching the radio never clears a draft: the
+   * desktop keeps envText and docText side by side, and so does this. */
+  const [createMode, setCreateMode] = useState<"items" | "document">("items");
+  /* "items" create mode: paste a whole project's credentials as KEY=value
+   * lines and Clavis builds the group AND every member item in one shot
+   * (createGroupFromEnv). */
+  const [envText, setEnvText] = useState("");
+  /* "document" create mode: the whole pasted file, stored byte-exact —
+   * deliberately NEVER trimmed, parsed or re-formatted
+   * (createGroupFromDoc). */
+  const [docText, setDocText] = useState("");
+
   /* §114: the dirty-close guard's state (core/editorGuard.ts — the machine
    * is pure and tested there). */
   const [guard, setGuard] = useState<GuardState>("editing");
@@ -244,6 +263,18 @@ export function EditorSheet({
     [allCategories, categoryId],
   );
 
+  /* A4: the items-mode live parse (desktop group-editor.tsx:103-107, the
+   * v1.6.0 §45 tolerant parser's mirror) — EXACTLY what the store will
+   * create on save, deduped keys included, recomputed on every keystroke
+   * of the env box (and only while the newGroup sheet is in items mode). */
+  const envPreview = useMemo(() => {
+    if (target.mode !== "newGroup" || createMode !== "items") {
+      return null;
+    }
+    const { creds, bad } = ParseCredentialBlock(envText);
+    return { creds, bad };
+  }, [target, createMode, envText]);
+
   const title = isFolder
     ? t.editorFields.newFolder
     : target.mode === "editItem"
@@ -268,9 +299,49 @@ export function EditorSheet({
   const valueOk = !isItem || value.trim() !== "";
   const canSave = nameOk && valueOk && !saving;
 
+  /* A4: the header Save label — the desktop's create footer switches by
+   * mode and parse result (group-editor.tsx:499-508): document mode is
+   * createWithDoc, items mode with a parsing block is createWithCreds(n);
+   * an empty box (or one that parses to nothing) keeps TODAY'S label —
+   * the mobile table landed no plain "Create group" key, so the sheet's
+   * own Save word carries that case (the refusal is the save gate below). */
+  const saveLabel = saving
+    ? t.editorFields.saving
+    : target.mode === "newGroup" && createMode === "document"
+      ? t.groupPaste.createWithDoc
+      : target.mode === "newGroup" &&
+          createMode === "items" &&
+          envText.trim() !== "" &&
+          envPreview !== null &&
+          envPreview.creds.length > 0
+        ? t.groupPaste.createWithCreds(envPreview.creds.length)
+        : t.strings.editor.save;
+
   const save = () => {
     if (!canSave) {
       setError(nameOk ? t.editorFields.valueRequired : t.editorFields.nameRequired);
+      return;
+    }
+    /* A4: the two create-mode local refusals (desktop group-editor.tsx:
+     * 143-172) — the sheet's error banner is the house's refusal surface,
+     * and neither case ever reaches a dispatch. Document mode with an
+     * EMPTY box (the desktop's exact `docText === ""` test — byte-exact
+     * storage means even whitespace-only is content) never creates an
+     * empty document group. */
+    if (target.mode === "newGroup" && createMode === "document" && docText === "") {
+      setError(t.groupPaste.docEmptyWarning);
+      return;
+    }
+    /* Items mode: pasted text that parses to ZERO credentials must never
+     * be silently discarded into an empty group — make the user fix or
+     * clear it (the §45 tolerant parse is the gate). */
+    if (
+      target.mode === "newGroup" &&
+      createMode === "items" &&
+      envText.trim() !== "" &&
+      (envPreview === null || envPreview.creds.length === 0)
+    ) {
+      setError(t.groupPaste.envNoCredsBlocked);
       return;
     }
     setSaving(true);
@@ -360,6 +431,27 @@ export function EditorSheet({
           },
         });
       case "newGroup":
+        /* A4: the create-mode three-way (desktop group-editor.tsx:140-180).
+         * Document mode stores the text VERBATIM (no trim — byte-exact is
+         * the §40 contract); items mode with a parsing block sends the
+         * desktop's exact trimmed payload; an empty box is today's
+         * createGroup, unchanged. */
+        if (createMode === "document") {
+          /* DEVIATION from the desktop, kept deliberately (the previous
+           * landing's decision, mirrored): the desktop ships a true-default
+           * secret Toggle in document mode (docSecret starts true, §40);
+           * the mobile newGroup form has NO secret toggle, so this payload
+           * hardcodes false — the group is born unmasked, the first edit
+           * can secret it. */
+          return dispatch("createGroupFromDoc", {
+            input: { name: name.trim(), ...iconPatch, ...cat, tags, pinned, isSecret: false, text: docText },
+          });
+        }
+        if (envText.trim() !== "") {
+          return dispatch("createGroupFromEnv", {
+            input: { name: name.trim(), ...iconPatch, ...cat, tags, pinned, text: envText.trim() },
+          });
+        }
         return dispatch("createGroup", {
           input: { name: name.trim(), ...iconPatch, ...cat, tags, pinned, itemIds: [] },
         });
@@ -410,7 +502,7 @@ export function EditorSheet({
             }`}
           >
             <Text className="text-base font-medium text-onBrand">
-              {saving ? t.editorFields.saving : t.strings.editor.save}
+              {saveLabel}
             </Text>
           </Pressable>
         </View>
@@ -482,6 +574,100 @@ export function EditorSheet({
                 className={INPUT_CLASS}
               />
             </View>
+
+            {/* A4 (W5 §127): the newGroup create-mode radio — the desktop's
+                two storage-mode cards (group-editor.tsx:361-398), one choice
+                made at creation. Switching NEVER clears a draft: envText and
+                docText live side by side above, exactly like the desktop. */}
+            {target.mode === "newGroup" ? (
+              <View className="gap-2">
+                <View className="flex-row gap-2">
+                  {(
+                    [
+                      { mode: "items" as const, label: t.groupPaste.modeItems },
+                      { mode: "document" as const, label: t.groupPaste.modeDocument },
+                    ]
+                  ).map((opt) => (
+                    <Pressable
+                      key={opt.mode}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: createMode === opt.mode }}
+                      accessibilityLabel={opt.label}
+                      onPress={() => setCreateMode(opt.mode)}
+                      className={`min-h-14 flex-1 flex-row items-start gap-2 rounded-lg border p-3 active:opacity-80 ${
+                        createMode === opt.mode
+                          ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                          : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                      }`}
+                    >
+                      {opt.mode === "items" ? (
+                        <IcKey
+                          className={`h-5 w-5 ${
+                            createMode === opt.mode
+                              ? "text-brand dark:text-brandNight"
+                              : "text-ink-muted dark:text-ink-muted-night"
+                          }`}
+                          accessibilityElementsHidden
+                        />
+                      ) : (
+                        <IcFileText
+                          className={`h-5 w-5 ${
+                            createMode === opt.mode
+                              ? "text-brand dark:text-brandNight"
+                              : "text-ink-muted dark:text-ink-muted-night"
+                          }`}
+                          accessibilityElementsHidden
+                        />
+                      )}
+                      <Text
+                        className={`flex-1 text-sm ${
+                          createMode === opt.mode
+                            ? "font-medium text-brand dark:text-brand"
+                            : "text-ink dark:text-ink-night"
+                        }`}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                {createMode === "items" ? (
+                  <View className="gap-2">
+                    <FieldLabel>{t.groupPaste.envPasteLabel}</FieldLabel>
+                    <TextInput
+                      accessibilityLabel={t.groupPaste.envPasteLabel}
+                      value={envText}
+                      onChangeText={setEnvText}
+                      autoCorrect={false}
+                      autoCapitalize="none"
+                      multiline
+                      style={MONO_STYLE}
+                      className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
+                    />
+                    {/* The live §45 preview — parsed keys only (T3): the
+                        count, the deduped-key chips, the bad-lines note. */}
+                    {envText.trim() !== "" && envPreview !== null ? (
+                      <EnvPastePreview creds={envPreview.creds} bad={envPreview.bad} />
+                    ) : null}
+                  </View>
+                ) : (
+                  <View className="gap-2">
+                    <FieldLabel>{t.groupPaste.docLabel}</FieldLabel>
+                    <TextInput
+                      accessibilityLabel={t.groupPaste.docLabel}
+                      value={docText}
+                      onChangeText={setDocText}
+                      autoCorrect={false}
+                      autoCapitalize="none"
+                      multiline
+                      style={MONO_STYLE}
+                      className={`${INPUT_CLASS} min-h-32 items-start py-3 text-left`}
+                    />
+                  </View>
+                )}
+              </View>
+            ) : null}
 
             {isItem ? (
               <View className="gap-2">

@@ -67,6 +67,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryRow } from "./EntryRow";
+import { RecoveryBannerX } from "./EntryRowsW5";
 import { KeyGlyph } from "./KeyGlyph";
 import { IcArrowDownUp, IcCheck, IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
@@ -83,6 +84,19 @@ import { useStrings } from "../strings";
 const COPIED_FEEDBACK_MS = 1400;
 /** §5.7: the delete toast's Undo window (8 s, desktop parity). */
 const UNDO_MS = 8000;
+
+/** W5 A3: one detail-stack frame — the row plus its OPENING context. The
+ *  context is the group whose member row was tapped (null on the root
+ *  rows): EntryDetail's shared sheets need it to know which group "Only
+ *  for 'X'" / "Remove from this group only" act on. A shared item opened
+ *  from its OWN row carries nulls — the sheets still show (the gate is on
+ *  the item, not the context), only the context-bound rows hide, mirroring
+ *  the desktop's currentGroupName ? … : null. */
+interface DetailFrame {
+  readonly row: LibraryRow;
+  readonly groupId: string | null;
+  readonly groupName: string | null;
+}
 
 /* The tree's sort picker (the modes live in libraryTree.ts — one source;
  * the labels in t.strings.ts). The set mirrors the desktop's list header
@@ -146,7 +160,9 @@ export function LibraryHome({
 
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [query, setQuery] = useState("");
-  const [detailStack, setDetailStack] = useState<LibraryRow[]>([]);
+  /* W5 A3: the detail stack holds row + opening-context frames — the
+   * item details' shared sheets read the context off the top frame. */
+  const [detailStack, setDetailStack] = useState<DetailFrame[]>([]);
   /* §89: the measured top-pin — the frame's own height as the content
    * container's minHeight (the v0.11.0 report: a justify alone left a
    * short container floating mid-frame). */
@@ -196,7 +212,20 @@ export function LibraryHome({
     }
     const fresh = getModel();
     setModel(fresh);
-    setDetailStack((stack) => stack.map((r) => fresh.rowById.get(r.id) ?? r));
+    /* W5 A3: the heal re-reads each frame's ROW by id; the opening
+     * context (groupId/groupName) is stable across a save — the group
+     * itself re-reads below so its name stays fresh after a rename. */
+    setDetailStack((stack) =>
+      stack.map((frame) => {
+        const row = fresh.rowById.get(frame.row.id) ?? frame.row;
+        const group = frame.groupId !== null ? fresh.rowById.get(frame.groupId) : undefined;
+        return {
+          row,
+          groupId: frame.groupId,
+          groupName: group !== undefined && group.kind === "group" ? group.name : frame.groupName,
+        };
+      }),
+    );
   }, [vaultVersion, getModel]);
 
   const refresh = useCallback(() => {
@@ -335,15 +364,22 @@ export function LibraryHome({
     return () => sub.remove();
   }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen, sortConfirm]);
 
-  const openDetail = useCallback((row: LibraryRow) => {
-    setDetailStack((stack) => [...stack, row]);
-  }, []);
+  /** W5 A3: pushes a row with its OPENING context — root rows carry no
+   *  group (own-row case), a group's member tap carries that group. */
+  const openDetail = useCallback(
+    (row: LibraryRow, groupId: string | null = null, groupName: string | null = null) => {
+      setDetailStack((stack) => [...stack, { row, groupId, groupName }]);
+    },
+    [],
+  );
 
-  const openItemById = useCallback(
-    (id: string) => {
+  /** W5 A3: a member tap inside a group detail — the group IS the opening
+   *  context for the pushed item detail (the shared sheets act on it). */
+  const openItemInGroup = useCallback(
+    (groupId: string, groupName: string) => (id: string) => {
       const row = model.rowById.get(id);
       if (row !== undefined) {
-        openDetail(row);
+        openDetail(row, groupId, groupName);
       }
     },
     [model, openDetail],
@@ -450,37 +486,42 @@ export function LibraryHome({
     const pop = () => setDetailStack((stack) => stack.slice(0, -1));
     return (
       <View className="flex-1">
-        {top.kind === "group" ? (
+        {top.row.kind === "group" ? (
           <GroupDetail
-            row={top}
+            row={top.row}
             model={model}
             dispatch={dispatch}
             onBack={pop}
-            onOpenItem={openItemById}
+            onOpenItem={openItemInGroup(top.row.id, top.row.name)}
             showToast={showToast}
             readOnly={model.readOnly}
-            onEdit={() => onOpenEditor({ mode: "editGroup", row: top })}
-            onDelete={() => handleDelete(top)}
-            onAddMember={() => onOpenEditor({ mode: "newMember", groupId: top.id })}
-            favorite={top.pinned}
-            onToggleFavorite={(next) => toggleFavorite(top, next)}
+            onEdit={() => onOpenEditor({ mode: "editGroup", row: top.row })}
+            onDelete={() => handleDelete(top.row)}
+            onAddMember={() => onOpenEditor({ mode: "newMember", groupId: top.row.id })}
+            favorite={top.row.pinned}
+            onToggleFavorite={(next) => toggleFavorite(top.row, next)}
             onEditDocument={
-              top.isDocument && onOpenDocEditor !== undefined
-                ? () => onOpenDocEditor(top)
+              top.row.isDocument && onOpenDocEditor !== undefined
+                ? () => onOpenDocEditor(top.row)
                 : undefined
             }
           />
         ) : (
           <ItemDetail
-            row={top}
+            row={top.row}
             dispatch={dispatch}
             onBack={pop}
             showToast={showToast}
             readOnly={model.readOnly}
-            onEdit={() => onOpenEditor({ mode: "editItem", row: top })}
-            onDelete={() => handleDelete(top)}
-            favorite={top.pinned}
-            onToggleFavorite={(next) => toggleFavorite(top, next)}
+            onEdit={() => onOpenEditor({ mode: "editItem", row: top.row })}
+            onDelete={() => handleDelete(top.row)}
+            favorite={top.row.pinned}
+            onToggleFavorite={(next) => toggleFavorite(top.row, next)}
+            dark={dark}
+            model={model}
+            currentGroupId={top.groupId}
+            currentGroupName={top.groupName}
+            onModelChanged={refresh}
           />
         )}
         <Toast toast={toast} onDismiss={dismiss} />
@@ -527,9 +568,18 @@ export function LibraryHome({
         {model.recoveredNotice !== null ? (
           <View
             accessibilityRole="alert"
-            className="rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+            className="flex-row items-center gap-2 rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
           >
-            <Text className="text-sm text-ink dark:text-ink-night">{model.recoveredNotice}</Text>
+            <Text className="flex-1 text-sm text-ink dark:text-ink-night">{model.recoveredNotice}</Text>
+            {/* W5 A7: the banner's X — the desktop shell's dismiss
+             * sentence (en.ts:538); the clear + re-read make it vanish. */}
+            <RecoveryBannerX
+              onDismiss={() => {
+                dispatch("clearRecoveredNotice", {});
+                refresh();
+              }}
+              ariaLabel={t.library.dismissNotice}
+            />
           </View>
         ) : null}
 

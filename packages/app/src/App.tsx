@@ -46,7 +46,7 @@
  *   respected on every screen.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, I18nManager, View, useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme as useNativeWindColorScheme } from "nativewind";
@@ -60,6 +60,17 @@ import {
 } from "./core/session";
 import { exportAndShareBackup } from "./core/backupExport";
 import { pickAndReadBackup, type ImportDraft, type ImportSummary } from "./core/backupImport";
+import {
+  emptyFilesImportDraft,
+  FilesImportContext,
+  FilesImportSheet,
+  parseFilesPreview,
+  pickImportFiles,
+  toWireFiles,
+  type FilesImportApi,
+  type FilesImportDraft,
+} from "./ui/FilesImportSheet";
+import { Toast, useToast } from "./ui/Toast";
 import {
   ensureVaultLayout,
   listVaults,
@@ -125,6 +136,19 @@ export default function App() {
   /** §113: true while the Settings import's picker flow runs (the row
    *  defers; the mask→active boot is suppressed below). */
   const [settingsImportBusy, setSettingsImportBusy] = useState(false);
+  /** W5 A6 (§127): the multi-file import draft — App-held like §113's
+   *  backup draft (§83: the picker backgrounds the app, the shell and its
+   *  screens unmount — the files, the preview, the choices must survive;
+   *  the sheet renders as an App-level modal over whatever phase is up).
+   *  Null = no flow in flight. */
+  const [filesImportDraft, setFilesImportDraft] = useState<FilesImportDraft | null>(null);
+  /** W5 A6: true while the files pick runs — the App-level ref below carries
+   *  the §113 boot-suppression guard (the state half is unneeded: the sheet
+   *  shows its own "…" while picking). */
+  const filesImportBusyRef = useRef(false);
+  /* W5 A6: the applied import's success toast — App-level so it outlives
+   *  the sheet's unmount (the close rides the same commit). */
+  const { toast: filesToast, show: showFilesToast, dismiss: dismissFilesToast } = useToast();
   /** §86: the Appearance choice (theme.ts — System/Light/Dark, persisted
    *  app-locally; "system" is the pre-§86 behavior). Until the stored
    *  preference loads, "system" is the safe default. */
@@ -365,7 +389,8 @@ export default function App() {
         if (
           phaseRef.current.kind === "mask" &&
           !bootstrapBusyRef.current &&
-          !settingsImportBusyRef.current
+          !settingsImportBusyRef.current &&
+          !filesImportBusyRef.current
         ) {
           void boot();
         }
@@ -565,6 +590,119 @@ export default function App() {
     setImportDraft((d) => (d === null ? d : { ...d, appliedSummary: summary }));
   }, []);
 
+  /* ── W5 A6: the multi-file .md/.txt import (§127 — Settings → Data tools
+   *   → "Import Markdown / TXT") ─────────────────────────────────────────── */
+
+  /**
+   * Opens the SAF multi-pick — the row's one tap. §83's rule in full: the
+   * picker backgrounds the app (the session drops, the shell unmounts), so
+   * this flow owns the return (the ACTIVE vault reopens — reopenAfterPicker)
+   * and the draft settles HERE: the picked files + the preview's counts and
+   * conflicts (G3: the real text crosses only through the import verbs —
+   * the draft carries names, conflicts and counts, never values). A
+   * cancelled pick is NOT an error — home again, draft unchanged (the empty
+   * sheet stays for another pick or a close). A failed pick/read lands as
+   * the draft's pickError. The sheet is ALREADY open when this runs (the
+   * row opens it; the sheet's own onPick calls here), so the draft writes
+   * into a live modal — App re-renders it through the cycle (the sheet is
+   * conditionally mounted per draft, the EditorSheet pattern).
+   */
+  const handleFilesImportPick = useCallback(async (): Promise<void> => {
+    if (filesImportBusyRef.current || bootstrapBusyRef.current) {
+      return;
+    }
+    filesImportBusyRef.current = true;
+    try {
+      const picked = await pickImportFiles();
+      if (picked.kind === "cancelled") {
+        return; // home again — no draft change, no toast
+      }
+      if (!(await reopenAfterPicker())) {
+        return; // a terminal screen owns the app now
+      }
+      if (picked.kind === "failed") {
+        setFilesImportDraft((d) =>
+          d === null ? d : { ...d, pickError: picked.error, files: [], parsedCount: 0, conflicts: [] },
+        );
+        return;
+      }
+      const wire = toWireFiles(picked.files);
+      try {
+        const r = sessionRef.current?.dispatch("importFilesPreview", { files: wire }) ?? null;
+        const preview = parseFilesPreview(r ?? {});
+        if (preview.parsedCount === 0) {
+          setFilesImportDraft((d) =>
+            d === null
+              ? d
+              : {
+                  ...d,
+                  files: picked.files,
+                  pickError: null,
+                  parsedCount: 0,
+                  conflicts: [],
+                },
+          );
+          return;
+        }
+        setFilesImportDraft((d) =>
+          d === null
+            ? d
+            : {
+                ...d,
+                files: picked.files,
+                pickError: null,
+                parsedCount: preview.parsedCount,
+                conflicts: preview.conflicts,
+                globalChoice: "reuse",
+                choices: {},
+              },
+        );
+      } catch {
+        // The dispatch itself refused to run — the preview never fails in
+        // the core; treat it as the pick's own read failure (the house
+        // one-sentence recovery voice).
+        setFilesImportDraft((d) =>
+          d === null
+            ? d
+            : {
+                ...d,
+                pickError: appStringsFor(locale).importFlow.readFailed,
+                files: [],
+                parsedCount: 0,
+                conflicts: [],
+              },
+        );
+      }
+    } finally {
+      filesImportBusyRef.current = false;
+    }
+  }, [locale, reopenAfterPicker]);
+
+  /** The row's one tap: open the sheet at its empty state, then let the
+   *  sheet's pick button drive (the frozen design: the explainer + the pick
+   *  button render INSIDE the sheet). */
+  const handleFilesImportStart = useCallback(() => {
+    setFilesImportDraft(emptyFilesImportDraft());
+  }, []);
+
+  /** The applied import: close, toast the summary (the desktop's imported
+   *  sentence — added/updated/skipped), re-read the model — the App
+   *  re-render re-seats getModel, every tab follows (the §86 idiom). */
+  const handleFilesImportApplied = useCallback(
+    (summary: ImportSummary) => {
+      setFilesImportDraft(null);
+      showFilesToast(appStringsFor(locale).dataTools.imported(summary.added, summary.updated, summary.skipped), {
+        check: true,
+      });
+    },
+    [locale, showFilesToast],
+  );
+
+  const filesImportApi = useMemo<FilesImportApi>(
+    () => ({ start: handleFilesImportStart }),
+    [handleFilesImportStart],
+  );
+
   /* ── §124: the vault switcher's verbs (the multi-vault round) ────────── */
 
   /** The registry's name for an id (the switched notice's sentence). */
@@ -704,6 +842,7 @@ export default function App() {
       }}
     >
       <StringsContext.Provider value={appStringsFor(locale)}>
+        <FilesImportContext.Provider value={filesImportApi}>
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <View className="flex-1 bg-canvas dark:bg-canvas-night">
             <StatusBar style={dark ? "light" : "dark"} />
@@ -762,6 +901,33 @@ export default function App() {
             )}
           </View>
         </View>
+        {/* W5 A6 (§127): the multi-file import — the App-held draft rendered
+         *  as an App-level modal (conditionally mounted per draft, the
+         *  EditorSheet pattern) so it overlays whatever tab is active and
+         *  survives the picker's background cycle (the §113 backup idiom).
+         *  The dispatch reaches the LIVE session (the flow reopens it). */}
+        {filesImportDraft !== null ? (
+          <FilesImportSheet
+            draft={filesImportDraft}
+            dispatch={(action, payload) => {
+              const s = sessionRef.current;
+              if (s === null) {
+                return { ok: false, error: "no session" };
+              }
+              return s.dispatch(action, payload);
+            }}
+            dark={dark}
+            onPick={handleFilesImportPick}
+            onDraftChange={setFilesImportDraft}
+            onApplied={handleFilesImportApplied}
+            onClose={() => setFilesImportDraft(null)}
+          />
+        ) : null}
+        {/* W5 A6: the applied import's summary toast — App-level (it
+         *  outlives the sheet's unmount; the check mark rides the copy
+         *  confirmation voice). */}
+        <Toast toast={filesToast} onDismiss={dismissFilesToast} />
+        </FilesImportContext.Provider>
       </StringsContext.Provider>
     </LocaleContext.Provider>
   );

@@ -14,8 +14,11 @@
  * level" strip renders at the list's foot only while dragging — and the
  * void below the rows hit-tests to it too (the desktop's empty-area rule).
  * Read-only hides every grip (§114: the affordances agree with the
- * dispatches). A folder long-press opens the "New subfolder in …" sheet —
- * `createCategory {name, parentId}` — closing the nested-folder gap.
+ * dispatches). A folder long-press opens the three-action card (the W5
+ * parity round, §127 row 2): New subfolder (`createCategory {name,
+ * parentId}`, the §118 flow preserved), Rename (`renameCategory {id,
+ * name}`, a prefilled inline dialog) and Delete (`deleteCategory {id}`,
+ * behind a confirm — the desktop sidebar's own three rows).
  *
  * The library-UX round lands the touch-drag repairs: the FOLDER rows
  * indent by their tree depth (subfolders read as subfolders at last), the
@@ -39,6 +42,8 @@ import {
   View,
 } from "react-native";
 import { AppText as Text } from "./AppText";
+import { ActionCardHeader, ActionRow } from "./ActionCard";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { EntryRow } from "./EntryRow";
 import { EntryTile } from "./TypeGlyph";
 import { IcChevronDown, IcChevronRight, IcGripVertical } from "./icons";
@@ -304,7 +309,8 @@ interface RowRenderInputs {
   onOpenRow: (row: LibraryRow) => void;
   onCopyRow: (row: LibraryRow) => void;
   onLongPressRow: (row: LibraryRow) => void;
-  /** §118: a folder long-press opens the "New subfolder in …" sheet. */
+  /** §118: a folder long-press opens the three-action card (§127 row 2:
+   *  the card's own target — New subfolder / Rename / Delete). */
   onOpenSubfolder: (folder: { id: string; name: string }) => void;
   onToggle: (id: string) => void;
   onDragStart: (drag: DragDescriptor, rowKey: string) => void;
@@ -463,6 +469,15 @@ export function TreeList(props: TreeListProps) {
   /* The subfolder sheet's target folder (§118: the nested-folder gap). */
   const [subfolderOf, setSubfolderOf] = useState<{ id: string; name: string } | null>(null);
   const [subfolderName, setSubfolderName] = useState("");
+  /* The W5 folder card (§127 row 2): the long-pressed folder itself (the
+   * three-action card's target — its id rides every dispatch below). */
+  const [folderCard, setFolderCard] = useState<{ id: string; name: string } | null>(null);
+  /* The rename dialog's prefilled name (folderCard's sibling state — the
+   * dialog mounts only while a rename is actually in progress). */
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  /* The delete confirm's target folder (null = closed). */
+  const [deletingFolder, setDeletingFolder] = useState<{ id: string; name: string } | null>(null);
 
   /* The measured row rectangles — §126 W3: CONTENT-RELATIVE
    * (offsetInList = window y − scrollY at measure), measured once at
@@ -830,6 +845,64 @@ export function TreeList(props: TreeListProps) {
     }
   }, [subfolderOf, subfolderName, dispatch, showToast, onModelChanged]);
 
+  /* ── the W5 folder card: rename + delete (§127 row 2) ────────────────── */
+
+  /** Rename: `renameCategory {id, name}` → renamedToast(name) → the model
+   *  re-read (the tree re-renders with the new name). An empty or
+   *  duplicate name refuses through the house error idiom — the store's
+   *  own refusal surfaces r["error"], the empty field gets the local
+   *  nameRequired sentence (the previous landing's split). */
+  const renameFolder = useCallback(() => {
+    if (renaming === null) return;
+    const name = renameValue.trim();
+    if (name === "") {
+      showToast(t.folders.nameRequired);
+      return;
+    }
+    try {
+      const r = dispatch("renameCategory", { id: renaming.id, name });
+      if (r["ok"] === true) {
+        setRenaming(null);
+        setRenameValue("");
+        showToast(t.folders.renamedToast(name));
+        onModelChanged();
+      } else {
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.folders.renameFailed);
+      }
+    } catch {
+      showToast(t.folders.renameFailed);
+    }
+  }, [renaming, renameValue, dispatch, showToast, onModelChanged]);
+
+  /** Delete: `deleteCategory {id}` → deleteToast(name) or
+   *  deleteToastWithSubs(name) — the desktop's direct-children rule
+   *  (sidebar.tsx:285: hasChildren picks the with-subs sentence; the
+   *  store lifts the subfolders one level, the entries become unfiled). */
+  const deleteFolder = useCallback(() => {
+    if (deletingFolder === null) return;
+    const target = deletingFolder;
+    /* The direct-children question answered from the model's own nodes
+     * (the desktop's hasChildren — its children.length > 0 test). */
+    const hasChildren = model.categoryNodes.some((n) => n.parentId === target.id);
+    try {
+      const r = dispatch("deleteCategory", { id: target.id });
+      if (r["ok"] === true) {
+        setDeletingFolder(null);
+        setFolderCard(null);
+        showToast(
+          hasChildren
+            ? t.folders.deleteToastWithSubs(target.name)
+            : t.folders.deleteToast(target.name),
+        );
+        onModelChanged();
+      } else {
+        showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
+      }
+    } catch {
+      showToast(t.editorToasts.deleteFailed);
+    }
+  }, [deletingFolder, model.categoryNodes, dispatch, showToast, onModelChanged]);
+
   /* ── the rows ────────────────────────────────────────────────────────── */
 
   const registerRow = useCallback((key: string) => {
@@ -908,7 +981,7 @@ export function TreeList(props: TreeListProps) {
           onOpenRow={onOpenRow}
           onCopyRow={onCopyRow}
           onLongPressRow={onLongPressRow}
-          onOpenSubfolder={setSubfolderOf}
+          onOpenSubfolder={setFolderCard}
           onToggle={toggle}
           onDragStart={onDragStart}
           onDragMove={onDragMove}
@@ -1085,10 +1158,134 @@ export function TreeList(props: TreeListProps) {
                 <Text className="text-base font-medium text-onBrand">{t.tree.subfolderCreate}</Text>
               </Pressable>
             </View>
+            </View>
           </View>
         </View>
+      </Modal>
+      {/* §127 row 2: the folder's three-action card — the desktop sidebar
+       *  menu's rows (New subfolder / Rename / Delete), mobile-shaped as the
+       *  house centered card (the subfolder sheet's own look; New subfolder
+       *  hands the target over to the §118 sheet, preserving that flow). */}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={folderCard !== null}
+        onRequestClose={() => setFolderCard(null)}
+      >
+        <View className={dark ? "dark flex-1" : "flex-1"}>
+          <Pressable
+            accessibilityLabel={t.quick.close}
+            className="absolute inset-0 bg-scrim dark:bg-scrim-night"
+            onPress={() => setFolderCard(null)}
+          />
+          <View className="flex-1 items-center justify-center px-8">
+            <View className="w-full max-w-sm overflow-hidden rounded-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
+              {folderCard !== null ? (
+                <>
+                  <ActionCardHeader kind="category" isSecret={false} icon="" name={folderCard.name} />
+                  <View className="pb-2">
+                    <ActionRow
+                      label={t.folders.newSubfolder}
+                      onPress={() => {
+                        const target = folderCard;
+                        setFolderCard(null);
+                        setSubfolderName("");
+                        setSubfolderOf(target);
+                      }}
+                    />
+                    <ActionRow
+                      label={t.folders.rename}
+                      onPress={() => {
+                        const target = folderCard;
+                        setFolderCard(null);
+                        setRenameValue(target.name);
+                        setRenaming(target);
+                      }}
+                    />
+                    <ActionRow
+                      label={t.folders.delete}
+                      destructive
+                      onPress={() => {
+                        setFolderCard(null);
+                        setDeletingFolder(folderCard);
+                      }}
+                    />
+                  </View>
+                </>
+              ) : null}
+            </View>
+          </View>
         </View>
       </Modal>
+      {/* §127 row 2: the rename dialog — one prefilled TextInput + Rename,
+       *  through renameCategory {id, name} (the subfolder sheet's shape). */}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={renaming !== null}
+        onRequestClose={() => setRenaming(null)}
+      >
+        <View className={dark ? "dark flex-1" : "flex-1"}>
+          <View className="flex-1 items-center justify-center bg-scrim px-8 dark:bg-scrim-night">
+            <View className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+              <Text className="text-base font-semibold text-ink dark:text-ink-night">
+                {t.folders.renameTitle}
+              </Text>
+              <TextInput
+                accessibilityLabel={t.folders.renameTitle}
+                value={renameValue}
+                onChangeText={setRenameValue}
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="done"
+                onSubmitEditing={renameFolder}
+                className="min-h-12 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+              />
+              <View className="flex-row justify-end gap-2">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.tree.subfolderCancel}
+                  onPress={() => setRenaming(null)}
+                  className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                >
+                  <Text className="text-base text-ink dark:text-ink-night">
+                    {t.tree.subfolderCancel}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.folders.rename}
+                  onPress={renameFolder}
+                  className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                >
+                  <Text className="text-base font-medium text-onBrand">{t.folders.rename}</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      {/* §127 row 2: the delete confirm — the desktop's sentence
+       *  (subcategoriesMoveUp) + the with-subs toast rule at dispatch. */}
+      {deletingFolder !== null ? (
+        <ConfirmDialog
+          dark={dark}
+          title={t.folders.deleteTitle}
+          cancelLabel={t.strings.editor.cancel}
+          confirmLabel={t.folders.deleteConfirm}
+          onCancel={() => setDeletingFolder(null)}
+          onConfirm={deleteFolder}
+        >
+          <View className="gap-2">
+            <Text className="text-base text-ink dark:text-ink-night">
+              {deletingFolder.name}
+            </Text>
+            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+              {t.folders.deleteBody}
+            </Text>
+          </View>
+        </ConfirmDialog>
+      ) : null}
     </>
   );
 }

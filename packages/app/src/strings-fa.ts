@@ -60,6 +60,16 @@ import type {
   trashView,
   vaults,
   perf,
+  sharedTabs,
+  sharedHome,
+  sharedSheets,
+  folders,
+  duplicate,
+  groupPaste,
+  exportRows,
+  importFiles,
+  openLink,
+  richDoc,
 } from "./strings";
 
 /* ── the first-run landing (§82 — the owner's exact words, fa-voiced) ── */
@@ -91,6 +101,7 @@ export const faLibrary: Widen<typeof library> = {
   kindDocument: "سند",
   noResultsPlain: "هنوز چیزی اینجا نیست — یک آیتم بیفزایید.",
   moveFailed: "دوباره تلاش کنید — جابه‌جا کردن ممکن نشد.",
+  dismissNotice: "بستن اعلان",
 };
 
 /* ── the entry detail screens ── */
@@ -467,4 +478,176 @@ export const faPerf: Widen<typeof perf> = {
   quickFirstFrame: "نخستین فریم برگهٔ سریع",
   protocolHint:
     "زمان‌های سردِ راه‌اندازی برای همین اجرا. Clavis را به‌اجبار ببندید، دوباره بازش کنید و عددها را اینجا بخوانید — پنج بار؛ میانه و بدترین مقدار را گزارش کنید.",
+};
+
+/* ══ the W5 parity round's ten tables (§127's gap list, v0.29.0) — every
+ *    Farsi sentence is the DESKTOP's fa.ts VERBATIM (real Farsi already
+ *    written by the desktop — never translated here); the SHAPES are the
+ *    mobile's own (the sharedSheets' delete split, the mobile key names).
+ *    «پوشه» throughout — §125's one container word. ══ */
+
+/* ── the Shared tab's nav label (the desktop sidebar's «مشترک») ── */
+export const faSharedTabs: Widen<typeof sharedTabs> = {
+  shared: "مشترک",
+};
+
+/* ── the Shared view home (§48 — the desktop's sharedHome, fa.ts verbatim) ── */
+export const faSharedHome: Widen<typeof sharedHome> = {
+  title: "اعتبارنامه‌های مشترک",
+  lead: "یک اعتبارنامه را یک‌بار تعریف کنید — مثلاً توکنی که برای هر پروژه کار می‌کند — و به هر تعداد گروه بیفزایید. یک‌بار تغییرش دهید و همهٔ گروه‌ها به‌روز می‌شوند.",
+  youHave: (n: number) => `تاکنون ${n.toLocaleString("fa-IR")} اعتبارنامهٔ مشترک دارید.`,
+  duplicates: "تکراری‌های پیدا شده",
+  duplicatesAria: "تکراری‌های پیدا شده",
+  scanAgain: "پویش دوباره",
+  scanAgainTitle: "پویش دوبارهٔ گاوصندوق برای مقدارهای یکسان میان گروه‌ها",
+  scanning: "در حال پویش گاوصندوق شما برای مقدارهای یکسان میان گروه‌ها…",
+  noDuplicates:
+    "تکراری‌ای پیدا نشد — هر مقداری که در چند گروه است از قبل یک اعتبارنامهٔ مشترک است. تطبیق، فاصله‌های ابتدا و انتها را نادیده می‌گیرد؛ گیومه و بزرگ/کوچکی حروف باید یکی باشد.",
+  foundLead: (n: number) => `Clavis ${n.toLocaleString("fa-IR")} ${n === 1 ? "اعتبارنامه" : "اعتبارنامه"} یافت`,
+  foundMid: (n: number) => `با مقدار یکسان در چند گروه. ${n === 1 ? "آن را" : "آن‌ها را"}`,
+  foundTail: "در یک اعتبارنامهٔ مشترک ادغام کنید تا تغییرهای آینده یک‌باره انجام شوند.",
+  notInGroup: "بیرون از گروه",
+  duplicateAria: (name: string) => `اعتبارنامهٔ تکراری ${name}`,
+  copies: (n: number) => `${n.toLocaleString("fa-IR")} ${n === 1 ? "رونوشت" : "رونوشت"}`,
+  sameValueIn: (n: number) => `مقدار یکسان در ${n.toLocaleString("fa-IR")} گروه — به‌جای`,
+  times: (n: number) => `${n.toLocaleString("fa-IR")} بار، یک‌بارش را تغییر دهید.`,
+  mergeInto: "ادغام در یک اعتبارنامهٔ مشترک",
+  mergedToast: (n: number, name: string) =>
+    `${n.toLocaleString("fa-IR")} ${n === 1 ? "رونوشت" : "رونوشت"} در یک اعتبارنامهٔ مشترک ادغام شد — «${name}».`,
+  mergeDialogTitle: (n: number) => `ادغام ${n.toLocaleString("fa-IR")} رونوشت در یک اعتبارنامهٔ مشترک`,
+  merging: "در حال ادغام…",
+  mergeIntoOne: "ادغام در یک",
+  theseHold: (n: number) => `این ${n.toLocaleString("fa-IR")} آیتم همین مقدار را دارند. Clavis`,
+  keepAs: "را به‌عنوان یک اعتبارنامهٔ مشترک نگه می‌دارد و همهٔ گروه‌ها را به آن اشاره می‌دهد:",
+  extraCopies: (n: number) =>
+    `${n.toLocaleString("fa-IR")} رونوشت اضافی به سطل زباله می‌${n === 1 ? "رود" : "روند"} —`,
+  trashTail: "تا ۳۰ روز بازیافتنی. از آن پس، تغییر یک‌بار مقدار همهٔ گروه‌ها را یک‌جا به‌روز می‌کند.",
+  matchingNote:
+    "تطبیق، فاصله‌های ابتدا و انتها را نادیده می‌گیرد — رونوشتِ بازمانده مقدار ذخیره‌شده‌اش را دقیقاً همان‌گونه نگه می‌دارد.",
+};
+
+/* ── the shared edit/delete three-choice sheets (the desktop's shared.*,
+ *    fa.ts verbatim; the mobile splits deleteBody so the group list renders
+ *    between lead and tail — deleteBodyTail is the mobile's own sentence) ── */
+export const faSharedSheets: Widen<typeof sharedSheets> = {
+  editTitle: (n: number) => `این آیتم در ${n.toLocaleString("fa-IR")} گروه به‌کار رفته است`,
+  editBody: "ویرایش اینجا مقدار را در هر گروهی که استفاده‌اش می‌کند تغییر می‌دهد:",
+  updateEverywhere: (n: number) => `به‌روزرسانی همه‌جا (${n.toLocaleString("fa-IR")} گروه)`,
+  onlyFor: (group: string) => `فقط برای «${group}» (یک رونوشت جدا نگه‌دار)`,
+  deleteTitle: (n: number) => `این آیتم در ${n.toLocaleString("fa-IR")} گروه به‌کار رفته است`,
+  deleteBodyLead: (name: string) => `حذف «${name}» آن را از همهٔ این گروه‌ها برمی‌دارد:`,
+  deleteBodyTail: "آیتم به سطل زباله می‌رود — تا ۳۰ روز بازیافتنی.",
+  deleteEverywhere: "حذف همه‌جا",
+  removeOnly: "فقط از این گروه برداشته شود",
+  removedFromGroup: (name: string) => `از «${name}» برداشته شد — خود آیتم می‌ماند.`,
+  separateCopySaved: (name: string) => `رونوشتی جدا برای «${name}» ذخیره شد.`,
+  splitFailed: "دوباره تلاش کنید — رونوشت جدا ذخیره نشد.",
+  removeFailed: "دوباره تلاش کنید — برداشتن ممکن نشد.",
+};
+
+/* ── the folder card's rename/delete rows (the desktop sidebar's fa.ts
+ *    verbatim; the rename-failed recovery sentence mobile-voiced) ── */
+export const faFolders: Widen<typeof folders> = {
+  newSubfolder: "زیرپوشهٔ جدید",
+  rename: "تغییر نام",
+  delete: "حذف",
+  renameTitle: "تغییر نام پوشه",
+  renamedToast: (name: string) => `نام پوشه به «${name}» تغییر کرد.`,
+  nameRequired: "نخست نام پوشه را بنویسید.",
+  renameFailed: "دوباره تلاش کنید — تغییر نام ممکن نشد.",
+  deleteTitle: "حذف پوشه",
+  deleteBody: "زیرپوشه‌ها یک سطح بالا می‌روند؛ ورودی‌ها می‌مانند، بدون پوشه.",
+  deleteConfirm: "حذف پوشه",
+  deleteToast: (name: string) => `پوشهٔ «${name}» حذف شد — ورودی‌هایش حالا بدون پوشه‌اند.`,
+  deleteToastWithSubs: (name: string) =>
+    `پوشهٔ «${name}» حذف شد — زیرپوشه‌هایش یک سطح بالا رفتند؛ ورودی‌هایش حالا بدون پوشه‌اند.`,
+};
+
+/* ── the Duplicate action row + its toast (the desktop's editorFields fa) ── */
+export const faDuplicate: Widen<typeof duplicate> = {
+  actionLabel: "تکثیر",
+  title: "تکثیر آیتم",
+  toast: (name: string) => `به‌صورت «${name} (رونوشت)» تکثیر شد.`,
+  failed: "دوباره تلاش کنید — تکثیر ممکن نشد.",
+};
+
+/* ── the group editor's create-mode paste flows (the desktop groupEditor's
+ *    fa.ts sentences verbatim, the mobile key names) ── */
+export const faGroupPaste: Widen<typeof groupPaste> = {
+  modeItems: "افزودن آیتم‌ها یکی‌یکی",
+  modeDocument: "چسباندن کل سند",
+  envPasteLabel: "اعتبارنامه‌های کل پروژه — اینجا بچسبانید (دلخواه)",
+  envPreview: (n: number) => `${n.toLocaleString("fa-IR")} اعتبارنامه:`,
+  envBadLines: (n: number) => `${n.toLocaleString("fa-IR")} خط بدون جداساز نادیده گرفته می‌شود`,
+  envNoCredsBlocked:
+    "در متن چسبانده‌شده اعتبارنامه‌ای شناخته نشد — هر خط به جداساز «=» یا «:» نیاز دارد، مثل DATABASE_URL=… یا GitHub token: ghp_…. برای ذخیرهٔ گروه خالی، جعبه را خالی کنید.",
+  createWithCreds: (n: number) => `ساختن گروه + ${n.toLocaleString("fa-IR")} اعتبارنامه`,
+  docLabel: "کل سند را بچسبانید — دقیقاً همان‌گونه که چسبانده می‌شود ذخیره می‌شود",
+  docEmptyWarning: "سند خالی است — نخست کل پرونده را بچسبانید.",
+  createWithDoc: "ساختن گروه با سند",
+};
+
+/* ── the export action's rows (the desktop's export labels fa.ts verbatim;
+ *    groupText is the desktop group menu's own text sentence — the same
+ *    «خروجی Text» label reused for group-txt, group-editor.tsx:552) ── */
+export const faExportRows: Widen<typeof exportRows> = {
+  sectionTitle: "خروجی",
+  markdown: "خروجی Markdown",
+  text: "خروجی Text",
+  json: "خروجی JSON (ایمن برای پشتیبان)",
+  groupMarkdown: "کپی همه به‌صورت markdown",
+  groupText: "خروجی Text",
+};
+
+/* ── the multi-file .md/.txt import flow (the desktop dataTools fa.ts) ── */
+export const faImportFiles: Widen<typeof importFiles> = {
+  importMarkdown: "درون‌ریزی Markdown / TXT",
+  importMarkdownTitle: "درون‌ریزی پرونده‌های ‎.md یا ‎.txt",
+  noImportable: "هیچ پروندهٔ markdown یا متنیِ Clavis قابل درون‌ریزی پیدا نشد.",
+  conflictsTitle: "چرخش تداخل‌های درون‌ریزی",
+  conflictsAria: "چرخش تداخل",
+  importNFiles: (n: number) => `درون‌ریزی ${n.toLocaleString("fa-IR")} پرونده`,
+  forEveryConflict: "برای هر تداخل زیر:",
+  reasonKey: "هم‌کلید با",
+  reasonName: "هم‌نام با",
+  reuse: "استفاده از موجود",
+  keepBoth: "نگه‌داشتن هر دو",
+  fileLabel: (n: number) => `پروندهٔ ${n.toLocaleString("fa-IR")}`,
+};
+
+/* ── the "Open in browser" affordance (the desktop memberRow fa.ts) ── */
+export const faOpenLink: Widen<typeof openLink> = {
+  label: "باز کردن این لینک در مرورگر",
+  aria: (url: string) => `باز کردن ${url} در مرورگر`,
+};
+
+/* ── the rich-text document surfaces (the desktop's doc/richText/docMode
+ *    fa.ts verbatim) ── */
+export const faRichDoc: Widen<typeof richDoc> = {
+  richHint:
+    "متن غنی — قالب‌بندی در Clavis نگه داشته می‌شود. «کپی سند» متن ساده می‌چسباند؛ «کپی قالب‌بندی‌شده» قالب‌بندی را نگه می‌دارد.",
+  stripTitle: "قالب‌بندی برداشته شود؟",
+  stripBody: (name: string) =>
+    `تبدیل «${name}» به متن ساده، پررنگ، مورب، فهرست‌ها و تراز را برمی‌دارد. کلمات می‌مانند.`,
+  stripKeep: "نگه‌داشتن متن غنی",
+  stripConfirm: "برداشتن قالب‌بندی",
+  richPlaceholder: "سند را بنویسید — قالب‌بندی نگه داشته می‌شود…",
+  copyFormatted: "کپی قالب‌بندی‌شده",
+  copyFormattedTitle: "کپی با قالب‌بندی (کلیپ‌بورد استاندارد)",
+  alignLeft: "تراز به چپ",
+  alignCenter: "تراز به وسط",
+  alignRight: "تراز به راست",
+  clearFormatting: "پاک‌کردن قالب‌بندی",
+  toolbarAria: "قالب‌بندی متن",
+  bold: "درشت",
+  italic: "مورب",
+  underline: "زیرخط",
+  strikethrough: "خط‌خورده",
+  bulletedList: "فهرست نقطه‌ای",
+  numberedList: "فهرست شماره‌دار",
+  undo: "واگرد",
+  redo: "ازنو",
+  docModeAria: "حالت ویرایشگر",
+  docModePlain: "متن ساده",
+  docModeRich: "متن غنی",
 };

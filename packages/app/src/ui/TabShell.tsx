@@ -54,19 +54,21 @@ import { LibraryHome } from "./LibraryHome";
 import { QuickSheet } from "./QuickSheet";
 import { RecentView } from "./RecentView";
 import { SettingsScreen } from "./SettingsScreen";
+import { SharedView } from "./SharedView";
 import { Toast, useToast } from "./Toast";
 import { TrashView } from "./TrashView";
 import { VaultSwitcher } from "./VaultSwitcher";
-import { IcHistory, IcHome, IcSettings, IcStar } from "./icons";
+import { IcHistory, IcHome, IcLayers, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
 import { useStrings } from "../strings";
 
 /** §5.7: the delete toast's Undo window (8 s, desktop parity). */
 const UNDO_MS = 8000;
 
-/** The four tabs (the library-UX round: Home / Favorites / Settings /
- *  Recent — the Trash tab retired into Settings). */
-type TabKind = "home" | "favorites" | "settings" | "recent";
+/** The tabs (the library-UX round's Home / Favorites / Settings / Recent +
+ *  the W5 Shared tab, §127 row 1 — the desktop sidebar's fifth surface,
+ *  the scan/merge home). */
+type TabKind = "home" | "favorites" | "shared" | "settings" | "recent";
 
 export function TabShell({
   getModel,
@@ -315,6 +317,12 @@ export function TabShell({
             onOpenEditor={setEditor}
             onModelChanged={refresh}
           />
+        ) : activeTab === "shared" ? (
+          /* §127 row 1: the Shared tab — the scan/merge home. onModelChanged
+           *  rides `refresh` so a merge re-reads the model (the view's scan
+           *  effect re-runs on the new object; the merged cluster vanishes);
+           *  `dark` carries into the merge ConfirmDialog (its own root). */
+          <SharedView model={model} dispatch={dispatch} dark={dark} onModelChanged={refresh} />
         ) : activeTab === "recent" ? (
           <RecentView
             model={model}
@@ -437,10 +445,12 @@ type TabIcon = React.ComponentType<{
 }>;
 
 /**
- * The bottom tab bar: four icon-above-label tabs (Home / Favorites /
+ * The bottom tab bar: five icon-above-label tabs (Home / Favorites / Shared /
  * Settings / Recent) plus the §99 key affordance. Active = brand icon +
  * medium label (the desktop sidebar's tinted-selected voice); the trash
- * count moved to Settings' own row (the retired tab's badge, kept).
+ * count moved to Settings' own row (the retired tab's badge, kept). The
+ * Shared tab rides IcLayers (the closest mark in the pack to the desktop's
+ * Link2 — layers read as "one credential, many groups").
  */
 function TabBar({
   active,
@@ -461,6 +471,12 @@ function TabBar({
         label={t.tabs.favorites}
         active={active === "favorites"}
         onPress={() => onTab("favorites")}
+      />
+      <TabButton
+        icon={IcLayers}
+        label={t.sharedTabs.shared}
+        active={active === "shared"}
+        onPress={() => onTab("shared")}
       />
       <TabButton
         icon={IcSettings}

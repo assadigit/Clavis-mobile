@@ -32,12 +32,7 @@
 name: release-v0.28.0
 
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.28.0.yml'
+  workflow_dispatch: # §128 W5: push trigger retired — only release-v0.29.0.yml arms on a push.
 
 permissions:
   contents: write

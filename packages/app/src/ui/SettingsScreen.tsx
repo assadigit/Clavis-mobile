@@ -57,6 +57,7 @@ import type { BackupRow, LibraryModel } from "../core/libraryModel";
 import { perfDelta, perfEnabled } from "../core/perf";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { DispatchFn } from "./EntryDetail";
+import { useFilesImport } from "./FilesImportSheet";
 import { Toast, useToast } from "./Toast";
 import { TokenSwitch } from "./TokenSwitch";
 import { IcChevronRight, IcTrash2 } from "./icons";
@@ -126,6 +127,10 @@ export function SettingsScreen({
   dark: boolean;
 }) {
   const t = useStrings();
+  /* W5 A6 (§127): the Data tools "Import Markdown / TXT" row reaches App's
+   *  flow through the context (the draft lives at App — §83's picker cycle;
+   *  the row only opens the sheet). */
+  const filesImport = useFilesImport();
 
   const [model, setModel] = useState<LibraryModel>(() => getModel());
   const [exporting, setExporting] = useState(false);
@@ -452,25 +457,46 @@ export function SettingsScreen({
            *  import — it writes; Share only reads) ── */}
           <Section title={t.settingsContent.dataTools}>
             {model.readOnly ? null : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.dataTools.importBackup}
-                onPress={onImportStart}
-                disabled={importBusy}
-                className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
-              >
-                <Text className="flex-1 text-base text-ink dark:text-ink-night">
-                  {t.dataTools.importBackup}
-                </Text>
-                {importBusy ? (
-                  <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
-                ) : (
-                  <IcChevronRight
-                    className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                    accessibilityElementsHidden
-                  />
-                )}
-              </Pressable>
+              <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.dataTools.importBackup}
+              onPress={onImportStart}
+              disabled={importBusy}
+              className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
+            >
+              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                {t.dataTools.importBackup}
+              </Text>
+              {importBusy ? (
+                <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
+              ) : (
+                <IcChevronRight
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              )}
+            </Pressable>
+            {/* W5 A6 (§127): "Import Markdown / TXT" — the multi-file .md/.txt
+             *  import (importFiles.importMarkdown as the label,
+             *  importMarkdownTitle as the row's title/aria). A WRITE
+             *  affordance: the row hides on read-only vaults, exactly like
+             *  the Import backup row above (the reset card's rule). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.importFiles.importMarkdown}
+              onPress={filesImport.start}
+              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line px-4 active:opacity-80 dark:border-line-night"
+            >
+              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                {t.importFiles.importMarkdown}
+              </Text>
+              <IcChevronRight
+                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                accessibilityElementsHidden
+              />
+            </Pressable>
+            </>
             )}
             <Pressable
               accessibilityRole="button"

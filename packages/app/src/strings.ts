@@ -86,6 +86,9 @@ export const library = {
   /* §118 (v0.15.0): the drag engine's failure fallbacks (the dispatch
    * refused or threw — the resolveDrop toasts carry everything else). */
   moveFailed: "Try again — the move did not go through.",
+  /* The recovery banner's X (W5 A7 — the desktop shell's dismiss
+   * sentence, en.ts:538, verbatim). */
+  dismissNotice: "Dismiss notice",
 } as const;
 
 /** The entry detail screens (§85 candidate). Proposed §8.2 keys: `detail.*`. */
@@ -644,6 +647,192 @@ export const perf = {
     "Cold-start timings for this launch. Force-stop Clavis, reopen it, and read the numbers here — five times; report the middle and the worst value.",
 } as const;
 
+/* ── the W5 parity round (§127's gap list, v0.29.0): ten tables, each a
+ *    desktop surface the engines shipped without a screen — the words ride
+ *    here now so the screens can speak them. Proposed §8.2 keys: each
+ *    table's own prefix (tabs.shared, sharedHome.*, …). fa mirrors the
+ *    desktop's fa.ts VERBATIM (real Farsi already written — never
+ *    translated here). ── */
+
+/** The Shared tab's nav label (§127 row 1; the desktop sidebar's Shared,
+ *  en.ts:400 — the nav/tab one, not the editorFields' "Shared" toggle). */
+export const sharedTabs = {
+  shared: "Shared",
+} as const;
+
+/** The Shared view home (§48, the scan/merge home; desktop en.ts:582-610
+ *  verbatim). */
+export const sharedHome = {
+  title: "Shared credentials",
+  lead: "Define a credential once — a GitHub token that works for every project — and add it to any number of groups. Change it once and every group updates.",
+  youHave: (n: number) => `You have ${n} ${n === 1 ? "shared credential" : "shared credentials"} so far.`,
+  duplicates: "Detected duplicates",
+  duplicatesAria: "Detected duplicates",
+  scanAgain: "Scan again",
+  scanAgainTitle: "Re-scan the vault for identical values across groups",
+  scanning: "Scanning your vault for identical values across groups…",
+  noDuplicates:
+    "No duplicates detected — every value that appears in several groups is already one shared credential. Matching ignores leading/trailing spaces; quotes and letter case still have to match.",
+  foundLead: (n: number) => `Clavis found ${n} ${n === 1 ? "credential" : "credentials"}`,
+  foundMid: (n: number) => `with the same value in several groups. Merge ${n === 1 ? "it" : "them"}`,
+  foundTail: "into one shared credential and future changes happen once.",
+  notInGroup: "not in a group",
+  duplicateAria: (name: string) => `Duplicate credential ${name}`,
+  copies: (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`,
+  sameValueIn: (n: number) => `Same value in ${n} ${n === 1 ? "group" : "groups"} — change it once instead of`,
+  times: (n: number) => `${n} times.`,
+  mergeInto: "Merge into one shared credential",
+  mergedToast: (n: number, name: string) =>
+    `Merged ${n} ${n === 1 ? "copy" : "copies"} into one shared credential — “${name}”.`,
+  mergeDialogTitle: (n: number) => `Merge ${n} copies into one shared credential`,
+  merging: "Merging…",
+  mergeIntoOne: "Merge into one",
+  theseHold: (n: number) => `These ${n} items hold the same value. Clavis will keep`,
+  keepAs: "as one shared credential and point every group at it:",
+  extraCopies: (n: number) => `The ${n} extra ${n === 1 ? "copy moves" : "copies move"} to the Trash —`,
+  trashTail: "recoverable for 30 days. From then on, changing the value once updates every group at once.",
+  matchingNote:
+    "Matching ignores leading/trailing spaces — the surviving copy keeps its stored value exactly as it is.",
+} as const;
+
+/** The shared edit/delete three-choice sheets (§5.6; the desktop's shared.*
+ *  en.ts:572-579, with the mobile's delete-body split so the group list
+ *  renders between lead and tail). */
+export const sharedSheets = {
+  editTitle: (n: number) => `This item is used in ${n} groups`,
+  editBody: "Editing it here changes the value in every group that uses it:",
+  updateEverywhere: (n: number) => `Update everywhere (${n} groups)`,
+  onlyFor: (group: string) => `Only for “${group}” (keep a separate copy)`,
+  deleteTitle: (n: number) => `This item is used in ${n} groups`,
+  deleteBodyLead: (name: string) => `Deleting “${name}” removes it from all of these groups:`,
+  deleteBodyTail: "The item moves to the Trash — recoverable for 30 days.",
+  deleteEverywhere: "Delete everywhere",
+  /* The delete sheet's third row + the two sheets' success/failure toasts.
+   * The desktop's sheet ends at Delete everywhere; the mobile keeps the
+   * shared item itself and only unjoins it from this group
+   * (removeItemFromGroup). separateCopySaved is the desktop's sentence
+   * verbatim (editorFields, en.ts:224); the failure sentences follow the
+   * §118 moveFailed voice. */
+  removeOnly: "Remove from this group only",
+  removedFromGroup: (name: string) => `Removed from “${name}” — the item itself stays.`,
+  separateCopySaved: (name: string) => `Saved a separate copy for “${name}”.`,
+  splitFailed: "Try again — the separate copy did not save.",
+  removeFailed: "Try again — the removal did not go through.",
+} as const;
+
+/** The folder card's rename/delete surfaces (desktop sidebar.* en.ts:407-428
+ *  + the card's own rows; deleteBody carries the "subfolders move up one
+ *  level; entries stay, unfiled" sentence, the desktop's
+ *  subcategoriesMoveUp). */
+export const folders = {
+  newSubfolder: "New subfolder",
+  rename: "Rename",
+  delete: "Delete",
+  renameTitle: "Rename folder",
+  renamedToast: (name: string) => `Folder renamed to “${name}”.`,
+  nameRequired: "Name the folder first.",
+  renameFailed: "Try again — the rename did not go through.",
+  deleteTitle: "Delete folder",
+  deleteBody: "Subfolders move up one level; entries stay, unfiled.",
+  deleteConfirm: "Delete folder",
+  deleteToast: (name: string) => `Deleted folder “${name}” — its entries are now unfiled.`,
+  deleteToastWithSubs: (name: string) =>
+    `Deleted folder “${name}” — its subfolders moved up one level; its entries are now unfiled.`,
+} as const;
+
+/** The Duplicate action row + its toast (desktop editorFields.duplicate/
+ *  duplicateTitle/duplicatedAs, en.ts:210-223). */
+export const duplicate = {
+  actionLabel: "Duplicate",
+  title: "Duplicate item",
+  toast: (name: string) => `Duplicated as “${name} (copy)”.`,
+  failed: "Try again — the duplicate did not go through.",
+} as const;
+
+/** The group editor's create-mode paste flows (desktop group-editor.tsx:361-418
+ *  + en.ts groupEditor.*; the sentences verbatim, the mobile keys named). */
+export const groupPaste = {
+  modeItems: "Add items one by one",
+  modeDocument: "Paste whole document",
+  envPasteLabel: "Credentials for the whole project — paste them here (optional)",
+  envPreview: (n: number) => `${n} credential${n === 1 ? "" : "s"}:`,
+  envBadLines: (n: number) => `${n} line${n === 1 ? "" : "s"} without a separator will be skipped`,
+  envNoCredsBlocked:
+    "No credentials recognized in the pasted text — each line needs a “=” or “:” separator, like DATABASE_URL=… or GitHub token: ghp_…. Clear the box to save an empty group.",
+  createWithCreds: (n: number) => `Create group + ${n} credential${n === 1 ? "" : "s"}`,
+  docLabel: "Paste the whole document — it is stored exactly as pasted",
+  docEmptyWarning: "The document is empty — paste the whole file first.",
+  createWithDoc: "Create group with document",
+} as const;
+
+/** The export action's rows (A5; the desktop's editorFields export labels
+ *  — groupMarkdown is group.copyAllMarkdown en.ts:560, groupText is the
+ *  desktop group menu's own text sentence, the SAME editorFields.exportText
+ *  label reused for group-txt, group-editor.tsx:552). */
+export const exportRows = {
+  sectionTitle: "Export",
+  markdown: "Export Markdown",
+  text: "Export Text",
+  json: "Export JSON (backup-safe)",
+  groupMarkdown: "Copy all as markdown",
+  groupText: "Export Text",
+} as const;
+
+/** The multi-file .md/.txt import flow (desktop dataTools.* en.ts:649-650,
+ *  670-679 verbatim). */
+export const importFiles = {
+  importMarkdown: "Import Markdown / TXT",
+  importMarkdownTitle: "Import .md or .txt files",
+  noImportable: "No importable Clavis markdown or text files were found.",
+  conflictsTitle: "Resolve import conflicts",
+  conflictsAria: "Conflict resolution",
+  importNFiles: (n: number) => `Import ${n} file${n === 1 ? "" : "s"}`,
+  forEveryConflict: "For every conflict below:",
+  reasonKey: "same key as",
+  reasonName: "same name as",
+  reuse: "Reuse existing",
+  keepBoth: "Keep both",
+  fileLabel: (n: number) => `File ${n}`,
+} as const;
+
+/** The "Open in browser" affordance (desktop memberRow en.ts:300/307). */
+export const openLink = {
+  label: "Open this link in your browser",
+  aria: (url: string) => `Open ${url} in your browser`,
+} as const;
+
+/** The rich-text document surfaces (A8; the desktop docPanel's rich bits,
+ *  the richText toolbar, the docMode toggle, the strip pair — en.ts:136-147,
+ *  314-359 verbatim). */
+export const richDoc = {
+  richHint:
+    "Rich text — formatting is kept in Clavis. “Copy document” pastes plain text; “Copy formatted” keeps the styling.",
+  stripTitle: "Remove formatting?",
+  stripBody: (name: string) =>
+    `Switching “${name}” to plain text removes bold, italic, lists and alignment. The words stay.`,
+  stripKeep: "Keep rich text",
+  stripConfirm: "Remove formatting",
+  richPlaceholder: "Write the document — formatting is kept…",
+  copyFormatted: "Copy formatted",
+  copyFormattedTitle: "Copy with styling (standard clipboard)",
+  alignLeft: "Align left",
+  alignCenter: "Align center",
+  alignRight: "Align right",
+  clearFormatting: "Clear formatting",
+  toolbarAria: "Text formatting",
+  bold: "Bold",
+  italic: "Italic",
+  underline: "Underline",
+  strikethrough: "Strikethrough",
+  bulletedList: "Bulleted list",
+  numberedList: "Numbered list",
+  undo: "Undo",
+  redo: "Redo",
+  docModeAria: "Editor mode",
+  docModePlain: "Plain text",
+  docModeRich: "Rich text",
+} as const;
+
 /* ── the bilingual round (§120): the locale-aware read seam ───────────────
  *
  * The English tables above stay the source of truth; `./strings-fa` is
@@ -659,26 +848,36 @@ import {
   faDataTools,
   faDetail,
   faDocEditor,
+  faDuplicate,
   faEditorDirty,
   faEditorFields,
   faEditorToasts,
   faEmojiPicker,
+  faExportRows,
   faFavorites,
+  faGroupPaste,
+  faImportFiles,
   faImportFlow,
   faLanding,
   faLibrary,
   faNewMenu,
+  faOpenLink,
   faPerf,
   faQuick,
   faRecentView,
   faResetData,
+  faRichDoc,
   faSettingsContent,
   faSettingsLock,
+  faSharedHome,
+  faSharedSheets,
+  faSharedTabs,
   faSortMenu,
   faTabs,
   faTrashView,
   faTree,
   faVaults,
+  faFolders,
 } from "./strings-fa";
 
 /** One table set: every surface the screens read, widened (the `as const`
@@ -708,6 +907,17 @@ export type AppStrings = {
   trashView: Widen<typeof trashView>;
   vaults: Widen<typeof vaults>;
   perf: Widen<typeof perf>;
+  /* The W5 parity round's ten tables (§127's surfaces, v0.29.0). */
+  sharedTabs: Widen<typeof sharedTabs>;
+  sharedHome: Widen<typeof sharedHome>;
+  sharedSheets: Widen<typeof sharedSheets>;
+  folders: Widen<typeof folders>;
+  duplicate: Widen<typeof duplicate>;
+  groupPaste: Widen<typeof groupPaste>;
+  exportRows: Widen<typeof exportRows>;
+  importFiles: Widen<typeof importFiles>;
+  openLink: Widen<typeof openLink>;
+  richDoc: Widen<typeof richDoc>;
 };
 
 const appStringsEn: AppStrings = {
@@ -735,6 +945,16 @@ const appStringsEn: AppStrings = {
   trashView,
   vaults,
   perf,
+  sharedTabs,
+  sharedHome,
+  sharedSheets,
+  folders,
+  duplicate,
+  groupPaste,
+  exportRows,
+  importFiles,
+  openLink,
+  richDoc,
 };
 
 const appStringsFa: AppStrings = {
@@ -762,6 +982,16 @@ const appStringsFa: AppStrings = {
   trashView: faTrashView,
   vaults: faVaults,
   perf: faPerf,
+  sharedTabs: faSharedTabs,
+  sharedHome: faSharedHome,
+  sharedSheets: faSharedSheets,
+  folders: faFolders,
+  duplicate: faDuplicate,
+  groupPaste: faGroupPaste,
+  exportRows: faExportRows,
+  importFiles: faImportFiles,
+  openLink: faOpenLink,
+  richDoc: faRichDoc,
 };
 
 /** The active table set for a locale (the `locales` lookup's app half). */

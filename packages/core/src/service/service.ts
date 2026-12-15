@@ -6,8 +6,9 @@
  *
  * Everything the app can ask for that does NOT need a window, dialog or the
  * update network path lives here, free of React Native imports, so the whole
- * 40-action surface (01-ANALYSIS §3's 39 + §126 W4's backupNow, v0.28.0) is
- * unit-testable in Node. The desktop's Windows shell (app.go) wrapped this
+ * action surface — §127's corrected count is 43 verbs (the "40-action" of
+ * the older ledgers undercounted: `backupNow` is the 43rd, not the 40th) —
+ * plus W5's exportEntry, the 44th, is unit-testable in Node. The desktop's Windows shell (app.go) wrapped this
  * and injected its OS hooks; the mobile app is the shell now
  * (02-ARCHITECTURE §1: the service sits above the store, below the app; §2:
  * the app talks to the core through exactly GetState + Dispatch, SPEC §9.2).
@@ -91,6 +92,7 @@ import {
   IsDocumentGroup,
   type Item,
   KindGroup,
+  KindItem,
   type ManagerBounds,
   type Settings,
   type State,
@@ -105,6 +107,7 @@ import {
 } from "../store/store";
 import {
   ExportEntryMarkdown,
+  ExportEntryText,
   ImportBackup,
   ImportBackupPreview,
   ImportFilesApply,
@@ -112,6 +115,8 @@ import {
 } from "../store/import";
 import { DetectSharedDuplicates, MergeSharedDuplicates } from "../store/shared";
 import { DocumentPlainText, IsRichDocument } from "../store/richdoc";
+import { ExportEntryFragment } from "../store/fragment";
+import { SafeFilename } from "../exchange/safe";
 
 /* ────────────────────────── the ClipboardPort seam ─────────────────────── */
 
@@ -405,9 +410,10 @@ export interface ServiceOptions {
 }
 
 /**
- * Service is the pure dispatcher core (service.go:157): the 40-action
- * surface over a Store (01-ANALYSIS §3's 39 + §126 W4's backupNow), plus
- * the redacted state envelope. Field/method
+ * Service is the pure dispatcher core (service.go:157): the action surface —
+ * §127's corrected count is 43 verbs (backupNow the 43rd) plus W5's
+ * exportEntry, the 44th — over a Store, plus the redacted state envelope.
+ * Field/method
  * naming follows the landed Store class precedent — Go-exported methods
  * keep PascalCase; struct fields are camelCase (Go's exported AppVersion /
  * Service.Store became appVersion / store there).
@@ -526,8 +532,9 @@ export class Service {
     return out;
   }
 
-  /* ── the 40-action dispatch (service.go:314; backupNow joined the set in
-   *    §126 W4, v0.28.0) ── */
+  /* ── the action dispatch (service.go:314; the historical "40-action" figure
+   *    corrected by §127: the count at v0.28.0 was 43 — backupNow was the
+   *    43rd, not the 40th; W5's exportEntry is the 44th) ── */
 
   private dispatch(action: string, p: Record<string, unknown>): Record<string, unknown> {
     switch (action) {
@@ -967,6 +974,52 @@ export class Service {
           return FailErr(r.error);
         }
         return this.done({ summary: summaryMap(r.summary) });
+      }
+      case "exportEntry": {
+        /* W5 (A5 — the per-entry export surface, v0.29.0): the desktop's
+           ExportSave (app_exports.go:23) minus the Windows dialog — the
+           mobile hands body + filename to the OS Share sheet, so the verb
+           writes NOTHING itself. READ-ONLY by design: no clipboard write
+           (the Share sheet carries the payload, not the clipboard port),
+           no MarkUsed (an export is not a use), no store mutation. Real
+           values DO cross here — deliberately: the bodies are the same
+           on-demand export bytes the desktop's engines emit (markdown,
+           text, the backup-safe item fragment), the getValue class of
+           read (§5.4), user-summoned, flowing to the OS sheet, never
+           into the state envelope (G3 intact). Group + "json" is
+           refused: the mobile ships the item fragment only. */
+        const kind = getStr(p, "kind");
+        if (kind !== KindItem && kind !== KindGroup) {
+          return Fail("exportEntry needs 'kind' (item or group)", 400);
+        }
+        const what = getStr(p, "what");
+        if (what !== "md" && what !== "txt" && what !== "json") {
+          return Fail("exportEntry needs 'what' (md, txt or json)", 400);
+        }
+        if (kind === KindGroup && what === "json") {
+          return Fail("Group JSON export is not available.", 400);
+        }
+        const id = getStr(p, "id");
+        if (what === "json") {
+          // The backup-safe clavis-fragment (fragment.go:60; the desktop's
+          // "Export JSON (backup-safe)" arm, app_exports.go:44). The
+          // fragment's own filename carries a clavis- prefix + timestamp
+          // the Share sheet does not need; the mobile keeps the engines'
+          // minimal convention — the entry's safe name + extension.
+          const r = ExportEntryFragment(this.store, kind, id);
+          if (!r.ok) {
+            return FailErr(r.error);
+          }
+          const name = this.store.findItem(id)?.name ?? "";
+          return { ok: true, body: r.target.body, filename: SafeFilename(name) + ".json" };
+        }
+        const r = what === "md" ? ExportEntryMarkdown(this.store, kind, id) : ExportEntryText(this.store, kind, id);
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        // target.filename is already SafeFilename(entry name) + ".md"/".txt"
+        // (import.go:31/77) — the Share sheet shows it as the payload title.
+        return { ok: true, body: r.target.body, filename: r.target.filename };
       }
       case "importFilesPreview": {
         const preview = ImportFilesPreview(this.store, filesOf(p));

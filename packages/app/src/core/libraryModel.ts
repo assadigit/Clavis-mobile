@@ -491,6 +491,28 @@ export function membersOf(model: LibraryModel, row: LibraryRow): LibraryRow[] {
   return members;
 }
 
+/**
+ * Every group an item belongs to, in model order (W5, v0.29.0 — A3's
+ * shared sheets need the used-in list): the desktop twin is the item
+ * editor's usedIn roll (item-editor.tsx — the member/shared rows that
+ * ask "Update everywhere / Only for this group"). A group contains an
+ * item when its member list names it (itemIds, group order); document
+ * groups have no members by construction and never match. Redacted by
+ * construction: names and ids only, never values (T3).
+ */
+export function groupsContaining(model: LibraryModel, itemId: string): { id: string; name: string }[] {
+  const out: { id: string; name: string }[] = [];
+  for (const row of model.rows) {
+    if (row.kind !== "group" || row.isDocument) {
+      continue;
+    }
+    if (row.itemIds.includes(itemId)) {
+      out.push({ id: row.id, name: row.name });
+    }
+  }
+  return out;
+}
+
 /* ── filtering + ranking (the desktop's list pipeline, verbatim) ────────── */
 
 /**
