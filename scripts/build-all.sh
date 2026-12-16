@@ -149,8 +149,8 @@ BADGING="$($BT/aapt dump badging "$APK")"
 echo "$BADGING" | grep "^package:" || true
 NAME_LINE="$(echo "$BADGING" | grep "^package:")"
 echo "$NAME_LINE" | grep -q "package: name='app.clavis.mobile'" || { echo "FATAL: wrong package id"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionCode='31'" || { echo "FATAL: versionCode != 31"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionName='0.30.0'" || { echo "FATAL: versionName != 0.29.0"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionCode='32'" || { echo "FATAL: versionCode != 32"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionName='0.30.0'" || { echo "FATAL: versionName != 0.30.0"; exit 1; }
 echo "$BADGING" | grep -q "sdkVersion:'33'" || { echo "FATAL: minSdk != 33 (D60)"; exit 1; }
 if echo "$BADGING" | grep -q "android.permission.INTERNET"; then
   echo "FATAL: the INTERNET permission leaked into a production build (D9)"; exit 1
