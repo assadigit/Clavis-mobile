@@ -156,9 +156,15 @@ def main() -> None:
             if any(a.get("name") == ASSET_NAME for a in assets):
                 print(f"create-release: {tag} already tagged and released with {ASSET_NAME} — "
                       "nothing moved (the war is won; see BUILD_LOG).")
+                # §130's fix: the no-op path used to crash writing its facts
+                # file — build/ never exists on a re-flight (the first flight
+                # creates it in the build-half's own steps). mkdir the parent
+                # so the idempotent re-flight exits 0, as designed.
+                out_path = os.path.join(root, args.out)
+                os.makedirs(os.path.dirname(out_path) or root, exist_ok=True)
                 json.dump({"tag": tag, "already_live": True,
                            "release_url": release.get("html_url", "")},  # type: ignore[index]
-                          open(os.path.join(root, args.out), "w"), indent=2)
+                          open(out_path, "w"), indent=2)
                 return
             die(f"tag {tag} exists but the release lacks {ASSET_NAME} — inspect manually; "
                 "this tool never re-points or re-uploads.")
