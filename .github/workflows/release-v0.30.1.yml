@@ -30,7 +30,12 @@ name: release-v0.30.1
 on:
   workflow_dispatch:
   push:
-    branches: ain]
+    # §130's reliability fix: the ancestral "ain]" stray-bracket filter
+    # failed open for the §129 pushes but stayed SILENT for this round's
+    # arming pushes (both no-fired — the flight needed the Run button).
+    # The plain main filter below is the honest spelling; no more
+    # reliance on the fluke.
+    branches: [main]
     paths:
       - 'scripts/**'
       - '.github/workflows/release-v0.30.1.yml'
