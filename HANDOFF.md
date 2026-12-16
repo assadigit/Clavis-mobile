@@ -1,3 +1,9 @@
+## Session 2026-12-16 — §131 the boot round's mobile half: 0.30.2/vc34 — the arming push flown, the runner's window this session's closeout
+
+**Goal:** the desktop's v1.30.2 boot round (the autostart tray ghost, fixed with a no-debounce TaskbarCreated watch + a serialized tray rebuild + a 30 s quiet-boot self-check — all desktop-side, the phone has no tray) riding its lockstep twin: the verify-only 0.30.2/vc34/bn34 stamp.
+
+**Status: the stamp + the workflow copy DONE at the working tree; the arming push is this session's flight.** The stamp: the D52 five (package.json, version.ts, app.config ×3) + build-all.sh's versionCode/versionName guards + the APK copy name; the facts pair stays badging-derived (§130's drift fix). The workflow: **release-v0.30.2.yml** with the honest trigger comment — §130's "stray-bracket filter" was the shell display layer eating the list spelling; hex-verified this round, the pushed bytes were `[main]` all along — and the v0.30.1 copy's push trigger retired per the §129 convention (its idempotent no-op path proven by §130's re-flight, so its one last firing on this push exits 0 after the build). The desktop half is RELEASED (v1.30.2, Release 484767280, both artifacts byte-verified — the desktop repo's §131 record).
+
 ## Session 2026-12-16 — §130 the owner's two-bug round's mobile half: 0.30.1/vc33 RELEASED (the W7 lockstep pair CLOSED with the desktop's v1.30.1)
 
 **Goal:** the owner's report on flying v1.30.0 — the dead New menu after a create; the missing full-screen + rich-text affordances on single new items. The mobile half: verify the phone clean against both, stamp 0.30.1/vc33/bn33, arm the release, record the follow-up.
