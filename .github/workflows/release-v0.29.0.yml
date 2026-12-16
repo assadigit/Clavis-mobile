@@ -30,11 +30,6 @@ name: release-v0.29.0
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.29.0.yml'
 
 permissions:
   contents: write
