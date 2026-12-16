@@ -149,8 +149,16 @@ BADGING="$($BT/aapt dump badging "$APK")"
 echo "$BADGING" | grep "^package:" || true
 NAME_LINE="$(echo "$BADGING" | grep "^package:")"
 echo "$NAME_LINE" | grep -q "package: name='app.clavis.mobile'" || { echo "FATAL: wrong package id"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionCode='32'" || { echo "FATAL: versionCode != 32"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionName='0.30.0'" || { echo "FATAL: versionName != 0.30.0"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionCode='33'" || { echo "FATAL: versionCode != 33"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionName='0.30.1'" || { echo "FATAL: versionName != 0.30.1"; exit 1; }
+# §130 (the facts-drift fix): the facts file's version pair is DERIVED from
+# the badging line — never hardcoded again. The §129 stamp missed the pair;
+# the shipped v0.30.0 facts said versionCode 31 against a correctly-built
+# vc32 APK. The guards above stay the refusal gate; these two extracts only
+# carry what the APK itself says.
+VC="$(echo "$NAME_LINE" | sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
+VN="$(echo "$NAME_LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+[ -n "$VC" ] && [ -n "$VN" ] || { echo "FATAL: could not extract the version pair from the badging line"; exit 1; }
 echo "$BADGING" | grep -q "sdkVersion:'33'" || { echo "FATAL: minSdk != 33 (D60)"; exit 1; }
 if echo "$BADGING" | grep -q "android.permission.INTERNET"; then
   echo "FATAL: the INTERNET permission leaked into a production build (D9)"; exit 1
@@ -166,15 +174,15 @@ echo "APK: $APK_BYTES bytes; sha256 $APK_SHA256; signer $CERT_PREFIX"
 # ── 7. The facts file (the release + the ledgers ride these) ────────────────
 FACTS="packages/app/android/app/build/outputs/apk/apk-facts.json"
 mkdir -p "$(dirname "$FACTS")"
-python3 - "$APK" "$APK_BYTES" "$APK_SHA256" "$CERT_PREFIX" "$FACTS" <<'PY'
+python3 - "$APK" "$APK_BYTES" "$APK_SHA256" "$CERT_PREFIX" "$VC" "$VN" "$FACTS" <<'PY'
 import json, sys
-apk, size, sha, cert, out = sys.argv[1:6]
+apk, size, sha, cert, vc, vn, out = sys.argv[1:8]
 facts = {
   "path": apk,
   "bytes": int(size),
   "sha256": sha,
-  "versionName": "0.30.0",
-  "versionCode": 31,
+  "versionName": vn,
+  "versionCode": int(vc),
   "minSdk": 33,
   "abi": "arm64-v8a",
   "package": "app.clavis.mobile",
@@ -188,7 +196,7 @@ PY
 # ── 8. The owner's copy (local-box nicety; untracked, never committed) ─────
 OUT_DIR="${CLAVIS_OUT_DIR:-$REPO_ROOT/download}"
 if mkdir -p "$OUT_DIR" 2>/dev/null; then
-  cp "$APK" "$OUT_DIR/Clavis-v0.30.0.apk" || true
+  cp "$APK" "$OUT_DIR/Clavis-v0.30.1.apk" || true
   cp "$FACTS" "$OUT_DIR/apk-facts.json" || true
 fi
 

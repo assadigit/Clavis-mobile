@@ -2,6 +2,10 @@
 
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 
+## 2026-12-16 — session: §130 the owner's two-bug round's mobile half (verify-only + the 0.30.1/vc33 stamp — the lockstep pair with the desktop's v1.30.1)
+
+The desktop's two-bug round — the dead New menu (a React 19 real-webview event-ordering defect: the Menu component's portaled panel closed itself from `onClickCapture`, the flush unmounting the panel before the item's own onClick dispatched — every menu in the app was dead in the browser while jsdom stayed green) and the create form's missing full-screen + rich-text affordances (the Full-editor launch ungated from edit mode, flipping the SAME ItemEditor instance so the draft rides the flip; the NOTE now the RichTextEditor) — is entirely desktop-side; the phone verified clean, no change was needed. The stamp: **0.30.1/vc33/bn33** in the D52 five + build-all.sh's guards + the APK copy name. The round's one code-side change on this repo: **the facts-drift fix** — build-all.sh's apk-facts file now DERIVES its versionName/versionCode pair from the aapt badging line (the §129 stamp missed the pair: the shipped v0.30.0 facts said versionCode 31 against a correctly-built vc32 APK); the guards stay the refusal gate, the extracts only carry what the APK itself says. The recorded follow-up: the phone renders a formatted note as the raw stored string until its own rich-notes round (the desktop's plain-stays-plain rule keeps unformatted notes byte-exact plain on both platforms). release-v0.30.1.yml armed (the v0.30.0 copy's push trigger retired per the convention); the notes paste-ready at docs/releases/v0.30.1-release-notes.md. The flight: the caller's window.
+
 ## 2026-12-15 — session: §129 the PC polish round's mobile half (verify-only + the 0.30.0/vc32 stamp — the lockstep pair with the desktop's v1.30.0)
 
 

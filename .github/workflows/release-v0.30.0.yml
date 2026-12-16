@@ -28,12 +28,10 @@
 name: release-v0.30.0
 
 on:
+  # §130 (v0.30.1's arming): this copy's push trigger is RETIRED — a
+  # scripts/** push arms only the CURRENT release copy (v0.30.1); this one
+  # stays re-flyable from the Run button (idempotent after a success).
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.30.0.yml'
 
 permissions:
   contents: write
