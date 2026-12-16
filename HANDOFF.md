@@ -1,3 +1,11 @@
+## Session 2026-12-16 — §132 the persistence round's mobile half: 0.30.3/vc35 — the arming push flown, the runner's window this session's closeout
+
+**Goal:** the desktop's v1.30.3 persistence round (the tray ghost finished — the broadcast-reachable watch window, its real-broadcast test, the whole rebuild on the main thread — plus the build hand-over that lets a new download take over and the startup entry follow it; all desktop-side) riding its lockstep twin: the verify-only 0.30.3/vc35/bn35 stamp.
+
+**Status: the stamp + the workflow copy DONE at the working tree; the arming push is this session's flight.** The stamp: the D52 five (package.json, version.ts, app.config ×3) + build-all.sh's versionCode/versionName guards + the APK copy name; the facts pair stays badging-derived (§130's drift fix). The workflow: **release-v0.30.3.yml** the current copy (the §131 honest trigger spelling carried forward), the v0.30.2 copy's push trigger retired per the §129 convention (its idempotent no-op path proven by §130's re-flight). The desktop half is RELEASED (v1.30.3, Release 485227728, both artifacts byte-verified — the desktop repo's §132 record).
+
+---
+
 ## Session 2026-12-16 — §131 the boot round's mobile half: 0.30.2/vc34 RELEASED (the W8 lockstep pair CLOSED with the desktop's v1.30.2)
 
 **Goal:** the desktop's v1.30.2 boot round (the autostart tray ghost, fixed with a no-debounce TaskbarCreated watch + a serialized tray rebuild + a 30 s quiet-boot self-check — all desktop-side, the phone has no tray) riding its lockstep twin: the verify-only 0.30.2/vc34/bn34 stamp.

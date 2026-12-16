@@ -149,8 +149,8 @@ BADGING="$($BT/aapt dump badging "$APK")"
 echo "$BADGING" | grep "^package:" || true
 NAME_LINE="$(echo "$BADGING" | grep "^package:")"
 echo "$NAME_LINE" | grep -q "package: name='app.clavis.mobile'" || { echo "FATAL: wrong package id"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionCode='34'" || { echo "FATAL: versionCode != 34"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionName='0.30.2'" || { echo "FATAL: versionName != 0.30.2"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionCode='35'" || { echo "FATAL: versionCode != 34"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionName='0.30.3'" || { echo "FATAL: versionName != 0.30.3"; exit 1; }
 # §130 (the facts-drift fix): the facts file's version pair is DERIVED from
 # the badging line — never hardcoded again. The §129 stamp missed the pair;
 # the shipped v0.30.0 facts said versionCode 31 against a correctly-built
@@ -196,7 +196,7 @@ PY
 # ── 8. The owner's copy (local-box nicety; untracked, never committed) ─────
 OUT_DIR="${CLAVIS_OUT_DIR:-$REPO_ROOT/download}"
 if mkdir -p "$OUT_DIR" 2>/dev/null; then
-  cp "$APK" "$OUT_DIR/Clavis-v0.30.2.apk" || true
+  cp "$APK" "$OUT_DIR/Clavis-v0.30.3.apk" || true
   cp "$FACTS" "$OUT_DIR/apk-facts.json" || true
 fi
 

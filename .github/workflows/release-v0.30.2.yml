@@ -29,15 +29,10 @@ name: release-v0.30.2
 
 on:
   workflow_dispatch:
-  push:
-    # §131: the honest trigger. (The §130 record blamed a mangled
-    # filter spelling that the shell display layer had eaten — the
-    # pushed bytes were the list spelling all along; this comment
-    # replaces the stale §130 wording so the file says what it does.)
-    branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.30.2.yml'
+  # §132: the push trigger retired (the §129 convention — a scripts/**
+  # push arms only the CURRENT release copy, release-v0.30.3.yml; this
+  # historical copy stays re-flyable from the Run button, and its
+  # create-release step exits 0 as a no-op after a success).
 
 permissions:
   contents: write
