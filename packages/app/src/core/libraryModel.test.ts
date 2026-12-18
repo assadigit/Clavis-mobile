@@ -219,15 +219,25 @@ describe("§85 filterAndRank — the desktop's list pipeline", () => {
     expect(rows).toHaveLength(38);
   });
 
-  it("instant search matches the core's engine (query 'Prompt 3' → that row)", () => {
-    const rows = filterAndRank(model, { view: "all" }, "Prompt 3");
+  it("instant search matches the core's engine (query 'Prompt' → that row)", () => {
+    /* S9 (2026-12-18, the S2 §134 mirror): the old query 'Prompt 3' rode
+     * the 1-rune word "3" as a subsequence over "Prompt 3" — exactly the
+     * flood the short-word guard closes. The re-aimed query is a single
+     * guard-clearing word: "Prompt" (6 runes, the name prefix; §134's
+     * test-query seam — the arithmetic documented in the pin). */
+    const rows = filterAndRank(model, { view: "all" }, "Prompt");
     expect(rows.map((r) => r.name)).toContain("Prompt 3");
   });
 
-  it("search composes with the view filter (Projects + query '2' → Group 2)", () => {
-    const rows = filterAndRank(model, { view: "category", categoryId: "cat-proj" }, "Group 2");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.name).toBe("Group 2");
+  it("search composes with the view filter (Projects + query 'Group' → Group 2)", () => {
+    /* S9 re-aim: "2" (1 rune) is closed to subsequence matching — the old
+     * pin's fuzzy path. "Group" (5 runes) is a name prefix of "Group 2"
+     * (7 runes, 7 ≤ 20 coverage) — a guard-clearing word; all three of the
+     * Projects view's groups match, the arithmetic documented per §134's
+     * test-query seam. */
+    const rows = filterAndRank(model, { view: "category", categoryId: "cat-proj" }, "Group");
+    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => r.name)).toContain("Group 2");
   });
 });
 

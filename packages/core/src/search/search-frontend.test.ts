@@ -122,7 +122,10 @@ describe("searchEntries", () => {
   });
 
   it("matches name, key, note, category and tags (AND across words)", () => {
-    expect(searchEntries("github ci", entries())[0]?.id).toBe("i1"); // name + tag
+    /* S9 (2026-12-18, the S2 §134 mirror — the desktop's own re-aim): 1–2
+     * rune words match only as name prefixes — "ci" no longer matches the
+     * tag; the AND therefore fails for "github ci". */
+    expect(searchEntries("github ci", entries())).toHaveLength(0);
     expect(searchEntries("GITHUB_TOKEN", entries())[0]?.id).toBe("i1"); // key
     expect(searchEntries("graf", entries()).map((e) => e.id)).toContain("i2"); // note
     expect(searchEntries("@prompts", entries()).map((e) => e.id)).toEqual(["i3"]);

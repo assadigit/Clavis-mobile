@@ -18,7 +18,29 @@
  *    plain word. ALL tokens must match (AND).
  * 2. A plain word matches when it is a case-insensitive PREFIX of, or a
  *    fuzzy SUBSEQUENCE of, any of: name, key, note, category name, tag.
- *    ("ghtk" finds "GitHub token".)
+ *    ("ghtk" finds "GitHub token".) S9 (2026-12-18, the S2 §134 repair
+ *    mirrored from the desktop) adds the same three guards, symmetric with
+ *    the desktop's engine:
+ *      a. SHORT-WORD GUARD — a word of 1–2 runes matches only as a name
+ *         PREFIX (or an exact name); the subsequence tier and every other
+ *         metadata field are closed to it (a single letter was a
+ *         subsequence of nearly every row, so "f" matched everything and
+ *         the palette stopped being a filter).
+ *      b. COVERAGE FLOOR — a subsequence match must cover at least a
+ *         quarter of the field's runes (runes(field) ≤ 4 × runes(word));
+ *         "gh" inside "GitHub token" stops matching, "ghtk" still finds it.
+ *      c. CONTENT TOKEN RULE — a word matches an entry's CONTENT (value +
+ *         custom-field values + group document, the §126 W2 scope) only as
+ *         a TOKEN match: a case-insensitive prefix of a whole token, the
+ *         word as a whole run inside a larger token ("graf" inside
+ *         "FAKE-grafana-token"), or — for a separator-bearing word
+ *         ("prod-db-7") — an ordered segment walk over the token list. The
+ *         unbounded cross-token subsequence ("g"…"r"…"a"…"f" scattered
+ *         across a 400-rune document) is CLOSED. The deliberate asymmetry,
+ *         documented like the desktop's: a 1–2 rune word still CONTENT-
+ *         matches as a token prefix (content tokens are long,
+ *         "FAKE-ghp-…", so a 2-rune prefix is a meaningful filter there)
+ *         while staying closed on the metadata tier.
  * 3. Secret values are NEVER matched — they are not part of the index.
  * 4. Ranking: exact name match first, then name prefix, then anything
  *    else; within the same tier: pinned, then useCount, then lastUsedAt.
@@ -399,15 +421,96 @@ export function IsSubsequence(word: string, field: string): boolean {
 }
 
 /**
+ * S9 (2026-12-18): the two subsequence guards, mirrored from the desktop's
+ * S2 §134 repair (both mirrors' constants agree by documentation). Both are
+ * computed on runes, not bytes.
+ */
+export const SHORT_WORD_MAX = 2; // words of 1–2 runes: name prefix/exact only
+export const SUBSEQ_COVER_DIVISOR = 4; // subsequence must cover ≥ 1/4 of field runes
+
+/**
+ * S9: may `word` subsequence-match `field`? The short-word guard closes the
+ * fuzzy tier to 1–2 rune words entirely (they match only as a name
+ * prefix/exact — see wordTier), and the coverage floor demands the word
+ * cover at least a quarter of the field's runes (field ≤ 4 × word), so a
+ * 4-rune subsequence of a 400-rune document is not a match anyone asked
+ * for while "ghtk" still covers a third of "GitHub token".
+ */
+function subsequenceAllowed(word: string, field: string): boolean {
+  if ([...word].length <= SHORT_WORD_MAX) return false;
+  return [...field].length <= [...word].length * SUBSEQ_COVER_DIVISOR;
+}
+
+/**
+ * S9 (2026-12-18): the content token rule — the desktop Go engine's
+ * tokenMatch (search.go:272-307) mirrored. A word matches the lowercased
+ * content ONLY as a TOKEN match: a prefix of some token, the word as a whole
+ * run inside a larger token ("graf" inside "fake-grafana-token"), or — a
+ * word carrying its own separators ("prod-db-7") — its segments appear in
+ * order across the token list (each segment a token prefix/inner run).
+ * What never matches: a cross-token scatter ("proddb" over [prod db …],
+ * "g"…"r"…"a"…"f" across a 400-rune document) — the old unbounded
+ * subsequence rule this port closes.
+ *
+ * The separator set is the desktop's isContentSep verbatim: whitespace and
+ * the common field punctuation of URLs and KEY=value lines. Exported for the
+ * S9 parity pins (the ids-only envelope is SearchEntry.content — never a
+ * snippet; the function returns a boolean, the type is the proof).
+ */
+export function tokenMatch(word: string, lowerContent: string): boolean {
+  const toks = contentTokens(lowerContent);
+  if (toks.length === 0) {
+    return false;
+  }
+  for (const tok of toks) {
+    if (tok.startsWith(word)) {
+      return true; // prefix (covers equal)
+    }
+    const idx = tok.indexOf(word);
+    if (idx > 0 && idx + word.length < tok.length) {
+      return true; // the word as a whole run inside a larger token
+    }
+  }
+  // A word with separators: its segments must appear, in order, across the
+  // token list (each segment a token prefix/inner run — Go's strings.Contains).
+  const segs = contentTokens(word);
+  if (segs.length > 1) {
+    let segIdx = 0;
+    for (const tok of toks) {
+      const seg = segs[segIdx]!;
+      if (tok.startsWith(seg) || tok.includes(seg)) {
+        segIdx++;
+        if (segIdx === segs.length) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  // Single-segment word: NO further fallback. The token rule is deliberately
+  // strict (the S2 mandate): a token prefix, a whole run inside a larger
+  // token, or nothing.
+  return false;
+}
+
+/** The content separator set (Go's isContentSep, search.go:310-316). */
+const CONTENT_SEPS = " \t\n\r,;=./-_:@#()[]{}\"'!?&+~|<>*%";
+
+/** Splits content into tokens on the separator set (Go's FieldsFunc). */
+function contentTokens(text: string): string[] {
+  return text.split(new RegExp(`[${CONTENT_SEPS.replace(/[\\^\]-]/g, "\\$&")}]+`)).filter((t) => t !== "");
+}
+
+/**
  * wordTier: 0 = no match, 1 = fuzzy/other field, 2 = name prefix, 3 = exact
  * name. (search.go:125-149; the frontend twin search.ts:140-156 is
  * identical — the name is checked once more inside the tier-1 field list,
  * so a non-prefix subsequence of the name still matches at tier 1.)
  *
  * §126 W2: when the entry carries a content field (the full-content
- * scope, default OFF's index), it joins the TIER-1 field list — a value
- * hit ranks exactly like a note hit. Names keep their tiers 3/2; a
- * content hit can never outrank them.
+ * scope, default OFF's index), it matches under the S9 TOKEN RULE ONLY —
+ * a value hit ranks exactly like a note hit (tier 1). Names keep their
+ * tiers 3/2; a content hit can never outrank them.
  */
 function wordTier(word: string, e: SearchEntry): number {
   const name = e.name.toLowerCase();
@@ -417,6 +520,17 @@ function wordTier(word: string, e: SearchEntry): number {
   if (name.startsWith(word)) {
     return 2;
   }
+  /* S9 (2026-12-18) short-word guard: a 1–2 rune word matches ONLY as a
+   * name prefix or exact name — every other field is closed to it (a
+   * single letter used to subsequence-match nearly every row). The
+   * deliberate asymmetry: CONTENT still token-prefix-matches short words
+   * (content tokens are long, "FAKE-ghp-…" — a 2-rune prefix filters). */
+  if ([...word].length <= SHORT_WORD_MAX) {
+    if (e.content !== undefined && tokenMatch(word, e.content.toLowerCase())) {
+      return 1;
+    }
+    return 0;
+  }
   const fields = [
     name,
     e.key.toLowerCase(),
@@ -425,14 +539,20 @@ function wordTier(word: string, e: SearchEntry): number {
     ...e.tags.map((t) => t.toLowerCase()),
     // v1.17.0 §59: custom-field NAMES match like note; values never do.
     ...e.fieldNames.map((f) => f.toLowerCase()),
-    // §126 W2: the content field (present only on the full-vault index
-    // the toggle OFF builds) matches like note — tier 1 only.
-    ...(e.content !== undefined ? [e.content.toLowerCase()] : []),
   ];
   for (const f of fields) {
-    if (f.startsWith(word) || IsSubsequence(word, f)) {
+    if (f.startsWith(word)) {
       return 1;
     }
+    // S9: the fuzzy tier runs only through the coverage guard.
+    if (subsequenceAllowed(word, f) && IsSubsequence(word, f)) {
+      return 1;
+    }
+  }
+  // §126 W2 + S9: the content field matches under the token rule — tier 1
+  // only, never the scatter.
+  if (e.content !== undefined && tokenMatch(word, e.content.toLowerCase())) {
+    return 1;
   }
   return 0;
 }

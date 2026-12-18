@@ -79,9 +79,12 @@ describe("content index (§126 W2 — the toggle OFF, the default)", () => {
     });
     const e = BuildEntries(v, { content: true });
     expect(ids(Search("prod-db-7", e))).toEqual(["a"]);
-    // The tier-1 match machinery: prefix AND fuzzy subsequence both work.
-    expect(ids(Search("proddb", e))).toEqual(["a"]); // "proddb" IS a subsequence of the value (p…d…b in order)
-    expect(ids(Search("zzz", e))).toEqual([]); // no subsequence, no hit
+    // S9 (2026-12-18, the S2 §134 mirror): the cross-token scatter is
+    // CLOSED — "proddb" is not a token prefix, not a whole run inside one,
+    // not a segment walk; the old unbounded subsequence (this suite's own
+    // pre-S9 pin EXPECTED it) is gone.
+    expect(ids(Search("proddb", e))).toEqual([]);
+    expect(ids(Search("zzz", e))).toEqual([]); // no match, no hit
     expect(ids(Search("prod otherword", e))).toEqual([]); // two words, each must match
   });
 
@@ -152,12 +155,18 @@ describe("content index (§126 W2 — the toggle OFF, the default)", () => {
     expect(ids(Search("رمز", e))).toEqual(["fa1"]); // value prefix
   });
 
-  it("fuzzy subsequence works over content too (tier 1, like note)", () => {
+  it("the content token rule (S9 §134 mirror): a token prefix / whole run / segment walk — never a scatter", () => {
     const v = vault((vd) => {
       itemWith(vd, "fz", "Unrelated", "kentucky-fried-chicken");
     });
     const e = BuildEntries(v, { content: true });
-    expect(ids(Search("kfc", e))).toEqual(["fz"]); // k…f…c subsequence of the value
+    /* S9 (2026-12-18): "kfc" is a cross-token scatter over [kentucky fried
+     * chicken] — the pre-S9 fuzzy expectation is re-aimed to the token
+     * rule's verdict: closed. A separator-bearing word whose segments
+     * walk the tokens still matches. */
+    expect(ids(Search("kfc", e))).toEqual([]);
+    expect(ids(Search("kentucky-fried", e))).toEqual(["fz"]); // segments [kentucky, fried] walk the tokens
+    expect(ids(Search("fried", e))).toEqual(["fz"]); // a whole token
   });
 
   it("AND across words holds with content: both words must match somewhere", () => {

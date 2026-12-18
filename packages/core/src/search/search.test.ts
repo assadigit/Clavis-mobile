@@ -222,7 +222,14 @@ describe("search", () => {
     });
     const entries = BuildEntries(v);
     expect(ids(Search("expiry", entries)).length).toBe(1);
-    expect(ids(Search("ec", entries)).length).toBe(1);
+    /* S9 (2026-12-18, the S2 §134 mirror — the desktop's own re-aim):
+     * "ec" is a 2-rune word — the short-word guard closes the subsequence
+     * tier to it; it matches only as a name prefix/exact (it is neither
+     * for "Postal"). A 3+ rune word still fuzzies when it clears the
+     * coverage floor ("eiy" is a subsequence of "expiry city" and
+     * 11 ≤ 3×4, so it matches). */
+    expect(ids(Search("ec", entries)).length).toBe(0);
+    expect(ids(Search("eiy", entries)).length).toBe(1);
     expect(ids(Search("xyzzy", entries)).length).toBe(0);
   });
 });
