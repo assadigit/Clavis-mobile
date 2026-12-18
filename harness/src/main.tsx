@@ -78,6 +78,9 @@ function dispatchOf(service: Service) {
 const params = new URLSearchParams(window.location.search);
 const STAGE = params.get("stage") ?? "recent";
 const THEME = params.get("theme") === "dark" ? "dark" : "light";
+/** The editor stage's row (?item= — fake-item-4 default; fake-item-1 has NO
+ *  fields, the compact empty state's capture fixture). */
+const EDIT_ITEM = params.get("item") ?? "fake-item-4";
 
 function Harness() {
   const [dark, setDark] = useState(THEME === "dark");
@@ -155,7 +158,7 @@ function Harness() {
               />
             ) : STAGE === "editor" ? (
               <EditorSheet
-                target={{ mode: "editItem", row: rowById("fake-item-4") }}
+                target={{ mode: "editItem", row: rowById(EDIT_ITEM) }}
                 categories={model.categories}
                 dispatch={dispatch}
                 dark={dark}

@@ -201,6 +201,9 @@ export const faEditorFields: Widen<typeof editorFields> = {
    * noun. */
   pinned: "افزودن به علاقه‌مندی‌ها",
   customFields: "فیلدهای سفارشی",
+  /* S9 (2026-12-18, the desktop S7 §139 mirror): the compact empty state —
+   * one muted line (the G5 fa walk of the session's only new string). */
+  customFieldsNone: "بدون فیلد سفارشی",
   customFieldsHint: "در کپی گروه به‌صورت خط‌های FIELDNAME=value می‌نشینند",
   customFieldsEmpty: "هنوز فیلد سفارشی نیست — جفت‌هایی مانند City، PIN یا Expiry بیفزایید.",
   fieldName: "نام",

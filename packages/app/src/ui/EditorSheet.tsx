@@ -98,6 +98,21 @@ function FieldLabel({ children, hint }: { children: string; hint?: string }) {
   );
 }
 
+/* S9: the visibility disclosure's mode word — the dictionary's own level
+ * names (the desktop S6 collapsed row's "label · current mode" shape). */
+function modeWordOf(
+  level: VisibilityLevel,
+  words: { visibilityMasked: string; visibilityPartial: string; visibilityFull: string },
+): string {
+  if (level === "partial") {
+    return words.visibilityPartial;
+  }
+  if (level === "full") {
+    return words.visibilityFull;
+  }
+  return words.visibilityMasked;
+}
+
 const INPUT_CLASS =
   "min-h-11 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
 
@@ -195,6 +210,14 @@ export function EditorSheet({
    *  expansion. */
   const [noteOpen, setNoteOpen] = useState(() => initial.note !== "");
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  /* S9 (2026-12-18, the desktop S6 §138 mirror): the three-way visibility
+   * control hides behind a compact disclosure naming the current mode —
+   * collapsed by default on every mount (the MASTER-SPEC's "rarely used";
+   * the mode is always named in the collapsed row, so no information is
+   * hidden). Expanding shows the full radiogroup byte-identically — three
+   * radios, never a toggle; the draft write + the save patch's visibility
+   * path untouched. */
+  const [visibilityOpen, setVisibilityOpen] = useState(false);
 
   /* A4 (W5 §127): the newGroup create-mode toggle — the desktop's two
    * storage modes (§40), chosen at creation. "items" is the classic group
@@ -819,13 +842,18 @@ export function EditorSheet({
              * rows plus "+ Add field" (order = array order; drag-to-reorder
              * later). The VALUES arrived through the once-per-mount getValue
              * read (T3), never the state snapshot — the postal-code case:
-             * Name + Value + Key left empty, the fields carrying the rest. */}
+             * Name + Value + Key left empty, the fields carrying the rest.
+             * S9 (2026-12-18, the desktop S7 §139 mirror): the always-on
+             * FIELDNAME=value hint line retires; the empty state is ONE
+             * muted line (customFieldsNone, the session's only new string);
+             * the old verbose keys stay in the dictionary for the later
+             * sweep. */}
             {isItem ? (
               <View className="gap-2">
-                <FieldLabel hint={t.editorFields.customFieldsHint}>{t.editorFields.customFields}</FieldLabel>
+                <FieldLabel>{t.editorFields.customFields}</FieldLabel>
                 {fields.length === 0 ? (
                   <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-                    {t.editorFields.customFieldsEmpty}
+                    {t.editorFields.customFieldsNone}
                   </Text>
                 ) : (
                   fields.map((f, i) => (
@@ -914,51 +942,81 @@ export function EditorSheet({
               </View>
             )}
 
-            {/* §59 (Phase 2.5): the three-way visibility control — masked
-             * keeps today's rules, partial shows the gated last-4 hint,
-             * full shows the value in the open (the one envelope
-             * exception). showLast4 stays the master gate for hints; this
-             * never changes what is copied. The desktop's radiogroup,
-             * mobile-shaped (three buttons, role=radio). */}
+            {/* §59 (Phase 2.5) + S9 (2026-12-18, the desktop S6 §138 mirror):
+             * the three-way visibility control — masked keeps today's rules,
+             * partial shows the gated last-4 hint, full shows the value in
+             * the open (the one envelope exception). showLast4 stays the
+             * master gate for hints; this never changes what is copied.
+             * S9: the control rides behind a compact disclosure (the
+             * Advanced pattern) whose collapsed row names the label AND
+             * the current mode — one expansion for a rarely used setting;
+             * never a binary toggle. The desktop's radiogroup,
+             * mobile-shaped (three buttons, role=radio), byte-identical
+             * inside. */}
             {isItem ? (
               <View className="gap-2">
-                <FieldLabel>{t.editorFields.visibility}</FieldLabel>
-                <View className="flex-row gap-2">
-                  {(
-                    [
-                      { level: "masked", label: t.editorFields.visibilityMasked, note: t.editorFields.visibilityMaskedNote },
-                      { level: "partial", label: t.editorFields.visibilityPartial, note: t.editorFields.visibilityPartialNote },
-                      { level: "full", label: t.editorFields.visibilityFull, note: t.editorFields.visibilityFullNote },
-                    ] as const
-                  ).map((opt) => (
-                    <Pressable
-                      key={opt.level}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: visibility === opt.level }}
-                      accessibilityLabel={`${t.editorFields.visibility}: ${opt.label}`}
-                      onPress={() => setVisibility(opt.level)}
-                      className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
-                        visibility === opt.level
-                          ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
-                          : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
-                      }`}
-                    >
-                      <Text
-                        className={`text-base ${
-                          visibility === opt.level
-                            ? "font-medium text-brand dark:text-brand"
-                            : "text-ink dark:text-ink-night"
-                        }`}
-                      >
-                        {opt.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {visibility !== "masked" ? (
-                  <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-                    {visibility === "partial" ? t.editorFields.visibilityHintPartial : t.editorFields.visibilityHintFull}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.editorFields.visibility} · ${modeWordOf(visibility, t.editorFields)}`}
+                  accessibilityState={{ expanded: visibilityOpen }}
+                  onPress={() => setVisibilityOpen((v) => !v)}
+                  className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                >
+                  <Text className="text-base text-ink dark:text-ink-night">
+                    {t.editorFields.visibility} · {modeWordOf(visibility, t.editorFields)}
                   </Text>
+                  {visibilityOpen ? (
+                    <IcChevronDown
+                      className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                      accessibilityElementsHidden
+                    />
+                  ) : (
+                    <IcChevronRight
+                      className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                      accessibilityElementsHidden
+                    />
+                  )}
+                </Pressable>
+                {visibilityOpen ? (
+                  <>
+                    <View className="flex-row gap-2">
+                      {(
+                        [
+                          { level: "masked", label: t.editorFields.visibilityMasked, note: t.editorFields.visibilityMaskedNote },
+                          { level: "partial", label: t.editorFields.visibilityPartial, note: t.editorFields.visibilityPartialNote },
+                          { level: "full", label: t.editorFields.visibilityFull, note: t.editorFields.visibilityFullNote },
+                        ] as const
+                      ).map((opt) => (
+                        <Pressable
+                          key={opt.level}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: visibility === opt.level }}
+                          accessibilityLabel={`${t.editorFields.visibility}: ${opt.label}`}
+                          onPress={() => setVisibility(opt.level)}
+                          className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
+                            visibility === opt.level
+                              ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                              : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                          }`}
+                        >
+                          <Text
+                            className={`text-base ${
+                              visibility === opt.level
+                                ? "font-medium text-brand dark:text-brand"
+                                : "text-ink dark:text-ink-night"
+                            }`}
+                          >
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {visibility !== "masked" ? (
+                      <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+                        {visibility === "partial" ? t.editorFields.visibilityHintPartial : t.editorFields.visibilityHintFull}
+                      </Text>
+                    ) : null}
+                  </>
                 ) : null}
               </View>
             ) : null}

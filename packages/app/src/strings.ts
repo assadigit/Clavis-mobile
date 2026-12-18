@@ -233,6 +233,10 @@ export const editorFields = {
    * verbatim where the desktop has the words (the header, the add/remove
    * affordances, the empty hint); the a11y labels mobile-voiced. */
   customFields: "Custom fields",
+  /* S9 (2026-12-18, the desktop S7 §139 mirror — the session's only new
+   * string): the compact empty state, one muted line. The old verbose
+   * hint/empty keys stay in the dictionary for the later sweep. */
+  customFieldsNone: "No custom fields",
   customFieldsHint: "Ride the group copy as FIELDNAME=value lines",
   customFieldsEmpty: "No custom fields yet — add pairs like City, PIN or Expiry.",
   fieldName: "Name",
