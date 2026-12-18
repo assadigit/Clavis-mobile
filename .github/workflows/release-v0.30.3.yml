@@ -28,16 +28,13 @@
 
 name: release-v0.30.3
 
+# §133 S9 retires this copy's push trigger per the §129 convention (the
+# current copy — release-v0.31.0.yml — is the armed one; this historical
+# copy stays re-flyable from the Run button: its create-release step is
+# idempotent and a tag is never moved, so a re-flight is a no-op after a
+# success).
 on:
   workflow_dispatch:
-  push:
-    # §132: the honest trigger, the §131 spelling (the list form; the
-    # display-layer ghost that ate the brackets in §130's record is
-    # documented there).
-    branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.30.3.yml'
 
 permissions:
   contents: write
