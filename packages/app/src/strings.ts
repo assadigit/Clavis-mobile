@@ -235,10 +235,8 @@ export const editorFields = {
   customFields: "Custom fields",
   /* S9 (2026-12-18, the desktop S7 §139 mirror — the session's only new
    * string): the compact empty state, one muted line. The old verbose
-   * hint/empty keys stay in the dictionary for the later sweep. */
+   * hint/empty keys were removed by S10's sweep (2026-12-19). */
   customFieldsNone: "No custom fields",
-  customFieldsHint: "Ride the group copy as FIELDNAME=value lines",
-  customFieldsEmpty: "No custom fields yet — add pairs like City, PIN or Expiry.",
   fieldName: "Name",
   fieldNamePlaceholder: "Name — e.g. City",
   fieldValuePlaceholder: "Value",
