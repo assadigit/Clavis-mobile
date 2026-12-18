@@ -1,0 +1,44 @@
+/*
+ * harness/src/harness.css — the capture vehicle's stylesheet (dev-only).
+ *
+ * 1. Tailwind over the app's own class vocabulary (the tailwind.config.cjs
+ *    derives the theme from the same tokens as packages/app).
+ * 2. The Vazirmatn @font-face from the app's own bundled font — the AppText
+ *    family resolves on the web exactly as it does on the device.
+ * 3. The RN-web resets (their default) plus a hairline debug outline so the
+ *    VLM can see stage boundaries (commented out — off by default).
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/Vazirmatn-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/Vazirmatn-Medium.ttf") format("truetype");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/Vazirmatn-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* The browser fallback beside Vazirmatn: the device renders the same family
+ * natively; the web falls back through the system stack when a face misses. */
+body {
+  font-family: "Vazirmatn", "Roboto", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
