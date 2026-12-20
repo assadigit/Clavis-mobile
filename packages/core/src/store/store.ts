@@ -180,6 +180,8 @@ export interface NewItem {
   name?: string;
   /** Icon (§88): one emoji; "" = none. */
   icon?: string;
+  /** IconName (§135): a curated lucide name, stored verbatim; "" = none. */
+  iconName?: string;
   value?: string;
   key?: string;
   note?: string;
@@ -208,6 +210,8 @@ export interface ItemPatch {
   name?: string;
   /** Icon (§88): "" clears (the omitempty key drops from the file). */
   icon?: string;
+  /** IconName (§135): "" clears — the icon twin. */
+  iconName?: string;
   key?: string;
   value?: string;
   note?: string;
@@ -235,6 +239,8 @@ export interface NewGroup {
   name?: string;
   /** Icon (§88): one emoji; "" = none. */
   icon?: string;
+  /** IconName (§135): a curated lucide name, stored verbatim; "" = none. */
+  iconName?: string;
   categoryId?: string | null;
   tags?: string[];
   pinned?: boolean;
@@ -248,6 +254,8 @@ export interface GroupPatch {
   name?: string;
   /** Icon (§88): "" clears (the omitempty key drops from the file). */
   icon?: string;
+  /** IconName (§135): "" clears — the icon twin. */
+  iconName?: string;
   categoryId?: string | null;
   tags?: string[];
   pinned?: boolean;
@@ -1160,6 +1168,9 @@ export class Store {
       name: trimSpace(input.name ?? ""),
       // Icon (§88): omitempty — "" stays absent.
       icon: input.icon || undefined,
+      // IconName (§135, the desktop's v1.32.0 twin): omitempty — "" stays
+      // absent, verbatim in and out (the store never validates).
+      iconName: input.iconName || undefined,
       key: trimSpace(input.key ?? ""),
       value: input.value ?? "",
       note: input.note ?? "",
@@ -1232,6 +1243,9 @@ export class Store {
       name,
       // Icon (§88): omitempty — "" stays absent.
       icon: input.icon || undefined,
+      // IconName (§135, the desktop's v1.32.0 twin): omitempty — "" stays
+      // absent, verbatim in and out (the store never validates).
+      iconName: input.iconName || undefined,
       key: trimSpace(input.key ?? ""),
       value: input.value ?? "",
       note: input.note ?? "",
@@ -1401,6 +1415,9 @@ export class Store {
       name,
       // Icon (§88): omitempty — "" stays absent.
       icon: input.icon || undefined,
+      // IconName (§135, the desktop's v1.32.0 twin): omitempty — "" stays
+      // absent, verbatim in and out (the store never validates).
+      iconName: input.iconName || undefined,
       categoryId: categoryID,
       tags: cleanTags(input.tags ?? []),
       itemIds: itemIDs,
@@ -1442,6 +1459,9 @@ export class Store {
       name,
       // Icon (§88): omitempty — "" stays absent.
       icon: input.icon || undefined,
+      // IconName (§135, the desktop's v1.32.0 twin): omitempty — "" stays
+      // absent, verbatim in and out (the store never validates).
+      iconName: input.iconName || undefined,
       categoryId: categoryID,
       tags: cleanTags(input.tags ?? []),
       itemIds: [],
@@ -1505,6 +1525,9 @@ export class Store {
       name: trimSpace(input.name ?? ""),
       // Icon (§88): omitempty — "" stays absent.
       icon: input.icon || undefined,
+      // IconName (§135, the desktop's v1.32.0 twin): omitempty — "" stays
+      // absent, verbatim in and out (the store never validates).
+      iconName: input.iconName || undefined,
       categoryId: categoryID,
       tags: cleanTags(input.tags ?? []),
       itemIds: itemIDs,
@@ -1536,6 +1559,10 @@ export class Store {
     // Icon (§88): undefined keeps; "" clears (absent in the file).
     if (patch.icon !== undefined) {
       group.icon = patch.icon || undefined;
+    }
+    // IconName (§135): the icon twin — undefined keeps, "" clears.
+    if (patch.iconName !== undefined) {
+      group.iconName = patch.iconName || undefined;
     }
     if (patch.categoryId !== undefined && patch.categoryId !== null) {
       if (patch.categoryId === "") {
@@ -2774,6 +2801,10 @@ function applyItemPatch(item: Item, patch: ItemPatch): void {
   // Icon (§88): undefined keeps; "" clears (absent in the file).
   if (patch.icon !== undefined) {
     item.icon = patch.icon || undefined;
+  }
+  // IconName (§135): the icon twin — undefined keeps, "" clears.
+  if (patch.iconName !== undefined) {
+    item.iconName = patch.iconName || undefined;
   }
   if (patch.key !== undefined) {
     item.key = trimSpace(patch.key);

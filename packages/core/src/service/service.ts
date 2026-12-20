@@ -273,6 +273,9 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
       name: it.name,
       // Icon (§88): omitempty pass-through — absent stays absent.
       ...(it.icon ? { icon: it.icon } : {}),
+      // IconName (§135): the icon twin's pass-through — presentation data,
+      // never secret-class, emitted at the icon position (wire-key order).
+      ...(it.iconName ? { iconName: it.iconName } : {}),
       key: it.key,
       note: it.note,
       categoryId: it.categoryId,
@@ -319,6 +322,8 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
       name: g.name,
       // Icon (§88): omitempty pass-through — absent stays absent.
       ...(g.icon ? { icon: g.icon } : {}),
+      // IconName (§135): the icon twin's pass-through, at the icon position.
+      ...(g.iconName ? { iconName: g.iconName } : {}),
       categoryId: g.categoryId,
       tags: g.tags,
       itemIds: g.itemIds,
@@ -543,6 +548,7 @@ export class Service {
         const r = this.store.CreateItem({
           name: getStr(input, "name"),
           icon: getStr(input, "icon"), // §88
+          iconName: getStr(input, "iconName"), // §135 — the icon twin
           value: getStr(input, "value"),
           key: getStr(input, "key"),
           note: getStr(input, "note"),
@@ -564,6 +570,7 @@ export class Service {
         const r = this.store.UpdateItem(getStr(p, "id"), {
           name: strPtrOf(getStr(patch, "name"), jsonPresent(patch, "name")),
           icon: strPtrOf(getStr(patch, "icon"), jsonPresent(patch, "icon")), // §88
+          iconName: strPtrOf(getStr(patch, "iconName"), jsonPresent(patch, "iconName")), // §135 — "" clears
           key: strPtrOf(getStr(patch, "key"), jsonPresent(patch, "key")),
           value: strPtrOf(getStr(patch, "value"), jsonPresent(patch, "value")),
           note: strPtrOf(getStr(patch, "note"), jsonPresent(patch, "note")),
@@ -585,6 +592,7 @@ export class Service {
         const r = this.store.SplitItemForGroup(getStr(p, "id"), getStr(p, "groupId"), {
           name: strPtrOf(getStr(patch, "name"), jsonPresent(patch, "name")),
           icon: strPtrOf(getStr(patch, "icon"), jsonPresent(patch, "icon")), // §88
+          iconName: strPtrOf(getStr(patch, "iconName"), jsonPresent(patch, "iconName")), // §135 — "" clears
           key: strPtrOf(getStr(patch, "key"), jsonPresent(patch, "key")),
           value: strPtrOf(getStr(patch, "value"), jsonPresent(patch, "value")),
           note: strPtrOf(getStr(patch, "note"), jsonPresent(patch, "note")),
@@ -613,6 +621,7 @@ export class Service {
         const r = this.store.CreateGroup({
           name: getStr(input, "name"),
           icon: getStr(input, "icon"), // §88
+          iconName: getStr(input, "iconName"), // §135 — the icon twin
           categoryId: getStrPtr(input, "categoryId"),
           tags: getStrArr(input, "tags"),
           pinned: deref(getBool(input, "pinned")),
@@ -629,6 +638,7 @@ export class Service {
           {
             name: getStr(input, "name"),
             icon: getStr(input, "icon"), // §88
+            iconName: getStr(input, "iconName"), // §135 — the icon twin
             categoryId: getStrPtr(input, "categoryId"),
             tags: getStrArr(input, "tags"),
             pinned: deref(getBool(input, "pinned")),
@@ -648,6 +658,7 @@ export class Service {
           {
             name: getStr(input, "name"),
             icon: getStr(input, "icon"), // §88
+            iconName: getStr(input, "iconName"), // §135 — the icon twin
             categoryId: getStrPtr(input, "categoryId"),
             tags: getStrArr(input, "tags"),
             pinned: deref(getBool(input, "pinned")),
@@ -685,6 +696,7 @@ export class Service {
         const r = this.store.CreateItemInGroup(getStr(p, "groupId"), {
           name: getStr(input, "name"),
           icon: getStr(input, "icon"), // §88
+          iconName: getStr(input, "iconName"), // §135 — the icon twin
           value: getStr(input, "value"),
           key: getStr(input, "key"),
           note: getStr(input, "note"),
@@ -705,6 +717,7 @@ export class Service {
         const r = this.store.UpdateGroup(getStr(p, "id"), {
           name: strPtrOf(getStr(patch, "name"), jsonPresent(patch, "name")),
           icon: strPtrOf(getStr(patch, "icon"), jsonPresent(patch, "icon")), // §88
+          iconName: strPtrOf(getStr(patch, "iconName"), jsonPresent(patch, "iconName")), // §135 — "" clears
           categoryId: catPtrOf(patch),
           tags: tagsPtrOf(patch),
           pinned: getBool(patch, "pinned"),

@@ -13,7 +13,7 @@
  * used throughout:
  *
  *  - Go `*T` WITHOUT omitempty (categoryId, lastUsedAt, deletedAt,
- *    settings.managerBounds): nil ⇔ `null` — Go emits "key":null and so
+ *    settings.managerBounds): nil ⇔ `null` — Go emits `"key":null` and so
  *    does JSON.stringify.
  *  - Go `*T` / zero value WITH omitempty (Category.parentId, Category.pinned,
  *    Item.shared, Group.mode, Group.document, Group.isSecret): zero ⇔ key
