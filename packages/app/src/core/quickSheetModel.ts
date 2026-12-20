@@ -48,6 +48,9 @@ export interface QuickRow {
   readonly name: string;
   /** §88: the owner-picked emoji icon ("" = the type glyph shows). */
   readonly icon: string;
+  /** §135: the desktop-picked lucide name ("" = none — falls through the
+   *  tile's chain). */
+  readonly iconName: string;
   /** The single-line muted meta (category · tags / the member's dotenv key). */
   readonly meta: string;
   /** The right-aligned preview: a secret's masked hint, counts, or stats. */
@@ -124,6 +127,7 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
       id: entry.id,
       name: entry.name,
       icon: "",
+      iconName: "",
       meta: "folder",
       preview: `${cat?.entryCount ?? 0} ${cat?.entryCount === 1 ? "entry" : "entries"}`,
       isSecret: false,
@@ -142,6 +146,7 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
       id: entry.id,
       name,
       icon: g?.icon ?? "",
+      iconName: g?.iconName ?? "",
       meta,
       isSecret: g?.isSecret ?? false,
       isDocument: g?.isDocument ?? false,
@@ -155,6 +160,7 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
     id: entry.id,
     name,
     icon: row?.icon ?? "",
+    iconName: row?.iconName ?? "",
     meta,
     isSecret: row?.isSecret ?? false,
     isDocument: false,
@@ -258,6 +264,7 @@ export function buildQuickDrillRows(model: LibraryModel, loc: QuickLoc, query: s
         id: entry.id,
         name: row.name,
         icon: row.icon,
+        iconName: row.iconName,
         meta: keyById.get(entry.id) ?? row.key,
         preview: rowPreview(row),
         isSecret: row.isSecret,

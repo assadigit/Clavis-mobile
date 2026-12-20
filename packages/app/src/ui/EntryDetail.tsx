@@ -969,7 +969,7 @@ export function GroupDetail({
             onPress={() => onOpenItem(member.id)}
             className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
-            <EntryTile kind={member.kind} isSecret={member.isSecret} icon={member.icon} />
+            <EntryTile kind={member.kind} isSecret={member.isSecret} icon={member.icon} iconName={member.iconName} />
             <View className="min-w-0 flex-1 gap-1">
               <Text numberOfLines={1} className="text-base text-ink dark:text-ink-night">
                 {member.name}

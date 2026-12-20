@@ -1,0 +1,196 @@
+/**
+ * §135 — the app half's own suite (the iconName catch-up round's M2),
+ * NODE-PURE under the §110 discipline (no react-native imports — the
+ * fa-seam expo-secure-store precedent mocks the ONE native seam the pack
+ * rides, react-native-svg, which the lucide deep modules import at module
+ * scope): the pack's curation invariants, the render gate, the EntryTile
+ * chain's wiring, every row consumer, the picker chrome, the editor's
+ * draft + save seams, and the seeded strings. What a device render would
+ * show is asserted at the seam; the harness + the device checklist carry
+ * the visual check.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+
+/* The lucide deep modules import react-native-svg at module scope — the
+ * node-pure suite mocks the native seam (the fa-seam precedent). */
+vi.mock("react-native-svg", () => ({ Svg: () => null }));
+
+import { ICON_CATEGORIES, ICON_NAME_SET, resolveIconComponent } from "../ui/icon-pack";
+import {
+  createDraft,
+  groupEditDraft,
+  isDraftDirty,
+  itemEditDraft,
+  type EditSource,
+} from "./editorGuard";
+import { appStringsFor } from "../strings";
+
+function src(...parts: string[]): string {
+  return readFileSync(join(...parts), "utf8");
+}
+
+const row = (over: Partial<EditSource> = {}): EditSource => ({
+  name: "GitHub token",
+  icon: "",
+  iconName: "",
+  key: "GITHUB_TOKEN",
+  categoryId: "cat-1",
+  tags: ["deploy"],
+  isSecret: true,
+  pinned: false,
+  note: "",
+  visibility: "",
+  ...over,
+});
+
+describe("§135 the pack (the desktop's 142, verbatim)", () => {
+  it("ten categories, 142 names, every name in exactly one home", () => {
+    expect(ICON_CATEGORIES.length).toBe(10);
+    const seen = new Map<string, string>();
+    for (const c of ICON_CATEGORIES) {
+      for (const n of c.icons) {
+        expect(seen.has(n)).toBe(false); // one icon, one home
+        seen.set(n, c.id);
+      }
+    }
+    expect(seen.size).toBe(142);
+    expect(ICON_NAME_SET.size).toBe(142);
+  });
+
+  it("the category sizes are the desktop's own (curation parity, not a second opinion)", () => {
+    const sizes = Object.fromEntries(ICON_CATEGORIES.map((c) => [c.id, c.icons.length]));
+    expect(sizes).toEqual({
+      food: 16,
+      tech: 17,
+      work: 15,
+      home: 14,
+      travel: 14,
+      money: 12,
+      people: 14,
+      nature: 14,
+      health: 12,
+      symbols: 14,
+    });
+  });
+
+  it("the gate: pack names resolve, stray/empty/absent names never do", () => {
+    expect(resolveIconComponent("Utensils")).toBeDefined();
+    expect(resolveIconComponent("Github")).toBeDefined();
+    expect(resolveIconComponent("NotALucideName")).toBeUndefined();
+    expect(resolveIconComponent("")).toBeUndefined();
+    expect(resolveIconComponent(undefined)).toBeUndefined();
+    // The set agrees with the resolver on both sides of the gate.
+    expect(ICON_NAME_SET.has("Utensils")).toBe(true);
+    expect(ICON_NAME_SET.has("NotALucideName")).toBe(false);
+  });
+});
+
+describe("§135 the render chain (EntryTile: iconName → emoji → type glyph)", () => {
+  const typeGlyph = src("packages/app/src/ui/TypeGlyph.tsx");
+
+  it("EntryTile carries the iconName prop and gates it through resolveIconGlyph", () => {
+    expect(typeGlyph).toContain("iconName?: string");
+    expect(typeGlyph).toContain("const mark = resolveIconGlyph(iconName);");
+  });
+
+  it("the chain order: the pack mark FIRST, then the §88 emoji, then the type glyph", () => {
+    const markAt = typeGlyph.indexOf("mark !== undefined ?");
+    const emojiAt = typeGlyph.indexOf("icon !== undefined && icon !== \"\"");
+    const glyphAt = typeGlyph.indexOf("<TypeGlyph kind={glyph} large={large} />");
+    expect(markAt).toBeGreaterThanOrEqual(0);
+    expect(emojiAt).toBeGreaterThan(markAt);
+    expect(glyphAt).toBeGreaterThan(emojiAt);
+  });
+
+  it("every EntryTile consumer that passes an icon passes iconName (the wiring scan)", () => {
+    const consumers = [
+      "packages/app/src/ui/EntryRow.tsx",
+      "packages/app/src/ui/QuickSheet.tsx",
+      "packages/app/src/ui/TrashView.tsx",
+      "packages/app/src/ui/EntryDetail.tsx",
+      "packages/app/src/ui/ActionCard.tsx",
+    ];
+    for (const file of consumers) {
+      const text = src(file);
+      const tiles = text.match(/<EntryTile[\s\S]*?\/>/g) ?? [];
+      expect(tiles.length).toBeGreaterThan(0);
+      for (const tile of tiles) {
+        if (tile.includes("icon={")) {
+          expect(tile).toContain("iconName=");
+        }
+      }
+    }
+    // The static category tiles stay glyph-only (categories have no icon
+    // — the desktop's own rule).
+    for (const file of ["packages/app/src/ui/NewSheet.tsx", "packages/app/src/ui/TreeList.tsx"]) {
+      const text = src(file);
+      const tiles = text.match(/<EntryTile[\s\S]*?\/>/g) ?? [];
+      for (const tile of tiles) {
+        expect(tile.includes("icon={")).toBe(false);
+      }
+    }
+  });
+});
+
+describe("§135 the picker chrome (IconPickerLevel)", () => {
+  const picker = src("packages/app/src/ui/IconPickerLevel.tsx");
+
+  it("the search spans the WHOLE pack (the desktop's own rule); a tab is the browse view", () => {
+    expect(picker).toContain("for (const c of ICON_CATEGORIES) for (const n of c.icons) all.push(n)");
+    expect(picker).toContain("ICON_CATEGORIES[tab]?.icons ?? []");
+  });
+
+  it("tapping a tab clears the query; the clear row and the no-match sentence ride the dictionary", () => {
+    expect(picker).toContain("setTab(index);");
+    expect(picker).toContain("setQuery(\"\");");
+    expect(picker).toContain("t.iconPicker.clear");
+    expect(picker).toContain("t.iconPicker.noMatch(query.trim())");
+    // The cells' a11y labels read the lucide export name — data, in every locale.
+    expect(picker).toContain("accessibilityLabel={item}");
+  });
+});
+
+describe("§135 the editor seam (the draft + every save path)", () => {
+  it("the draft constructors seed iconName (empty = none) and the guard hears a change", () => {
+    expect(createDraft().iconName).toBe("");
+    const item = itemEditDraft(row({ iconName: "Star" }), "", []);
+    expect(item.iconName).toBe("Star");
+    const group = groupEditDraft(row({ iconName: "Rocket" }));
+    expect(group.iconName).toBe("Rocket");
+    // An iconName-only change is dirty.
+    expect(isDraftDirty(item, { ...item, iconName: "Zap" })).toBe(true);
+    expect(isDraftDirty(item, { ...item, iconName: "" })).toBe(true);
+    expect(isDraftDirty(item, item)).toBe(false);
+  });
+
+  it("the save paths: every dispatch payload that spreads iconPatch spreads iconNamePatch", () => {
+    const sheet = src("packages/app/src/ui/EditorSheet.tsx");
+    expect(sheet).toContain("const iconNamePatch = { iconName };");
+    const iconSpreads = sheet.match(/\.\.\.iconPatch,/g)?.length ?? 0;
+    const nameSpreads = sheet.match(/\.\.\.iconNamePatch,/g)?.length ?? 0;
+    expect(iconSpreads).toBe(7); // createItem, editItem, newMember, doc, env, plain group, editGroup
+    expect(nameSpreads).toBe(iconSpreads);
+  });
+
+  it("the lucide trigger rides the Advanced section with its OWN label (the pickTitle discipline)", () => {
+    const sheet = src("packages/app/src/ui/EditorSheet.tsx");
+    expect(sheet).toContain("accessibilityLabel={t.iconPicker.pickTitle}");
+    expect(sheet).toContain("setIconNamePickerOpen(true)");
+  });
+});
+
+describe("§135 the seeded strings (the desktop's translations, both clients)", () => {
+  it("the iconPicker block speaks with the desktop's own voice, en + fa", () => {
+    const en = appStringsFor("en").iconPicker;
+    const fa = appStringsFor("fa").iconPicker;
+    expect(en.pickTitle).toBe("Pick an icon");
+    expect(en.noMatch("zap")).toContain("zap");
+    expect(fa.pickTitle).toBe("انتخاب نماد");
+    expect(fa.clear).toBe("برداشتن نماد");
+    // The trigger labels stay distinct for screen readers (en AND fa).
+    expect(en.pickTitle).not.toBe("Icon");
+    expect(fa.pickTitle).not.toBe("نماد");
+  });
+});

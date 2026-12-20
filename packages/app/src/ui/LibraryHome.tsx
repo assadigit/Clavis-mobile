@@ -799,6 +799,7 @@ export function LibraryHome({
             isSecret={actionRow.isSecret}
             isDocument={actionRow.isDocument}
             icon={actionRow.icon}
+            iconName={actionRow.iconName}
             name={actionRow.name}
           />
           <View className="pb-2">

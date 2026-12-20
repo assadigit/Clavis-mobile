@@ -39,6 +39,8 @@ export interface EditorDraft {
   readonly name: string;
   /** §88: the owner-picked emoji ("" = none). */
   readonly icon: string;
+  /** §135: the desktop-picked lucide name ("" = none — the icon twin). */
+  readonly iconName: string;
   /** Item-only ("" when the target has no key field). */
   readonly key: string;
   /** The item's value (editItem only — fetched on demand, T3). */
@@ -62,6 +64,8 @@ export interface EditorDraft {
 export interface EditSource {
   readonly name: string;
   readonly icon: string;
+  /** §135: the desktop-picked lucide name ("" = none). */
+  readonly iconName: string;
   readonly key: string;
   readonly categoryId: string | null;
   readonly tags: ReadonlyArray<string>;
@@ -80,6 +84,7 @@ export function createDraft(): EditorDraft {
   return {
     name: "",
     icon: "",
+    iconName: "",
     key: "",
     value: "",
     note: "",
@@ -104,6 +109,7 @@ export function itemEditDraft(
   return {
     name: source.name,
     icon: source.icon,
+    iconName: source.iconName,
     key: source.key,
     value: fetchedValue,
     note: source.note,
@@ -129,6 +135,7 @@ export function groupEditDraft(source: EditSource): EditorDraft {
   return {
     name: source.name,
     icon: source.icon,
+    iconName: source.iconName,
     key: "",
     value: "",
     note: "",
@@ -150,6 +157,7 @@ export function isDraftDirty(initial: EditorDraft, current: EditorDraft): boolea
   return (
     initial.name !== current.name ||
     initial.icon !== current.icon ||
+    initial.iconName !== current.iconName ||
     initial.key !== current.key ||
     initial.value !== current.value ||
     initial.note !== current.note ||

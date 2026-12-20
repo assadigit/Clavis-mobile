@@ -47,6 +47,7 @@ import type {
   editorFields,
   editorToasts,
   emojiPicker,
+  iconPicker,
   settingsContent,
   favorites,
   recentView,
@@ -246,6 +247,31 @@ export const faEmojiPicker: Widen<typeof emojiPicker> = {
   title: "انتخاب آیکون",
   none: "بدون آیکون",
   noneHint: "نشان نوع می‌ماند",
+};
+
+/* ── the curated icon picker (§135 — the desktop's own fa translations,
+     one voice both clients; the icon NAMES stay lucide's English export
+   names — data, never localized) ── */
+export const faIconPicker: Widen<typeof iconPicker> = {
+  title: "نماد",
+  pickTitle: "انتخاب نماد",
+  pickerAria: "انتخابگر نماد",
+  searchAria: "جستجوی نمادها با نام",
+  searchPlaceholder: "جستجوی نمادها…",
+  categoriesAria: "دسته‌های نماد",
+  resultsAria: "نتیجه‌های جستجوی نماد",
+  noMatch: (query: string) => `نمادی با «${query}» مطابق نیست.`,
+  clear: "برداشتن نماد",
+  catFood: "خوراک و نوشیدنی",
+  catTech: "فناوری",
+  catWork: "کار",
+  catHome: "خانه",
+  catTravel: "سفر",
+  catMoney: "پول",
+  catPeople: "مردم",
+  catNature: "طبیعت",
+  catHealth: "سلامت",
+  catSymbols: "نشانه‌ها",
 };
 
 /* ── the Settings surfaces beyond the chrome ── */

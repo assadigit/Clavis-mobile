@@ -67,8 +67,10 @@ import X from "lucide-react-native/dist/esm/icons/x";
 /** The Lucide ↔ NativeWind bridge: a className's resolved style becomes
  *  the icon's `size` (width/height) and stroke `color`. Registered once
  *  per mark, HERE — every icon the app renders flows through this module,
- *  so the bridge is one seam, greppable, not fifteen. */
-function withClasses(Icon: LucideIcon) {
+ *  so the bridge is one seam, greppable, not fifteen. §135 exports it for
+ *  ONE consumer: TypeGlyph bridges the icon pack's 142 marks through this
+ *  same seam at its own module scope (the pack lives in icon-pack.ts). */
+export function withClasses(Icon: LucideIcon) {
   return cssInterop(Icon, {
     className: {
       target: "style",

@@ -423,6 +423,7 @@ export function QuickSheet({
                   isSecret={actionRow.isSecret}
                   isDocument={actionRow.isDocument}
                   icon={actionRow.icon}
+                  iconName={actionRow.iconName}
                   name={actionRow.name}
                 />
                 <View className="pb-2">
@@ -534,7 +535,7 @@ function SheetRow({
       onLongPress={onLongPress}
       className="min-h-11 flex-row items-center gap-2 rounded-lg px-3 active:opacity-80"
     >
-      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} iconName={row.iconName} />
       <View className="h-11 min-w-0 flex-1 flex-row items-center gap-2">
         {row.pinned ? <PinGlyph active /> : null}
         <Text numberOfLines={1} className="flex-shrink text-sm font-medium text-ink dark:text-ink-night">

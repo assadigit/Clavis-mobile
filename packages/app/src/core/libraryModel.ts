@@ -42,6 +42,9 @@ export interface LibraryRow {
   readonly name: string;
   /** §88: the owner-picked emoji icon ("" = none — the type glyph shows). */
   readonly icon: string;
+  /** §135: the desktop-picked lucide name ("" = none — unknown names fall
+   *  through EntryTile's chain; the vault stores them verbatim). */
+  readonly iconName: string;
   /** The item's key label ("" for groups). */
   readonly key: string;
   readonly categoryId: string | null;
@@ -139,6 +142,9 @@ export interface TrashRow {
   readonly name: string;
   /** §88: the owner-picked emoji icon ("" = none — the type glyph shows). */
   readonly icon: string;
+  /** §135: the desktop-picked lucide name ("" = none — falls through the
+   *  tile's chain). */
+  readonly iconName: string;
   readonly isSecret: boolean;
   /** §111: a document group shows the document glyph, not the group's. */
   readonly isDocument: boolean;
@@ -255,6 +261,7 @@ function buildTrashRows(
         id: it.id,
         name: it.name,
         icon: it.icon ?? "",
+        iconName: it.iconName ?? "",
         isSecret: it.isSecret,
         isDocument: false,
         deletedAt: it.deletedAt,
@@ -269,6 +276,7 @@ function buildTrashRows(
         id: g.id,
         name: g.name,
         icon: g.icon ?? "",
+        iconName: g.iconName ?? "",
         isSecret: g.isSecret === true,
         isDocument: isDoc(g),
         deletedAt: g.deletedAt,
@@ -314,6 +322,7 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         id: it.id,
         name: it.name,
         icon: it.icon ?? "",
+        iconName: it.iconName ?? "",
         key: it.key,
         categoryId: it.categoryId ?? null,
         categoryName: categoryNameOf(it.categoryId ?? null, names),
@@ -348,6 +357,7 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         id: g.id,
         name: g.name,
         icon: g.icon ?? "",
+        iconName: g.iconName ?? "",
         key: "",
         categoryId: g.categoryId ?? null,
         categoryName: categoryNameOf(g.categoryId ?? null, names),

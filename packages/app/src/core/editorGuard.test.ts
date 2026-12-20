@@ -44,6 +44,7 @@ function row(over: Partial<EditSource> = {}): EditSource {
   return {
     name: "GitHub token",
     icon: "",
+    iconName: "",
     key: "GITHUB_TOKEN",
     categoryId: "cat-1",
     tags: ["deploy", "work"],
@@ -63,6 +64,7 @@ describe("§114 the draft constructors", () => {
     expect(d).toEqual({
       name: "",
       icon: "",
+      iconName: "",
       key: "",
       value: "",
       note: "",

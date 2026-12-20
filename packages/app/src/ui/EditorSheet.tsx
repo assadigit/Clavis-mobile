@@ -44,6 +44,7 @@ import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { ParseCredentialBlock } from "@clavis/core";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EmojiPickerLevel } from "./EmojiPicker";
+import { IconPickerLevel } from "./IconPickerLevel";
 import { EnvPastePreview } from "./EnvPastePreview";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
 import {
@@ -58,7 +59,7 @@ import {
   type VisibilityLevel,
 } from "../core/editorGuard";
 import type { DispatchFn } from "./EntryDetail";
-import { EntryTile } from "./TypeGlyph";
+import { EntryTile, resolveIconGlyph } from "./TypeGlyph";
 import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcFileText, IcKey, IcPlus, IcStickyNote, IcX } from "./icons";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
@@ -185,6 +186,10 @@ export function EditorSheet({
   /* §88: the owner-picked emoji ("" = none — the type glyph). */
   const [icon, setIcon] = useState(() => initial.icon);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  /* §135: the desktop-picked lucide name ("" = none — it renders AHEAD of
+   *  the emoji in EntryTile's chain; unknown names still ride the vault). */
+  const [iconName, setIconName] = useState(() => initial.iconName);
+  const [iconNamePickerOpen, setIconNamePickerOpen] = useState(false);
   /* §122: the Key FIELD is retired from the item form (the owner's
    *  simplification — the NAME=value group-copy stays a group-side
    *  concept the item form never owned). The draft still seeds and SAVES
@@ -246,6 +251,7 @@ export function EditorSheet({
   const draft: EditorDraft = {
     name,
     icon,
+    iconName,
     key: initial.key,
     value,
     note,
@@ -399,6 +405,7 @@ export function EditorSheet({
     const catPatch = { categoryId: categoryId ?? "" };
     const tags = parseTags(tagsText);
     const iconPatch = { icon }; // §88: "" clears (the key drops from the file)
+    const iconNamePatch = { iconName }; // §135: the icon twin — "" clears
     const fieldsPayload = fields
       .map((f) => ({ name: f.name.trim(), value: f.value }))
       .filter((f) => f.name !== "" || f.value !== "");
@@ -408,7 +415,7 @@ export function EditorSheet({
         return dispatch("createItem", {
           input: {
             name: name.trim(),
-            ...iconPatch,
+            ...iconPatch, ...iconNamePatch,
             value,
             key: initial.key, // §122: no field — the stored key rides verbatim
             note,
@@ -425,7 +432,7 @@ export function EditorSheet({
           id: target.row.id,
           patch: {
             name: name.trim(),
-            ...iconPatch,
+            ...iconPatch, ...iconNamePatch,
             value,
             key: initial.key, // §122: no field — the stored key rides verbatim
             note,
@@ -442,7 +449,7 @@ export function EditorSheet({
           groupId: target.groupId,
           input: {
             name: name.trim(),
-            ...iconPatch,
+            ...iconPatch, ...iconNamePatch,
             value,
             key: initial.key, // §122: no field — the stored key rides verbatim
             note,
@@ -467,21 +474,21 @@ export function EditorSheet({
            * hardcodes false — the group is born unmasked, the first edit
            * can secret it. */
           return dispatch("createGroupFromDoc", {
-            input: { name: name.trim(), ...iconPatch, ...cat, tags, pinned, isSecret: false, text: docText },
+            input: { name: name.trim(), ...iconPatch, ...iconNamePatch, ...cat, tags, pinned, isSecret: false, text: docText },
           });
         }
         if (envText.trim() !== "") {
           return dispatch("createGroupFromEnv", {
-            input: { name: name.trim(), ...iconPatch, ...cat, tags, pinned, text: envText.trim() },
+            input: { name: name.trim(), ...iconPatch, ...iconNamePatch, ...cat, tags, pinned, text: envText.trim() },
           });
         }
         return dispatch("createGroup", {
-          input: { name: name.trim(), ...iconPatch, ...cat, tags, pinned, itemIds: [] },
+          input: { name: name.trim(), ...iconPatch, ...iconNamePatch, ...cat, tags, pinned, itemIds: [] },
         });
       case "editGroup":
         return dispatch("updateGroup", {
           id: target.row.id,
-          patch: { name: name.trim(), ...iconPatch, ...catPatch, tags, pinned },
+          patch: { name: name.trim(), ...iconPatch, ...iconNamePatch, ...catPatch, tags, pinned },
         });
       case "newFolder":
         return dispatch("createCategory", { name: name.trim() });
@@ -545,6 +552,22 @@ export function EditorSheet({
               setPickerOpen(false);
             }}
             onBack={() => setPickerOpen(false)}
+          />
+        ) : iconNamePickerOpen ? (
+          /* §135: the lucide level — the desktop's curated pack, the same
+           *  in-sheet swap; the picked name lands in the iconName state
+           *  (it renders AHEAD of the emoji in EntryTile's chain). */
+          <IconPickerLevel
+            selected={iconName}
+            onPick={(name) => {
+              setIconName(name);
+              setIconNamePickerOpen(false);
+            }}
+            onClear={() => {
+              setIconName("");
+              setIconNamePickerOpen(false);
+            }}
+            onBack={() => setIconNamePickerOpen(false)}
           />
         ) : iconPickerOpen ? (
           /* §88: the emoji level — an in-sheet swap exactly like the
@@ -796,6 +819,40 @@ export function EditorSheet({
                             {t.editorFields.iconChangeHint}
                           </Text>
                         )}
+                        <IcChevronRight
+                          className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                          accessibilityElementsHidden
+                        />
+                      </Pressable>
+                    </View>
+
+                    {/* §135: the lucide mark — the desktop's curated pack,
+                     *  its own trigger BESIDE the emoji trigger (two
+                     *  distinct labels, the desktop's pickTitle discipline
+                     *  — the two icon-only rows never collide for screen
+                     *  readers). The picked name renders AHEAD of the
+                     *  emoji in EntryTile's chain. */}
+                    <View className="gap-2">
+                      <FieldLabel>{t.iconPicker.pickTitle}</FieldLabel>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t.iconPicker.pickTitle}
+                        onPress={() => setIconNamePickerOpen(true)}
+                        className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
+                      >
+                        {(() => {
+                          const Mark = resolveIconGlyph(iconName);
+                          return Mark !== undefined ? (
+                            <Mark
+                              className="h-5 w-5 text-brand dark:text-brandNight"
+                              accessibilityElementsHidden
+                            />
+                          ) : (
+                            <Text className="text-base text-ink-muted dark:text-ink-muted-night">
+                              {iconName !== "" ? iconName : t.iconPicker.searchPlaceholder}
+                            </Text>
+                          );
+                        })()}
                         <IcChevronRight
                           className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
                           accessibilityElementsHidden

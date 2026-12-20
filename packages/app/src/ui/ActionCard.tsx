@@ -24,6 +24,7 @@ export function ActionCardHeader({
   isSecret,
   isDocument,
   icon,
+  iconName,
   name,
 }: {
   kind: "item" | "group" | "category";
@@ -31,11 +32,13 @@ export function ActionCardHeader({
   /** §111.3: a document group shows the document glyph. */
   isDocument?: boolean;
   icon: string;
+  /** §135: the desktop-picked lucide name ("" = none). */
+  iconName?: string;
   name: string;
 }) {
   return (
     <View className="flex-row items-center gap-3 border-b border-line px-4 py-3 dark:border-line-night">
-      <EntryTile kind={kind} isSecret={isSecret} isDocument={isDocument} icon={icon} />
+      <EntryTile kind={kind} isSecret={isSecret} isDocument={isDocument} icon={icon} iconName={iconName} />
       <Text numberOfLines={1} className="flex-1 text-base font-semibold text-ink dark:text-ink-night">
         {name}
       </Text>

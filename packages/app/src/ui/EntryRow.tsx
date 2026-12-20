@@ -89,7 +89,7 @@ export function EntryRow({
       style={padLeft ? { paddingStart: padLeft } : undefined}
     >
       {leading}
-      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} iconName={row.iconName} />
       <View className="min-w-0 flex-1 gap-1" style={dimmed ? { opacity: 0.6 } : undefined}>
         <View className="flex-row items-center gap-1.5">
           {row.pinned ? (

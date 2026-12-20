@@ -43,9 +43,31 @@ import {
   IcLayers,
   IcPin,
   IcSearch,
+  withClasses,
 } from "./icons";
+import { ICON_LOOKUP, ICON_NAME_SET, resolveIconComponent } from "./icon-pack";
 
 export type GlyphKind = "secret" | "text" | "group" | "document" | "folder";
+
+/* §135 (the desktop's catch-up round): the pack's 142 marks, bridged
+ * through the ONE cssInterop seam at module scope — exactly like every
+ * Ic* mark above (className → size + the stroke color pair). */
+type BridgedIcon = ReturnType<typeof withClasses>;
+const ICON_GLYPHS = new Map<string, BridgedIcon>(
+  [...ICON_NAME_SET].map((name) => [name, withClasses(ICON_LOOKUP.get(name)!)] as const),
+);
+
+/**
+ * §135 (the desktop's icons.tsx shape): resolve a stored iconName to its
+ * BRIDGED lucide mark through the validation set — the ONLY render gate
+ * (a name outside the pack answers undefined, so the caller renders the
+ * next step in its chain; the vault still stores the stray name verbatim
+ * — the presentation seam, not a storage rule). The pure half of the
+ * gate is icon-pack.ts's resolveIconComponent (node-pure, pinned there).
+ */
+export function resolveIconGlyph(iconName?: string): BridgedIcon | undefined {
+  return resolveIconComponent(iconName) === undefined ? undefined : ICON_GLYPHS.get(iconName!);
+}
 
 /**
  * One entry-type mark of the Lucide set — §111.3's brand pair as the
@@ -81,13 +103,19 @@ export function TypeGlyph({ kind, large }: { kind: GlyphKind; large?: boolean })
  *  §88: an owner-picked emoji icon replaces the glyph — it lives in the
  *  same well, one size up from the line icons so the emoji reads.
  *  §111.3: document groups carry their own glyph (the caller passes
- *  `isDocument` — the classic/group distinction is the row's to know). */
+ *  `isDocument` — the classic/group distinction is the row's to know).
+ *  §135: a curated lucide name (the desktop's v1.32.0 field) renders
+ *  AHEAD of the emoji — the desktop's EntryTile order, one icon language
+ *  across both clients: iconName → emoji (§88) → the type glyph; a name
+ *  outside the pack falls back through the same chain, so old vaults
+ *  with stray names never break. */
 export function EntryTile({
   kind,
   isSecret,
   isDocument,
   large,
   icon,
+  iconName,
 }: {
   kind: "item" | "group" | "category";
   isSecret: boolean;
@@ -96,6 +124,8 @@ export function EntryTile({
   large?: boolean;
   /** §88: the entry's emoji icon — "" renders the type glyph. */
   icon?: string;
+  /** §135: the desktop-picked lucide name — unknown names fall through. */
+  iconName?: string;
 }) {
   const glyph: GlyphKind =
     kind === "category"
@@ -107,6 +137,9 @@ export function EntryTile({
         : isSecret
           ? "secret"
           : "text";
+  /* The validation set is the ONLY render gate — a stray name never
+     renders (the next step in the chain does). */
+  const mark = resolveIconGlyph(iconName);
   return (
     <View
       className={`items-center justify-center rounded-lg bg-well dark:bg-well-night ${
@@ -115,12 +148,25 @@ export function EntryTile({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {icon !== undefined && icon !== "" ? (
+      {mark !== undefined ? (
+        <MarkGlyph Mark={mark} large={large} />
+      ) : icon !== undefined && icon !== "" ? (
         <Text className={large ? "text-xl" : "text-base"}>{icon}</Text>
       ) : (
         <TypeGlyph kind={glyph} large={large} />
       )}
     </View>
+  );
+}
+
+/** The pack mark's renderer — the brand stroke pair, both themes, at the
+ *  tile's own sizes (the TypeGlyph marks' own class pair). */
+function MarkGlyph({ Mark, large }: { Mark: BridgedIcon; large?: boolean }) {
+  return (
+    <Mark
+      className={`${large ? "h-5 w-5" : "h-4 w-4"} text-brand dark:text-brandNight`}
+      accessibilityElementsHidden
+    />
   );
 }
 

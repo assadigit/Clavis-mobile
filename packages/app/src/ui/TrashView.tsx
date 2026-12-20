@@ -158,7 +158,7 @@ function TrashRowCard({
   const meta = `${row.kind === "group" ? t.trashView.kindGroup : t.trashView.kindItem} · ${t.trashView.deletedOn(deletedOn)}`;
   return (
     <View className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 dark:border-line-night dark:bg-surface-night">
-      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} iconName={row.iconName} />
       <View className="min-w-0 flex-1 gap-1">
         <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
           {row.name}

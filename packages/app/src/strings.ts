@@ -281,6 +281,40 @@ export const emojiPicker = {
 } as const;
 
 /**
+ * The curated icon picker (§135 — the desktop's v1.32.0 lucide pack, the
+ * catch-up round's own level). Seeded VERBATIM from the desktop's shipped
+ * iconPicker block (one voice, both clients); the labels are shaped to
+ * the mobile level's surfaces (the back row, the clear row). The icon
+ * NAMES themselves are lucide's own export names — data, never localized.
+ */
+export const iconPicker = {
+  /** The level's back row. */
+  title: "Icon",
+  /** The editor's lucide trigger's own label — distinct from the emoji
+   *  trigger's "Icon" (editorFields.icon) so the two icon-only rows never
+   *  collide for screen readers (the desktop's pickTitle discipline). */
+  pickTitle: "Pick an icon",
+  /** The level's own name (the search's enclosing surface). */
+  pickerAria: "Icon picker",
+  searchAria: "Search icons by name",
+  searchPlaceholder: "Search icons…",
+  categoriesAria: "Icon categories",
+  resultsAria: "Icon search results",
+  noMatch: (query: string) => `No icon matches “${query}”.`,
+  clear: "Remove icon",
+  catFood: "Food & drink",
+  catTech: "Tech",
+  catWork: "Work",
+  catHome: "Home",
+  catTravel: "Travel",
+  catMoney: "Money",
+  catPeople: "People",
+  catNature: "Nature",
+  catHealth: "Health",
+  catSymbols: "Symbols",
+} as const;
+
+/**
  * The Settings surfaces beyond the screen chrome (§86 candidate — the
  * v0.8.0 device report: "settings options is empty"). Phase-1-safe: the
  * Appearance choice, the vault's showLast4 (the desktop's setting, already
@@ -855,6 +889,7 @@ import {
   faEditorFields,
   faEditorToasts,
   faEmojiPicker,
+  faIconPicker,
   faExportRows,
   faFavorites,
   faGroupPaste,
@@ -896,6 +931,7 @@ export type AppStrings = {
   editorFields: Widen<typeof editorFields>;
   editorToasts: Widen<typeof editorToasts>;
   emojiPicker: Widen<typeof emojiPicker>;
+  iconPicker: Widen<typeof iconPicker>;
   settingsContent: Widen<typeof settingsContent>;
   favorites: Widen<typeof favorites>;
   recentView: Widen<typeof recentView>;
@@ -934,6 +970,7 @@ const appStringsEn: AppStrings = {
   editorFields,
   editorToasts,
   emojiPicker,
+  iconPicker,
   settingsContent,
   favorites,
   recentView,
@@ -971,6 +1008,7 @@ const appStringsFa: AppStrings = {
   editorFields: faEditorFields,
   editorToasts: faEditorToasts,
   emojiPicker: faEmojiPicker,
+  iconPicker: faIconPicker,
   settingsContent: faSettingsContent,
   favorites: faFavorites,
   recentView: faRecentView,
