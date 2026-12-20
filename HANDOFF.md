@@ -1,3 +1,16 @@
+## Session 2026-12-20 — §135 the iconName catch-up round OPENS: the audit + the spec (the owner's choice B; no code, by design)
+
+**Goal:** open the phone's own round for the desktop's v1.32.0 icon pack — iconName support + its own version bump — audit + spec first (the round-opening convention); the build session follows.
+
+**Status: DONE (the planning half) — pushed.** The audit at `docs/audits/2026-12-20-iconname-catchup.md` locates every seam with file:line on this tree (c2f4c83): the core's model/normalize/store verbs/service envelope + dispatch, the app's EntryTile + every row consumer + the editor's §88 affordance, the strings seam, and the D52/§129 release ritual — against the desktop's re-verified v1.32.0 contract (model.go's `IconName` position and rules, the 142-name ten-category pack, the EntryTile order **iconName → emoji → type glyph**, the 19-key en+fa iconPicker block). The audit's headline findings: (1) the phone's `NormalizeVault` rebuilds Items/Groups field-by-field, so a desktop-authored vault loaded AND re-saved by v0.31.1 **silently strips every iconName** — the §116.2 lockstep warning state, live; (2) the phone renders and picks nothing from the field. The spec at `docs/specs/iconname-catchup.md`: **M1** the core field (byte-compatible key position, every write verb, the envelope, the round-trip pins) → **M2** the render (the generated deep-import pack, the EntryTile chain, every row) + the in-sheet picker + the seeded strings → **M3** the **v0.32.0/vc38/bn38** flight per the standing ritual. The round's defaults are DECISIONS §135. The desktop side this window: its v1.33.0 flight was verified complete (tag → Release → both artifacts byte-verified → releases/latest); its ledger retires the "iconName mobile limitation" line in its own next touch.
+
+**Known issues:**
+- **`keys/release.jks` + `keys/keystore.properties` are git-tracked in a PUBLIC repo** (public since the §123 lift; README's §73 line still says "private repo" — the premise broke). Nothing was read, printed or moved this session (the safety rule). The fix is owner-side: rotate the signing key (or formally accept the exposure) and re-point §73. Standing until the owner answers.
+- The vendored fa dictionary's inert sections stay script-owned (the §134 note stands).
+- The rich-notes rendering follow-up (§130's recorded line) stays its own round.
+
+**Next session:** the catch-up round's BUILD session — M1 (the core field + its pin suite) → M2 (the pack + EntryTile + rows + the picker + the strings + pins) → M3 (the v0.32.0/vc38 stamp + the arming-push flight + the ledger close). The copy-ready prompt is at the end of this session's report.
+
 ## Session 2026-12-19 — §134 S10 the program's final sweep: the unused-key retirement + the 0.31.1/vc37 stamp (the arming push flies the release)
 
 **Goal:** the desktop S10 session's M1 mobile half — the program's standing cleanup list: `customFieldsHint`/`customFieldsEmpty` (the two verbose custom-fields strings S9 orphaned) removed from the app seam, stamped and flown as v0.31.1 per this repo's release convention.
