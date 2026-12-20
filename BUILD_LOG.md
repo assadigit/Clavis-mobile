@@ -2567,3 +2567,4 @@ The verify half: the six gates re-run fresh at the clean tree (typecheck ×4, vi
   pins + the Release-notes device checklist carry the visual verification —
   recorded in DECISIONS §136). No device-side run exists for this round
   yet; the checklist rides the Release notes.
+- **THE FLIGHT, FLOWN (2026-12-20, the same window):** the arming push (ecd563f) AUTO-FIRED release-v0.32.0 (run 50632090060) — the ritual GREEN on the stamped tree, create-release GREEN, **Release 490063902 live**, the APK re-downloaded and byte-verified (30538085 bytes, sha256 24b9eb66…bb5e against GitHub's own asset digest), releases/latest → v0.32.0; the retired v0.31.1 copy stayed silent.
