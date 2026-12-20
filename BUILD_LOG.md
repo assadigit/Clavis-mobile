@@ -2516,3 +2516,54 @@ The verify half: the six gates re-run fresh at the clean tree (typecheck ×4, vi
 
 - **§134 S10 the program's final sweep (2026-12-19): the unused-key retirement + the 0.31.1/vc37 stamp.** Strings-only: `customFieldsHint`/`customFieldsEmpty` removed from the app seam (strings.ts + strings-fa.ts, en+fa; zero remaining references; the fa-seam completeness walk green); the vendored snapshot's inert copies (fa-vendored.ts's unimported `editorFields` section) left as generated — the vendor is script-owned. The D52 five + build-all.sh's guards and the APK copy name at 0.31.1/37/37; release-v0.31.1.yml armed (the v0.31.0 copy retired to workflow_dispatch per the §129 convention). The six gates green on the stamped tree: typecheck ×4, vitest 558/558, ESLint, token lint, AA 30/30, check:version 0.31.1/37. This push is the arming push — it auto-fires the release.
 - **The v0.31.1 FLIGHT (2026-12-19, the arming push itself):** the push (6058a05) AUTO-FIRED release-v0.31.1 (run 50352576629, event: push) — the ritual GREEN (the six gates, the APK at 0.31.1/vc37, the badging-derived facts pair) → create-release GREEN → **Release 488273716 live**, the APK re-downloaded and byte-verified (30,452,733 bytes, sha256 66b06f8d…a2dc — GitHub's own asset digest matches; the APK magic verified), releases/latest → v0.31.1, the annotated tag riding create-release.py's own flight; the retired v0.31.0 copy stayed silent. The lockstep pair with the desktop's v1.31.0 (Release 488273874, both artifacts byte-verified) is CLOSED — the program's final release.
+
+## §135 the iconName catch-up round — 2026-12-20 (the REBUILD: the recycle ate the built tree; the v0.32.0/vc38 arming)
+
+- **Environment:** the sandbox recycled between the round's build session and
+  this one — the fresh clone's reflog carries only the clone; the three built
+  local commits (M1-remaining/M2/M3) and the built tree are GONE, and remote
+  main stood at b09ea72 (the round-opening docs e9fe66b, the dispatch twin
+  9694a8e, M1's model+normalize b09ea72). Remote main was left mid-round —
+  a typecheck-broken transient (the dispatch twin references seams its own
+  landing predates). This session: the desktop repo cloned read-only (public)
+  for the contract files (model.go, the pack + generator, locales en/fa,
+  icons.tsx, icon-picker.tsx), the mobile re-gated from zero.
+- **What was done:** the §129-rebuild — the remaining round re-derived from
+  the spec + audit on the fresh tree. M1-remaining (pushed first, the
+  transient healed: the store verbs' iconName threading at every create
+  site + both patches + the Duplicate struct copy, the UIItem/UIGroup
+  omitempty emission at the icon position, the eight dispatch seams, the
+  seven-test iconname store twin pinning the FILE BYTES at the Go struct's
+  own position, and the queued model.ts header-comment repair — b09ea72's
+  push had dropped the backticks from the `` `"key":null` `` line, restored
+  to the parent commit's own bytes). M2 (pushed second): the generated
+  142-name pack — **the find: lucide-react-native 0.525.0 renamed the
+  desktop's `Home`/`IceCream` to `house.js`/`ice-cream-cone.js`; the
+  generator's own file-list validation caught it and the FILE_RENAMES map
+  follows the installed file while the stored name stays the desktop's** —
+  the `Map as MapIcon` collision alias, the pure `resolveIconComponent` in
+  the generated module + `resolveIconGlyph` bridged through the ONE
+  cssInterop seam (`withClasses` exported from icons.tsx), EntryTile's
+  chain (mark → emoji → glyph), every row consumer (EntryRow, the four
+  action-card call sites, member rows, QuickSheet, TrashView, ActionCard),
+  the IconPickerLevel (the EmojiPickerLevel chrome + the desktop's search
+  box), the editor's second trigger + the draft + all seven save paths, the
+  seeded 19-key en+fa iconPicker block, and the 12-test app pin suite
+  (pack invariants + gate + the source-scanned chain order + the consumers'
+  wiring scan + the picker's rules + the draft/save seams + the seeded
+  strings). M3 (the arming commit): the v0.32.0/vc38/bn38 stamp in the D52
+  five + build-all.sh's guards and the APK copy name, release-v0.32.0.yml
+  armed, the v0.31.1 copy's push trigger retired (the §129 convention),
+  the notes paste-ready, the ledger grafts riding.
+- **The gates, green on the stamped tree:** typecheck ×4, vitest **583/583**
+  (558 baseline + the round's 25 new pins: 6 dispatch + 7 store + 12 app —
+  the prior build session's 590 died with its sandbox; this rebuild's
+  count is what was verified), ESLint, token lint, AA 30/30, check:version
+  0.32.0/38. The pushes: M1-remaining first (a14dcf3, blob-SHA-verified
+  against `git hash-object`), M2 second, the M3 arming push LAST (its
+  landing auto-fires release-v0.32.0 per the standing ritual).
+- **What was NOT done:** the harness captures + VLM verification were not
+  re-run (the original round's captures died with the recycle; the seam
+  pins + the Release-notes device checklist carry the visual verification —
+  recorded in DECISIONS §136). No device-side run exists for this round
+  yet; the checklist rides the Release notes.

@@ -27,16 +27,12 @@
 
 name: release-v0.31.1
 
+# §135 RETIRED the push trigger (the §129 convention): release-v0.32.0.yml
+# is the current armed copy; this one stays re-flyable from the Run button
+# only (its create-release step is idempotent — a re-flight after the
+# v0.31.1 success is a no-op; the tag never moves).
 on:
   workflow_dispatch:
-  push:
-    # §133: the plain scalar spelling — the §130/§131 archaeology in one
-    # line: the old copies carry the bracket-eaten list form (fail-open, the
-    # flights fired anyway); the §131 fix precedent is this plain spelling.
-    branches: main
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.31.1.yml'
 
 permissions:
   contents: write
