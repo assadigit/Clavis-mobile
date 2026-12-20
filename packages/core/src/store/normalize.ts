@@ -207,6 +207,11 @@ export function NormalizeVault(
       name: normStr(it["name"]),
       // Icon (§88): omitempty — absent/"" stays absent.
       icon: normStr(it["icon"]) || undefined,
+      // IconName (the desktop's v1.32.0 U21, learned in the mobile catch-up
+      // round, DECISIONS §135): the icon position, omitempty — a
+      // desktop-authored vault's names now SURVIVE load (stray names ride
+      // verbatim, the store never validates).
+      iconName: normStr(it["iconName"]) || undefined,
       key: normStr(it["key"]),
       value: normStr(it["value"]),
       note: normStr(it["note"]),
@@ -253,6 +258,8 @@ export function NormalizeVault(
       name: normStr(gr["name"]),
       // Icon (§88): omitempty — absent/"" stays absent.
       icon: normStr(gr["icon"]) || undefined,
+      // IconName — the item loop's own rule, at the icon position.
+      iconName: normStr(gr["iconName"]) || undefined,
       categoryId: normStrPtr(gr["categoryId"]) ?? null,
       tags: normStrArr(gr["tags"]),
       itemIds: normStrArr(gr["itemIds"]),

@@ -13,7 +13,7 @@
  * used throughout:
  *
  *  - Go `*T` WITHOUT omitempty (categoryId, lastUsedAt, deletedAt,
- *    settings.managerBounds): nil ⇔ `null` — Go emits `"key":null` and so
+ *    settings.managerBounds): nil ⇔ `null` — Go emits "key":null and so
  *    does JSON.stringify.
  *  - Go `*T` / zero value WITH omitempty (Category.parentId, Category.pinned,
  *    Item.shared, Group.mode, Group.document, Group.isSecret): zero ⇔ key
@@ -150,6 +150,20 @@ export interface Item {
    * loading, the §44 `shared` precedent).
    */
   icon?: string;
+  /**
+   * IconName is a curated lucide icon picked on the desktop (its UX Round 2
+   * §3.16/U21, v1.32.0 — the mobile catch-up round, DECISIONS §135). Same
+   * shape and rules as icon: stored VERBATIM, never trimmed, "" stays
+   * absent (omitempty) — old builds that predate the field simply ignore
+   * the unknown key on load (§4.2 lenient loading). The render chain is
+   * iconName → icon (the §88 emoji) → the type glyph; ICON_NAME_SET is the
+   * presentation seam's only gate — the store NEVER validates a name (a
+   * stray value rides verbatim and the UI falls back through the chain).
+   * Declaration position: after `icon`, before `key` — the Go struct's own
+   * position (the JSON key emits in struct order; byte-compat D3, the
+   * desktop's v1.32.0 contract).
+   */
+  iconName?: string;
   /** Variable name used when a group is copied as NAME=value. May be "". */
   key: string;
   value: string;
@@ -214,6 +228,14 @@ export interface Group {
   name: string;
   /** Icon (mobile v0.11.0, DECISIONS §88) — the Item.icon shape and rules. */
   icon?: string;
+  /**
+   * IconName — Item.iconName's own shape and rules (the desktop's UX Round 2
+   * §3.16/U21, v1.32.0; the mobile catch-up round, DECISIONS §135): the
+   * curated lucide pack, verbatim, never trimmed, "" absent (omitempty),
+   * ignored by old builds on load. Position: after `icon`, before
+   * `categoryId` — the Go struct's own position (byte-compat D3).
+   */
+  iconName?: string;
   categoryId: string | null;
   tags: string[];
   /** References to items (shared items), in group order. */
