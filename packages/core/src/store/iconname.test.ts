@@ -159,7 +159,7 @@ describe("§135 iconName field", () => {
 
       const reopened = New(tmp, "1.0.0", nodePersistPort());
       if (!reopened.ok) {
-        throw new Error(`New: ${opened.error}`);
+        throw new Error(`New: ${reopened.error}`);
       }
       const again = reopened.store.UpdateItem(id, { name: "K2" });
       mustOk(again);
