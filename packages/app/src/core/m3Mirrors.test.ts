@@ -1,0 +1,167 @@
+/**
+ * The §137 M3 pins (the three mirrors — asks 12/13/15):
+ *
+ * - the toggle language: the switchOn/switchSecret/switchKnob tokens carry
+ *   the desktop's U45 values VERBATIM in BOTH themes (one language across
+ *   both clients — the icon round's precedent); the AA gate grew from 30
+ *   to 34 pairs (the knob-vs-on-track non-text pairs, never weakened —
+ *   the count is pinned here so a silent regression fails);
+ * - the per-field copy: the runCopyText helper (the app half of the core's
+ *   copyText verb — empty refuses, failures pass the core's voice), the
+ *   detail card's per-row wiring + the no-display secret path (the
+ *   getValue fetch never renders), the editor rows' DRAFT-value copy;
+ * - the heading copy: the nameAction beside the title;
+ * - the strings: the five new keys ride en+fa (the fa-seam walk holds),
+ *   the desktop's wording verbatim.
+ *
+ * Node-pure (D36): runCopyText runs against a fake DispatchFn; the wiring
+ * pins are the §114 source-scan discipline.
+ */
+
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tokens } from "@clavis/tokens";
+import { runCopyText } from "./copyTextRun";
+import type { DispatchFn } from "../ui/EntryDetail";
+import { appStringsFor } from "../strings";
+
+/* ── 1. the toggle language — the desktop's U45 values, verbatim ───────── */
+
+describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
+  it("light: the green ON, the light-red secret, the white knob", () => {
+    expect(tokens.light.switchOn).toBe("#0C8018");
+    expect(tokens.light.switchSecret).toBe("#DB5A6C");
+    expect(tokens.light.switchKnob).toBe("#FFFFFF");
+  });
+
+  it("dark: the lightened green, the SAME one-value light red, the dark knob", () => {
+    expect(tokens.dark.switchOn).toBe("#6BF178");
+    expect(tokens.dark.switchSecret).toBe("#DB5A6C"); // ONE value both themes — the desktop's own
+    expect(tokens.dark.switchKnob).toBe("#121A27");
+  });
+
+  it("the AA gate grew to 34 pairs (30 + the four knob-vs-track non-text pairs)", () => {
+    const tool = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
+    const pairCount = (tool.match(/\{ theme: "(light|dark)",/g) ?? []).length;
+    expect(pairCount, "pairs only grow — 30 → 34, never weakened").toBe(34);
+    expect(tool).toContain('fg: "switchKnob",        bg: "switchOn"');
+    expect(tool).toContain('fg: "switchKnob",        bg: "switchSecret"');
+    // The non-text pairs ride the 3:1 large-text threshold (WCAG 1.4.11).
+    expect((tool.match(/switchKnob[\s\S]{0,120}?large: true/g) ?? []).length).toBe(4);
+  });
+
+  it("TokenSwitch: the variant picks the on-track; the knob follows the theme; the off-track is untouched", () => {
+    const sw = readFileSync(join(__dirname, "../ui/TokenSwitch.tsx"), "utf8");
+    expect(sw).toContain('true: variant === "secret" ? theme.switchSecret : theme.switchOn');
+    expect(sw).toContain("false: theme.controlTrack");
+    expect(sw).toContain("thumbColor={theme.switchKnob}");
+    // The harsh brand-blue on-state is gone from the switch family.
+    expect(sw.includes("theme.colorPrimary"), "the switch's on-track must not be the brand blue").toBe(false);
+  });
+
+  it("the editor's SECRET toggle rides the secret variant; every other switch stays default (green)", () => {
+    const sheet = readFileSync(join(__dirname, "../ui/EditorSheet.tsx"), "utf8");
+    const secretRow = sheet.slice(sheet.indexOf("value={isSecret}"), sheet.indexOf("value={pinned}"));
+    expect(secretRow).toContain('variant="secret"');
+    const pinnedRow = sheet.slice(sheet.indexOf("value={pinned}"), sheet.indexOf("target.mode === \"newMember\""));
+    expect(pinnedRow.includes("variant"), "the pinned toggle takes the DEFAULT green (no variant prop)").toBe(false);
+    const settings = readFileSync(join(__dirname, "../ui/SettingsScreen.tsx"), "utf8");
+    expect(settings.includes("variant"), "Settings switches take the default green").toBe(false);
+  });
+});
+
+/* ── 2. runCopyText — the app half of the copyText verb ─────────────────── */
+
+describe("§137 M3 — runCopyText (the app half)", () => {
+  const okDispatch: DispatchFn = (_action: string, payload: Record<string, unknown>) =>
+    payload["text"] === "ghp_FAKE118944" && payload["secret"] === true
+      ? { ok: true, copied: true }
+      : { ok: true, copied: true };
+
+  it("a successful write answers ok", () => {
+    expect(runCopyText(okDispatch, "ghp_FAKE118944", true)).toEqual({ ok: true, error: null });
+  });
+
+  it("a refused copy passes the core's voice through (the §8.1 discipline)", () => {
+    const dispatch: DispatchFn = () => ({ ok: false, error: "There is nothing to copy." });
+    expect(runCopyText(dispatch, "", false)).toEqual({ ok: false, error: "There is nothing to copy." });
+  });
+
+  it("a thrown dispatch fail-closes with no invented voice", () => {
+    const dispatch: DispatchFn = () => {
+      throw new Error("bridge gone");
+    };
+    expect(runCopyText(dispatch, "x", false)).toEqual({ ok: false, error: null });
+  });
+
+  it("a written-but-failed copy (copied=false) is NOT ok", () => {
+    const dispatch: DispatchFn = () => ({ ok: true, copied: false });
+    expect(runCopyText(dispatch, "x", false).ok).toBe(false);
+  });
+});
+
+/* ── 3. the per-field + heading copy wiring (§114 source scans) ─────────── */
+
+describe("§137 M3 — the copy affordances' wiring scans", () => {
+  const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
+
+  it("the detail card: every field row carries its OWN copy button; the no-display secret path", () => {
+    const detail = src("../ui/EntryDetail.tsx");
+    // The row: the name+value column flex-1 BESIDE the compact button.
+    expect(detail).toContain("flex-row items-center gap-2");
+    expect(detail).toContain("t.editorFields.copyFieldValueAria(name || `#${i + 1}`)");
+    // THE NO-DISPLAY PATH: the unrevealed copy fetches through getValue and
+    // never renders — the fetched text goes straight to the verb.
+    expect(detail).toContain('dispatch("getValue", { id: row.id })');
+    // The secret verdict rides the ITEM's isSecret (the desktop's rule).
+    expect(detail).toContain('runCopyText(dispatch, text ?? "", row.isSecret)');
+    // The privacy-positive toast: the secret-note (the QuickSheet idiom).
+    expect(detail).toContain("t.strings.copy.copiedSecretNote, { check: true }");
+  });
+
+  it("the heading: the nameAction beside the title, the name never secret-class", () => {
+    const detail = src("../ui/EntryDetail.tsx");
+    expect(detail).toContain("nameAction={");
+    expect(detail).toContain("t.detail.copyNameAria(row.name)");
+    expect(detail).toContain("runCopyText(dispatch, row.name, false)");
+    // nameAction renders AFTER the title, before the star.
+    const header = detail.slice(detail.indexOf("accessibilityRole=\"header\""), detail.indexOf("{favoriteAction}"));
+    expect(header).toContain("{title}");
+    expect(header.endsWith("{nameAction}\n        ") || header.includes("nameAction")).toBe(true);
+  });
+
+  it("the editor rows: the DRAFT value copies, empty refuses (disabled), the beat is the CompactCopyButton", () => {
+    const sheet = src("../ui/EditorSheet.tsx");
+    expect(sheet).toContain("runCopyText(dispatch, fields[i]?.value ?? \"\", isSecret)");
+    expect(sheet).toContain('disabled={f.value === ""}');
+    expect(sheet).toContain("t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)");
+  });
+
+  it("the CompactCopyButton: the ✓ beat, the a11y label flip, the empty-payload honesty", () => {
+    const btn = src("../ui/CompactCopyButton.tsx");
+    expect(btn).toContain("copied ? copiedAriaLabel : ariaLabel");
+    expect(btn).toContain("IcCheck");
+    expect(btn).toContain("IcCopy");
+    expect(btn).toContain("disabled={disabled}");
+  });
+
+  it("the copyText verb rides the service dispatch (the twin's call shape)", () => {
+    const service = readFileSync(join(__dirname, "../../../../packages/core/src/service/service.ts"), "utf8");
+    expect(service).toContain('case "copyText"');
+    expect(service).toContain('return Fail("There is nothing to copy.", 400);');
+    expect(service).toContain("this.writeToClipboard(text, secret)");
+  });
+});
+
+/* ── 4. the strings — the desktop's wording, en+fa ─────────────────────── */
+
+describe("§137 M3 — the new strings (the desktop's wording verbatim)", () => {
+  it("the en keys carry the desktop's U46/U48 sentences", () => {
+    const en = appStringsFor("en");
+    expect(en.editorFields.copyFieldValueAria("City")).toBe("Copy City value");
+    expect(en.editorFields.copiedFieldValueAria("City")).toBe("Copied City value");
+    expect(en.detail.copyNameAria("GitHub token")).toBe("Copy GitHub token");
+    expect(en.detail.copiedNameAria("GitHub token")).toBe("Copied GitHub token");
+  });
+});

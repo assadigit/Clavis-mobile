@@ -120,6 +120,9 @@ export const faDetail: Widen<typeof detail> = {
   key: "کلید",
   members: "اعضا",
   fields: "فیلدهای سفارشی",
+  /* §137 M3 (پرسش ۱۵ — آینهٔ U48 رومیزی): دکمهٔ کپی کنار عنوان آیتم. */
+  copyNameAria: (name) => `کپی ${name}`,
+  copiedNameAria: (name) => `${name} کپی شد`,
   used: (n: number) => `${n.toLocaleString("fa-IR")} بار استفاده شده`,
   neverUsed: "هنوز استفاده نشده",
   edit: "ویرایش",
@@ -212,6 +215,10 @@ export const faEditorFields: Widen<typeof editorFields> = {
   addField: "افزودن فیلد",
   removeField: (name: string, index: number) =>
     `برداشتن فیلد سفارشی ${name || `#${index.toLocaleString("fa-IR")}`}`,
+  /* §137 M3 (پرسش ۱۳ — آینهٔ U46 رومیزی، عین واژگان رومیزی): دکمهٔ کپیِ
+   * هر فیلد سفارشی — ضربهٔ ✓ ردیف‌ها. */
+  copyFieldValueAria: (name) => `کپی مقدار ${name}`,
+  copiedFieldValueAria: (name) => `مقدار ${name} کپی شد`,
   visibility: "دید مقدار در برنامه",
   /* §122: the owner's wording — each level names what it DOES, not the
    * mechanism (EN keeps the desktop's Masked/Partial/Full). */

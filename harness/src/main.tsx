@@ -12,7 +12,9 @@
  *   recent    QuickSheet, empty query (the Recent-first browse state)
  *   search    QuickSheet — type the query into its autofocused input from
  *             the browser (the §136 lesson: keystrokes, not empty fills)
- *   detail    ItemDetail of FAKE GitHub token (the value block + ONE Copy)
+ *   detail    ItemDetail of FAKE GitHub token (the value block + ONE Copy);
+ *             ?item= picks another row (fake-item-4 — the §137 M3 field
+ *             rows + the heading copy capture fixture)
  *   group     GroupDetail of FAKE Deploy set (member rows + the group copy)
  *   editor    EditorSheet editing FAKE Postal code (fields + visibility)
  *   newitem   EditorSheet's NEW-ITEM form over the CLEAN vault (?empty=1
@@ -132,7 +134,7 @@ function Harness() {
               />
             ) : STAGE === "detail" ? (
               <ItemDetail
-                row={rowById("fake-item-1")}
+                row={rowById(EDIT_ITEM)}
                 dispatch={dispatch}
                 onBack={() => undefined}
                 showToast={(text) => {

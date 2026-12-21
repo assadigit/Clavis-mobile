@@ -116,6 +116,11 @@ export const detail = {
    * (always visible); the values are secret-class and show only through
    * the detail's on-demand read (the same getValue that reveals the value). */
   fields: "Custom fields",
+  /* §137 M3 (ask 15 — the desktop's U48 mirror, its wording verbatim):
+   * the heading's own copy affordance beside the title, copying the item's
+   * NAME (a name is never secret-class). */
+  copyNameAria: (name: string) => `Copy ${name}`,
+  copiedNameAria: (name: string) => `Copied ${name}`,
   used: (n: number) => `Used ${n} ${n === 1 ? "time" : "times"}`,
   neverUsed: "Not used yet",
   edit: "Edit",
@@ -242,6 +247,13 @@ export const editorFields = {
   fieldValuePlaceholder: "Value",
   addField: "Add field",
   removeField: (name: string, index: number) => `Remove custom field ${name || `#${index + 1}`}`,
+  /* §137 M3 (ask 13 — the desktop's UX Round 4 S4/U46 mirror, its wording
+   * verbatim): the custom-field rows' own copy button — the aria key serves
+   * the label, and the name falls back to the row number (removeField's
+   * convention). Shared by the editor's rows and the detail's card (the
+   * wording is one language). */
+  copyFieldValueAria: (name: string) => `Copy ${name} value`,
+  copiedFieldValueAria: (name: string) => `Copied ${name} value`,
   /* §59: the three-way visibility control — the desktop's labels and
    * notes verbatim (item-editor.tsx at v1.17.0). */
   visibility: "Value visibility in the app",

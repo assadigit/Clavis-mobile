@@ -47,6 +47,8 @@ import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from 
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcChevronLeft, IcPlus, IcStar } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
+import { CompactCopyButton } from "./CompactCopyButton";
+import { runCopyText } from "../core/copyTextRun";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
@@ -105,6 +107,7 @@ function DetailShell({
   onBack,
   action,
   favoriteAction,
+  nameAction,
   children,
 }: {
   title: string;
@@ -115,6 +118,9 @@ function DetailShell({
   action?: React.ReactNode;
   /** The library-UX round: the favorite star, beside the Edit action. */
   favoriteAction?: React.ReactNode;
+  /** §137 M3 (ask 15 — the U48 mirror): the heading's own copy affordance
+   *  beside the title (ItemDetail wires it; a name is never secret-class). */
+  nameAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const t = useStrings();
@@ -154,6 +160,7 @@ function DetailShell({
         >
           {title}
         </Text>
+        {nameAction}
         {favoriteAction}
         {action}
       </View>
@@ -617,11 +624,65 @@ export function ItemDetail({
     showToast(copyToastText(outcome), { check: outcome.ok });
   };
 
+  /* §137 M3 (ask 15 — the U48 mirror): the heading's copy — the item's
+   * NAME through the copyText verb, never secret-class, the copiedEntry
+   * beat ("Copied GitHub token."). */
+  const copyName = () => {
+    const r = runCopyText(dispatch, row.name, false);
+    showToast(r.ok ? t.strings.copy.copiedEntry(row.name) : (r.error ?? t.strings.copy.failed), {
+      check: r.ok,
+    });
+  };
+
+  /* §137 M3 (ask 13 — the U46 mirror): ONE field's value copies without
+   * requiring the reveal — the fetch rides the same getValue the reveal
+   * uses (the value never displays), the copyText verb writes it with the
+   * ITEM's secret verdict (the desktop's rule: the item's isSecret for a
+   * field value), and the secret-note toast announces the privacy-positive
+   * path (the QuickSheet idiom). NO useCount bump (the verb is read-only).
+   * A revealed row copies its visible value. */
+  const copyField = (i: number) => {
+    let text: string | null = null;
+    if (revealedFields !== null) {
+      text = revealedFields?.[i]?.value ?? null;
+    } else {
+      try {
+        const r = dispatch("getValue", { id: row.id });
+        if (r["ok"] === true && Array.isArray(r["fields"])) {
+          const f = (r["fields"] as Array<{ name?: unknown; value?: unknown }>)[i];
+          text = f !== undefined && typeof f.value === "string" ? f.value : null;
+        }
+      } catch {
+        // a failed fetch leaves nothing to copy — the failed toast speaks
+      }
+    }
+    /* An unwritten field rides the core's own refusal voice ("There is
+     * nothing to copy." — the §8.1 pass-through, never an invented string). */
+    const r = runCopyText(dispatch, text ?? "", row.isSecret);
+    if (!r.ok) {
+      showToast(r.error ?? t.strings.copy.failed);
+      return;
+    }
+    if (row.isSecret) {
+      showToast(t.strings.copy.copiedSecretNote, { check: true });
+    }
+  };
+
   return (
     <DetailShell
       title={row.name}
       icon={row.icon}
       onBack={onBack}
+      /* §137 M3 (ask 15 — the U48 mirror): the heading's own copy button
+       * beside the title — the item's NAME, never secret-class. Read-only
+       * vaults copy too (a copy mutates nothing). */
+      nameAction={
+        <CompactCopyButton
+          ariaLabel={t.detail.copyNameAria(row.name)}
+          copiedAriaLabel={t.detail.copiedNameAria(row.name)}
+          onPress={copyName}
+        />
+      }
       favoriteAction={
         readOnly || onToggleFavorite === undefined ? undefined : (
           <StarAction name={row.name} favorite={favorite === true} onToggle={() => onToggleFavorite(!favorite)} />
@@ -772,14 +833,29 @@ export function ItemDetail({
             ) : null}
           </View>
           {row.fieldNames.map((name, i) => (
-            <View key={`${name}-${i}`} className="gap-1">
-              <Text className="text-sm font-medium text-ink dark:text-ink-night">{name}</Text>
-              <Text
-                selectable={revealedFields !== null}
-                className="text-base text-ink dark:text-ink-night"
-              >
-                {revealedFields !== null ? revealedFields?.[i]?.value ?? "" : "••••••••"}
-              </Text>
+            /* §137 M3 (ask 13 — the U46 mirror): every field row carries
+             * its OWN compact copy button — the value copies WITHOUT the
+             * reveal (copyField's fetch never displays it). An empty
+             * (unwritten or all-dots-unrevealed-with-no-value) field
+             * refuses: disabled, the label stays honest. */
+            <View key={`${name}-${i}`} className="flex-row items-center gap-2">
+              <View className="flex-1 gap-1">
+                <Text className="text-sm font-medium text-ink dark:text-ink-night">{name}</Text>
+                <Text
+                  selectable={revealedFields !== null}
+                  className="text-base text-ink dark:text-ink-night"
+                >
+                  {revealedFields !== null ? revealedFields?.[i]?.value ?? "" : "••••••••"}
+                </Text>
+              </View>
+              <CompactCopyButton
+                ariaLabel={t.editorFields.copyFieldValueAria(name || `#${i + 1}`)}
+                copiedAriaLabel={t.editorFields.copiedFieldValueAria(name || `#${i + 1}`)}
+                disabled={
+                  revealedFields !== null && (revealedFields?.[i]?.value ?? "") === ""
+                }
+                onPress={() => copyField(i)}
+              />
             </View>
           ))}
         </View>

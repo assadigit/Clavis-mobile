@@ -87,6 +87,13 @@ const PAIRS = [
   { theme: "light", fg: "textOnPrimary",    bg: "colorDangerFill",  label: "danger button text (light)" },
   { theme: "light", fg: "textOnPrimary",    bg: "colorDangerText",  label: "danger button text, hover (light)" },
   { theme: "light", fg: "textOnPrimary",    bg: "colorPrimaryStrong", label: "button text on primary, hover (light)" },
+  // §137 M3 (the desktop's UX Round 4 S4/U45 mirror): the switch family's
+  // ON tracks — the knob against each on-fill, a NON-TEXT UI pair (WCAG
+  // 1.4.11, 3:1). The off-state keeps the neutral controlTrack (bounded
+  // by the switch's border, never a gated pair — the desktop's own rule).
+  // 15 → 17 pairs in this theme — the pairs only grow.
+  { theme: "light", fg: "switchKnob",        bg: "switchOn",          label: "toggle knob on green track (light) — non-text", large: true },
+  { theme: "light", fg: "switchKnob",        bg: "switchSecret",      label: "toggle knob on secret-red track (light) — non-text", large: true },
   // Dark theme (tokens.dark — the desktop's html.solid)
   { theme: "dark", fg: "text",             bg: "glassBg",          label: "text on panel (dark)" },
   { theme: "dark", fg: "textMuted",        bg: "glassBg",          label: "muted text on panel (dark)" },
@@ -103,6 +110,10 @@ const PAIRS = [
   { theme: "dark", fg: "textOnPrimary",    bg: "colorDangerFill",  label: "danger button text (dark)" },
   { theme: "dark", fg: "textOnPrimary",    bg: "colorDangerText",  label: "danger button text, hover (dark)" },
   { theme: "dark", fg: "textOnPrimary",    bg: "colorPrimaryStrong", label: "button text on primary, hover (dark)" },
+  // §137 M3: the switch family's ON tracks, dark theme — same four-pair
+  // growth the desktop landed (51 → 55 there, 30 → 34 here).
+  { theme: "dark", fg: "switchKnob",        bg: "switchOn",          label: "toggle knob on green track (dark) — non-text", large: true },
+  { theme: "dark", fg: "switchKnob",        bg: "switchSecret",      label: "toggle knob on secret-red track (dark) — non-text", large: true },
 ];
 
 /**

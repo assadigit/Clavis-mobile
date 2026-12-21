@@ -953,6 +953,29 @@ export class Service {
           containsSecret: r.copy.containsSecret,
         });
       }
+      case "copyText": {
+        /* §137 M3 (ask 13/15, the desktop's UX Round 4 S4/U46 twin, its
+         * copytext.go:798 verbatim in shape): the raw-STRING copy verb — a
+         * custom field's value or an item's name — written through the
+         * SAME privacy seam the entry copy uses (writeToClipboard → the
+         * D19 60-second auto-clear + the sensitive verdict's §5.2 formats
+         * on the native side; never a raw UI clipboard write). The caller
+         * carries the verdict the entry copy itself derives from the
+         * stored entry (the item's isSecret for a field value; a name is
+         * never secret-class), so the privacy formatting matches the entry
+         * copy exactly — the one-voice rule. Read-only: no store mutation
+         * and NO useCount bump (a field/name copy is not the entry's use),
+         * so the plain envelope answers, like getGroupCopyText. */
+        const text = getStr(p, "text");
+        if (text === "") {
+          return Fail("There is nothing to copy.", 400);
+        }
+        const secret = getBool(p, "secret") === true;
+        const copied = this.writeToClipboard(text, secret);
+        // The plain envelope, the desktop's own shape (metadata only, no
+        // state refresh — nothing mutated).
+        return { ok: true, copied };
+      }
       case "getValue": {
         // One-item value fetch for the edit form (the state snapshot is
         // redacted; §5.4 reveal/edit needs exactly this one value).

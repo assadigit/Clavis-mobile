@@ -105,6 +105,12 @@ export function fakeVaultData(): VaultData {
         categoryId: "c1",
         tags: [],
         isSecret: true,
+        /* §137 M3: the secret+fields capture fixture — the per-field copy
+           WITHOUT the reveal (the dots stay, the copy rides getValue). */
+        fields: [
+          { name: "Instance", value: "FAKE-prod-01" },
+          { name: "Expiry", value: "FAKE-2027-06" },
+        ],
         visibility: "full",
         useCount: 1,
         lastUsedAt: T2,

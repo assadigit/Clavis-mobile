@@ -128,6 +128,14 @@ export const tokens = {
     divider: "#E6ECF2", // var(--gray-100) — hairline between list rows
     overlayScrim: "rgba(15, 23, 43, 0.45)", // behind modals / sheets
     focusRing: "0 0 0 3px rgba(23, 93, 220, 0.25)",
+
+    /* §137 M3 (ask 12, the desktop's UX Round 4 U45 mirror — DECISIONS §137
+       both sides): the switch family's OWN on-colors, copied VERBATIM from
+       the desktop's --color-switch-* (one language across both clients, the
+       icon round's precedent). The knob rides the theme's own value too. */
+    switchOn: "#0C8018", // the conventional green ON — the desktop's light --color-switch-on (green-600)
+    switchSecret: "#DB5A6C", // LIGHT red — the desktop's ONE-value-both-themes secret fill
+    switchKnob: "#FFFFFF", // the desktop's light knob
   },
 
   /* ---- Dark theme — the desktop's html.solid overrides, resolved.
@@ -192,6 +200,13 @@ export const tokens = {
     divider: "#2C3542",
     overlayScrim: "rgba(0, 0, 0, 0.55)",
     focusRing: "0 0 0 3px rgba(101, 171, 255, 0.35)",
+
+    /* §137 M3 (the U45 mirror, dark) — the desktop's dark switch block
+       VERBATIM: the lightened green ON, the same one-value light red, the
+       dark knob. */
+    switchOn: "#6BF178",
+    switchSecret: "#DB5A6C", // ONE value both themes — the desktop's own
+    switchKnob: "#121A27",
   },
 
   /* ---- Typography (Bitwarden uses Inter; --font-mono for all secret

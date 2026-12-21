@@ -59,6 +59,8 @@ import {
   type VisibilityLevel,
 } from "../core/editorGuard";
 import { registerDraftReporter } from "../core/uiState";
+import { CompactCopyButton } from "./CompactCopyButton";
+import { runCopyText } from "../core/copyTextRun";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile, resolveIconGlyph } from "./TypeGlyph";
 import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcFileText, IcKey, IcPlus, IcStickyNote, IcX } from "./icons";
@@ -274,6 +276,21 @@ export function EditorSheet({
     pinned,
     fields,
     visibility,
+  };
+
+  /* §137 M3 (ask 13 — the U46 mirror): the editor rows' own compact copy
+   *  affordance copies the CURRENT draft value (what is typed, not what is
+   *  saved) through the copyText verb with the item's secret state as the
+   *  verdict — the draft's own copy, read-only, no useCount bump. An empty
+   *  draft value refuses (the core's own voice surfaces through the
+   *  sheet's error line — the ten-postal-codes story). */
+  const copyDraftField = (i: number) => {
+    const r = runCopyText(dispatch, fields[i]?.value ?? "", isSecret);
+    if (!r.ok) {
+      setError(r.error ?? SAVE_FAILED);
+      return;
+    }
+    setError(null);
   };
 
   /* §137 M2: the draft's live reporter — a stable closure over a ref the
@@ -957,6 +974,14 @@ export function EditorSheet({
                           autoCapitalize="sentences"
                           className={`flex-1 ${INPUT_CLASS}`}
                         />
+                        {/* §137 M3: the row's own copy button — the DRAFT
+                         *  value (what is typed), before the remove X. */}
+                        <CompactCopyButton
+                          ariaLabel={t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)}
+                          copiedAriaLabel={t.editorFields.copiedFieldValueAria(f.name || `#${i + 1}`)}
+                          disabled={f.value === ""}
+                          onPress={() => copyDraftField(i)}
+                        />
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={t.editorFields.removeField(f.name, i)}
@@ -1009,6 +1034,9 @@ export function EditorSheet({
                   onValueChange={setIsSecret}
                   dark={dark}
                   label={t.editorFields.secret}
+                  /* §137 M3 (ask 12): the SECRET toggle speaks the light
+                   * red when on — the desktop's U45 one-language mirror. */
+                  variant="secret"
                 />
               </View>
             ) : null}
