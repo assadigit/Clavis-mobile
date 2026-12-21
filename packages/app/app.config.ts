@@ -62,7 +62,7 @@ const config: ExpoConfig = {
   name: "Clavis",
   slug: "clavis-mobile",
   scheme: "clavis", // clavis:// deep link (import flow, §3.2)
-  version: "0.32.0", // guarded, §10.5 (D52)
+  version: "0.33.0", // guarded, §10.5 (D52)
   orientation: "portrait",
   userInterfaceStyle: "automatic", // dark mode follows OS (D27) + §88's manual override
   // New Architecture is the only architecture in Expo SDK 58 — D66 holds by
@@ -72,12 +72,12 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   ios: {
     bundleIdentifier: "app.clavis.mobile",
-    buildNumber: "38", // guarded, §10.5 (D52)
+    buildNumber: "39", // guarded, §10.5 (D52)
     // §80: NSFaceIDUsageDescription removed — no biometric surface in Phase 1.
   },
   android: {
     package: "app.clavis.mobile",
-    versionCode: 38, // guarded, §10.5 (D52)
+    versionCode: 39, // guarded, §10.5 (D52)
     // §80: no `permissions` — Phase 1 requests nothing of its own.
     allowBackup: false, // no adb backup of the sandbox — secrets app rule
     ...(isProductionBuild

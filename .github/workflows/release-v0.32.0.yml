@@ -29,15 +29,11 @@
 name: release-v0.32.0
 
 on:
+  # §137: the push trigger is RETIRED (workflow_dispatch-only, re-flyable —
+  # the §129 convention: the arming push fires only the CURRENT release
+  # copy; a re-flight from the Run button is idempotent after a success —
+  # a tag never moves).
   workflow_dispatch:
-  push:
-    # §133: the plain scalar spelling — the §130/§131 archaeology in one
-    # line: the old copies carry the bracket-eaten list form (fail-open, the
-    # flights fired anyway); the §131 fix precedent is this plain spelling.
-    branches: main
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.32.0.yml'
 
 permissions:
   contents: write
