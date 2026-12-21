@@ -150,7 +150,7 @@ echo "$BADGING" | grep "^package:" || true
 NAME_LINE="$(echo "$BADGING" | grep "^package:")"
 echo "$NAME_LINE" | grep -q "package: name='app.clavis.mobile'" || { echo "FATAL: wrong package id"; exit 1; }
 echo "$NAME_LINE" | grep -q "versionCode='39'" || { echo "FATAL: versionCode != 38"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionName='0.32.0'" || { echo "FATAL: versionName != 0.33.0"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionName='0.33.0'" || { echo "FATAL: versionName != 0.33.0"; exit 1; }
 # §130 (the facts-drift fix): the facts file's version pair is DERIVED from
 # the badging line — never hardcoded again. The §129 stamp missed the pair;
 # the shipped v0.30.0 facts said versionCode 31 against a correctly-built
