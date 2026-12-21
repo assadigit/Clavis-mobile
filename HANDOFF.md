@@ -1,3 +1,18 @@
+## Session 2026-12-21 — §137 the clean-slate + keep-my-edit round OPENS: the audit + the spec (no code, by design)
+
+**Goal:** open the phone's round for the owner's 2026-12-21 five phone-side asks — the new-vault clean slate (16), the keep-my-edit app-switch behavior (17), and the three mirrors of the desktop's toggle/custom-field/heading asks (12/13/15) — audit + spec first (the round-opening convention); the build session follows.
+
+**Status: DONE (the planning half) — pushed.** The audit at `docs/audits/2026-12-21-clean-slate-keep-state.md` locates every seam with file:line on the v0.32.0 tree (3059705): the StarterVault seeding (`model.ts:346-371` — three categories, Credentials/Prompts/Notes, written by `store.ts:559`/`:676`/`:2604` on every create path — the §22 parity pin now superseded by the owner's instruction); the app-switch loss mechanism (`App.tsx:373-400` — background → `dropSession` + mask, the whole TabShell unmounted at `:849-897`, the editor target `TabShell.tsx:154` and the EditorSheet draft `:149-264` all memory-only, D18's deliberate design); the TokenSwitch's brand-blue on-track (`TokenSwitch.tsx:1-34`, `tokens.ts:72`/`:139`); the copy-less custom-fields card (`EntryDetail.tsx:751-786`) with the `runCopy`/QuickSheet pattern to reuse; and the bare detail header (`:150-159`). The spec at `docs/specs/clean-slate-and-keep-state.md`: **M1** the clean slate (zero categories on every path, the D22 divergence recorded both sides) → **M2** the keep-my-edit (mask-without-dropping + the 5-minute background grace bound + the draft/target/tab persisted to expo-secure-store and restored on cold start after unlock, cleared on save/discard) → **M3** the three mirrors (the desktop's green/light-red toggle tokens shared verbatim; the per-field copy on the detail card + the editor rows, copying WITHOUT reveal for secrets; the heading copy button) → **M4** the **v0.33.0/vc39/bn39** flight per the standing ritual (release-v0.33.0.yml armed, the v0.32.0 copy's push trigger retired the same push). The round's defaults are DECISIONS §137. The desktop's OWN UX Round 4 (U34–U48, its v1.34.0) opened the same window in ITS repo; the toggle token VALUES are shared across both rounds (the desktop lands them first).
+
+**Known issues:**
+- **`keys/release.jks` + `keys/keystore.properties` are git-tracked in a PUBLIC repo** (standing — the §123 lift; the fix is owner-side: rotate the signing key or formally accept the exposure).
+- The harness captures + VLM verification were NOT run this session (no code built — the round-opening rule); the round's build sessions carry them.
+- The vendored fa dictionary's inert sections stay script-owned (the §134 note stands).
+- The recents-snapshot race (mask-without-dropping) is a build-session verification item; the FLAG_SECURE fallback would add the official `expo-screen-capture` dependency — decided on evidence only.
+- The rich-notes rendering follow-up (§130's recorded line) stays its own round.
+
+**Next session:** the round's BUILD session — M1 (the clean slate + the updated starter pins) → M2 (the keep-my-edit + the new AppState suite) → M3 (the three mirrors) → M4 (the v0.33.0/vc39 stamp + the arming-push flight + the ledger close). The copy-ready prompt is at the end of this session's report.
+
 ## Session 2026-12-20 (later) — §135 the iconName catch-up round BUILT: the rebuild after the recycle, the v0.32.0/vc38 arming
 
 **Goal:** complete the §135 round's flight — the desktop's v1.32.0 icon language mirrored on the phone and shipped as the phone's own v0.32.0.
