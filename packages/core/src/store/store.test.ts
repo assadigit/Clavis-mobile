@@ -39,12 +39,12 @@ import { ExportEntryFragment } from "./fragment";
 import { NewUUID, NormalizeVault } from "./normalize";
 import {
   backdateDeletedAt,
-  catID,
   categoryDepth,
   cleanupFixtures,
   findGroupByID,
   isDeleted,
   liveifyEntry,
+  mustCategory,
   mustItem,
   mustGroup,
   newFixture,
@@ -67,14 +67,13 @@ describe("store", () => {
   /* ------------------------- basics ------------------------- */
 
   it("TestStarterVault", () => {
+    // §137 the clean slate: a new vault begins with ZERO categories — the
+    // owner's 2026-12-21 ask ("user must begin with a clean slate for a new
+    // vault"), superseding §22's desktop parity for new-vault content.
     const f = newFixture();
     const st = f.s.State();
-    if (st.data.categories.length !== 3) {
-      throw new Error(`starter categories = ${st.data.categories.length}, want 3`);
-    }
-    for (const want of ["Credentials", "Prompts", "Notes"]) {
-      const found = st.data.categories.some((c) => c.name === want);
-      expect(found, `starter missing category ${want}`).toBe(true);
+    if (st.data.categories.length !== 0) {
+      throw new Error(`starter categories = ${st.data.categories.length}, want 0 (the §137 clean slate)`);
     }
     expect(st.data.items.length === 0 && st.data.groups.length === 0, "starter should have no items/groups").toBe(true);
     expect(st.data.settings.shortcut, `default shortcut = ${st.data.settings.shortcut}`).toBe("Ctrl+Shift+Space");
@@ -246,8 +245,10 @@ describe("store", () => {
 
   it("TestIsSecretDefaultPerCategory", () => {
     const f = newFixture();
-    const cred = catID(f.s, "Credentials");
-    const notes = catID(f.s, "Notes");
+    // §137: the starter no longer seeds categories — the test creates its
+    // own, keeping the per-category-name behavior pin intact.
+    const cred = mustCategory(f.s, "Credentials");
+    const notes = mustCategory(f.s, "Notes");
     const secret = f.s.CreateItem({ name: "Token", value: "v", categoryId: cred });
     const plain = f.s.CreateItem({ name: "Note", value: "v", categoryId: notes });
     expect(secret.ok && secret.item.isSecret, "Credentials items default to secret").toBe(true);
@@ -414,8 +415,8 @@ describe("store", () => {
       throw new Error(`New: ${opened.error}`);
     }
     const st = opened.store.State();
-    if (st.recoveredNotice === null || st.data.categories.length !== 3) {
-      throw new Error("no valid backup → fresh starter vault + banner");
+    if (st.recoveredNotice === null || st.data.categories.length !== 0) {
+      throw new Error("no valid backup → fresh starter vault + banner (the §137 clean slate: zero categories)");
     }
   });
 
@@ -1539,8 +1540,8 @@ describe("store", () => {
     if (st.data.items.length !== 0 || st.data.groups.length !== 0) {
       throw new Error(`after reset: items=${st.data.items.length} groups=${st.data.groups.length}, want 0/0`);
     }
-    if (st.data.categories.length !== 3) {
-      throw new Error(`after reset: categories=${st.data.categories.length}, want the 3 starter ones`);
+    if (st.data.categories.length !== 0) {
+      throw new Error(`after reset: categories=${st.data.categories.length}, want 0 (the §137 clean slate)`);
     }
     if (st.backups.length !== 0) {
       throw new Error(`after reset: ${st.backups.length} backups left, want 0`);

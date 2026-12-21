@@ -15,6 +15,12 @@
  *   detail    ItemDetail of FAKE GitHub token (the value block + ONE Copy)
  *   group     GroupDetail of FAKE Deploy set (member rows + the group copy)
  *   editor    EditorSheet editing FAKE Postal code (fields + visibility)
+ *   newitem   EditorSheet's NEW-ITEM form over the CLEAN vault (?empty=1
+ *             boots the unseeded port — New() writes the §137 StarterVault
+ *             itself: zero categories; the folder field + the picker's
+ *             empty affordance are the M1 capture fixtures)
+ *
+ * ?empty=1 skips the FAKE seed on any stage (the clean-slate vault).
  *
  * Controls bar (bottom-anchored, the §137 lesson): the Light/Dark toggle.
  * Hide it via eval before captures (harness chrome only).
@@ -60,8 +66,8 @@ const fakeClipboard: ClipboardPort = {
 /* ── the boot: the real Store + Service over the FAKE vault ─────────────── */
 const HARNESS_DIR = "/fake/data";
 
-function boot(): { store: Store; service: Service } {
-  const opened = New(HARNESS_DIR, "harness", memoryPersistPort(HARNESS_DIR));
+function boot(empty: boolean): { store: Store; service: Service } {
+  const opened = New(HARNESS_DIR, "harness", memoryPersistPort(HARNESS_DIR, { empty }));
   if (!opened.ok) {
     throw new Error(`harness: store boot failed: ${opened.error}`);
   }
@@ -81,12 +87,15 @@ const THEME = params.get("theme") === "dark" ? "dark" : "light";
 /** The editor stage's row (?item= — fake-item-4 default; fake-item-1 has NO
  *  fields, the compact empty state's capture fixture). */
 const EDIT_ITEM = params.get("item") ?? "fake-item-4";
+/** §137 (M1): boot over the UNSEEDED port — New() writes the clean-slate
+ *  StarterVault itself (zero categories/items/groups). */
+const EMPTY = params.get("empty") === "1";
 
 function Harness() {
   const [dark, setDark] = useState(THEME === "dark");
   const [version, setVersion] = useState(0);
 
-  const booted = useMemo(() => boot(), []);
+  const booted = useMemo(() => boot(EMPTY), []);
   const { service, store } = booted;
   const dispatch = useMemo(() => dispatchOf(service), [service]);
 
@@ -165,9 +174,18 @@ function Harness() {
                 onClose={() => undefined}
                 onSaved={() => refresh()}
               />
+            ) : STAGE === "newitem" ? (
+              <EditorSheet
+                target={{ mode: "newItem" }}
+                categories={model.categories}
+                dispatch={dispatch}
+                dark={dark}
+                onClose={() => undefined}
+                onSaved={() => refresh()}
+              />
             ) : (
               <View className="flex-1 items-center justify-center">
-                <p>Unknown stage — ?stage=recent|search|detail|group|editor</p>
+                <p>Unknown stage — ?stage=recent|search|detail|group|editor|newitem</p>
               </View>
             )}
             {/* the controls bar (§137: bottom-anchored, harness chrome only —

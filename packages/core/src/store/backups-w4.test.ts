@@ -257,10 +257,12 @@ describe("§126 W4 the backups round (store)", () => {
     // The edge the desktop twin's own comment names (store.go:509's
     // "nothing to back up yet"): backupLocked returns the best-effort null
     // ONLY when the data file read fails. New() WRITES the starter vault
-    // (initLocked's first write), so a fresh store's BackupNow has a data
-    // file to copy — it succeeds with the starter vault as the one manual
-    // backup (verified live against the twin's behavior). A genuinely
-    // missing data file is unreachable through New()'s contract.
+    // (initLocked's first write — the §137 clean slate: zero categories,
+    // zero items, zero groups, but the FILE exists), so a fresh store's
+    // BackupNow has a data file to copy — it succeeds with the starter
+    // vault as the one manual backup (verified live against the twin's
+    // behavior). A genuinely missing data file is unreachable through
+    // New()'s contract.
     const opened = New(tempDir(), "test", nodePersistPort());
     if (!opened.ok) {
       throw new Error(`New: ${opened.error}`);

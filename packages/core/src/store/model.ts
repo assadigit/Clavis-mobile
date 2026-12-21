@@ -344,9 +344,13 @@ export function NowISO(t: Date): string {
 }
 
 /**
- * StarterVault builds the first-run content: three categories, no items
- * (§4.3). The third parameter is unused in Go too (model.go:195); it is kept
- * for signature parity with the desktop (the `_` prefix satisfies
+ * StarterVault builds the first-run content: the §137 CLEAN SLATE — zero
+ * categories, zero items, zero groups ("user must begin with a clean slate
+ * for a new vault", the owner's 2026-12-21 ask; supersedes §22's desktop
+ * parity for new-vault content — the desktop keeps its three-category
+ * seeding, a deliberate cross-repo divergence recorded in DECISIONS §137
+ * both sides). The third parameter is unused in Go too (model.go:195); it
+ * is kept for signature parity with the desktop (the `_` prefix satisfies
  * noUnusedParameters; the void statement satisfies no-unused-vars).
  */
 export function StarterVault(
@@ -355,16 +359,13 @@ export function StarterVault(
   _now: Date,
 ): VaultData {
   void _now;
+  void newID;
   return {
     schemaVersion: CurrentSchemaVersion,
     appVersion,
     encryption: { enabled: false },
     settings: DefaultSettings(),
-    categories: [
-      { id: newID(), name: "Credentials", sortOrder: 0 },
-      { id: newID(), name: "Prompts", sortOrder: 1 },
-      { id: newID(), name: "Notes", sortOrder: 2 },
-    ],
+    categories: [],
     items: [],
     groups: [],
   };

@@ -181,7 +181,7 @@ describe("§114 resetAllData over a live vault (the checklist's item 5)", () => 
     expect(model.rows.length).toBe(0); // every item, group — gone
     expect(model.backups.length).toBe(0); // erased FIRST (D§47)
     expect(model.trashCount).toBe(0); // nothing left to resurrect
-    expect(model.categories.length).toBe(3); // the first-run folders return
+    expect(model.categories.length).toBe(0); // §137 the clean slate — no first-run folders
   });
 
   it("keeps the vault-carried setting when keepSettings is true", () => {
