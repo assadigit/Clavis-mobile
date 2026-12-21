@@ -292,9 +292,12 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
 
   it("the once-per-mount value fetch stays (T3) — inside the initial memo", () => {
     expect(ui).toContain('dispatch("getValue", { id: target.row.id })');
-    // The initial draft memo carries it; the value field seeds from it.
-    expect(ui).toContain("useState(() => initial.value)");
-    expect(ui).toContain("useState(() => initial.pinned)");
+    // The initial draft memo carries it; the value field seeds from it
+    // (§137 M2: the restoreDraft wins over the initial when a cold-boot
+    // snapshot is in flight — the persisted typed state is exactly what
+    // must come back; absent a restore, the initial seeds as ever).
+    expect(ui).toContain("useState(() => restoreDraft?.value ?? initial.value)");
+    expect(ui).toContain("useState(() => restoreDraft?.pinned ?? initial.pinned)");
   });
 
   it("§59: the Custom fields section + the three-way control are wired", () => {
@@ -332,8 +335,10 @@ describe("§122 the EditorSheet restructure (source scan)", () => {
     expect(ui).toContain("IcStickyNote");
     expect(ui).toContain("setNoteOpen");
     expect(ui).toContain("accessibilityState={{ expanded: noteOpen }}");
-    // An existing note opens expanded (never hidden behind the icon).
-    expect(ui).toContain("initial.note !== \"\"");
+    // An existing note opens expanded (never hidden behind the icon) —
+    // §137 M2: a RESTORED note follows its own persisted text (the
+    // restored state, not the row's stale one).
+    expect(ui).toContain("(restoreDraft?.note ?? initial.note) !== \"\"");
   });
 
   it("Advanced options collapses the icon, category and tags behind one toggle", () => {

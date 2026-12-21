@@ -152,6 +152,10 @@ describe("perf — the wiring scan (§100, D36 source discipline)", () => {
     expect(app).toContain('perfMark("boot-visible")');
     // The guard must actually gate on the phase kinds that mean content —
     // boot and mask are the placeholder screens, never the budget's end.
+    // §137 M2 nuance: a mask phase may carry the live tree BENEATH the
+    // overlay (the keep-my-edit identity rule) — the phase is still not
+    // the budget's end (the user sees the mask, not content), and
+    // first-wins marks keep the order intact across the quick switch.
     expect(app).toContain('phase.kind === "boot" || phase.kind === "mask"');
   });
 

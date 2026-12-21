@@ -79,11 +79,22 @@ import {
   type VaultEntry,
 } from "./core/vaults";
 import { phaseAfterOpen } from "./core/vaultSwitcherModel";
+import {
+  appSwitchDecision,
+  BACKGROUND_GRACE_MS,
+  rootRender,
+} from "./core/appStateModel";
+import {
+  captureEditorSnapshot,
+  clearEditorSnapshot,
+  loadEditorSnapshotRaw,
+  type EditorSnapshot,
+} from "./core/uiState";
 import { loadLocale, saveLocale, setMirrorLocale } from "./core/locale";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
 import { LoadFailedScreen } from "./ui/LoadFailedScreen";
-import { MaskScreen } from "./ui/MaskScreen";
+import { MaskOverlay, MaskScreen } from "./ui/MaskScreen";
 import { TabShell } from "./ui/TabShell";
 import type { VerbOutcome } from "./ui/VaultSwitcher";
 import { WelcomeScreen } from "./ui/WelcomeScreen";
@@ -186,6 +197,17 @@ export default function App() {
   /** The vault whose key was lost (D21, §124 — the landing's exits target
    *  it: createNewVault/importFromBackup re-key THAT vault). */
   const keylossVaultRef = useRef<string | null>(null);
+  /* §137 M2: the background grace timer — armed on background, disarmed on
+   * the return; its expiry is the deliberate re-lock (D18 kept as a bound:
+   * dropSession fires, the re-boot path owns the next return). */
+  const graceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* §137 M2: the cold-boot restore — the persisted snapshot loads BEFORE the
+   * first boot (the race-free hand-off), is consumed once (the first adopt
+   * of the process), and only ever opens for the vault it was captured
+   * under. */
+  const pendingRestoreRef = useRef<EditorSnapshot | null>(null);
+  const restoreConsumedRef = useRef(false);
+  const [restoredUiState, setRestoredUiState] = useState<EditorSnapshot | null>(null);
 
   useEffect(() => {
     void loadThemePref().then(setThemePref);
@@ -258,6 +280,20 @@ export default function App() {
       setBootstrapError(null);
       setImportNotice(notice);
       goPhase({ kind: "ready" });
+      /* §137 M2: the process-death net's hand-off — ONCE per process, at
+       * the first adopt (the cold boot). A snapshot that belongs to the
+       * vault being opened becomes the shell's one-shot restore; anything
+       * else (another vault's, none, corrupt) is discarded, and the item
+       * clears either way (consumed). */
+      if (!restoreConsumedRef.current) {
+        restoreConsumedRef.current = true;
+        const snap = pendingRestoreRef.current;
+        pendingRestoreRef.current = null;
+        void clearEditorSnapshot();
+        if (snap !== null && snap.editor !== null && snap.vaultId === next.vaultId) {
+          setRestoredUiState(snap);
+        }
+      }
     },
     [goPhase],
   );
@@ -350,8 +386,31 @@ export default function App() {
     );
   }, [goPhase, locale, openAndAdopt]);
 
+  /* §137 M2: the restore hand-off is TRANSIENT — the shell's mount-time
+   * seeds consume it in the same commit it lands in, and this effect spends
+   * it immediately after. Without this, a later vault-switch remount of
+   * the shell (mask → boot → a NEW session's first mount) would re-seed
+   * from the OLD vault's snapshot — the one-shot rule holds process-wide. */
   useEffect(() => {
-    void boot();
+    if (restoredUiState !== null) {
+      setRestoredUiState(null);
+    }
+  }, [restoredUiState]);
+
+  useEffect(() => {
+    /* §137 M2: the snapshot read gates the FIRST boot — the restore
+     * hand-off (at the first adopt) reads a settled ref, never a race.
+     * (One secure-store read, once per process; boot follows it.) */
+    let cancelled = false;
+    void loadEditorSnapshotRaw().then((snap) => {
+      if (!cancelled) {
+        pendingRestoreRef.current = snap;
+        void boot();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [boot]);
 
   /* §100 (D53): the boot-visible mark — fires on the first commit of any
@@ -368,26 +427,66 @@ export default function App() {
     perfMark("boot-visible");
   }, [phase.kind]);
 
-  /* ── drop the session on background (D18) ─────────────────────────────── */
+  /** Arm the background grace timer (re-arming replaces any stray one).
+   *  The expiry applies the machine's graceExpired decision directly —
+   *  mask stays, the deliberate re-lock drops, the snapshot clears. */
+  const armGrace = useCallback(() => {
+    if (graceTimerRef.current !== null) {
+      clearTimeout(graceTimerRef.current);
+    }
+    graceTimerRef.current = setTimeout(() => {
+      graceTimerRef.current = null;
+      void clearEditorSnapshot();
+      goPhase({ kind: "mask" });
+      dropSession();
+    }, BACKGROUND_GRACE_MS);
+  }, [dropSession, goPhase]);
 
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "background") {
-        dropSession();
+  /** Disarm it (the return within grace, teardown). Idempotent. */
+  const disarmGrace = useCallback(() => {
+    if (graceTimerRef.current !== null) {
+      clearTimeout(graceTimerRef.current);
+      graceTimerRef.current = null;
+    }
+  }, []);
+
+  /* ── §137 M2: the app-switch listener — mask without dropping, the 5-minute
+   *    grace, the process-death capture (core/appStateModel.ts owns the
+   *    decision table; this is the application order) ─────────────────── */
+
+  /** Apply one decision object, in the machine's documented order. */
+  const applySwitch = useCallback(
+    (d: ReturnType<typeof appSwitchDecision>) => {
+      if (d.captureSnapshot) {
+        const vid = sessionRef.current?.vaultId ?? null;
+        if (vid !== null) {
+          void captureEditorSnapshot(vid);
+        }
+      }
+      if (d.clearSnapshot) {
+        void clearEditorSnapshot();
+      }
+      if (d.mask) {
         goPhase({ kind: "mask" });
-      } else if (next === "active") {
-        // Only the mask → active transition re-runs boot (an overlay — the
-        // document picker — must not disturb a session that was never
-        // backgrounded away). §83: a bootstrap flow in flight owns the next
-        // transition instead — re-booting here raced the in-flight import's
-        // re-key window (wipe → new key → rewrite): the concurrent
-        // openVault() read the pre-wipe key and hit the wiped envelope, and
-        // a good import ended on the load-failed panel (the v0.5.0 device
-        // report). §113: the Settings import's picker flow holds the same
-        // ownership (its reopen is not a re-key, but the race would still
-        // double-open the vault). The flow restores the app itself.
+      }
+      if (d.dropSession) {
+        dropSession();
+      }
+      if (d.startGrace) {
+        armGrace();
+      }
+      if (d.cancelGrace) {
+        disarmGrace();
+      }
+      if (d.liftToReady) {
+        goPhase({ kind: "ready" });
+      }
+      if (d.reboot) {
+        // §83: a bootstrap flow in flight owns the next transition — the
+        // guarded re-boot is the DROPPED-session path only (the alive tree
+        // lifted above without any boot, busy or not: nothing races a tree
+        // that never left).
         if (
-          phaseRef.current.kind === "mask" &&
           !bootstrapBusyRef.current &&
           !settingsImportBusyRef.current &&
           !filesImportBusyRef.current
@@ -395,9 +494,27 @@ export default function App() {
           void boot();
         }
       }
+    },
+    [armGrace, boot, disarmGrace, dropSession, goPhase],
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next !== "background" && next !== "active") {
+        return; // "inactive" and friends are overlay noise, as ever
+      }
+      applySwitch(
+        appSwitchDecision(
+          { sessionAlive: sessionRef.current !== null, phaseKind: phaseRef.current.kind },
+          { type: next },
+        ),
+      );
     });
-    return () => subscription.remove();
-  }, [boot, dropSession, goPhase]);
+    return () => {
+      subscription.remove();
+      disarmGrace();
+    };
+  }, [applySwitch, disarmGrace]);
 
   /* ── handlers ─────────────────────────────────────────────────────────── */
 
@@ -832,6 +949,11 @@ export default function App() {
    *  ROOT of its host and must fill it: flex-1, always). §88 moved the
    *  NATIVE dark resolution to the Appearance override above; the class is
    *  belt-and-braces, not the mechanism. */
+  /* §137 M2: the root render follows the pure rootRender decision — the
+   *  identity rule lives there, tested in appState.test.ts: a masked
+   *  phase with a LIVE session answers "shell-masked" (the tree stays
+   *  mounted, the mask overlays), never a swap to the standalone mask. */
+  const root = rootRender(phase.kind, session !== null);
   return (
     <LocaleContext.Provider
       value={{
@@ -846,9 +968,12 @@ export default function App() {
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <View className="flex-1 bg-canvas dark:bg-canvas-night">
             <StatusBar style={dark ? "light" : "dark"} />
-            {phase.kind === "boot" || phase.kind === "mask" ? (
-              <MaskScreen />
-            ) : phase.kind === "welcome" ? (
+            {/* §137 M2 — the identity rule (core/appStateModel.ts's
+             *  rootRender): a masked phase with a LIVE session renders the
+             *  shell with the mask painted OVER it — the tree never unmounts
+             *  for the mask; only a masked phase with no session (the grace
+             *  drop, boot) swaps to the standalone mask. */}
+            {phase.kind === "welcome" ? (
               <WelcomeScreen
                 busy={bootstrapBusy}
                 error={bootstrapError}
@@ -864,10 +989,21 @@ export default function App() {
               />
             ) : phase.kind === "loadfailed" ? (
               <LoadFailedScreen onRetry={handleRetry} />
+            ) : root === "mask" ? (
+              /* rootRender's standalone mask: the boot phase, or a masked
+               *  phase with NO live session (the grace drop's deliberate
+               *  re-lock) — the pre-§137 behavior, exactly. */
+              <MaskScreen />
             ) : session !== null ? (
-              /* §112: the tab shell (SPEC §3.1's bar — Library/Trash/Settings,
+              <>
+              {/* §112: the tab shell (SPEC §3.1's bar — Library/Trash/Settings,
                *  X-04 confirmed; the §99 key affordance + the hoisted Quick
-               *  sheet and editor live there). */
+               *  sheet and editor live there). §137 M2: the shell renders for
+               *  BOTH the ready phase and the masked-with-live-session one
+               *  (rootRender's "shell" and "shell-masked") — the mask rides
+               *  as an OVERLAY so the editor/draft/tab survive the quick
+               *  switch in place (a remount would lose them); restoredUiState
+               *  is the one-shot cold-boot restore's hand-off. */}
               <TabShell
                 getModel={() => session.libraryView()}
                 dispatch={session.dispatch}
@@ -893,8 +1029,15 @@ export default function App() {
                 onVaultRename={handleVaultRename}
                 onVaultRemove={handleVaultRemove}
                 onToggleSearchRedact={(next) => session.setSearchRedact(next)}
+                restored={restoredUiState}
                 dark={dark}
               />
+              {root === "shell-masked" ? (
+                /* §137 M2: the mask OVER the mounted tree — the quick switch
+                 *  keeps every editor state alive underneath it. */
+                <MaskOverlay />
+              ) : null}
+              </>
             ) : (
               // "ready" without a session can only be a raced re-lock — mask.
               <MaskScreen />

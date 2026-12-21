@@ -38,7 +38,7 @@
  * §81 discipline: accessibilityRole button/header/alert only. Tokens only.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { ParseCredentialBlock } from "@clavis/core";
@@ -58,6 +58,7 @@ import {
   type GuardState,
   type VisibilityLevel,
 } from "../core/editorGuard";
+import { registerDraftReporter } from "../core/uiState";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile, resolveIconGlyph } from "./TypeGlyph";
 import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcFileText, IcKey, IcPlus, IcStickyNote, IcX } from "./icons";
@@ -79,6 +80,16 @@ export interface EditorSheetProps {
   target: EditorTarget;
   categories: ReadonlyArray<LibraryCategory>;
   dispatch: DispatchFn;
+  /** §137 M2: the cold-boot restore's seed — the persisted draft's
+   *  CURRENT state (the sheet's fields seed from it instead of the
+   *  row-derived initial; the initial itself stays the normal
+   *  construction, so the dirty-close guard compares against the row as
+   *  if the sheet had just opened on it). Null/absent = the normal mount
+   *  (every editor the user opens in a live session). */
+  restoreDraft?: EditorDraft | null;
+  /** §137 M2: fired by the sheet's FIRST mount — the caller spends its
+   *  one-shot restore (a later editor open never re-seeds from it). */
+  onRestoreConsumed?: () => void;
   /** §86: the root carries the dark class (RN Modal = a separate native root). */
   dark: boolean;
   onClose: () => void;
@@ -137,6 +148,8 @@ export function EditorSheet({
   target,
   categories,
   dispatch,
+  restoreDraft,
+  onRestoreConsumed,
   dark,
   onClose,
   onSaved,
@@ -182,13 +195,13 @@ export function EditorSheet({
     return createDraft();
   }, [target, dispatch]);
 
-  const [name, setName] = useState(() => initial.name);
+  const [name, setName] = useState(() => restoreDraft?.name ?? initial.name);
   /* §88: the owner-picked emoji ("" = none — the type glyph). */
-  const [icon, setIcon] = useState(() => initial.icon);
+  const [icon, setIcon] = useState(() => restoreDraft?.icon ?? initial.icon);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   /* §135: the desktop-picked lucide name ("" = none — it renders AHEAD of
    *  the emoji in EntryTile's chain; unknown names still ride the vault). */
-  const [iconName, setIconName] = useState(() => initial.iconName);
+  const [iconName, setIconName] = useState(() => restoreDraft?.iconName ?? initial.iconName);
   const [iconNamePickerOpen, setIconNamePickerOpen] = useState(false);
   /* §122: the Key FIELD is retired from the item form (the owner's
    *  simplification — the NAME=value group-copy stays a group-side
@@ -197,23 +210,23 @@ export function EditorSheet({
    *  edit can never lose one; there is simply no field to change it. */
   // §86/T3: the edited item's value, fetched ON DEMAND (getValue) — the only
   // value in this sheet, and it dies with the sheet (like ItemDetail's reveal).
-  const [value, setValue] = useState(() => initial.value);
-  const [note, setNote] = useState(() => initial.note);
-  const [categoryId, setCategoryId] = useState<string | null>(() => initial.categoryId);
-  const [tagsText, setTagsText] = useState(() => initial.tagsText);
-  const [isSecret, setIsSecret] = useState(() => initial.isSecret);
-  const [pinned, setPinned] = useState(() => initial.pinned);
+  const [value, setValue] = useState(() => restoreDraft?.value ?? initial.value);
+  const [note, setNote] = useState(() => restoreDraft?.note ?? initial.note);
+  const [categoryId, setCategoryId] = useState<string | null>(() => restoreDraft?.categoryId ?? initial.categoryId);
+  const [tagsText, setTagsText] = useState(() => restoreDraft?.tagsText ?? initial.tagsText);
+  const [isSecret, setIsSecret] = useState(() => restoreDraft?.isSecret ?? initial.isSecret);
+  const [pinned, setPinned] = useState(() => restoreDraft?.pinned ?? initial.pinned);
   // §59: the custom-field rows + the three-way visibility level. The field
   // VALUES arrived through the once-per-mount read above (T3) — never the
   // state snapshot — and die with the sheet.
-  const [fields, setFields] = useState<ReadonlyArray<DraftField>>(() => initial.fields);
-  const [visibility, setVisibility] = useState<VisibilityLevel>(() => initial.visibility);
+  const [fields, setFields] = useState<ReadonlyArray<DraftField>>(() => restoreDraft?.fields ?? initial.fields);
+  const [visibility, setVisibility] = useState<VisibilityLevel>(() => restoreDraft?.visibility ?? initial.visibility);
   /* §122: the form's two collapse states — the note hides behind its
    *  sticky-note icon (open when the item already HAS a note), the
    *  Advanced section (icon, category, tags) starts closed: the primary
    *  form is Item name + Item content, everything else a deliberate
    *  expansion. */
-  const [noteOpen, setNoteOpen] = useState(() => initial.note !== "");
+  const [noteOpen, setNoteOpen] = useState(() => (restoreDraft?.note ?? initial.note) !== "");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   /* S9 (2026-12-18, the desktop S6 §138 mirror): the three-way visibility
    * control hides behind a compact disclosure naming the current mode —
@@ -262,6 +275,21 @@ export function EditorSheet({
     fields,
     visibility,
   };
+
+  /* §137 M2: the draft's live reporter — a stable closure over a ref the
+   *  render keeps current, registered for the sheet's lifetime (the
+   *  background capture in core/uiState.ts reads it). The registration
+   *  dies with the sheet, exactly like the draft itself. */
+  const draftRef = useRef<EditorDraft>(draft);
+  draftRef.current = draft;
+  useEffect(() => registerDraftReporter(() => draftRef.current), []);
+
+  /* §137 M2: the one-shot restore spends here — the FIRST mount consumes
+   *  the caller's hand-off (a later editor open never re-seeds from it).
+   *  The empty dep array is the contract (mount-once), not an oversight. */
+  useEffect(() => {
+    onRestoreConsumed?.();
+  }, []);
 
   /** §114 (desktop §53): every close path funnels here — a clean draft
    *  closes directly, a dirty draft asks "Discard changes?" first. */

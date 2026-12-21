@@ -45,6 +45,14 @@ import type { QuickRow } from "../core/quickSheetModel";
 import type { DispatchFn } from "./EntryDetail";
 import type { VaultEntry } from "../core/vaults";
 import type { VerbOutcome } from "./VaultSwitcher";
+import {
+  clearEditorSnapshot,
+  registerShellReporter,
+  resolveRestoredEditorTarget,
+  type EditorSnapshot,
+  type ShellTab,
+} from "../core/uiState";
+import type { EditorDraft } from "../core/editorGuard";
 import { DocumentEditorSheet } from "./DocumentEditorSheet";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
 import { FavoritesView } from "./FavoritesView";
@@ -67,8 +75,9 @@ const UNDO_MS = 8000;
 
 /** The tabs (the library-UX round's Home / Favorites / Settings / Recent +
  *  the W5 Shared tab, §127 row 1 — the desktop sidebar's fifth surface,
- *  the scan/merge home). */
-type TabKind = "home" | "favorites" | "shared" | "settings" | "recent";
+ *  the scan/merge home). §137: the kind lives in core/uiState.ts (the
+ *  persisted snapshot speaks it). */
+type TabKind = ShellTab;
 
 export function TabShell({
   getModel,
@@ -91,6 +100,7 @@ export function TabShell({
   onVaultRename,
   onVaultRemove,
   onToggleSearchRedact,
+  restored,
   dark,
 }: {
   getModel: () => LibraryModel;
@@ -137,21 +147,41 @@ export function TabShell({
   /** §126 W2: flips the device-local search scope (App owns the session's
    *  setSearchRedact call) — the model re-read re-indexes every surface. */
   onToggleSearchRedact: (next: boolean) => void;
+  /** §137 M2: the cold-boot restore's one-shot hand-off (App sets it in the
+   *  same commit that first mounts the shell — the seeds below read it at
+   *  MOUNT time only; later changes are inert by design). Null = no
+   *  restore (the normal boot). */
+  restored?: EditorSnapshot | null;
   /** §86: the effective theme (the Modals are separate roots). */
   dark: boolean;
 }) {
   const t = useStrings();
 
   const [model, setModel] = useState<LibraryModel>(() => getModel());
-  const [activeTab, setActiveTab] = useState<TabKind>("home");
+  /* §137 M2: the cold-boot restore's mount seeds — the persisted tab + the
+   *  editor target re-resolved against the FRESH model (a vanished row
+   *   refuses the editor, the tab still restores). */
+  const [activeTab, setActiveTab] = useState<TabKind>(restored?.tab ?? "home");
   /** §112: bumped after every shell-side vault mutation — the Library (and
    *  anything holding a derived copy) re-reads and heals on the change. */
   const [vaultVersion, setVaultVersion] = useState(0);
   /** §99: the sheet summons from ANY tab (the header button stays, §103.8). */
   const [quickOpen, setQuickOpen] = useState(false);
   /** The editor (§103.5's one-full-screen-modal rule, hoisted: an edit from
-   *  the sheet must open over whatever tab is active). */
-  const [editor, setEditor] = useState<EditorTarget | null>(null);
+   *  the sheet must open over whatever tab is active). §137 M2: a restored
+   *  snapshot's editor reopens at mount (resolveRestoredEditorTarget — the
+   *  create targets are literal; the edit targets re-resolve by rowId). */
+  const [editor, setEditor] = useState<EditorTarget | null>(() => {
+    if (restored === null || restored === undefined || restored.editor === null) {
+      return null;
+    }
+    return resolveRestoredEditorTarget(restored.editor, getModel().rowById);
+  });
+  /** §137 M2: the restored draft rides ONE mount of the sheet — the state
+   *  starts from the snapshot and the sheet's first mount consumes it
+   *  (onRestoreConsumed); a later editor open (a different target, after
+   *  the restored sheet closed) must never re-seed from a dead draft. */
+  const [restoredDraft, setRestoredDraft] = useState<EditorDraft | null>(() => restored?.draft ?? null);
   /** The library-UX round: Settings' trash sub-view (the retired tab's
    *  new home — back returns to Settings). */
   const [trashOpen, setTrashOpen] = useState(false);
@@ -170,6 +200,33 @@ export function TabShell({
   useEffect(() => {
     setModel(getModel());
   }, [getModel]);
+
+  /* §137 M2: the shell's live reporter — the background capture (App's
+   *  listener → core/uiState.ts) reads the CURRENT tab + the serialized
+   *  editor target from here. Registered for the shell's lifetime,
+   * re-registered on every relevant change (an effect always flushes before
+   * a later native event can arrive). */
+  useEffect(() => {
+    return registerShellReporter(() => ({
+      tab: activeTab,
+      editor:
+        editor === null
+          ? null
+          : "row" in editor
+            ? { mode: editor.mode, rowId: editor.row.id }
+            : { mode: editor.mode },
+    }));
+  }, [activeTab, editor]);
+
+  /* §137 M2: the persisted snapshot is the process-death net — the moment
+   *  the editor CLOSES (any path: saved, discarded, plain closed), the
+   *  stored copy is stale by definition; clear it so no dead edit ever
+   *  resurrects on the next cold start. */
+  useEffect(() => {
+    if (editor === null) {
+      void clearEditorSnapshot();
+    }
+  }, [editor]);
 
   /** The one refresh: re-read the model AND bump the version — the Library
    *  follows shell-side mutations (its own refresh covers its own). */
@@ -374,6 +431,8 @@ export function TabShell({
           target={editor}
           categories={model.categories}
           dispatch={dispatch}
+          restoreDraft={restoredDraft}
+          onRestoreConsumed={() => setRestoredDraft(null)}
           dark={dark}
           onClose={() => setEditor(null)}
           onSaved={handleEditorSaved}
