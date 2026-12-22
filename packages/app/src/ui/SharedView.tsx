@@ -31,9 +31,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { IcCheck, IcKey } from "./icons";
 import { Toast, useToast } from "./Toast";
 import { useStrings } from "../strings";
-
-/** The monospace masked-value voice (EditorSheet's MONO_STYLE idiom). */
-const MONO_STYLE = { fontFamily: "monospace" } as const;
+import { contentFontStyle } from "../core/farsiText";
 
 export function SharedView({
   model,
@@ -297,7 +295,7 @@ function ClusterCard({
         </Text>
         {/* G3: valueLast4 only — the desktop's maskFromLast4 dots; absent
          *  hint = the bare dots (no last-4 is ever requested or rendered). */}
-        <Text style={MONO_STYLE} className="text-xs text-ink-muted dark:text-ink-muted-night">
+        <Text style={contentFontStyle(maskFromLast4(cluster.valueLast4))} className="text-xs text-ink-muted dark:text-ink-muted-night">
           {maskFromLast4(cluster.valueLast4)}
         </Text>
         <View className="rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">

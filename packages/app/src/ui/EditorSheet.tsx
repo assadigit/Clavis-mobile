@@ -46,6 +46,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { EmojiPickerLevel } from "./EmojiPicker";
 import { IconPickerLevel } from "./IconPickerLevel";
 import { EnvPastePreview } from "./EnvPastePreview";
+import { contentFontStyle } from "../core/farsiText";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
 import {
   createDraft,
@@ -129,9 +130,6 @@ function modeWordOf(
 
 const INPUT_CLASS =
   "min-h-11 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
-
-/** The mono variant — secrets and keys (the desktop's --font-mono fields). */
-const MONO_STYLE = { fontFamily: "monospace" } as const;
 
 /** "a, b ,c" → ["a","b","c"] (desktop cleanTags does the rest). */
 function parseTags(text: string): string[] {
@@ -757,7 +755,7 @@ export function EditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
-                      style={MONO_STYLE}
+                      style={contentFontStyle(envText)}
                       className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
                     />
                     {/* The live §45 preview — parsed keys only (T3): the
@@ -776,7 +774,7 @@ export function EditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
-                      style={MONO_STYLE}
+                      style={contentFontStyle(docText)}
                       className={`${INPUT_CLASS} min-h-32 items-start py-3 text-left`}
                     />
                   </View>
@@ -795,7 +793,7 @@ export function EditorSheet({
                   autoCorrect={false}
                   autoCapitalize="none"
                   multiline
-                  style={MONO_STYLE}
+                  style={contentFontStyle(value)}
                   className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
                 />
               </View>
@@ -1068,7 +1066,7 @@ export function EditorSheet({
                         autoCorrect={false}
                         autoCapitalize="none"
                         multiline
-                        style={MONO_STYLE}
+                        style={contentFontStyle(f.value)}
                         className={`${INPUT_CLASS} min-h-11 items-start py-3 text-left`}
                       />
                     </View>

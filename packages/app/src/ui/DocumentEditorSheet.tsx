@@ -41,6 +41,7 @@ import type { LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import { contentFontStyle } from "../core/farsiText";
 import { useStrings } from "../strings";
 
 /** The editor's two presentations of one document (the desktop's
@@ -50,7 +51,6 @@ type DocMode = "plain" | "rich";
 /** The mono variant — plain documents are content, not secrets, but the
  *  editor keeps the app's mono voice for long-form text (the desktop's
  *  document editor does the same). */
-const MONO_STYLE = { fontFamily: "monospace" } as const;
 
 export function DocumentEditorSheet({
   row,
@@ -285,7 +285,7 @@ export function DocumentEditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
-                      style={MONO_STYLE}
+                      style={contentFontStyle(draft)}
                       className="min-h-80 items-start py-2 text-left text-base text-ink dark:text-ink-night"
                     />
                   </View>

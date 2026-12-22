@@ -24,9 +24,7 @@ import type { ParsedCredential } from "@clavis/core";
 import { AppText as Text } from "./AppText";
 import { IcLayers } from "./icons";
 import { useStrings } from "../strings";
-
-/** The mono variant — keys are dotenv identifiers (the editor's MONO_STYLE). */
-const MONO_STYLE = { fontFamily: "monospace" } as const;
+import { contentFontStyle } from "../core/farsiText";
 
 export function EnvPastePreview({
   creds,
@@ -60,7 +58,7 @@ export function EnvPastePreview({
             >
               <Text
                 numberOfLines={1}
-                style={MONO_STYLE}
+                style={contentFontStyle(c.key)}
                 className="text-xs text-ink dark:text-ink-night"
               >
                 {c.key}
