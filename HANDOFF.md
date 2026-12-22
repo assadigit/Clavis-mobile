@@ -1,3 +1,14 @@
+## Session 2026-12-22 (evening) — the owner's ten-ask round SPECCED (the phone companion; no code; the full round spec rides the desktop repo)
+
+**Goal:** the owner's ten asks (five screenshots, kept OUT of git) were specced as the desktop's UX Round 6; this repo carries the same spec with the phone's applicability section — `docs/specs/2026-12-22-owner-round-ux6.md` (7eecd8a; the full round spec is the desktop repo's `docs/specs/ux-round-6.md`, its 288612d).
+
+**Status: DONE — spec only, no phone code.** The phone's applicability per the spec's mobile section: **A5 applies** (the richHint sentence — the phone carries the same string at `packages/strings/src/index.ts:74` + `packages/app/src/strings.ts:907`; remove it wherever it renders under the doc editor, same scope default); **A9 applies** (every user-facing "Value" → "Content"/"محتوا" — the EditorSheet's field label, the strings sweep); **A1/A3/A4/A6/A7/A8 are audit-first mirrors** (the copy-glyph family on the phone's scale, any wrapping options row, the panel principles — never a pixel-paste, the button-border rule within the phone's tokens + AA gate, the note container, the long-document view); **A2 and A10 default unchanged** (the phone's rows carry no chars meta; the phone's placeholder is already the plain "Search Clavis…", not the "@ #" wording the owner quoted — a two-line change if the owner wants it plain "Search" too).
+
+**NOT done this session (honest):** nothing was due — this was the spec window; the phone half opens with its own audit per the standing convention.
+
+**Next session:** open the phone half of UX Round 6 — read the spec + DECISIONS + this file first; build ONLY what the phone's audit marks applicable (A5 + A9 certain, the rest per audit); anything N/A gets recorded as such — no silent skips. If phone code changes, the flight rides the next lane after v0.36.0/vc42/bn42 (v0.37.0/vc43/bn43) with the six gates + the §129 conductor ritual. The standing candidates stay queued (the zip import/export successors, the block-screenshots toggle, the §121 tail's v2 list, the rich-notes rendering follow-up).
+
+---
 ## Session 2026-12-22 (afternoon, later) — §142 the eleven-asks round CLOSED: A9 + A7 built and flown in v0.36.0/vc42/bn42 (the parallel-window session)
 
 **Goal:** the prompt's two-ask channel — A9 the Farsi-numerals preference (M4's second half) + A7 the vault-remove repair with the real Delete vault (M5), then the release flight. The channel's premise said v0.35.0/vc41/bn41; that lane was flown by the parallel §143 session mid-task (the green mirror alone, the remainders re-declared) — this round rode the clear lane **v0.36.0/vc42/bn42**, exactly what §143's ledger re-declared.
