@@ -173,16 +173,30 @@ describe("A6 — searchMatch (the pure derivation)", () => {
     expect(m.snippet).toBeNull();
   });
 
-  it("THE RED LINE: a masked item's value hit keeps the neutral label (absent visibility ≠ full)", () => {
+  it("THE RED LINE: a masked item's value hit keeps the neutral label (§139 A4: the spelled masked level ≠ an open read)", () => {
     const e = entry({
       name: "Bank card",
       content: "secret cvv code 987 lives here",
     });
-    const m = rowMatchInfo("cvv", { entry: e, visibility: "", isSecret: false });
+    /* §139 A4: under the flip absent reads FULL (the A4 pin below), so
+     * the masked path is the SPELLED level — the redaction fixture spells
+     * it; the neutral label still answers it. */
+    const m = rowMatchInfo("cvv", { entry: e, visibility: "masked", isSecret: false });
     expect(m.secretHit).toBe(true);
     expect(m.snippet).toBeNull();
     const mPartial = rowMatchInfo("cvv", { entry: e, visibility: "partial", isSecret: false });
     expect(mPartial.secretHit).toBe(true);
+  });
+
+  it("§139 A4 the flip: an ABSENT visibility item's value hit carries the snippet (absent reads full)", () => {
+    const e = entry({
+      name: "Postal default",
+      content: "postal code 4656757 lives here",
+    });
+    const m = rowMatchInfo("4656757", { entry: e, visibility: "", isSecret: false });
+    expect(m.secretHit).toBe(false);
+    expect(m.snippet).not.toBeNull();
+    expect(m.snippet).toContain("4656757");
   });
 
   it("a FULL-visibility non-secret item's value hit carries the snippet", () => {

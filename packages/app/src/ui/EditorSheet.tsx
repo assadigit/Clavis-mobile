@@ -471,7 +471,14 @@ export function EditorSheet({
     const fieldsPayload = fields
       .map((f) => ({ name: f.name.trim(), value: f.value }))
       .filter((f) => f.name !== "" || f.value !== "");
-    const visibilityPatch = { visibility: visibility === "masked" ? "" : visibility };
+    /* §139 A4 (THE TRAP FIX): the save SPELLS the level — visibility
+     * "masked" writes "masked" (VisibilityMasked), never "" — under the
+     * A4 flip an absent key reads FULL, so the pre-flip "" write would
+     * silently display a Masked save as Full. The editorGuard's
+     * absent→"masked" mapping keeps the control's display honest
+     * (editorGuard.ts); the vault bytes carry the spelled level (no
+     * format change — NormalizeVisibility keeps it). */
+    const visibilityPatch = { visibility: visibility === "masked" ? "masked" : visibility };
     switch (target.mode) {
       case "newItem":
         return dispatch("createItem", {
@@ -1112,11 +1119,14 @@ export function EditorSheet({
               </View>
             )}
 
-            {/* §59 (Phase 2.5) + S9 (2026-12-18, the desktop S6 §138 mirror):
-             * the three-way visibility control — masked keeps today's rules,
-             * partial shows the gated last-4 hint, full shows the value in
-             * the open (the one envelope exception). showLast4 stays the
-             * master gate for hints; this never changes what is copied.
+            {/* §59 (Phase 2.5) + S9 (2026-12-18, the desktop S6 §138 mirror)
+             * + §139 A4 (the flip): the three-way visibility control —
+             * full shows the value in the open and is the CREATE default
+             * + the absent-key read ("by default nothing is secret");
+             * partial shows the gated last-4 hint; masked is the spelled
+             * level the save writes — the explicit redaction choice.
+             * showLast4 stays the master gate for hints; this never
+             * changes what is copied.
              * S9: the control rides behind a compact disclosure (the
              * Advanced pattern) whose collapsed row names the label AND
              * the current mode — one expansion for a rarely used setting;

@@ -265,15 +265,16 @@ export const editorFields = {
    * wording is one language). */
   copyFieldValueAria: (name: string) => `Copy ${name} value`,
   copiedFieldValueAria: (name: string) => `Copied ${name} value`,
-  /* §59: the three-way visibility control — the desktop's labels and
-   * notes verbatim (item-editor.tsx at v1.17.0). */
+  /* §59: the three-way visibility control — the desktop's labels; §139 A4
+   * re-voices the notes for the flip (absent now reads FULL on the phone,
+   * so Masked is the explicit redaction choice, Full is the default). */
   visibility: "Value visibility in the app",
   visibilityMasked: "Masked",
-  visibilityMaskedNote: "Today's rules (dots)",
+  visibilityMaskedNote: "Dots — hide the value",
   visibilityPartial: "Partial",
   visibilityPartialNote: "Dots + last 4",
   visibilityFull: "Full",
-  visibilityFullNote: "Shown in the open",
+  visibilityFullNote: "Shown in the open (default)",
   visibilityHintPartial:
     "The last-4 hint shows in lists and the popup (when “Show last 4” is on in Settings).",
   visibilityHintFull: "The value shows as-is in lists, the popup and member rows — your explicit choice.",

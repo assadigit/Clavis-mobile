@@ -121,10 +121,13 @@ function quickVaultJson(): string {
       items: [
         // Three used entries (recents): a SECRET item first (newest), then
         // two plain ones; the group below is the fourth used entry.
+        // §139 A4: the secret fixture spells "masked" — under the flip an
+        // absent key reads FULL, so redaction fixtures must spell it.
         item("i-recent1", "Bank token", "cat-work", {
           key: "TOKEN",
           value: "0123456789abXYZW",
           isSecret: true,
+          visibility: "masked",
           useCount: 5,
           lastUsedAt: "2026-12-02T10:00:00Z",
         }),
@@ -415,10 +418,15 @@ describe("§59 rowPreview — the three levels (desktop derive.ts rowPreview)", 
         settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
         categories: [],
         items: [
-          item("m1", "Masked secret", { isSecret: true, value: "0123456789abXYZW" }),
-          item("m2", "Masked plain", { isSecret: false, value: "plain-value-1234567890" }),
+          /* §139 A4: the masked fixtures SPELL the level — an absent key
+           * reads FULL now (the flip's own pin is the absent test below);
+           * masking is the explicit choice. */
+          item("m1", "Masked secret", { isSecret: true, visibility: "masked", value: "0123456789abXYZW" }),
+          item("m2", "Masked plain", { isSecret: false, visibility: "masked", value: "plain-value-1234567890" }),
           item("p1", "Partial plain", { isSecret: false, visibility: "partial", value: "value-partial-item01" }),
           item("f1", "Full token", { isSecret: true, visibility: "full", value: "show-me-in-the-open-1" }),
+          // §139 A4: the ABSENT key — the flip reads it FULL (the default).
+          item("a1", "Absent default", { isSecret: true, value: "the-absent-reads-full-77" }),
         ],
         groups: [],
       },
@@ -446,6 +454,10 @@ describe("§59 rowPreview — the three levels (desktop derive.ts rowPreview)", 
 
   it("full shows the value itself — the one §5.2 envelope exception", () => {
     expect(previewOf("Full token")).toBe("show-me-in-the-open-1");
+  });
+
+  it("§139 A4 the flip: an ABSENT visibility item's preview is its value — 'by default nothing is secret'", () => {
+    expect(previewOf("Absent default")).toBe("the-absent-reads-full-77");
   });
 
   it("a full item still carries NO field values — the fields' names ride, values never (§59)", () => {

@@ -615,10 +615,13 @@ export function ItemDetail({
   const [revealed, setRevealed] = useState<string | null>(null);
   const [revealedFields, setRevealedFields] = useState<ReadonlyArray<{ name: string; value: string }> | null>(null);
 
-  /* §59: a visibility-full item shows its value in the open (the one
-     envelope exception — the state carries it); the value block needs no
-     reveal button, and the fields card carries its own. */
-  const isFull = row.visibility === "full";
+  /* §59 + §139 A4 (the flip): a visibility-full item shows its value in
+     the open (the envelope exception — the state carries it), and under
+     the A4 flip ABSENT visibility reads full ("by default nothing is
+     secret"); the spelled "masked" level (and "partial") keep the reveal
+     button + today's masked presentation. The value block needs no reveal
+     button for full items, and the fields card carries its own. */
+  const isFull = row.visibility === "full" || row.visibility === "";
 
   const fetchValueAndFields = (): void => {
     try {
@@ -1113,18 +1116,23 @@ export function GroupDetail({
               <Text numberOfLines={1} className="text-base text-ink dark:text-ink-night">
                 {member.name}
               </Text>
-              {/* §59: the member row honors the item's visibility level — a
-                 full member shows its value (state carries it — the one
-                 envelope exception), a partial shows the dots + gated hint,
-                 masked keeps today's key · hint meta. */}
+              {/* §59 + §139 A4 (the flip): the member row honors the item's
+                 visibility level — a full member shows its value (state
+                 carries it), and under the A4 flip ABSENT visibility reads
+                 full; a partial shows the dots + gated hint; the spelled
+                 "masked" level keeps today's key · hint meta. */}
               <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
                 {member.key !== "" ? `${member.key} · ` : ""}
-                {member.visibility === "full"
-                  ? member.value
-                  : member.valueLast4 !== ""
+                {member.visibility === "masked"
+                  ? member.valueLast4 !== ""
                     ? `••••• ${member.valueLast4}`
-                    : member.visibility === "partial"
-                      ? "•••••"
+                    : ""
+                  : member.visibility === "partial"
+                    ? member.valueLast4 !== ""
+                      ? `••••• ${member.valueLast4}`
+                      : "•••••"
+                    : member.visibility === "full" || member.visibility === ""
+                      ? member.value
                       : ""}
               </Text>
             </View>

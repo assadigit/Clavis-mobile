@@ -82,7 +82,10 @@ describe("envelope fields (§59)", () => {
 
   it("TestVisibilityEnvelopeLevels", () => {
     const s = newTestService();
-    const masked = mustCreateItemWithFields(s, "Masked", "ghp_maskedsecret00", true, `[]`, "");
+    /* §139 A4: the redaction path is now the SPELLED level — the masked
+     * fixture writes "masked"; the absent key reads FULL (its own pin
+     * below). partial keeps the hint; full keeps the open value. */
+    const masked = mustCreateItemWithFields(s, "Masked", "ghp_maskedsecret00", true, `[]`, "masked");
     const partial = mustCreateItemWithFields(s, "Partial", "ghp_partialhint99", true, `[]`, "partial");
     const full = mustCreateItemWithFields(s, "Full", "ghp_fullvisible77", true, `[]`, "full");
 
@@ -116,15 +119,56 @@ describe("envelope fields (§59)", () => {
       if (it.id === full && it.value === "") {
         throw new Error("full-visibility value must survive showLast4=false");
       }
+      if (it.id === masked && it.value !== "") {
+        throw new Error("the spelled masked level must keep the value redacted under showLast4=false");
+      }
     }
+  });
+
+  /* §139 A4 — the FLIP itself: absent visibility reads FULL on the phone
+   * ("by default nothing is secret, so show all of it, only redact it when
+   * user turned on a toggle"); the spelled "masked" level is the way back.
+   * The vault bytes keep today's shapes (no migration); the SERVICE read
+   * is the only flip site. */
+  it("TestVisibilityAbsentReadsFullA4", () => {
+    const s = newTestService();
+    const absent = mustCreateItemWithFields(s, "Absent default", "ghp_absentdefault55", true, `[]`, "");
+    const spelled = mustCreateItemWithFields(s, "Spelled masked", "ghp_spelledmasked66", true, `[]`, "masked");
+
+    const env = s.GetState();
+    for (const it of env.data.items) {
+      switch (it.id) {
+        case absent:
+          // THE FLIP: the absent key reads FULL — the value crosses.
+          expect(it.visibility ?? "").toBe("");
+          expect(it.value).toBe("ghp_absentdefault55");
+          expect(it.valueLast4 ?? "").toBe("");
+          break;
+        case spelled:
+          // The spelled level keeps today's redacted read + the hint.
+          expect(it.visibility).toBe("masked");
+          expect(it.value).toBe("");
+          expect(it.valueLast4).toBe("ed66");
+          break;
+      }
+    }
+
+    // The store's BYTES are unchanged by the flip: the absent item's
+    // visibility key stays absent (no migration, no rewrite).
+    const st = (s as unknown as { store: Store }).store.State();
+    const storedAbsent = st.data.items.find((i) => i.id === absent)!;
+    expect(storedAbsent.visibility).toBeUndefined();
+    const storedSpelled = st.data.items.find((i) => i.id === spelled)!;
+    expect(storedSpelled.visibility).toBe("masked");
   });
 
   it("TestEnvelopeInvariantAllResponses", () => {
     const s = newTestService();
-    mustCreateItemWithFields(s, "A", "value-a-long-enough", true, `[{"name":"Keep","value":"field-secret-a"}]`, "");
+    /* §139 A4: "A" is the redaction fixture — spelled "masked"; the
+     * absent-key-flip read (full) is pinned in its own test. */
+    mustCreateItemWithFields(s, "A", "value-a-long-enough", true, `[{"name":"Keep","value":"field-secret-a"}]`, "masked");
     mustCreateItemWithFields(s, "B", "value-b-long-enough", true, `[]`, "full");
     mustCreateItemWithFields(s, "C", "value-c-long-enough", true, `[]`, "partial");
-
     const idA = (s as unknown as { store: Store }).store.State().data.items[0]!.id;
     const res = dispatchJSON(s, "updateItem", `{"id":"${idA}","patch":{"name":"A2"}}`);
     const blob = JSON.stringify(res);
@@ -133,8 +177,10 @@ describe("envelope fields (§59)", () => {
       throw new Error(`expected 3 items in the response state, got ${state?.data.items.length}`);
     }
     for (const it of state.data.items) {
-      if (it.value !== "" && it.visibility !== "full") {
-        throw new Error("envelope invariant broken: a non-full item carries a value");
+      /* §139 A4: the open read is full|absent; the redacted read is the
+       * spelled masked/partial. Everything else is an invariant break. */
+      if (it.value !== "" && it.visibility !== "full" && it.visibility !== undefined) {
+        throw new Error("envelope invariant broken: a redacted item carries a value");
       }
       for (const f of it.fields ?? []) {
         if (f.value !== undefined && f.value !== "") {

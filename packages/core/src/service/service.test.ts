@@ -44,11 +44,15 @@ function dispatchJSON(s: Service, action: string, payload: string): Record<strin
   return res;
 }
 
-/* mustCreateItem (service_test.go:40). */
-function mustCreateItem(s: Service, name: string, value: string, isSecret: boolean): string {
-  const payload = JSON.stringify({ input: { name, value, isSecret } });
+/* mustCreateItem (service_test.go:40). §139 A4: the optional visibility
+   lets a fixture pin the spelled "masked" level — under the flip an
+   absent key reads FULL, so redaction fixtures must spell it. */
+function mustCreateItem(s: Service, name: string, value: string, isSecret: boolean, visibility?: string): string {
+  const payload = JSON.stringify({
+    input: visibility === undefined ? { name, value, isSecret } : { name, value, isSecret, visibility },
+  });
   const res = dispatchJSON(s, "createItem", payload);
-  const id = typeof res["id"] === "string" ? res["id"] : "";
+  const id = typeof res["id"] === "string" ? (res["id"] as string) : "";
   if (res["ok"] !== true || id === "") {
     throw new Error(`createItem "${name}" failed: ${res["error"]}`);
   }
@@ -346,9 +350,12 @@ describe("service", () => {
 
   it("TestGetStateRedactsValues", () => {
     const s = newTestService();
-    const long = mustCreateItem(s, "GitHub token", "ghp_supersecretvalue", true);
-    const short = mustCreateItem(s, "Pin", "1234", true); // < 12 units: no last4
-    const plain = mustCreateItem(s, "Greeting", "hello world", false);
+    /* §139 A4: these are REDACTION fixtures, so they spell the "masked"
+     * level — under the flip an absent key reads FULL (its own test below
+     * pins that); masking is the explicit choice now. */
+    const long = mustCreateItem(s, "GitHub token", "ghp_supersecretvalue", true, "masked");
+    const short = mustCreateItem(s, "Pin", "1234", true, "masked"); // < 12 units: no last4
+    const plain = mustCreateItem(s, "Greeting", "hello world", false, "masked");
 
     void long;
     void short;
@@ -384,9 +391,10 @@ describe("service", () => {
 
   // TestDispatchResponsesCarryRedactedState: every done() response embeds the
   // state snapshot, so a mutation response must never leak values either.
+  // §139 A4: the fixture spells "masked" — the redaction path it pins.
   it("TestDispatchResponsesCarryRedactedState", () => {
     const { s, calls } = recordingService(false);
-    const id = mustCreateItem(s, "GitHub token", "ghp_supersecretvalue", true);
+    const id = mustCreateItem(s, "GitHub token", "ghp_supersecretvalue", true, "masked");
     void id;
     const res = dispatchJSON(s, "copy", `{"kind":"item","id":"${id}"}`);
     if (res["ok"] !== true || res["copied"] !== true) {
@@ -426,7 +434,8 @@ describe("service", () => {
   // memoized path stays redacted.
   it("TestStateMapMemoizedUntilTheStoreChanges", () => {
     const s = newTestService();
-    mustCreateItem(s, "GitHub token", "ghp_secretvalue", true);
+    /* §139 A4: redaction fixtures spell "masked" (absent reads full). */
+    mustCreateItem(s, "GitHub token", "ghp_secretvalue", true, "masked");
 
     const m1 = s.stateMap();
     const m2 = s.stateMap();
@@ -439,7 +448,7 @@ describe("service", () => {
 
     // A mutation invalidates the memo; the new snapshot carries the change
     // and still leaks no values.
-    mustCreateItem(s, "Pin", "123456789012", true);
+    mustCreateItem(s, "Pin", "123456789012", true, "masked");
     const m3 = s.stateMap();
     if (m3 === m2) {
       throw new Error("stateMap must re-serialize after a store change");
@@ -728,11 +737,11 @@ describe("service", () => {
        creates so `a` is strictly the oldest, every run. */
     let now = new Date();
     s.store.SetClock(() => now);
-    const a = mustCreateItem(s, "GitHub token", "ghp_shared_secret_1234", true);
+    const a = mustCreateItem(s, "GitHub token", "ghp_shared_secret_1234", true, "masked");
     now = new Date(now.getTime() + 1000);
-    const b = mustCreateItem(s, "GH_PAT", "ghp_shared_secret_1234", true);
+    const b = mustCreateItem(s, "GH_PAT", "ghp_shared_secret_1234", true, "masked");
     now = new Date(now.getTime() + 1000);
-    const c = mustCreateItem(s, "repo C token", "ghp_shared_secret_1234", true);
+    const c = mustCreateItem(s, "repo C token", "ghp_shared_secret_1234", true, "masked");
     now = new Date(now.getTime() + 1000);
     mustCreateGroup(s, "Repo A", a);
     mustCreateGroup(s, "Repo B", b);
@@ -775,8 +784,8 @@ describe("service", () => {
 
     // A stale merge is refused with the actionable error: a fresh duplicate
     // pair whose values diverged between the scan and the apply.
-    const d = mustCreateItem(s, "NPM token", "npm_shared_secret", true);
-    const e = mustCreateItem(s, "NPM_PAT", "npm_shared_secret", true);
+    const d = mustCreateItem(s, "NPM token", "npm_shared_secret", true, "masked");
+    const e = mustCreateItem(s, "NPM_PAT", "npm_shared_secret", true, "masked");
     mustCreateGroup(s, "Repo D", d);
     mustCreateGroup(s, "Repo E", e);
     const rotate = s.store.UpdateItem(e, { value: "rotated" }); // Go: strpService

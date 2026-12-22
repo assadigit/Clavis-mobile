@@ -193,8 +193,12 @@ export interface NewItem {
   /** Custom fields (desktop v1.17.0 §59): cleanFields trims names and
    *  drops fully-empty rows. */
   fields?: CustomField[];
-  /** Per-item visibility (§59): "" / undefined = masked (the default) |
-   *  "partial" | "full" (NormalizeVisibility coerces junk). */
+  /** Per-item visibility (§59 + §139 A4): the STORE keeps its bytes today's
+   *  shape — "" / undefined = absent (no format change, no migration) |
+   *  "masked" (the spelled level the phone's save writes under the A4
+   *  flip) | "partial" | "full" (NormalizeVisibility coerces junk). The
+   *  READ default is the SERVICE's call (§139 A4: absent reads FULL on
+   *  mobile); the store never rewrites bytes. */
   visibility?: string;
 }
 

@@ -22,8 +22,9 @@
 
 /* ── the draft ──────────────────────────────────────────────────────────── */
 
-/** The three-way per-item visibility control's levels (§59; "masked" is
- *  the form's name for the vault's absent/default level). */
+/** The three-way per-item visibility control's levels (§59; §139 A4:
+ *  "masked" is now a STORED level — the save spells it, the absent key
+ *  reads full on the phone). */
 export type VisibilityLevel = "masked" | "partial" | "full";
 
 /** One custom-field row of the editor's draft (§59) — the raw name/value
@@ -55,7 +56,9 @@ export interface EditorDraft {
   /** §59: the custom fields (editItem — fetched on demand with the value,
    *  T3; their values never ride the state snapshot). */
   readonly fields: ReadonlyArray<DraftField>;
-  /** §59: the per-item visibility level ("masked" = the vault's absent). */
+  /** §59 + §139 A4: the per-item visibility level ("masked" = the spelled
+   *  level the save writes; an absent row maps here for display, and the
+   *  save writes the spelled "masked" back — never ""). */
   readonly visibility: VisibilityLevel;
 }
 
@@ -72,12 +75,18 @@ export interface EditSource {
   readonly isSecret: boolean;
   readonly pinned: boolean;
   readonly note: string;
-  /** §59: the row's visibility level ("" = masked — the vault's absent key). */
+  /** §59 + §139 A4: the row's visibility level — the spelled "masked" stays
+   *  itself; absent/"" maps to "masked" for the control's display (absent
+   *  READS full under the flip, but the control shows what a save would
+   *  write — and an untouched draft must not compute dirty). */
   readonly visibility: string;
 }
 
 /** The CREATE targets' start: everything empty, Secret ON (the editor's
- * own default), Pinned off, no folder, no fields, masked visibility. An
+ * own default), Pinned off, no folder, no fields. §139 A4: the create
+ * default is FULL visibility — the owner's ask ("by default nothing is
+ * secret, so show all of it, only redact it when user turned on a
+ * toggle"); the Secret toggle stays the independent redaction path. An
  * untouched create draft is CLEAN — closing a fresh New-item sheet the
  * owner just opened asks nothing. */
 export function createDraft(): EditorDraft {
@@ -93,14 +102,20 @@ export function createDraft(): EditorDraft {
     isSecret: true,
     pinned: false,
     fields: [],
-    visibility: "masked",
+    visibility: "full",
   };
 }
 
 /** Edit item: the row's values + the once-per-mount fetched value AND
  * fields (T3 — the fetch grew in §59 to carry the custom fields; their
- * values never ride the state snapshot). The row's visibility maps to the
- * three-way level (absent/"" → "masked"). */
+ * values never ride the state snapshot). §139 A4 (the mapping re-aim): the
+ * row's visibility maps to the level the PHONE READS — absent/""/junk →
+ * "full" (under the flip absent reads full, so the control shows the
+ * truth the owner already sees in the rows, and an untouched edit-save
+ * writes "full" — read-preserving: full→full; the reverse mapping would
+ * silently REDACT an open item on any unrelated edit-save — the trap's
+ * mirror). The spelled "masked"/"partial"/"full" levels stay themselves;
+ * the save then writes the spelled level it showed. */
 export function itemEditDraft(
   source: EditSource,
   fetchedValue: string,
@@ -122,7 +137,10 @@ export function itemEditDraft(
      * save, and an untouched pinned item computed dirty on open. */
     pinned: source.pinned,
     fields: fetchedFields.map((f) => ({ name: f.name, value: f.value })),
-    visibility: source.visibility === "partial" || source.visibility === "full" ? source.visibility : "masked",
+    visibility:
+      source.visibility === "masked" || source.visibility === "partial" || source.visibility === "full"
+        ? source.visibility
+        : "full",
   };
 }
 

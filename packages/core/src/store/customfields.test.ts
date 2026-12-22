@@ -299,12 +299,15 @@ describe("customfields (store, §59)", () => {
   });
 
   it("TestVisibilityNormalizeValues", () => {
+    /* §139 A4: "masked" joins the spelled levels the phone's save writes
+     * (the store keeps it; the SERVICE reads it as redacted). The desktop
+     * coerces it away — the §139-recorded divergence. */
     const cases: Array<[string, string | undefined]> = [
       ["", undefined],
       ["partial", "partial"],
       ["full", "full"],
       ["FULL", undefined],
-      ["masked", undefined],
+      ["masked", "masked"],
       ["junk", undefined],
     ];
     for (const [input, want] of cases) {

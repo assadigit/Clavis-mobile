@@ -303,13 +303,19 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
         ? { fields: fields.map((f) => ({ name: f.name })), fieldsCount: fields.length }
         : {}),
     };
-    /* v1.17.0 §59 — the one owner-chosen envelope exception: a
-       visibility-FULL item carries its value in state ("values never cross
-       in state, except items the owner marked full-visibility"); rows and
-       the Quick sheet render it directly. Full items need no last4 hint
-       (the value is already there); showLast4 stays the master gate for
-       every HINT, untouched by the exception. */
-    if (it.visibility === VisibilityFull) {
+    /* §59 + §139 A4 (the mobile-only flip): a visibility-FULL item carries
+       its value in state ("values never cross in state, except items the
+       owner marked full-visibility"); rows and the Quick sheet render it
+       directly. Full items need no last4 hint (the value is already there);
+       showLast4 stays the master gate for every HINT, untouched by the
+       exception. THE FLIP: absent/undefined visibility now reads FULL on
+       mobile (the §139 owner ask — "by default nothing is secret"); the
+       spelled "masked" level (VisibilityMasked, what the editor's save
+       writes under the flip) is the way back to today's redacted read, and
+       "partial" keeps its gated hint. The desktop keeps absent=masked —
+       the cross-client read asymmetry is §139's flagged, recorded
+       consequence. */
+    if (it.visibility === VisibilityFull || it.visibility === undefined) {
       ui.value = v;
       ui.valueLast4 = undefined;
     }

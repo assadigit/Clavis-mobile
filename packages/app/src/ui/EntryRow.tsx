@@ -184,20 +184,26 @@ export function EntryRow({
         </View>
         <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
           {meta}
-          {/* §59: the row preview honors the per-item visibility level — a
-           * full item shows its value (the one envelope exception — state
-           * carries it; standing alone when there is no meta line), a
-           * partial shows the dots + gated hint even when non-secret,
-           * masked keeps today's hint-when-present meta. */}
+          {/* §59 + §139 A4 (the flip): the row preview honors the per-item
+           * visibility level — a full item shows its value (the envelope
+           * exception — state carries it), and under the A4 flip ABSENT
+           * visibility reads full ("by default nothing is secret"), so the
+           * ladder's default arm shows the value too; a partial shows the
+           * dots + gated hint even when non-secret; the spelled "masked"
+           * level keeps today's redacted meta (the one way back). */}
           {row.kind === "item"
-            ? row.visibility === "full"
-              ? meta !== ""
-                ? ` · ${row.value}`
-                : row.value
-              : row.valueLast4 !== ""
+            ? row.visibility === "masked"
+              ? row.valueLast4 !== ""
                 ? ` · ••••• ${row.valueLast4}`
-                : row.visibility === "partial"
-                  ? ` · •••••`
+                : ""
+              : row.visibility === "partial"
+                ? row.valueLast4 !== ""
+                  ? ` · ••••• ${row.valueLast4}`
+                  : ` · •••••`
+                : row.visibility === "full" || row.visibility === ""
+                  ? meta !== ""
+                    ? ` · ${row.value}`
+                    : row.value
                   : ""
               : ""}
         </Text>

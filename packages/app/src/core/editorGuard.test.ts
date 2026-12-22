@@ -73,7 +73,10 @@ describe("§114 the draft constructors", () => {
       isSecret: true,
       pinned: false,
       fields: [],
-      visibility: "masked",
+      /* §139 A4: the create default is FULL — "by default nothing is
+       * secret, so show all of it, only redact it when user turned on a
+       * toggle" (the Secret toggle stays the independent redaction path). */
+      visibility: "full",
     });
     expect(isDraftDirty(d, d)).toBe(false);
   });
@@ -90,7 +93,9 @@ describe("§114 the draft constructors", () => {
     expect(d.tagsText).toBe("deploy, work");
     expect(d.isSecret).toBe(true);
     expect(d.fields).toEqual([{ name: "City", value: "Tehran" }]);
-    expect(d.visibility).toBe("masked");
+    // §139 A4: the row() fixture's visibility is absent → the control
+    // seeds the level the phone READS (full under the flip).
+    expect(d.visibility).toBe("full");
   });
 
   it("itemEditDraft seeds PINNED FROM THE ROW (the §113 bug the guard exposed)", () => {
@@ -100,12 +105,17 @@ describe("§114 the draft constructors", () => {
     expect(itemEditDraft(row({ pinned: false }), "", []).pinned).toBe(false);
   });
 
-  it("itemEditDraft maps the row's visibility to the three-way level (§59)", () => {
+  it("itemEditDraft maps the row's visibility to the level the phone READS (§59 + §139 A4)", () => {
     expect(itemEditDraft(row({ visibility: "partial" }), "", []).visibility).toBe("partial");
     expect(itemEditDraft(row({ visibility: "full" }), "", []).visibility).toBe("full");
-    // Absent/""/junk → the masked default.
-    expect(itemEditDraft(row({ visibility: "" }), "", []).visibility).toBe("masked");
-    expect(itemEditDraft(row({ visibility: "weird" }), "", []).visibility).toBe("masked");
+    // §139 A4: the spelled masked level stays itself.
+    expect(itemEditDraft(row({ visibility: "masked" }), "", []).visibility).toBe("masked");
+    // §139 A4 THE FLIP: absent/junk → "full" — under the flip absent READS
+    // full, the control shows the truth, and an untouched edit-save
+    // writes "full" (read-preserving; the reverse mapping would silently
+    // REDACT an open item on any unrelated edit-save — the trap's mirror).
+    expect(itemEditDraft(row({ visibility: "" }), "", []).visibility).toBe("full");
+    expect(itemEditDraft(row({ visibility: "weird" }), "", []).visibility).toBe("full");
   });
 
   it("groupEditDraft carries the group's metadata only — the item fields neutralized", () => {
@@ -177,8 +187,8 @@ describe("§114 isDraftDirty — every field, one at a time", () => {
       { tagsText: "deploy" },
       { isSecret: false },
       { pinned: true },
-      { visibility: "partial" }, // §59
-      { visibility: "full" }, // §59
+      { visibility: "partial" }, // §59 (base reads full — the A4 mapping)
+      { visibility: "masked" }, // §139 A4: the spelled level (base reads full)
     ];
     for (const change of changes) {
       expect(isDraftDirty(base, { ...base, ...change })).toBe(true);
@@ -232,9 +242,10 @@ describe("§114 isDraftDirty — every field, one at a time", () => {
     expect(isDraftDirty(fresh, { ...fresh, name: "x" })).toBe(true);
     // Toggling Secret alone asks (the field was changed, value or no value).
     expect(isDraftDirty(fresh, { ...fresh, isSecret: false })).toBe(true);
-    // §59: adding a field row or switching the level asks.
+    // §59: adding a field row or switching the level asks (§139 A4: the
+    // create default is "full", so "masked" is now the dirty switch).
     expect(isDraftDirty(fresh, { ...fresh, fields: [{ name: "", value: "" }] })).toBe(true);
-    expect(isDraftDirty(fresh, { ...fresh, visibility: "full" })).toBe(true);
+    expect(isDraftDirty(fresh, { ...fresh, visibility: "masked" })).toBe(true);
   });
 
   it("an untouched edit draft is clean — opening a pinned item does not ask", () => {
@@ -300,13 +311,15 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
     expect(ui).toContain("useState(() => restoreDraft?.pinned ?? initial.pinned)");
   });
 
-  it("§59: the Custom fields section + the three-way control are wired", () => {
+  it("§59 + §139 A4: the Custom fields section + the three-way control are wired", () => {
     // The fields section renders the rows with add/remove affordances…
     expect(ui).toContain("t.editorFields.customFields");
     expect(ui).toContain("t.editorFields.addField");
-    // …the save payload trims names, drops empty rows, and clears masked.
+    // …the save payload trims names, drops empty rows, and SPELLS the
+    // masked level (§139 A4's trap fix — the pre-flip "" write would
+    // silently display a Masked save as Full under the absent=full read).
     expect(ui).toContain("fieldsPayload");
-    expect(ui).toContain('visibility === "masked" ? "" : visibility');
+    expect(ui).toContain('visibility === "masked" ? "masked" : visibility');
     // …the three-way control is a radiogroup of three levels.
     expect(ui).toContain('accessibilityRole="radio"');
     expect(ui).toContain('level: "masked"');

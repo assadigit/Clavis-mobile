@@ -227,13 +227,15 @@ export const faEditorFields: Widen<typeof editorFields> = {
   copiedFieldValueAria: (name) => `مقدار ${name} کپی شد`,
   visibility: "دید مقدار در برنامه",
   /* §122: the owner's wording — each level names what it DOES, not the
-   * mechanism (EN keeps the desktop's Masked/Partial/Full). */
+   * mechanism (EN keeps the desktop's Masked/Partial/Full). §139 A4:
+   * the notes re-voice for the flip (absent reads FULL now, so Masked is
+   * the explicit redaction choice, Full the default). */
   visibilityMasked: "پوشانده: مخفی",
-  visibilityMaskedNote: "قوانین امروز (نقطه‌ها)",
+  visibilityMaskedNote: "نقطه‌ها — پنهان‌کردن مقدار",
   visibilityPartial: "نیمه پوشانده",
   visibilityPartialNote: "نقطه‌ها + ۴ نویسهٔ آخر",
   visibilityFull: "کامل: قابل دیدن",
-  visibilityFullNote: "همان‌گونه که هست نشان می‌دهد",
+  visibilityFullNote: "همان‌گونه که هست نشان می‌دهد (پیش‌فرض)",
   visibilityHintPartial:
     "راهنمای ۴ نویسهٔ آخر در فهرست‌ها و پاپ‌آپ دیده می‌شود (وقتی «نمایش ۴ نویسهٔ آخر» در تنظیمات روشن است).",
   visibilityHintFull: "مقدار در فهرست‌ها، پاپ‌آپ و ردیف‌های عضو همان‌گونه که هست دیده می‌شود — انتخاب صریح شما.",

@@ -91,7 +91,9 @@ function desktopVaultJson(): string {
         { id: "cat-proj", name: "Projects", sortOrder: 3 },
       ],
       items: [
-        item("i1", "Bank login", "cat-cred", { key: "password", value: "s3cret-value-here", isSecret: true, useCount: 3 }),
+        /* §139 A4: the secret fixture spells "masked" — under the flip an
+         * absent key reads FULL, so redaction fixtures must spell it. */
+        item("i1", "Bank login", "cat-cred", { key: "password", value: "s3cret-value-here", isSecret: true, visibility: "masked", useCount: 3 }),
         ...[1, 2, 3, 4].map((n) => item(`p${n}`, `Prompt ${n}`, "cat-prompt")),
         // 25 uncategorized — the v0.2.0 screen's invisible majority.
         ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25].map((n) => item(`u${n}`, `Uncategorized item ${n}`, null)),
@@ -171,14 +173,14 @@ describe("§85 buildLibraryModel — nothing is invisible", () => {
     expect(byName.get("Projects")).toBe(3);
   });
 
-  it("never puts a value in a row unless the item is visibility-full (T3 + §59: redaction survives the view model)", () => {
-    // §59: the envelope's one owner-chosen exception — a visibility-full
-    // item carries its value in state (and therefore in the row); every
-    // other row's value is "" (masked/partial items never carry one, and
-    // groups never do).
+  it("never puts a value in a row unless the item's visibility reads open (T3 + §59/§139 A4: redaction survives the view model)", () => {
+    // §59 + §139 A4: a visibility-FULL item — and, under the flip, an
+    // ABSENT one (the default read) — carries its value in state (and
+    // therefore in the row); the spelled "masked" level and "partial"
+    // never carry one, and groups never do.
     for (const row of model.rows) {
-      if (row.visibility === "full") {
-        continue; // the exception itself — covered by the §59 rows test
+      if (row.visibility === "full" || row.visibility === "") {
+        continue; // the open reads — covered by the §59 rows test
       }
       expect((row as LibraryRow & { value?: string }).value).toBe("");
     }
@@ -293,7 +295,11 @@ describe("§59 buildLibraryModel — visibility + custom fields in the rows", ()
     isSecret: true,
     visibility: "full",
   });
-  s.CreateItem({ name: "Plain masked", value: "plain-value-1234567890", isSecret: true });
+  /* §139 A4: "Plain masked" spells the level — under the flip an absent
+   * key reads FULL, so the redaction fixture must spell it; the absent
+   * read gets its own fixture + pin. */
+  s.CreateItem({ name: "Plain masked", value: "plain-value-1234567890", isSecret: true, visibility: "masked" });
+  s.CreateItem({ name: "Absent default", value: "absent-reads-full-value", isSecret: true });
   const model = buildLibraryModel(new Service(s).GetState());
 
   it("carries the names-only fields view + the count (values never cross)", () => {
@@ -312,15 +318,20 @@ describe("§59 buildLibraryModel — visibility + custom fields in the rows", ()
     expect(postal.valueLast4).toBe("");
   });
 
-  it("carries the VALUE for visibility-full items (the one §59 envelope exception) and only them", () => {
+  it("carries the VALUE for open reads and only them (§59 full + §139 A4's absent default)", () => {
     const grafana = model.rowById.get(model.rows.find((r) => r.name === "Grafana token")!.id)!;
     expect(grafana.visibility).toBe("full");
     expect(grafana.value).toBe("glow-fried-decaf-waltz-snoop");
     // A full item needs no last4 hint (the value itself is there).
     expect(grafana.valueLast4).toBe("");
     const plain = model.rowById.get(model.rows.find((r) => r.name === "Plain masked")!.id)!;
-    expect(plain.visibility).toBe("");
+    expect(plain.visibility).toBe("masked");
     expect(plain.value).toBe("");
     expect(plain.valueLast4).toBe("7890");
+    // §139 A4 THE FLIP: the absent key reads FULL — the value crosses.
+    const absent = model.rowById.get(model.rows.find((r) => r.name === "Absent default")!.id)!;
+    expect(absent.visibility).toBe("");
+    expect(absent.value).toBe("absent-reads-full-value");
+    expect(absent.valueLast4).toBe("");
   });
 });

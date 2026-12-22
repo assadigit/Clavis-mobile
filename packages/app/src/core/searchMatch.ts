@@ -215,8 +215,10 @@ export function snippetAround(query: string, text: string): { snippet: string; r
 export interface MatchInputs {
   /** The entry (the engine's own SearchEntry — name/key/note/content). */
   readonly entry: SearchEntry;
-  /** The row's visibility level ("" = absent = masked today, "partial",
-   * "full"). A masked/partial item's value never crossed the envelope. */
+  /** The row's visibility level (§139 A4: "" = absent = FULL on the phone —
+   * the value crossed the envelope; "masked" is the spelled level that
+   * keeps the value redacted; "partial" too). A masked/partial item's
+   * value never crossed the envelope. */
   readonly visibility: string;
   /** The row's isSecret flag (a secret item's content never displays). */
   readonly isSecret: boolean;
@@ -227,8 +229,9 @@ export interface MatchInputs {
  * displayable metadata on both kinds), then the content snippet — a
  * GROUP's document (non-secret documents display in the doc view; a
  * secret one never does) or an ITEM's value/field-value class (displayable
- * only when the owner chose FULL visibility — the one §59 envelope
- * exception that already renders the value in the row). The NEUTRAL label
+ * only when the value crossed the envelope: FULL visibility, or ABSENT
+ * under the §139 A4 flip — absent reads full on the phone, the exception
+ * that already renders the value in the row). The NEUTRAL label
  * answers every secret/redacted hit: a secret item or group, or a
  * masked/partial item's value-class hit (the value never crossed the
  * envelope — D12). Name hits always accent the name.
@@ -268,9 +271,11 @@ export function rowMatchInfo(query: string, inputs: MatchInputs): RowMatchInfo {
   }
   if (entry.kind === "item") {
     // An item's content is value + field values (BuildEntries' itemContent)
-    // — displayable only under FULL visibility (the §59 envelope
-    // exception; masked/partial values never crossed — D12).
-    if (inputs.visibility !== "full") {
+    // — displayable only when the value crossed the envelope: FULL
+    // visibility, or ABSENT under the §139 A4 flip (absent reads full —
+    // the envelope carries the value). The spelled "masked" level and
+    // "partial" never crossed (D12) — the neutral label answers them.
+    if (inputs.visibility !== "full" && inputs.visibility !== "") {
       return { nameRanges, snippet: null, snippetRanges: [], secretHit: true };
     }
   }

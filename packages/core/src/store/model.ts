@@ -50,24 +50,41 @@ export const MaxCategoryDepth = 8;
 export const GroupModeDocument = "document";
 
 /**
- * VisibilityPartial / VisibilityFull are the two non-default per-item
- * visibility levels (desktop v1.17.0 DECISIONS §59 — Phase 2.5, the owner's
- * "not all data are sensitive" ask; mobile §116): "partial" = the last-4
- * hint (gated by settings.showLast4), "full" = the value shown in the open
- * (the one §5.2 envelope exception). Absent/"" = masked = today's rules.
- * NormalizeVisibility coerces everything else to "".
+ * VisibilityPartial / VisibilityFull are the two §59 per-item visibility
+ * levels (desktop v1.17.0 DECISIONS §59 — Phase 2.5, the owner's "not all
+ * data are sensitive" ask; mobile §116): "partial" = the last-4 hint
+ * (gated by settings.showLast4), "full" = the value shown in the open.
+ *
+ * §139 A4 (the mobile-only flip): the phone's read default INVERTED —
+ * absent/"" now reads FULL on mobile ("by default nothing is secret, so
+ * show all of it, only redact it when user turned on a toggle"), so
+ * masking on the phone needs a LEVEL the SERVICE recognizes: VisibilityMasked,
+ * the spelled "masked" the editor's save writes (EditorSheet.tsx:474 — the
+ * trap fix; writing "" would read FULL under the flip). The vault bytes
+ * keep today's shapes for existing items (no migration): an absent
+ * visibility item authored pre-flip reads FULL on the phone now (the
+ * intended flip) and stays masked on the desktop (absent = masked there —
+ * the §139-recorded cross-client read asymmetry). The desktop's
+ * NormalizeVisibility coerces "masked" → "" → its own masked default, so a
+ * phone-authored masked item reads masked on BOTH clients (verified
+ * against the desktop repo's model.go:64). NormalizeVisibility keeps the
+ * three spelled levels; junk still coerces to "".
  */
+export const VisibilityMasked = "masked";
 export const VisibilityPartial = "partial";
 export const VisibilityFull = "full";
 
 /**
- * NormalizeVisibility keeps only the two spelled levels (§59); everything
- * else — missing, "", a hand-edited value — is the default (masked, today's
- * behavior). (Go model.go's twin; the undefined return is the omitempty
- * mirror: "" marshals as the absent key.)
+ * NormalizeVisibility keeps only the spelled levels (§59 + §139 A4's
+ * "masked"); everything else — missing, "", a hand-edited value — coerces
+ * to "" (the omitempty default). (The Go twin keeps only partial/full and
+ * coerces "masked" to "" — the divergence is §139's recorded, flagged
+ * mobile-only flip.) Return semantics: undefined = ABSENT, which the
+ * SERVICE reads as full on mobile (§139 A4) — the STORE keeps storing it
+ * as the absent key (no format change).
  */
 export function NormalizeVisibility(v: string): string | undefined {
-  if (v === VisibilityPartial || v === VisibilityFull) {
+  if (v === VisibilityMasked || v === VisibilityPartial || v === VisibilityFull) {
     return v;
   }
   return undefined;
