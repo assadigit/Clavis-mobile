@@ -113,7 +113,8 @@ export const faDetail: Widen<typeof detail> = {
   reveal: "نمایش",
   hide: "پوشاندن",
   copyAction: "کپی",
-  copyValue: "کپی مقدار",
+  /* §139 A3: واژهٔ «مقدار» بازنشسته — فقط «کپی» (واژگان مالک). */
+  copyValue: "کپی",
   copyDocument: "کپی سند",
   copyAllMarkdown: "کپی همه به‌صورت markdown",
   share: "هم‌رسانی",
@@ -178,7 +179,7 @@ export const faEditorFields: Widen<typeof editorFields> = {
   /* §126 W1: جانگهدارهای هدفمند — هر ویرایشگر جانگهدار خودش را دارد
    * (پیش از این یک رشته برای سه ویرایشگر بود و «توکن GitHub» در
    * فیلد نامِ پوشهٔ جدید می‌افتاد — گزارش مالک). */
-  namePlaceholder: "مثلاً توکن GitHub",
+  namePlaceholder: "مثلاً کد پستی",
   namePlaceholderFolder: "نام پوشه",
   namePlaceholderGroup: "مثلاً کلیدهای Acme API",
   /* §122: نام آیتم — the item form's primary label (the owner's
@@ -187,6 +188,10 @@ export const faEditorFields: Widen<typeof editorFields> = {
   icon: "آیکون",
   iconNone: "بدون آیکون",
   iconChangeHint: "برای انتخاب ایموجی بزنید",
+  /* §139 A10: دو سوی کلید واژه‌گردان — یکی بودن نشان، پاک‌شدن سوی دیگر. */
+  iconKindIcon: "نماد",
+  iconKindEmoji: "ایموجی",
+  iconTriggerEmoji: "انتخاب ایموجی",
   /* §122: the Key field is retired from the item form (the owner's
    * simplification; a stored key still rides the save verbatim). */
   value: "محتوای آیتم",
@@ -638,6 +643,8 @@ export const faGroupPaste: Widen<typeof groupPaste> = {
  *    «خروجی Text» label reused for group-txt, group-editor.tsx:552) ── */
 export const faExportRows: Widen<typeof exportRows> = {
   sectionTitle: "خروجی",
+  /* §139 A3: صدای جمع‌شدهٔ افشای خروجی. */
+  disclosure: "خروجی…",
   markdown: "خروجی Markdown",
   text: "خروجی Text",
   json: "خروجی JSON (ایمن برای پشتیبان)",

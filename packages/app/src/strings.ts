@@ -98,7 +98,9 @@ export const detail = {
   reveal: "Reveal",
   hide: "Hide",
   copyAction: "Copy",
-  copyValue: "Copy value",
+  /* §139 A3 (the owner's words): the detail's primary action is just "Copy" —
+   * the value word retired ("change copy value to just copy"). */
+  copyValue: "Copy",
   copyDocument: "Copy document",
   copyAllMarkdown: "Copy all as markdown",
   /* §88 → §111.1: ONE share affordance — the OS sheet (Android's native
@@ -199,8 +201,10 @@ export const editorFields = {
   /* §126 W1 (the owner's placeholder report): per-target placeholders —
    * one string served three editors before, so a NEW FOLDER's name field
    * rendered "GitHub token" (the desktop's item-editor heritage). Each
-   * editor now carries its own; the item default rewords to an example. */
-  namePlaceholder: "e.g. GitHub token",
+   * editor now carries its own; the item default rewords to an example.
+   * §139 A11: the owner's wording — "e.g. Postal code", the everyday
+   * example a regular person understands. */
+  namePlaceholder: "e.g. Postal code",
   namePlaceholderFolder: "Folder name",
   namePlaceholderGroup: "e.g. Acme API keys",
   /* §122: the item form's primary field carries its own label; the
@@ -210,6 +214,13 @@ export const editorFields = {
   icon: "Icon",
   iconNone: "None",
   iconChangeHint: "Tap to pick an emoji",
+  /* §139 A10 (the icon/emoji switcher): the segmented control's two sides
+   * (one mark per entry — picking a side clears the other), plus the
+   * unified trigger's emoji-side a11y (the icon side reuses
+   * iconPicker.pickTitle, the §135 voice). */
+  iconKindIcon: "Icon",
+  iconKindEmoji: "Emoji",
+  iconTriggerEmoji: "Pick an emoji",
   /* §122: the Key field is retired from the item form (the owner's
    * simplification — the NAME=value group-copy is a group-side concept;
    * a stored key still rides the save verbatim, there is just no field
@@ -836,6 +847,10 @@ export const groupPaste = {
  *  label reused for group-txt, group-editor.tsx:552). */
 export const exportRows = {
   sectionTitle: "Export",
+  /* §139 A3: the disclosure's collapsed voice — the export rows (and the
+   * item's browser/duplicate rows) ride behind it; Copy/Share/Delete are
+   * the always-on three. */
+  disclosure: "Export…",
   markdown: "Export Markdown",
   text: "Export Text",
   json: "Export JSON (backup-safe)",

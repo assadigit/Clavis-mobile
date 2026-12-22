@@ -198,13 +198,30 @@ export function EditorSheet({
   }, [target, dispatch]);
 
   const [name, setName] = useState(() => restoreDraft?.name ?? initial.name);
-  /* §88: the owner-picked emoji ("" = none — the type glyph). */
-  const [icon, setIcon] = useState(() => restoreDraft?.icon ?? initial.icon);
+  /* §88: the owner-picked emoji ("" = none — the type glyph). §139 A10: one
+   *  MARK per entry — when the draft carries an iconName (the §135 lucide
+   *  side, which EntryTile's chain renders first), the emoji side seeds
+   *  empty: the segmented switcher owns which side is active and picking a
+   *  side clears the other's state, so a both-marks item edits to its
+   *  iconName (the emoji drops on save — the owner's "only one active"). */
+  const [icon, setIcon] = useState(() => {
+    if ((restoreDraft?.iconName ?? initial.iconName) !== "") {
+      return "";
+    }
+    return restoreDraft?.icon ?? initial.icon;
+  });
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   /* §135: the desktop-picked lucide name ("" = none — it renders AHEAD of
    *  the emoji in EntryTile's chain; unknown names still ride the vault). */
   const [iconName, setIconName] = useState(() => restoreDraft?.iconName ?? initial.iconName);
   const [iconNamePickerOpen, setIconNamePickerOpen] = useState(false);
+  /* §139 A10: the switcher's active side — "icon" (the §135 lucide marks)
+   *  or "emoji" (the §88 emoji). Seeded from the draft: a non-empty
+   *  iconName wins (EntryTile's chain order); the invariant — at most one
+   *  mark non-empty — holds from the seed through every switch. */
+  const [iconMode, setIconMode] = useState<"icon" | "emoji">(() =>
+    (restoreDraft?.iconName ?? initial.iconName) !== "" ? "icon" : "emoji",
+  );
   /* §122: the Key FIELD is retired from the item form (the owner's
    *  simplification — the NAME=value group-copy stays a group-side
    *  concept the item form never owned). The draft still seeds and SAVES
@@ -848,56 +865,96 @@ export function EditorSheet({
                 </Pressable>
                 {advancedOpen ? (
                   <View className="gap-2">
-                    {/* §88: the icon — one emoji per entry, the full picker set. */}
+                    {/* §139 A10: ONE mark per entry — the segmented
+                     *  Icon|Emoji switcher replaces the two trigger rows
+                     *  (the owner's ask: only one side active, "then the
+                     *  list relevant to user choice to be selectable").
+                     *  The segment pair rides the §127 create-mode radio
+                     *  idiom; picking the OTHER side clears that side's
+                     *  mark; the trigger beneath renders the ACTIVE side's
+                     *  value and opens its own picker level (the §135
+                     *  lucide level / the §88 emoji level). */}
                     <View className="gap-2">
                       <FieldLabel>{t.editorFields.icon}</FieldLabel>
+                      <View className="flex-row gap-2">
+                        {(
+                          [
+                            { mode: "icon" as const, label: t.editorFields.iconKindIcon },
+                            { mode: "emoji" as const, label: t.editorFields.iconKindEmoji },
+                          ]
+                        ).map((opt) => (
+                          <Pressable
+                            key={opt.mode}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected: iconMode === opt.mode }}
+                            accessibilityLabel={opt.label}
+                            onPress={() => {
+                              if (iconMode === opt.mode) {
+                                return;
+                              }
+                              setIconMode(opt.mode);
+                              /* The mutual exclusion: picking a side
+                               *  clears the other side's mark. */
+                              if (opt.mode === "icon") {
+                                setIcon("");
+                              } else {
+                                setIconName("");
+                              }
+                            }}
+                            className={`min-h-11 flex-1 flex-row items-center justify-center rounded-lg border px-3 active:opacity-80 ${
+                              iconMode === opt.mode
+                                ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                                : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                            }`}
+                          >
+                            <Text
+                              className={`text-sm ${
+                                iconMode === opt.mode
+                                  ? "font-medium text-brand dark:text-brand"
+                                  : "text-ink dark:text-ink-night"
+                              }`}
+                            >
+                              {opt.label}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                      {/* The trigger — the ACTIVE side's current value; the
+                       *  a11y label names the side it opens (the §135
+                       *  pickTitle voice for the icon side, its own twin
+                       *  for the emoji side — one trigger, one live
+                       *  meaning, never two colliding icon-only rows). */}
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={t.editorFields.icon}
-                        onPress={() => setIconPickerOpen(true)}
+                        accessibilityLabel={
+                          iconMode === "icon" ? t.iconPicker.pickTitle : t.editorFields.iconTriggerEmoji
+                        }
+                        onPress={() =>
+                          iconMode === "icon" ? setIconNamePickerOpen(true) : setIconPickerOpen(true)
+                        }
                         className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
                       >
-                        {icon !== "" ? (
-                          <Text className="text-xl">{icon}</Text>
-                        ) : (
-                          <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-                            {t.editorFields.iconChangeHint}
-                          </Text>
-                        )}
-                        <IcChevronRight
-                          className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                          accessibilityElementsHidden
-                        />
-                      </Pressable>
-                    </View>
-
-                    {/* §135: the lucide mark — the desktop's curated pack,
-                     *  its own trigger BESIDE the emoji trigger (two
-                     *  distinct labels, the desktop's pickTitle discipline
-                     *  — the two icon-only rows never collide for screen
-                     *  readers). The picked name renders AHEAD of the
-                     *  emoji in EntryTile's chain. */}
-                    <View className="gap-2">
-                      <FieldLabel>{t.iconPicker.pickTitle}</FieldLabel>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t.iconPicker.pickTitle}
-                        onPress={() => setIconNamePickerOpen(true)}
-                        className={`flex-row items-center justify-between gap-2 active:opacity-80 ${INPUT_CLASS}`}
-                      >
-                        {(() => {
-                          const Mark = resolveIconGlyph(iconName);
-                          return Mark !== undefined ? (
-                            <Mark
-                              className="h-5 w-5 text-brand dark:text-brandNight"
-                              accessibilityElementsHidden
-                            />
+                        {iconMode === "icon"
+                          ? (() => {
+                              const Mark = resolveIconGlyph(iconName);
+                              return Mark !== undefined ? (
+                                <Mark
+                                  className="h-5 w-5 text-brand dark:text-brandNight"
+                                  accessibilityElementsHidden
+                                />
+                              ) : (
+                                <Text className="text-base text-ink-muted dark:text-ink-muted-night">
+                                  {iconName !== "" ? iconName : t.iconPicker.searchPlaceholder}
+                                </Text>
+                              );
+                            })()
+                          : icon !== "" ? (
+                            <Text className="text-xl">{icon}</Text>
                           ) : (
                             <Text className="text-base text-ink-muted dark:text-ink-muted-night">
-                              {iconName !== "" ? iconName : t.iconPicker.searchPlaceholder}
+                              {t.editorFields.iconChangeHint}
                             </Text>
-                          );
-                        })()}
+                          )}
                         <IcChevronRight
                           className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
                           accessibilityElementsHidden

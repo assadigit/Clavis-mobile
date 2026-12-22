@@ -45,7 +45,7 @@ import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
-import { IcChevronLeft, IcPlus, IcStar } from "./icons";
+import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
 import { runCopyText } from "../core/copyTextRun";
@@ -371,9 +371,44 @@ function ShareRow({
       accessibilityLabel={t.detail.share}
       onPress={() => void run()}
       disabled={busy}
-      className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
     >
+      {/* §139 A5: the share glyph beside the label — the owner's "add icon,
+       * not just pure text"; the mark is chrome, hidden from a11y (the
+       * label carries the meaning). */}
+      <IcShare2 className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
       <Text className="text-base font-medium text-brand">{busy ? "…" : t.detail.share}</Text>
+    </Pressable>
+  );
+}
+
+/* ── §139 A3: the export disclosure — the always-on three (Copy/Share/
+ * Delete) plus everything else behind one "Export…" chevron row (the
+ * §122/§138 disclosure idiom; the owner's ask: "keep all export options
+ * behind a toggle"). Collapsed by default on every mount; the rows ride
+ * verbatim when expanded — no behavior change inside the disclosure. */
+function ExportDisclosure({
+  open,
+  onToggle,
+}: {
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const t = useStrings();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.exportRows.disclosure}
+      accessibilityState={{ expanded: open }}
+      onPress={onToggle}
+      className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+    >
+      <Text className="text-base text-ink dark:text-ink-night">{t.exportRows.disclosure}</Text>
+      {open ? (
+        <IcChevronDown className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+      ) : (
+        <IcChevronRight className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+      )}
     </Pressable>
   );
 }
@@ -493,6 +528,11 @@ export function ItemDetail({
   /* W5 A3: which shared question is open — "edit" or "delete" (null =
    * closed; the sheets render only while a question is pending). */
   const [sharedSheet, setSharedSheet] = useState<"edit" | "delete" | null>(null);
+
+  /* §139 A3: the export disclosure — collapsed by default (the always-on
+   * set is Copy/Share/Delete; the export rows, the browser row and the
+   * duplicate row ride behind the "Export…" chevron). */
+  const [exportOpen, setExportOpen] = useState(false);
 
   /* W5 A3: the Duplicate row — duplicateItem, then the duplicate.toast(name)
    * copy on success / duplicate.failed on refusal, then the model re-read
@@ -738,13 +778,16 @@ export function ItemDetail({
         </Text>
       </View>
 
-      {/* copy — the primary action (the app's success metric, §1) */}
+      {/* copy — the primary action (the app's success metric, §1). §139 A3:
+       * the label is just "Copy"; §139 A5: the IcCopy glyph rides beside
+       * the label (the owner's "add icon, not just pure text"). */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyValue}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+        className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg bg-brand px-4 active:opacity-80"
       >
+        <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
         <Text className="text-base font-medium text-onBrand">{t.detail.copyValue}</Text>
       </Pressable>
 
@@ -768,30 +811,39 @@ export function ItemDetail({
         showToast={showToast}
       />
 
-      {/* W5 A7: the open-in-browser row — only when the revealed value is a
-       * link (the component gates http/https itself, service.go:597). */}
-      <OpenInBrowserRow
-        value={revealed ?? ""}
-        onOpen={(url) => {
-          dispatch("openUrl", { url });
-        }}
-      />
+      {/* §139 A3: the export disclosure — the browser row, the export rows
+       * and the duplicate row ride behind the "Export…" chevron (the
+       * always-on set is Copy/Share/Delete; the exports are read-only, so
+       * a read-only vault still sees them, §86). */}
+      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+      {exportOpen ? (
+        <>
+          {/* W5 A7: the open-in-browser row — only when the revealed value is a
+           * link (the component gates http/https itself, service.go:597). */}
+          <OpenInBrowserRow
+            value={revealed ?? ""}
+            onOpen={(url) => {
+              dispatch("openUrl", { url });
+            }}
+          />
 
-      {/* W5 A5: the per-entry export rows — the read-only exportEntry verb
-       * (md/txt/json), the body handed to Android's share sheet; no
-       * clipboard, no MarkUsed (the verb never touches either). */}
-      <EntryExportRows
-        kind="item"
-        id={row.id}
-        name={row.name}
-        dispatch={dispatch}
-        onToast={showToast}
-        isGroup={false}
-      />
+          {/* W5 A5: the per-entry export rows — the read-only exportEntry verb
+           * (md/txt/json), the body handed to Android's share sheet; no
+           * clipboard, no MarkUsed (the verb never touches either). */}
+          <EntryExportRows
+            kind="item"
+            id={row.id}
+            name={row.name}
+            dispatch={dispatch}
+            onToast={showToast}
+            isGroup={false}
+          />
 
-      {/* W5 A3: the Duplicate row (duplicateItem — the copy is born as
-       *  "name (copy)"); a read-only vault never sees it (§114). */}
-      {readOnly ? null : <DuplicateRow onPress={duplicate} />}
+          {/* W5 A3: the Duplicate row (duplicateItem — the copy is born as
+           *  "name (copy)"); a read-only vault never sees it (§114). */}
+          {readOnly ? null : <DuplicateRow onPress={duplicate} />}
+        </>
+      ) : null}
 
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (
@@ -953,6 +1005,10 @@ export function GroupDetail({
     showToast(copyToastText(outcome), { check: outcome.ok });
   };
 
+  /* §139 A3: the group mirror — the export rows ride behind the same
+   * "Export…" disclosure (the always-on set stays Copy/Share/Delete). */
+  const [exportOpen, setExportOpen] = useState(false);
+
   if (row.isDocument) {
     return (
       <DocumentGroupDetail
@@ -1008,16 +1064,23 @@ export function GroupDetail({
         showToast={showToast}
       />
 
-      {/* W5 A5: the group's export rows (markdown/text — the verb refuses
-       * group JSON, so no such row renders). */}
-      <EntryExportRows
-        kind="group"
-        id={row.id}
-        name={row.name}
-        dispatch={dispatch}
-        onToast={showToast}
-        isGroup
-      />
+      {/* §139 A3: the export disclosure — the group's export rows
+       * (markdown/text) ride behind the "Export…" chevron. */}
+      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+      {exportOpen ? (
+        <>
+          {/* W5 A5: the group's export rows (markdown/text — the verb refuses
+           * group JSON, so no such row renders). */}
+          <EntryExportRows
+            kind="group"
+            id={row.id}
+            name={row.name}
+            dispatch={dispatch}
+            onToast={showToast}
+            isGroup
+          />
+        </>
+      ) : null}
 
       {/* members: LIVE only (desktop parity — memberCount counts live),
        *  listed in the desktop's recessed well */}
@@ -1125,6 +1188,9 @@ function DocumentGroupDetail({
   // never carries it, D12); it dies with the screen like the item value.
   const [document, setDocument] = useState<string | null>(null);
 
+  /* §139 A3: the doc-group mirror of the export disclosure. */
+  const [exportOpen, setExportOpen] = useState(false);
+
   useEffect(() => {
     try {
       const r = dispatch("getGroupDocument", { id: row.id });
@@ -1202,15 +1268,23 @@ function DocumentGroupDetail({
         showToast={showToast}
       />
 
-      {/* W5 A5: the document group's export rows (markdown/text). */}
-      <EntryExportRows
-        kind="group"
-        id={row.id}
-        name={row.name}
-        dispatch={dispatch}
-        onToast={showToast}
-        isGroup
-      />
+      {/* §139 A3: the export disclosure — the document group's export rows
+       * (markdown/text) ride behind the "Export…" chevron (the doc
+       * group's own editor entry stays always-on above). */}
+      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+      {exportOpen ? (
+        <>
+          {/* W5 A5: the document group's export rows (markdown/text). */}
+          <EntryExportRows
+            kind="group"
+            id={row.id}
+            name={row.name}
+            dispatch={dispatch}
+            onToast={showToast}
+            isGroup
+          />
+        </>
+      ) : null}
 
       <View className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         {document === null ? (
