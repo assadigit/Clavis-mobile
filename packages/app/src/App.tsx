@@ -90,7 +90,7 @@ import {
   loadEditorSnapshotRaw,
   type EditorSnapshot,
 } from "./core/uiState";
-import { loadLocale, saveLocale, setMirrorLocale } from "./core/locale";
+import { loadFaNumerals, loadLocale, saveFaNumerals, saveLocale, setMirrorFaNumerals, setMirrorLocale } from "./core/locale";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
 import { LoadFailedScreen } from "./ui/LoadFailedScreen";
@@ -219,6 +219,10 @@ export default function App() {
       startLocaleRef.current = loaded;
       setLocale(loaded);
     });
+    // §139 A9: the numeral preference loads beside the locale (the same
+    // SecureStore seam — a fa user's digits map only once the mirror
+    // knows the choice; the ON default holds until it lands).
+    void loadFaNumerals().then(setFaNumeralsState);
   }, []);
 
   /* §120: the locale state beside themePref. The mirror keeps the pure
@@ -231,6 +235,25 @@ export default function App() {
     setMirrorLocale(locale);
     I18nManager.forceRTL(locale === "fa");
   }, [locale]);
+
+  /* §139 A9: the Farsi-numerals preference's state (fa-locale surface,
+   * default ON — the ask's own default). The mirror keeps the pure
+   * mapping helpers (farsiDigits) on the live choice; the helpers
+   * compose it with the locale mirror, so an English process maps
+   * nothing whatever the stored item says (the en null path). */
+  const [faNumerals, setFaNumeralsState] = useState(true);
+  useEffect(() => {
+    setMirrorFaNumerals(faNumerals);
+  }, [faNumerals]);
+
+  /** §139 A9: the Settings toggle's choice — set, persist (the locale
+   *  seam's SecureStore item), and every content input/render re-resolves
+   *  live (no restart — the mapping helpers read the mirror at call
+   *  time). */
+  const handleFaNumeralsChange = useCallback((on: boolean) => {
+    setFaNumeralsState(on);
+    void saveFaNumerals(on);
+  }, []);
 
   /** §120: the Settings Language row's choice — set, persist, and the
    *  tree re-renders in the new words (the layout direction asks for a
@@ -961,6 +984,8 @@ export default function App() {
         setLocale: handleLocaleChange,
         rtl: locale === "fa",
         bootLocale: startLocaleRef.current,
+        faNumerals,
+        setFaNumerals: handleFaNumeralsChange,
       }}
     >
       <StringsContext.Provider value={appStringsFor(locale)}>

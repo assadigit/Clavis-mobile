@@ -52,6 +52,7 @@ import { runCopyText } from "../core/copyTextRun";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
+import { shapeDigits } from "../core/farsiDigits";
 import { SharedDeleteSheet, SharedEditSheet } from "./SharedSheets";
 
 /** The dispatch seam (session.dispatch — §9.2). */
@@ -771,10 +772,14 @@ export function ItemDetail({
           selectable={isFull || revealed !== null}
           className="text-base text-ink dark:text-ink-night"
         >
+          {/* A9: the DISPLAY shape — stored Latin digits render as ۰-۹ in
+           * Farsi content (the fa numeral preference, never a byte change;
+           * the masked last4 fragment carries no script and passes the
+           * rune gate untouched). */}
           {isFull
-            ? row.value
+            ? shapeDigits(row.value)
             : revealed !== null
-              ? revealed
+              ? shapeDigits(revealed)
               : row.valueLast4 !== ""
                 ? `••••• ${row.valueLast4}`
                 : "••••••••"}
@@ -860,7 +865,8 @@ export function ItemDetail({
       {row.note !== "" ? (
         <View className="gap-1 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.detail.note}</Text>
-          <Text className="text-base text-ink dark:text-ink-night">{row.note}</Text>
+          {/* A9: the display shape rides the note (content-bearing). */}
+          <Text className="text-base text-ink dark:text-ink-night">{shapeDigits(row.note)}</Text>
         </View>
       ) : null}
 
@@ -900,7 +906,9 @@ export function ItemDetail({
                   selectable={revealedFields !== null}
                   className="text-base text-ink dark:text-ink-night"
                 >
-                  {revealedFields !== null ? revealedFields?.[i]?.value ?? "" : "••••••••"}
+                  {/* A9: the display shape rides the revealed field
+                   * values (content-bearing); the dots pass the gate. */}
+                  {revealedFields !== null ? shapeDigits(revealedFields?.[i]?.value ?? "") : "••••••••"}
                 </Text>
               </View>
               <CompactCopyButton
@@ -1299,7 +1307,9 @@ function DocumentGroupDetail({
           <Text className="text-sm text-ink-muted dark:text-ink-muted-night">…</Text>
         ) : (
           <Text selectable className="text-base text-ink dark:text-ink-night">
-            {IsRichDocument(document) ? DocumentPlainText(document) : document}
+            {/* A9: the display shape rides the document body (content-
+             * bearing — stored Latin digits shape in Farsi documents). */}
+            {shapeDigits(IsRichDocument(document) ? DocumentPlainText(document) : document)}
           </Text>
         )}
       </View>

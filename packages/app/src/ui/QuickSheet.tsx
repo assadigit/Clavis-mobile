@@ -59,6 +59,7 @@ import {
   type QuickRow,
 } from "../core/quickSheetModel";
 import type { LibraryModel } from "../core/libraryModel";
+import { shapeDigits } from "../core/farsiDigits";
 import { rowMatchInfo, type RowMatchInfo } from "../core/searchMatch";
 import { HighlightText } from "./EntryRow";
 import { appStringsFor, useStrings } from "../strings";
@@ -603,7 +604,9 @@ function SheetRow({
               </Text>
             ) : (
               <HighlightText
-                text={match.snippet ?? ""}
+                /* A9: the display shape rides the snippet line (rune-
+                 * count-preserving — the accent ranges stay valid). */
+                text={shapeDigits(match.snippet ?? "")}
                 ranges={match.snippetRanges}
                 numberOfLines={1}
                 className="text-xs text-ink-muted dark:text-ink-muted-night"

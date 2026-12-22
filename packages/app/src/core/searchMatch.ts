@@ -24,6 +24,7 @@
  */
 
 import {
+  foldDigits,
   ParseQuery,
   type SearchEntry,
 } from "@clavis/core";
@@ -71,13 +72,18 @@ function needleOf(word: string): string {
 }
 
 /** Case-insensitive first index of `needle` in `runes` from `from` — rune
- * indices in/out (the desktop's indexFoldFirst, fold via toLowerCase). */
+ *  indices in/out (the desktop's indexFoldFirst, fold via toLowerCase).
+ *  A9: the fold carries the engine's DIGIT fold — each haystack rune folds
+ *  Farsi digits → Latin beside its case fold, so a Latin-digit needle
+ *  accents Farsi-digit text (the engine's own equivalence, mirrored at
+ *  the display side). The ranges still index the ORIGINAL runes — the
+ *  fold is comparison-only, never a re-write. */
 function indexFoldFirst(needle: string, runes: string[], from: number): number {
   const n = [...needle.toLowerCase()];
   for (let i = from; i + n.length <= runes.length; i++) {
     let ok = true;
     for (let j = 0; j < n.length; j++) {
-      if (runes[i + j]!.toLowerCase() !== n[j]) {
+      if (foldDigits(runes[i + j]!.toLowerCase()) !== n[j]) {
         ok = false;
         break;
       }
@@ -248,12 +254,15 @@ export function rowMatchInfo(query: string, inputs: MatchInputs): RowMatchInfo {
   // name (already accented), key, note, category, tags, fieldNames — then
   // content. Derive the snippet ONLY from the note (displayable metadata)
   // and the content field; a key/category/tag/fieldName hit renders
-  // through the row's own meta line exactly as today.
+  // through the row's own meta line exactly as today. The digit fold
+  // (A9) rides the text side here too — the engine matched through it.
   const lowerWords = words.map((w) => w.toLowerCase());
-  const hitsNote = entry.note !== "" && lowerWords.some((w) => entry.note.toLowerCase().includes(needleOf(w)));
+  const hitsNote =
+    entry.note !== "" &&
+    lowerWords.some((w) => foldDigits(entry.note.toLowerCase()).includes(needleOf(w)));
   const hasContent = entry.content !== undefined && entry.content !== "";
   const contentHit =
-    hasContent && lowerWords.some((w) => tokenHit(w, entry.content!.toLowerCase()));
+    hasContent && lowerWords.some((w) => tokenHit(w, foldDigits(entry.content!.toLowerCase())));
 
   if (hitsNote) {
     const note = snippetAround(query, entry.note);

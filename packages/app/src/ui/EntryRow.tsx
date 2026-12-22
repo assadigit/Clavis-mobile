@@ -26,6 +26,7 @@ import type { MatchRange, RowMatchInfo } from "../core/searchMatch";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcCheck, IcStar } from "./icons";
 import { useStrings } from "../strings";
+import { shapeDigits } from "../core/farsiDigits";
 
 /**
  * The eleven asks A6 — the accent render: paints [start, end) RUNE ranges
@@ -202,8 +203,11 @@ export function EntryRow({
                   : ` · •••••`
                 : row.visibility === "full" || row.visibility === ""
                   ? meta !== ""
-                    ? ` · ${row.value}`
-                    : row.value
+                    /* A9: the display shape rides the row's own value
+                     * preview (content-bearing; the rune gate leaves the
+                     * masked fragments untouched). */
+                    ? ` · ${shapeDigits(row.value)}`
+                    : shapeDigits(row.value)
                   : ""
               : ""}
         </Text>
@@ -218,7 +222,9 @@ export function EntryRow({
           </Text>
         ) : match !== undefined && match.snippet !== null ? (
           <HighlightText
-            text={match.snippet}
+            /* A9: the display shape rides the snippet line (rune-count-
+             * preserving, so the accent ranges stay valid). */
+            text={shapeDigits(match.snippet)}
             ranges={match.snippetRanges}
             numberOfLines={1}
             className="text-xs text-ink-muted dark:text-ink-muted-night"

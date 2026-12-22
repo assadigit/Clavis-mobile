@@ -47,6 +47,7 @@ import { EmojiPickerLevel } from "./EmojiPicker";
 import { IconPickerLevel } from "./IconPickerLevel";
 import { EnvPastePreview } from "./EnvPastePreview";
 import { contentFontStyle } from "../core/farsiText";
+import { mapTypedDigits } from "../core/farsiDigits";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
 import {
   createDraft,
@@ -751,7 +752,11 @@ export function EditorSheet({
                     <TextInput
                       accessibilityLabel={t.groupPaste.envPasteLabel}
                       value={envText}
-                      onChangeText={setEnvText}
+                      /* A9: the typed-digit map rides the live text (the fa
+                       * numeral preference — Farsi-scripted input maps its
+                       * Latin digits to ۰-۹ at the keystroke; the store
+                       * keeps exactly what was typed). */
+                      onChangeText={(next) => setEnvText(mapTypedDigits(next))}
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
@@ -770,7 +775,8 @@ export function EditorSheet({
                     <TextInput
                       accessibilityLabel={t.groupPaste.docLabel}
                       value={docText}
-                      onChangeText={setDocText}
+                      /* A9: the typed-digit map (the env seat's own rule). */
+                      onChangeText={(next) => setDocText(mapTypedDigits(next))}
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
@@ -789,7 +795,11 @@ export function EditorSheet({
                   accessibilityLabel={t.editorFields.value}
                   placeholder={t.editorFields.valuePlaceholder}
                   value={value}
-                  onChangeText={setValue}
+                  /* A9: the typed-digit map — a fa user's Farsi-scripted
+                   * value maps its Latin digits to ۰-۹ at the keystroke
+                   * (pure-Latin secrets keep their digits — the A8 voice);
+                   * the vault keeps exactly what was typed. */
+                  onChangeText={(next) => setValue(mapTypedDigits(next))}
                   autoCorrect={false}
                   autoCapitalize="none"
                   multiline
@@ -1060,8 +1070,12 @@ export function EditorSheet({
                         accessibilityLabel={`${t.editorFields.fieldValuePlaceholder} ${f.name || i + 1}`}
                         placeholder={t.editorFields.fieldValuePlaceholder}
                         value={f.value}
+                        /* A9: the typed-digit map rides the field values
+                         * (the value seat's own rule). */
                         onChangeText={(text) =>
-                          setFields((rows) => rows.map((row, j) => (j === i ? { ...row, value: text } : row)))
+                          setFields((rows) =>
+                            rows.map((row, j) => (j === i ? { ...row, value: mapTypedDigits(text) } : row)),
+                          )
                         }
                         autoCorrect={false}
                         autoCapitalize="none"

@@ -365,6 +365,23 @@ const GO_SPACE_CLASS =
 const FIELDS_SPLIT = new RegExp(`[${GO_SPACE_CLASS}]+`);
 
 /**
+ * A9 (2026-12-22, the eleven asks round): the Latin↔Farsi DIGIT fold.
+ * Farsi typing produces Farsi digits (U+06F0–U+06F9), so a Latin-digit
+ * query must hit Farsi-digit content and vice versa. ONE canonical
+ * direction answers both: query tokens AND fields fold Farsi digits →
+ * Latin with the same function beside the case fold, so both sides meet
+ * in Latin regardless of which keyboard shaped them. MOBILE-ONLY — the
+ * desktop's Go engine has no digit fold (a mobile-only growth beside
+ * the parity port; every Latin-only behavior is byte-identical). Latin
+ * digits pass through untouched, so no existing match moves.
+ */
+export function foldDigits(text: string): string {
+  return text.replace(/[\u06F0-\u06F9]/g, (d) =>
+    String.fromCharCode(0x30 + d.charCodeAt(0) - 0x06f0),
+  );
+}
+
+/**
  * ParseQuery splits the query into words, #tags and @categories.
  * (search.go:96-111)
  *
@@ -378,6 +395,9 @@ const FIELDS_SPLIT = new RegExp(`[${GO_SPACE_CLASS}]+`);
  *    from Go's simple mapping only on full-mapping expansions (İ → i +
  *    U+0307), and query and fields fold with the SAME function, so
  *    matches stay consistent.
+ *  - A9: the digit fold rides the same seam — every token folds Farsi
+ *    digits → Latin beside the case fold (wordTier/Search fold the fields
+ *    identically, so the equivalence is symmetric both directions).
  */
 export function ParseQuery(query: string): ParsedQuery {
   const q: ParsedQuery = { words: [], tags: [], cats: [] };
@@ -386,11 +406,11 @@ export function ParseQuery(query: string): ParsedQuery {
       continue;
     }
     if (token.startsWith("#") && token.length > 1) {
-      q.tags.push(token.slice(1).toLowerCase());
+      q.tags.push(foldDigits(token.slice(1).toLowerCase()));
     } else if (token.startsWith("@") && token.length > 1) {
-      q.cats.push(token.slice(1).toLowerCase());
+      q.cats.push(foldDigits(token.slice(1).toLowerCase()));
     } else {
-      q.words.push(token.toLowerCase());
+      q.words.push(foldDigits(token.toLowerCase()));
     }
   }
   return q;
@@ -513,7 +533,10 @@ function contentTokens(text: string): string[] {
  * tiers 3/2; a content hit can never outrank them.
  */
 function wordTier(word: string, e: SearchEntry): number {
-  const name = e.name.toLowerCase();
+  /* A9: the fields fold Farsi digits → Latin beside the case fold — the
+   * same fold ParseQuery applies to the query, so a Latin-digit word hits
+   * Farsi-digit content and vice versa (symmetric by construction). */
+  const name = foldDigits(e.name.toLowerCase());
   if (name === word) {
     return 3;
   }
@@ -526,19 +549,19 @@ function wordTier(word: string, e: SearchEntry): number {
    * deliberate asymmetry: CONTENT still token-prefix-matches short words
    * (content tokens are long, "FAKE-ghp-…" — a 2-rune prefix filters). */
   if ([...word].length <= SHORT_WORD_MAX) {
-    if (e.content !== undefined && tokenMatch(word, e.content.toLowerCase())) {
+    if (e.content !== undefined && tokenMatch(word, foldDigits(e.content.toLowerCase()))) {
       return 1;
     }
     return 0;
   }
   const fields = [
     name,
-    e.key.toLowerCase(),
-    e.note.toLowerCase(),
-    e.categoryName.toLowerCase(),
-    ...e.tags.map((t) => t.toLowerCase()),
+    foldDigits(e.key.toLowerCase()),
+    foldDigits(e.note.toLowerCase()),
+    foldDigits(e.categoryName.toLowerCase()),
+    ...e.tags.map((t) => foldDigits(t.toLowerCase())),
     // v1.17.0 §59: custom-field NAMES match like note; values never do.
-    ...e.fieldNames.map((f) => f.toLowerCase()),
+    ...e.fieldNames.map((f) => foldDigits(f.toLowerCase())),
   ];
   for (const f of fields) {
     if (f.startsWith(word)) {
@@ -551,7 +574,7 @@ function wordTier(word: string, e: SearchEntry): number {
   }
   // §126 W2 + S9: the content field matches under the token rule — tier 1
   // only, never the scatter.
-  if (e.content !== undefined && tokenMatch(word, e.content.toLowerCase())) {
+  if (e.content !== undefined && tokenMatch(word, foldDigits(e.content.toLowerCase()))) {
     return 1;
   }
   return 0;
@@ -650,7 +673,7 @@ export function Search(query: string, entries: SearchEntry[]): SearchEntry[] {
       for (const t of q.tags) {
         let found = false;
         for (const et of e.tags) {
-          if (et.toLowerCase().includes(t)) {
+          if (foldDigits(et.toLowerCase()).includes(t)) {
             found = true;
             break;
           }
@@ -664,7 +687,7 @@ export function Search(query: string, entries: SearchEntry[]): SearchEntry[] {
   }
   if (q.cats.length > 0) {
     filtered = filtered.filter((e) => {
-      const c = e.categoryName.toLowerCase();
+      const c = foldDigits(e.categoryName.toLowerCase());
       for (const cat of q.cats) {
         if (!c.includes(cat)) {
           return false;

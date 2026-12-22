@@ -25,8 +25,15 @@
  *             boots the unseeded port — New() writes the §137 StarterVault
  *             itself: zero categories; the folder field + the picker's
  *             empty affordance are the M1 capture fixtures)
+ *   settings  SettingsScreen over the FAKE vault (?locale=fa for the A9
+ *             numeral row's capture — the fa provider carries the live
+ *             faNumerals state through the real locale seam's mirror)
+ *   vaults    the REAL VaultSwitcher over a FAKE two-entry registry (the
+ *             A7 reproduction vehicle — the ACTIVE vault booted; the
+ *             verbs ride the real registry verbs' contract at the seam)
  *
  * ?empty=1 skips the FAKE seed on any stage (the clean-slate vault).
+ * ?locale=fa renders any stage in Farsi (strings + mirrors + RTL value).
  *
  * Controls bar (bottom-anchored, the §137 lesson): the Light/Dark toggle.
  * Hide it via eval before captures (harness chrome only).
@@ -45,7 +52,7 @@ import { New, type Store } from "../../packages/core/src/store/store";
 import { Service, type ClipboardPort } from "../../packages/core/src/service/service";
 import { memoryPersistPort } from "./memory-port";
 import { buildLibraryModel, type LibraryModel, type LibraryRow } from "../../packages/app/src/core/libraryModel";
-import { setMirrorLocale } from "../../packages/app/src/core/locale";
+import { setMirrorFaNumerals, setMirrorLocale } from "../../packages/app/src/core/locale";
 import { appStringsFor, LocaleContext, StringsContext } from "../../packages/app/src/strings";
 
 // The real components.
@@ -53,14 +60,15 @@ import { QuickSheet } from "../../packages/app/src/ui/QuickSheet";
 import { LibraryHome } from "../../packages/app/src/ui/LibraryHome";
 import { ItemDetail, GroupDetail } from "../../packages/app/src/ui/EntryDetail";
 import { EditorSheet } from "../../packages/app/src/ui/EditorSheet";
+import { SettingsScreen } from "../../packages/app/src/ui/SettingsScreen";
+import { VaultSwitcher } from "../../packages/app/src/ui/VaultSwitcher";
+import type { VaultEntry } from "../../packages/app/src/core/vaults";
 import type { QuickRow } from "../../packages/app/src/core/quickSheetModel";
 
 // The RN/Hermes `process` global (the app's perf module reads its env) —
 // the browser has none, so the harness installs the RN-shaped minimal one.
 // Must run before the app modules are imported.
 (globalThis as { process?: { env: Record<string, string | undefined> } }).process = { env: {} };
-
-setMirrorLocale("en");
 
 /* ── the FAKE clipboard port: a no-op that always succeeds (dev-only) ───── */
 const fakeClipboard: ClipboardPort = {
@@ -91,6 +99,11 @@ function dispatchOf(service: Service) {
 const params = new URLSearchParams(window.location.search);
 const STAGE = params.get("stage") ?? "recent";
 const THEME = params.get("theme") === "dark" ? "dark" : "light";
+/** §139 A9: the fa provider (?locale=fa) — the strings, the mirrors and the
+ *  RTL flag follow it; the numeral preference's mirror starts ON (the
+ *  default the ask ships with; the settings stage's toggle drives it). */
+const LOCALE = params.get("locale") === "fa" ? "fa" : "en";
+setMirrorLocale(LOCALE);
 /** The editor stage's row (?item= — fake-item-4 default; fake-item-1 has NO
  *  fields, the compact empty state's capture fixture). */
 const EDIT_ITEM = params.get("item") ?? "fake-item-4";
@@ -98,9 +111,36 @@ const EDIT_ITEM = params.get("item") ?? "fake-item-4";
  *  StarterVault itself (zero categories/items/groups). */
 const EMPTY = params.get("empty") === "1";
 
+/* ── the A7 fake registry (the vaults stage — two entries, the ACTIVE one
+ *    booted; the verbs mirror the real registry verbs' contract at the
+ *    seam, the audit's own honest unit boundary). ───────────────────────── */
+const FAKE_VAULTS: VaultEntry[] = [
+  {
+    id: "fake-vault-a",
+    name: "Main",
+    createdAt: "2026-12-01T00:00:00.000Z",
+    lastOpenedAt: "2026-12-22T00:00:00.000Z",
+  },
+  {
+    id: "fake-vault-b",
+    name: "Notes",
+    createdAt: "2026-12-02T00:00:00.000Z",
+    lastOpenedAt: "2026-12-21T00:00:00.000Z",
+  },
+];
+const FAKE_ACTIVE = "fake-vault-a";
+
 function Harness() {
   const [dark, setDark] = useState(THEME === "dark");
   const [version, setVersion] = useState(0);
+  /* §139 A9: the numeral preference's live state — the settings stage's
+   * toggle drives it (the real locale seam's mirror follows, so the pure
+   * mapping helpers answer the live choice exactly as on the device). */
+  const [faNumerals, setFaNumeralsState] = useState(true);
+  const handleFaNumerals = useCallback((on: boolean) => {
+    setFaNumeralsState(on);
+    setMirrorFaNumerals(on);
+  }, []);
 
   const booted = useMemo(() => boot(EMPTY), []);
   const { service, store } = booted;
@@ -122,8 +162,17 @@ function Harness() {
   };
 
   return (
-    <LocaleContext.Provider value={{ locale: "en", setLocale: () => undefined, rtl: false, bootLocale: "en" }}>
-      <StringsContext.Provider value={appStringsFor("en")}>
+    <LocaleContext.Provider
+      value={{
+        locale: LOCALE,
+        setLocale: () => undefined,
+        rtl: LOCALE === "fa",
+        bootLocale: LOCALE,
+        faNumerals,
+        setFaNumerals: handleFaNumerals,
+      }}
+    >
+      <StringsContext.Provider value={appStringsFor(LOCALE)}>
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <View className="flex-1 bg-canvas dark:bg-canvas-night" style={{ minHeight: "100vh" }}>
             {STAGE === "recent" || STAGE === "search" ? (
@@ -207,9 +256,50 @@ function Harness() {
                 onClose={() => undefined}
                 onSaved={() => refresh()}
               />
+            ) : STAGE === "settings" ? (
+              /* §139 A9: the REAL SettingsScreen over the FAKE vault —
+               * ?locale=fa carries the fa provider (the numeral row's own
+               * capture fixture; the toggle drives the real mirror). */
+              <SettingsScreen
+                getModel={() => model}
+                dispatch={dispatch}
+                themePref="system"
+                onThemeChange={() => undefined}
+                onExport={() => Promise.resolve({ ok: true, fileName: "fake-backup.json" })}
+                onImportStart={() => undefined}
+                importBusy={false}
+                onVaultMutation={refresh}
+                onOpenTrash={() => undefined}
+                activeVaultName="Main"
+                onOpenVaults={() => undefined}
+                onToggleSearchRedact={() => undefined}
+                dark={dark}
+              />
+            ) : STAGE === "vaults" ? (
+              /* A7 (the M5 discipline): the REAL VaultSwitcher over the
+               * FAKE two-entry registry — the ACTIVE vault booted. The
+               * verbs ride the real registry verbs' contract at the seam
+               * (the audit's honest unit boundary): the active vault
+               * refuses with "active", exactly the owner's path. */
+              <VaultSwitcher
+                visible={true}
+                onClose={() => undefined}
+                dark={dark}
+                entries={FAKE_VAULTS}
+                activeId={FAKE_ACTIVE}
+                busy={false}
+                onSwitch={() => undefined}
+                onCreate={() => undefined}
+                onRename={() => ({ ok: true })}
+                onRemove={(id) =>
+                  id === FAKE_ACTIVE ? { ok: false, error: "active" } : { ok: true }
+                }
+              />
             ) : (
               <View className="flex-1 items-center justify-center">
-                <p>Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem</p>
+                <p>
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults
+                </p>
               </View>
             )}
             {/* the controls bar (§137: bottom-anchored, harness chrome only —

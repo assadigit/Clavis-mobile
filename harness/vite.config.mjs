@@ -75,6 +75,10 @@ export default defineConfig({
       { find: "@clavis/tokens", replacement: path.resolve(here, "../packages/tokens/src/index.ts") },
       { find: "@clavis/clipboard-html", replacement: path.resolve(here, "src/stubs/clipboard-html.ts") },
       { find: /^expo-file-system$/, replacement: path.resolve(here, "src/stubs/expo-file-system.ts") },
+      // FilesImportSheet imports the LEGACY specifier (the settings stage's
+      // graph reaches it) — the same stub answers (readAsStringAsync +
+      // EncodingType; the harness never opens the picker flow itself).
+      { find: /^expo-file-system\/legacy$/, replacement: path.resolve(here, "src/stubs/expo-file-system.ts") },
       { find: /^expo-document-picker$/, replacement: path.resolve(here, "src/stubs/expo-document-picker.ts") },
       { find: /^expo-sharing$/, replacement: path.resolve(here, "src/stubs/expo-sharing.ts") },
     ],

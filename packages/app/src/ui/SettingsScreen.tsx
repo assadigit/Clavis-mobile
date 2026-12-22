@@ -261,7 +261,7 @@ export function SettingsScreen({
    *  mode), plus the honest restart notice whenever the choice moved off
    *  the locale this process started with (Android applies layout direction
    *  at process start; the words re-render live). */
-  const { locale, setLocale: chooseLocale, bootLocale } = useLocale();
+  const { locale, setLocale: chooseLocale, bootLocale, faNumerals, setFaNumerals } = useLocale();
   const localeChoices: ReadonlyArray<{ label: string; value: Locale }> = [
     { label: t.settingsContent.languageEn, value: "en" },
     { label: t.settingsContent.languageFa, value: "fa" },
@@ -356,6 +356,30 @@ export function SettingsScreen({
               <Text className="px-4 pb-3 text-sm text-ink-muted dark:text-ink-muted-night">
                 {t.settingsContent.languageRestartNotice}
               </Text>
+            ) : null}
+            {/* §139 A9: the Farsi-numerals preference — fa-locale ONLY (the
+             * owner's ask is "an option in settings for Farsi users"). A
+             * Farsi user's typed Latin digits map to ۰-۹ at the content
+             * inputs, stored Latin digits shape at the content renders; the
+             * vault's stored bytes never change. DEFAULT ON; the value is
+             * device-local (the locale seam's own SecureStore shape). */}
+            {locale === "fa" ? (
+              <View className="flex-row items-center justify-between gap-3 px-4 py-2">
+                <View className="flex-1">
+                  <Text className="text-base text-ink dark:text-ink-night">
+                    {t.settingsContent.faNumerals}
+                  </Text>
+                  <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                    {t.settingsContent.faNumeralsNote}
+                  </Text>
+                </View>
+                <TokenSwitch
+                  value={faNumerals}
+                  onValueChange={setFaNumerals}
+                  dark={dark}
+                  label={t.settingsContent.faNumerals}
+                />
+              </View>
             ) : null}
           </Section>
 

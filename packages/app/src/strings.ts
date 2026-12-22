@@ -383,6 +383,13 @@ export const settingsContent = {
    * the vault (G3). The note is the one-sentence recovery-why shape. */
   searchRedact: "Redact content from search",
   searchRedactNote: "When on, secret values are skipped when searching.",
+  /* §139 A9 (the Farsi-numerals preference): the fa-locale-only toggle
+   * beside the language picker — a Farsi user's typed Latin digits map to
+   * ۰-۹ at the content inputs, stored Latin digits shape at the content
+   * renders; the vault's bytes never change. The English keys exist for
+   * the fa-seam completeness walk — the row itself renders only in fa. */
+  faNumerals: "Farsi numerals",
+  faNumeralsNote: "When on, digits you type and see in Farsi content become ۰-۹.",
 } as const;
 
 /**
@@ -1101,12 +1108,17 @@ export function useStrings(): AppStrings {
  *  the state): `locale`, the setter, the rtl flag, and `bootLocale` — the
  *  locale this process started with (App's first load), which the restart
  *  notice is honest about: mid-process flips re-render the words, but the
- *  mirrored layout waits for the restart. Defaults to en/rtl false. */
+ *  mirrored layout waits for the restart. §139 A9 adds the numeral
+ *  preference's live state beside it (fa-locale-only surface, default ON;
+ *  the setter persists through locale.ts's SecureStore item). Defaults to
+ *  en/rtl false/numerals on. */
 export type LocaleState = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   rtl: boolean;
   bootLocale: Locale;
+  faNumerals: boolean;
+  setFaNumerals: (on: boolean) => void;
 };
 
 export const LocaleContext = createContext<LocaleState>({
@@ -1114,6 +1126,8 @@ export const LocaleContext = createContext<LocaleState>({
   setLocale: () => undefined,
   rtl: false,
   bootLocale: "en",
+  faNumerals: true,
+  setFaNumerals: () => undefined,
 });
 
 export function useLocale(): LocaleState {

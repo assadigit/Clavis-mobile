@@ -42,6 +42,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { contentFontStyle } from "../core/farsiText";
+import { mapTypedDigits } from "../core/farsiDigits";
 import { useStrings } from "../strings";
 
 /** The editor's two presentations of one document (the desktop's
@@ -281,7 +282,11 @@ export function DocumentEditorSheet({
                     <TextInput
                       accessibilityLabel={t.docEditor.title}
                       value={draft}
-                      onChangeText={setDraft}
+                      /* A9: the typed-digit map rides the document draft
+                       * (the EditorSheet value seat's own rule — the fa
+                       * numeral preference; the vault keeps what was
+                       * typed). */
+                      onChangeText={(next) => setDraft(mapTypedDigits(next))}
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
