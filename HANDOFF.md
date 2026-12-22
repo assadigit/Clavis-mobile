@@ -1,17 +1,24 @@
-## Session 2026-12-21 — §137 the clean-slate + keep-my-edit round OPENS: the audit + the spec (no code, by design)
+## Session 2026-12-22 — §137 the clean-slate + keep-my-edit round BUILT + v0.33.0 FLOWN — the round is CLOSED
 
-**Goal:** open the phone's round for the owner's 2026-12-21 five phone-side asks — the new-vault clean slate (16), the keep-my-edit app-switch behavior (17), and the three mirrors of the desktop's toggle/custom-field/heading asks (12/13/15) — audit + spec first (the round-opening convention); the build session follows.
+**Goal:** build the owner's five phone-side asks (the clean slate, the keep-my-edit, the three mirrors of the desktop's UX Round 4) and fly v0.33.0/vc39/bn39.
 
-**Status: DONE (the planning half) — pushed.** The audit at `docs/audits/2026-12-21-clean-slate-keep-state.md` locates every seam with file:line on the v0.32.0 tree (3059705): the StarterVault seeding (`model.ts:346-371` — three categories, Credentials/Prompts/Notes, written by `store.ts:559`/`:676`/`:2604` on every create path — the §22 parity pin now superseded by the owner's instruction); the app-switch loss mechanism (`App.tsx:373-400` — background → `dropSession` + mask, the whole TabShell unmounted at `:849-897`, the editor target `TabShell.tsx:154` and the EditorSheet draft `:149-264` all memory-only, D18's deliberate design); the TokenSwitch's brand-blue on-track (`TokenSwitch.tsx:1-34`, `tokens.ts:72`/`:139`); the copy-less custom-fields card (`EntryDetail.tsx:751-786`) with the `runCopy`/QuickSheet pattern to reuse; and the bare detail header (`:150-159`). The spec at `docs/specs/clean-slate-and-keep-state.md`: **M1** the clean slate (zero categories on every path, the D22 divergence recorded both sides) → **M2** the keep-my-edit (mask-without-dropping + the 5-minute background grace bound + the draft/target/tab persisted to expo-secure-store and restored on cold start after unlock, cleared on save/discard) → **M3** the three mirrors (the desktop's green/light-red toggle tokens shared verbatim; the per-field copy on the detail card + the editor rows, copying WITHOUT reveal for secrets; the heading copy button) → **M4** the **v0.33.0/vc39/bn39** flight per the standing ritual (release-v0.33.0.yml armed, the v0.32.0 copy's push trigger retired the same push). The round's defaults are DECISIONS §137. The desktop's OWN UX Round 4 (U34–U48, its v1.34.0) opened the same window in ITS repo; the toggle token VALUES are shared across both rounds (the desktop lands them first).
+**Status: DONE AND RELEASED — v0.33.0 is live** (Release 492038416; releases/latest → v0.33.0; the APK re-downloaded and byte-verified against GitHub's own digest — 30,549,321 bytes, sha256 26a47a0d…952f01; the annotated tag v0.33.0 on the flight's fix commit abc068a). M1 f605dd5 · M2 a828ef1 · M3 4b38e35 · the M4 stamp+arming 6463977 · the guard fix abc068a. Suite **634/634**; the six gates green on the exact stamped tree (typecheck ×4, vitest, ESLint, token lint, AA **34/34** — grown from 30, never weakened — check:version 0.33.0/39). The round's records: DECISIONS §137 (the round's defaults) + §138 (the build session's decisions + the flight's honest post-mortem: the transient foojay-resolver failure, the versionName guard's mis-stamped GREP — the §130 facts-drift class biting the stamper itself — and the green re-flight); CHANGELOG 2026-12-22; BUILD_LOG's session close.
 
-**Known issues:**
-- **`keys/release.jks` + `keys/keystore.properties` are git-tracked in a PUBLIC repo** (standing — the §123 lift; the fix is owner-side: rotate the signing key or formally accept the exposure).
-- The harness captures + VLM verification were NOT run this session (no code built — the round-opening rule); the round's build sessions carry them.
-- The vendored fa dictionary's inert sections stay script-owned (the §134 note stands).
-- The recents-snapshot race (mask-without-dropping) is a build-session verification item; the FLAG_SECURE fallback would add the official `expo-screen-capture` dependency — decided on evidence only.
-- The rich-notes rendering follow-up (§130's recorded line) stays its own round.
+**The round's landed shape (the owner's five asks, all live in v0.33.0):**
+- **16 — the clean slate:** a new vault begins truly EMPTY (zero categories/items/groups on every create path); the §22 desktop-parity pin superseded for new-vault content (the divergence recorded both sides — the desktop keeps its seeding; its one-line follow-up is the owner's call, flagged in the desktop round's report).
+- **17 — the keep-my-edit:** jump to another app and back — the edit is exactly where it was (the mask overlays the still-mounted tree; the 5-minute background grace keeps D18 as a bound; the secure-store snapshot restores the edit after a process death — same-vault only; cleared on save/discard/close).
+- **12 — the toggles:** green when on; the Secret toggle's light red — the desktop's U45 hexes verbatim, one language across both clients; the AA gate grew to 34 pairs.
+- **13 — the per-field copy:** every custom field row (detail card + editor) carries its own copy button; a secret field copies WITHOUT the reveal (the value never displays — verified live in the harness); no useCount bump.
+- **15 — the heading copy:** a copy button beside every item's title on the detail.
 
-**Next session:** the round's BUILD session — M1 (the clean slate + the updated starter pins) → M2 (the keep-my-edit + the new AppState suite) → M3 (the three mirrors) → M4 (the v0.33.0/vc39 stamp + the arming-push flight + the ledger close). The copy-ready prompt is at the end of this session's report.
+**Known issues / standing items:**
+- No device-side run this round: the Release notes' minute-long checklist carries the app-switch/restore check, the clean-slate check, the OS-switcher-mask check (the recents-snapshot privacy — the FLAG_SECURE fallback stays NOT taken, decided on evidence per §137), the toggle colors, and the no-reveal field copy.
+- The harness's Switch ceiling (DECISIONS §138): react-native-web renders the RN Switch as a native checkbox — the toggle colors are token-pin verified, the visual check rides the device.
+- The desktop's own starter seeding (the D22 divergence's other half): cleaning it is the owner's one-line desktop follow-up.
+- The draft-privacy filter (excluding secret values from the snapshot) is §137's recorded revisit line — a one-line filter if the owner asks.
+- The old queued candidates stand (the zip import/export successors D58, the block-screenshots toggle, the §121 tail's v2 candidates, the rich-notes rendering follow-up §130).
+
+**Nothing is queued in this repo: the next round starts its own audit + spec session when the owner asks.**
 
 ## Session 2026-12-20 (later) — §135 the iconName catch-up round BUILT: the rebuild after the recycle, the v0.32.0/vc38 arming
 

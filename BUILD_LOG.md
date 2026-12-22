@@ -2574,3 +2574,60 @@ The verify half: the six gates re-run fresh at the clean tree (typecheck ×4, vi
 - **Environment:** the v0.32.0 tree (main at 3059705, clean, in sync with origin — the §135 flight record landed the prior window and was verified before this session's work).
 - **What was done:** the round-opening pair for the owner's 2026-12-21 five phone-side asks (the new-vault clean slate #16, the keep-my-edit app-switch behavior #17, and the mirrors of the desktop's toggle/custom-field/heading asks #12/#13/#15): the audit at `docs/audits/2026-12-21-clean-slate-keep-state.md` (every seam located with file:line — the StarterVault seeding and its three write sites; the App.tsx background → dropSession+mask mechanism that unmounts the edit sheet; the memory-only draft; the TokenSwitch's brand-blue track; the copy-less custom-fields card; the bare detail header) and the spec at `docs/specs/clean-slate-and-keep-state.md` (M1 the clean slate with the §22 divergence recorded → M2 mask-without-dropping + the 5-minute grace bound + the draft persisted to secure-store and restored after unlock → M3 the three mirrors → M4 the v0.33.0/vc39/bn39 flight). DECISIONS §137 records the defaults. No app code, no dependencies, no APK — the audit-session rule (§94).
 - **NOT VERIFIED:** nothing device-side this session (no code built); the app-switch/restore behavior, the clean slate, and the recents-snapshot race verify in the round's build sessions + the release device checklist.
+
+## 2026-12-22 — session: §137 the clean-slate + keep-my-edit round BUILT + v0.33.0 FLOWN (M1–M4 in one window)
+
+**M1 (f605dd5):** the clean slate — StarterVault zero categories; the pins re-aimed
+(store.test corrupt/reset, settingsReset, backups-w4's comment, TestIsSecretDefaultPerCategory
+on its own categories) + the NEW sessionCreate suite (the REAL session wiring against
+faithful RN mocks: the WHEN_UNLOCKED_THIS_DEVICE_ONLY mock constant was the find — the
+vaults.test.ts mock lacked it, loadfailure with no detail; both create paths asserted
+EMPTY + the sealed-envelope-bytes pin). The harness grows ?empty=1 + the newitem stage;
+the M1 captures (the new-item editor over the empty vault + the folder picker's empty
+affordance — "No folder" selected + "New folder…", zero folder rows) VLM-verified both
+themes. 586/586.
+**M2 (a828ef1):** appStateModel.ts (the decision table + rootRender + the 5-minute
+constant) + uiState.ts (the reporters, the secure-store verbs, the restore resolution) +
+App.tsx (the listener rewrite, the grace timer, the snapshot-gated first boot, the
+one-shot transient restore hand-off, the render following rootRender — the MaskOverlay
+over the still-mounted shell) + MaskScreen's MaskOverlay + TabShell/EditorSheet seams
+(the reporters, the mount-time restore seeds, the restoreDraft + onRestoreConsumed
+one-shot, the clear-on-editor-close). The AppState suite: 28 pins. The unbraced-JSX-comment
+bug (the desktop S4's own lesson, repeated and caught by tsc) + the armGrace/applySwitch
+TDZ cycle avoided. 614/614.
+**M3 (4b38e35):** the tokens (switchOn/switchSecret/switchKnob — the desktop's U45
+hexes verbatim) + TokenSwitch's variant + the AA gate's four grown pairs (30→34) + the
+core's copyText verb (the copytext.test.ts twin — five arms) + copyTextRun.ts +
+CompactCopyButton + the detail's per-field/heading copy + the editor's per-field copy +
+the five strings en+fa (the desktop's wording verbatim). The captures: the detail's masked
+field card + the per-field copy buttons + the heading copy (light+dark, VLM-verified —
+the ✓ beat caught LIVE on the Expiry row); the live no-display walk (the copy click on a
+masked field: dots stayed, the value NEVER entered the DOM — asserted in-browser). The
+harness ceiling recorded honestly: RN-web renders the Switch as a native checkbox — the
+toggle colors are token-pin + wiring-scan verified, the visual check rides the device
+checklist. 634/634.
+**M4:** the D52 five stamp (0.33.0/39/39) + build-all.sh's guards + the APK copy name +
+release-v0.33.0.yml ARMED + the v0.32.0 trigger retired + the notes paste-ready. The six
+gates green on the stamped tree.
+**THE FLIGHT (three attempts, two honest failures recorded):** attempt 1 (run 50926709077)
+— a TRANSIENT foojay-resolver-convention plugin resolution failure on the runner (the
+same gradle graph flew green three days ago; nothing in this round's diff touches the
+gradle graph) → the failed-job re-run. Attempt 2 — the APK built CORRECTLY (the log's
+aapt badging line: versionCode='39' versionName='0.33.0', BUILD SUCCESSFUL in 7m33s, 512
+tasks) but the versionName guard's GREP still read '0.32.0' (the §129 stamp updated the
+guard's error MESSAGE and missed the pattern — the §130 facts-drift class biting the
+stamper itself); the failed flight wrote its STATUS.md back (99767a1 — the repo's own
+report channel). The FIX push (abc068a — the grep re-stamped; a scripts/** change
+re-arming the conductor per the §133 pattern) flew **run 50929781519 ALL GREEN**:
+ritual (build-all: the six gates, the production prebuild, assembleRelease, the aapt/
+apksigner verification — the signer lineage 71c9add3, no INTERNET permission, minSdk 33,
+arm64-v8a) → deploy (create-release.py: the annotated tag v0.33.0 on abc068a, the
+Release from the paste-ready notes, the asset upload, the digest re-check) → **Release
+492038416 live** — the APK (app-release.apk, asset 918574795) re-downloaded and
+byte-verified: **30,549,321 bytes, sha256
+26a47a0db7b0f5256c82665895b5296a2a08f74e8624160a16fd681705952f01** (GitHub's own asset
+digest matches the re-download; the ZIP magic verified) — releases/latest → v0.33.0.
+**What was NOT done:** no device-side run (the Release notes' minute-long checklist
+carries the app-switch/restore, the clean-slate, the OS-switcher-mask, the toggle colors,
+and the no-reveal field copy — the owner's half-minute); the harness cannot render the
+native Switch colors (RN-web ceiling, DECISIONS §138) or the OS recents snapshot.
