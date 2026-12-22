@@ -1,0 +1,100 @@
+# release-v0.35.0.yml — §141 the green rebrand mirror (the owner's colour
+# ask, phone half: the light-theme greens move to #00873C — green600,
+# switchOn — with #00732F the darker step + the small-green-text seat
+# (colorSuccessText, the "Copied" check — #00873C measures 4.27:1 on the
+# grey canvas, below AA; #00732F is 6.01:1 on the white panels); the
+# dark-theme green family (#6BF178) UNTOUCHED; colours only, every touch
+# target keeps its size. The desktop twin flew as its v1.36.0 the same
+# window — one green on both apps. A9 numerals + A7 vault remove, the
+# eleven-asks round's pre-declared remainders, were planned for this
+# lane; they remain unbuilt and now ride the NEXT release — this flight
+# ships the colour mirror alone, at the owner's release ask).
+#
+# The arming push: this file's landing IS the trigger (its own path
+# matches the filter below); the Run button (workflow_dispatch) re-flies
+# it after. §141 retires the v0.34.0 copy's push trigger (done in the
+# same arming push that lands this file) — a scripts/** push arms only
+# the CURRENT release copy; the historical ones stay re-flyable from
+# the Run button (their create-release step is idempotent and a tag is
+# never moved, so a re-flight is a no-op after a success).
+#
+# The conductor, unchanged from the §139 flight: checkout (fetch-depth 0)
+# → oven-sh/setup-bun@v2 → actions/setup-java@v4 Temurin 21 → build-all.sh
+# (the ritual: the six gates, the production prebuild, the §40 memory guards,
+# the APK + apk-facts.json — its version guards now read 0.35.0/41, the facts pair derived from the badging line) →
+# create-release.py (the deploy: the annotated tag, the D52 guard with
+# --require-tag, the Release from the paste-ready notes, the app-release.apk
+# asset, the server-served digest re-check — the tag message rides
+# --tag-message) → report-status.py (if: always — a failed flight writes
+# STATUS.md back into the repo; the repo is its own report channel).
+#
+# The GITHUB_TOKEN's own commits (the STATUS push) never re-trigger this
+# workflow — a push must ride a real credential to re-fly. Copy this file
+# per release (bump --tag/--title/--notes-file/--tag-message in the deploy
+# step; the D52 five-place guard refuses any mismatch).
+
+name: release-v0.35.0
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.35.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.35.0 \
+            --title "Clavis Mobile v0.35.0 — The new green, matching the desktop" \
+            --notes-file docs/releases/v0.35.0-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.35.0 — §141 the green rebrand mirror: the light-theme greens move to #00873C (green600, switchOn) with #00732F the darker step + the small-green-text seat (colorSuccessText — the Copied check, #00873C measuring 4.27:1 on the grey canvas below AA, #00732F at 6.01:1 on the white panels), the dark-theme green family (#6BF178) byte-untouched by the owner's boundary; colours only, every touch target keeps its size. The eleven-asks round's pre-declared remainders A9 numerals + A7 vault remove stay the next release's first build items. The desktop twin flew as its v1.36.0 the same window" \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
