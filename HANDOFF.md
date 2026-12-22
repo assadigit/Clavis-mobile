@@ -1,3 +1,15 @@
+## Session 2026-12-22 (night) — §141 the green rebrand mirror: the phone follows the desktop's new greens (colours only; no release)
+
+**Goal:** the owner's colour ask, phone half: green600 → **#00873C**, green700 → **#00732F**, colorSuccessText → **#00732F** (small green text/icons on light backgrounds — #00873C is slightly too light on the grey canvas: it measures 4.27:1 on #F3F6F9, below AA), switchOn → **#00873C**; the dark-theme greens (#6BF178 and related) UNTOUCHED; colours only — every touch target keeps its size; then the case-insensitive sweep for hard-coded 0C8018/08510F outside the history files.
+
+**Status: LANDED (committed + pushed; no release — v0.34.0 stays latest, the change rides the v0.35.0/vc41/bn41 lane with A9/A7).** The six gates green on the change tree: typecheck ×4, vitest **703/703**, ESLint, token lint, AA **34/34** (the light success pair now #00732F on #FFFFFF = 6.01:1; knob-on-green 4.63:1 ≥ 3:1 non-text; every dark pair unchanged), check:version 0.34.0/40. The diff: `packages/tokens/src/tokens.ts` (green600/green700/colorSuccessText/switchOn; the dark values byte-identical), `harness/tailwind.config.cjs` (the inlined tailwind mirror, regenerated per its own header rule), `packages/app/src/core/m3Mirrors.test.ts` (the switchOn re-pin + the new green-family/success-text mirror pins; the AA-34 count and the variant wiring stand). Live-harness verified at 390×844: the recent sheet's copied ✓ probes rgb(0,115,47) (light, was rgb(12,128,24)) and rgb(107,241,120) (dark, unchanged); the §138 Switch ceiling stands for the toggle tracks (the device checklist carries them). Captures: docs/assets/2026-12-22-greenrebrand-*. DECISIONS **§141** is the record; the desktop twin landed the same window (its DECISIONS §161).
+
+**NOT done this session (honest):** the device-side visual check (the greens on the owner's phone) rides the next release's device checklist; the APK build was NOT run (no release this round; zero native/gradle-graph changes — the diff is token/JS-side only, build-all.sh's graph untouched).
+
+**Next session:** A9 (the SecureStore seam beside clavis.mobile.locale, locale.ts's shape) → A7 (the vaults stage + the refusal render fix + the real deleteVaultEntry verb) → the v0.35.0/vc41/bn41 flight per docs/specs/eleven-asks.md. The suite's build gates stand at 703/703.
+
+---
+
 ## Session 2026-12-22 (evening) — §139 M3 the A4 flip + M4's A8 BUILT (the rebuilt sandbox; A9/A7/M6 follow)
 
 **Goal:** continue the eleven-asks round from the prompt — but the sandbox was RECYCLED: the repo was re-cloned fresh from origin (the prompt's premise HEAD 4424b02 was already two commits behind; upstream had ca8bbe3 the harness library-stage fix + 9a92a64 the M2 landing, both verified present and green on the fresh clone — suite 679/679 baseline). This session built from there.
