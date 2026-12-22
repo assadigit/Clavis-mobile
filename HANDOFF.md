@@ -1,3 +1,18 @@
+## Session 2026-12-22 (later) — §139 the eleven asks round OPENS + M1 BUILT
+
+**Goal:** open the round (audit + spec + DECISIONS §139, docs-only) then build M1 — A1 the collapse-all, A2 the scope retirement, A6 the search-match snippet rows.
+
+**Status: the round is OPEN and M1 is LANDED (committed, pushed).** The round-opening docs commit (b08b714): `docs/audits/2026-12-22-eleven-asks.md` (every seam of the eleven asks at file:line on the tree at ab31768 — the A4 trap and the A7 silent-refusal bug both confirmed LIVE), `docs/specs/eleven-asks.md` (M1–M6 closing in v0.34.0/vc40/bn40 — the lane is clear, v0.33.0 HAS FLOWN), DECISIONS §139 (the visibility-default divergence absent=full mobile-only flagged to the owner, the W2 content-render amendment displayable-only snippets, the numeral-pref mechanism + default, the version target). The M1 commit: A1 (the lift + the two-tap verb + the trigger with the live a11y pair en+fa), A2 (both surfaces + the paired key removal en/fa), A6 (the pure searchMatch derivation + EntryRow/SheetRow two-line rows + matchInfoForRows + the neutral label en+fa). **Suite 664/664** (634 + the 30 new elevenAsksM1 pins); the six gates green (typecheck ×4, vitest, ESLint, token lint, AA 34/34, check:version 0.33.0/39 — the M6 stamp moves it).
+
+**NOT done this session (honest):**
+- **The M1 harness captures:** the new `?stage=library` (mounting LibraryHome) broke the harness's module graph — even the `recent` stage went blank; the edit is REVERTED (the harness is whole — verified: recent renders again). The captures need the stage's own debugging window (likely a missing stub for one of LibraryHome's transitive imports). The seam pins + the wiring scans carry M1's verification until then.
+- **A7's reproduction** (the harness `?stage=vaults`) — M5's discipline (reproduce BEFORE the fix) is unchanged.
+- M2 (A3 export toggle + A5 icons + A10 switcher + A11 placeholder), M3 (A4 the visibility flip + the Masked-save trap), M4 (A8 Vazirmatn + A9 numerals), M6 (the v0.34.0/vc40/bn40 flight) — all unstarted; the spec at docs/specs/eleven-asks.md carries every seam.
+
+**Next session:** fix the harness library stage (a stub/debugging window — start from `git log -1` on this commit and re-apply the stage with the missing stub found), take the M1 captures (light+dark), then M2 → M5 → the M6 flight per the spec.
+
+---
+
 ## Session 2026-12-22 — §137 the clean-slate + keep-my-edit round BUILT + v0.33.0 FLOWN — the round is CLOSED
 
 **Goal:** build the owner's five phone-side asks (the clean slate, the keep-my-edit, the three mirrors of the desktop's UX Round 4) and fly v0.33.0/vc39/bn39.

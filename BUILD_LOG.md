@@ -2631,3 +2631,8 @@ digest matches the re-download; the ZIP magic verified) — releases/latest → 
 carries the app-switch/restore, the clean-slate, the OS-switcher-mask, the toggle colors,
 and the no-reveal field copy — the owner's half-minute); the harness cannot render the
 native Switch colors (RN-web ceiling, DECISIONS §138) or the OS recents snapshot.
+
+
+## Session 51 — §139 the eleven asks round OPENS + M1 (2026-12-22)
+
+The round-opening docs-only commit (b08b714): the audit (docs/audits/2026-12-22-eleven-asks.md — every seam walked live; the A4 EditorSheet.tsx:457 trap and the A7 VaultSwitcher remove-confirm refusal-render gap both confirmed at the seam), the spec (docs/specs/eleven-asks.md — M1–M6, v0.34.0/vc40/bn40, the lane clear after v0.33.0 flew), DECISIONS §139. The M1 build: A1 the collapse-all (the lift + the two-tap snapshot verb + the trigger beside sort + the live a11y pair), A2 the scope retirement (both surfaces, the paired key removal), A6 the search-match rows (searchMatch.ts the pure derivation — the ±32-rune word-boundary snippet, THE RED LINE: secrets/masked keep the neutral label, never a snippet; matchInfoForRows over the same pool; EntryRow + SheetRow the two-line anatomy; the en+fa strings). Gates on the M1 tree: typecheck ×4 clean, vitest 664/664 (634 + 30 new pins), ESLint clean, token lint clean, AA 34/34, check:version 0.33.0/39. NOT done: the M1 captures (the harness library stage broke the module graph — REVERTED, the harness whole again; the captures ride the next window), A7's reproduction stage, M2–M6.
