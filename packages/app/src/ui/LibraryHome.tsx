@@ -56,10 +56,11 @@ import {
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import {
   filterAndRank,
+  matchInfoForRows,
   type LibraryModel,
   type LibraryRow,
 } from "../core/libraryModel";
-import { DEFAULT_SORT_MODE, type SortMode } from "../core/libraryTree";
+import { buildTreeRows, DEFAULT_SORT_MODE, type SortMode } from "../core/libraryTree";
 import { loadTreeCustom, loadTreeSort, saveTreeCustom, saveTreeSort } from "../core/sortPref";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -69,7 +70,7 @@ import type { EditorTarget } from "./EditorSheet";
 import { EntryRow } from "./EntryRow";
 import { RecoveryBannerX } from "./EntryRowsW5";
 import { KeyGlyph } from "./KeyGlyph";
-import { IcArrowDownUp, IcCheck, IcPlus, IcX } from "./icons";
+import { IcArrowDownUp, IcCheck, IcChevronsDownUp, IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
 import { onTogglePin } from "./QuickSheet";
 import { TreeList } from "./TreeList";
@@ -188,6 +189,28 @@ export function LibraryHome({
   const [sortConfirm, setSortConfirm] = useState<SortMode | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /* The eleven asks A1: the tree's session-only expand state, LIFTED here
+   * from TreeList (the desktop's own U3 lift — the header's collapse-all
+   * owns the same set the row chevrons flip). Starts fully expanded,
+   * never written to the vault. `preCollapseRef` is the two-tap verb's
+   * memory: tap 1 snapshots the previous expansion set before flattening;
+   * tap 2 restores it exactly (a hand-collapsed folder stays collapsed
+   * after the round trip — the desktop's pinned nuance). */
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const preCollapseRef = useRef<ReadonlySet<string> | null>(null);
+
+  /* A1: one row's toggle — the lifted setter's single-id verb (TreeList's
+   * chevrons and hover-expand speak it; the collapse-all verb speaks the
+   * set directly). */
+  const toggleCollapsed = useCallback((id: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
   /* The model follows the session: a new session (App re-render) or an
    * explicit refresh after a dispatch re-reads the redacted snapshot. */
   useEffect(() => {
@@ -301,6 +324,52 @@ export function LibraryHome({
    * are retired (folders render as disclosure rows); a query keeps today's
    * flat ranked list exactly. The query is the toggle (desktop parity). */
   const rows = useMemo(() => filterAndRank(model, { view: "all" }, query), [model, query]);
+
+  /* The eleven asks A6: the query rows' match info (the name accents +
+   * the snippet lines / the neutral secret labels) — derived beside the
+   * ranked rows over the SAME pool (the content-bearing index when the
+   * scope allows it). The empty query keeps an empty map: the tree and
+   * the ranked list render exactly as before. */
+  const matchMap = useMemo(() => matchInfoForRows(model, query, rows), [model, query, rows]);
+
+  /* The eleven asks A1: the set of ids that CAN expand (the desktop's
+   * expandableIds) — derived from the same tree rows TreeList renders
+   * (the folder/group rows' own expandable marks), so the trigger's
+   * visibility gate and the collapse verb read one truth. Memoized on
+   * the model + sort mode (the collapsed set cannot change who is
+   * expandable, so it stays out of the deps — the derivation walks the
+   * FULLY-EXPANDED tree shape via a null collapsed set). */
+  const expandableIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const row of buildTreeRows(model, new Set(), sortMode)) {
+      /* The row shapes' own id seat: a folder row's `id`, an entry row's
+       * `row.id` (TreeRow is the union — the discriminated access). */
+      if (row.expandable) {
+        ids.add(row.rowKind === "folder" ? row.id : row.row.id);
+      }
+    }
+    return ids;
+  }, [model, sortMode]);
+
+  /* A1: the two-tap verb — the desktop's collapseAll verbatim in shape:
+   * not-yet-all-collapsed → snapshot the live set, flatten every
+   * expandable id; already flat → restore the snapshot exactly (the ref
+   * spent, a fresh snapshot next round). Session-only: no vault verb,
+   * no persistence. */
+  const allCollapsed =
+    [...expandableIds].every((id) => collapsed.has(id));
+  const collapseAll = useCallback(() => {
+    /* The ref write sits OUTSIDE the state updater (updaters must stay
+     * pure — StrictMode double-invokes them; the snapshot would be taken
+     * twice against the same prev, harmless but impure). */
+    if (!allCollapsed) {
+      preCollapseRef.current = collapsed;
+      setCollapsed(new Set(expandableIds));
+    } else {
+      setCollapsed(preCollapseRef.current ?? new Set<string>());
+      preCollapseRef.current = null;
+    }
+  }, [allCollapsed, expandableIds, collapsed]);
 
   /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
   const showUndoToast = useCallback(
@@ -623,13 +692,9 @@ export function LibraryHome({
                   className="min-h-12 rounded-lg border border-line bg-surface pl-9 pr-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
                 />
               </View>
-              {/* §126 W2: the scope hint under the box — the LIVE state of
-               * "Redact content from search" (OFF = the full content search;
-               * ON = today's metadata-only index), so the scope is always
-               * visible. The model re-read on a flip moves these words. */}
-              <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-                {model.searchRedact ? t.strings.search.scopeMetadata : t.strings.search.scopeFull}
-              </Text>
+              {/* The eleven asks A2: the §126 scope hint is RETIRED here
+               * (it squeezed the box; the scope stays visible in Settings
+               * beside its own toggle) — the field takes the freed row. */}
               {/* The library-UX round: the tree's sort picker — visible
                *  while the tree is (an empty query), the same five modes
                *  the desktop's list header gained. */}
@@ -641,6 +706,25 @@ export function LibraryHome({
                   className="h-12 w-12 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <IcArrowDownUp
+                    className="h-5 w-5 text-brand dark:text-brandNight"
+                    accessibilityElementsHidden
+                  />
+                </Pressable>
+              ) : null}
+              {/* The eleven asks A1: the collapse-all trigger (the
+               *  desktop's U3) — BESIDE the sort picker, the owner's
+               *  "new sort and collapse all" row. The live-state a11y
+               *  pair flips with the tree; hidden when a query is live
+               *  (the flat ranked list has no folders to collapse) or
+               *  when nothing can expand (the desktop's gate). */}
+              {query === "" && expandableIds.size > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={allCollapsed ? t.collapseMenu.expandAll : t.collapseMenu.collapseAll}
+                  onPress={collapseAll}
+                  className="h-12 w-12 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                >
+                  <IcChevronsDownUp
                     className="h-5 w-5 text-brand dark:text-brandNight"
                     accessibilityElementsHidden
                   />
@@ -716,6 +800,8 @@ export function LibraryHome({
             dark={dark}
             copiedId={copiedId}
             sortMode={sortMode}
+            collapsed={collapsed}
+            onToggleCollapsed={toggleCollapsed}
             onOpenRow={openDetail}
             onCopyRow={copyEntry}
             onLongPressRow={(row) => setActionRow(row)}
@@ -757,6 +843,7 @@ export function LibraryHome({
                 onOpen={() => openDetail(item)}
                 onCopy={() => copyEntry(item)}
                 onLongPress={() => setActionRow(item)}
+                match={matchMap.get(item.id)}
               />
             )}
             ListEmptyComponent={

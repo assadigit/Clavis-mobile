@@ -44,6 +44,10 @@ import Check from "lucide-react-native/dist/esm/icons/check";
 import ChevronDown from "lucide-react-native/dist/esm/icons/chevron-down";
 import ChevronLeft from "lucide-react-native/dist/esm/icons/chevron-left";
 import ChevronRight from "lucide-react-native/dist/esm/icons/chevron-right";
+// The eleven asks A1: the collapse-all trigger's mark (the desktop's U3
+// choice — ChevronsCollapseToLine does not exist in lucide 0.525, the
+// desktop's own named fallback).
+import ChevronsDownUp from "lucide-react-native/dist/esm/icons/chevrons-down-up";
 import Copy from "lucide-react-native/dist/esm/icons/copy";
 import FileText from "lucide-react-native/dist/esm/icons/file-text";
 import Folder from "lucide-react-native/dist/esm/icons/folder";
@@ -59,6 +63,9 @@ import Pin from "lucide-react-native/dist/esm/icons/pin";
 import Plus from "lucide-react-native/dist/esm/icons/plus";
 import Search from "lucide-react-native/dist/esm/icons/search";
 import Settings from "lucide-react-native/dist/esm/icons/settings";
+// The eleven asks A5: the Share row's mark (Android's own share-sheet
+// affordance — the paper-plane-free classic share glyph).
+import Share2 from "lucide-react-native/dist/esm/icons/share-2";
 import Star from "lucide-react-native/dist/esm/icons/star";
 import StickyNote from "lucide-react-native/dist/esm/icons/sticky-note";
 import Trash2 from "lucide-react-native/dist/esm/icons/trash-2";
@@ -144,3 +151,7 @@ export const IcHistory = withClasses(History);
 export const IcTrash2 = withClasses(Trash2);
 /** The sort picker's leading mark (the desktop's ArrowDownUp). */
 export const IcArrowDownUp = withClasses(ArrowDownUp);
+/** The eleven asks A1: the collapse-all trigger's mark (the desktop's U3). */
+export const IcChevronsDownUp = withClasses(ChevronsDownUp);
+/** The eleven asks A5: the Share row's mark (the desktop's own Share2). */
+export const IcShare2 = withClasses(Share2);

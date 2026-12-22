@@ -59,6 +59,8 @@ import {
   type QuickRow,
 } from "../core/quickSheetModel";
 import type { LibraryModel } from "../core/libraryModel";
+import { rowMatchInfo, type RowMatchInfo } from "../core/searchMatch";
+import { HighlightText } from "./EntryRow";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
 
@@ -168,6 +170,40 @@ export function QuickSheet({
     () => (stack.length === 0 ? quickSectionHeaders(model, query) : new Map<number, string>()),
     [model, stack, query],
   );
+
+  /* The eleven asks A6: the query rows' match info (the name accents +
+   * the snippet lines / the neutral secret label) — the QuickSheet's
+   * rows are QuickRows, so the visibility/isSecret read falls back to the
+   * row map (the same redacted row the Library renders); a folder row
+   * (kind "category") never carries content, the derivation skips it.
+   * The empty query keeps an empty map — the root list renders as today. */
+  const matchMap = useMemo(() => {
+    if (query.trim() === "") {
+      return new Map<string, RowMatchInfo>();
+    }
+    const pool = model.contentSearchIndex ?? model.searchIndex;
+    const entryOf = new Map(pool.map((e) => [e.id, e]));
+    const map = new Map<string, RowMatchInfo>();
+    for (const row of rows) {
+      if (row.kind === "category") {
+        continue;
+      }
+      const entry = entryOf.get(row.id);
+      if (entry === undefined) {
+        continue;
+      }
+      const lib = model.rowById.get(row.id);
+      map.set(
+        row.id,
+        rowMatchInfo(query, {
+          entry,
+          visibility: lib?.visibility ?? "",
+          isSecret: row.isSecret,
+        }),
+      );
+    }
+    return map;
+  }, [model, query, rows]);
 
   const items = useMemo<ListItem[]>(() => {
     const list: ListItem[] = [];
@@ -330,11 +366,10 @@ export function QuickSheet({
                   />
                 </Pressable>
               </View>
-              {/* §126 W2: the scope hint under the box — the LIVE toggle state
-               * (the same sentence the Library's search box carries). */}
-              <Text className="pt-1 text-xs text-ink-muted dark:text-ink-muted-night">
-                {model.searchRedact ? t.strings.search.scopeMetadata : t.strings.search.scopeFull}
-              </Text>
+              {/* The eleven asks A2: the §126 scope hint is RETIRED here
+               * too (the same sentence the Library's box carried) — the
+               * Settings row beside its own toggle keeps the scope
+               * visible; the box keeps its full width. */}
             </View>
 
             {/* the rows (§89 top-pin + §100 quick-first-frame on the same
@@ -361,6 +396,7 @@ export function QuickSheet({
                     onActivate={() => drill(item.row)}
                     onCopyGroup={() => copyRow(item.row)}
                     onLongPress={() => setActionRow(item.row)}
+                    match={matchMap.get(item.row.id)}
                   />
                 )
               }
@@ -503,6 +539,7 @@ function SheetRow({
   onActivate,
   onCopyGroup,
   onLongPress,
+  match,
 }: {
   row: QuickRow;
   copied: boolean;
@@ -510,6 +547,9 @@ function SheetRow({
   onActivate: () => void;
   onCopyGroup: () => void;
   onLongPress: () => void;
+  /** The eleven asks A6: the query's per-row match info (undefined = the
+   *  empty-query rows render exactly as before). */
+  match?: RowMatchInfo;
 }) {
   const t = useStrings();
 
@@ -536,21 +576,58 @@ function SheetRow({
       className="min-h-11 flex-row items-center gap-2 rounded-lg px-3 active:opacity-80"
     >
       <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} iconName={row.iconName} />
-      <View className="h-11 min-w-0 flex-1 flex-row items-center gap-2">
-        {row.pinned ? <PinGlyph active /> : null}
-        <Text numberOfLines={1} className="flex-shrink text-sm font-medium text-ink dark:text-ink-night">
-          {row.name}
-        </Text>
-        {row.meta !== "" ? (
-          <Text numberOfLines={1} className="flex-shrink text-xs text-ink-muted dark:text-ink-muted-night">
-            {row.meta}
-          </Text>
-        ) : null}
-        {row.shared ? (
-          <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
-            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
-          </View>
-        ) : null}
+      {/* The eleven asks A6: a row carrying match info grows the second
+       *  line (the snippet / the neutral label) under the name line —
+       *  the desktop's two-line row; no match keeps the single-line
+       *  anatomy byte-identical. */}
+      <View className={match !== undefined && (match.snippet !== null || match.secretHit) ? "min-w-0 flex-1 gap-0.5" : "h-11 min-w-0 flex-1 flex-row items-center gap-2"}>
+        {match !== undefined && (match.snippet !== null || match.secretHit) ? (
+          <>
+            <View className="flex-row items-center gap-2">
+              {row.pinned ? <PinGlyph active /> : null}
+              <HighlightText
+                text={row.name}
+                ranges={match.nameRanges}
+                numberOfLines={1}
+                className="flex-shrink text-sm font-medium text-ink dark:text-ink-night"
+              />
+              {row.shared ? (
+                <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
+                  <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
+                </View>
+              ) : null}
+            </View>
+            {match.secretHit ? (
+              <Text numberOfLines={1} className="text-xs font-medium text-ink-muted dark:text-ink-muted-night">
+                {t.quick.matchedInSecret}
+              </Text>
+            ) : (
+              <HighlightText
+                text={match.snippet ?? ""}
+                ranges={match.snippetRanges}
+                numberOfLines={1}
+                className="text-xs text-ink-muted dark:text-ink-muted-night"
+              />
+            )}
+          </>
+        ) : (
+          <>
+            {row.pinned ? <PinGlyph active /> : null}
+            <Text numberOfLines={1} className="flex-shrink text-sm font-medium text-ink dark:text-ink-night">
+              {row.name}
+            </Text>
+            {row.meta !== "" ? (
+              <Text numberOfLines={1} className="flex-shrink text-xs text-ink-muted dark:text-ink-muted-night">
+                {row.meta}
+              </Text>
+            ) : null}
+            {row.shared ? (
+              <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
+                <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
+              </View>
+            ) : null}
+          </>
+        )}
       </View>
       {row.preview !== "" ? (
         <Text numberOfLines={1} className="flex-shrink text-xs text-ink-muted dark:text-ink-muted-night">

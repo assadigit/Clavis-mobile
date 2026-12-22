@@ -34,11 +34,10 @@ export const strings = {
     ariaLabel: "Search Clavis",
     /** Mobile wording (D16): the desktop says "Press Enter to create …". */
     noResults: (query: string) => `Nothing found. Tap Add to create “${query}”.`,
-    /** §126 W2 (the §59 amendment's live scope hint): shown under the search
-     *  box, reflecting the LIVE toggle state — OFF (the default) = nothing
-     *  redacted = the full content search; ON = today's metadata-only index. */
-    scopeFull: "Searches names, notes and content",
-    scopeMetadata: "Names, notes and tags only",
+    /* The eleven asks A2: the §126 scope keys (scopeFull/scopeMetadata)
+     * are RETIRED — the hint squeezed the search box on both surfaces; the
+     * scope stays visible in Settings beside its own toggle. Removals are
+     * paired: the fa twin is gone from locales/fa.ts the same way. */
   },
 
   /* ---- copy feedback (the desktop messages.ts voice, §5.4) ---- */

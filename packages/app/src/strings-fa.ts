@@ -52,6 +52,7 @@ import type {
   favorites,
   recentView,
   sortMenu,
+  collapseMenu,
   docEditor,
   dataTools,
   resetData,
@@ -344,6 +345,13 @@ export const faSortMenu: Widen<typeof sortMenu> = {
   switchedToCustom: "به ترتیب دلخواه تغییر کرد — برای جابه‌جایی بکشید.",
 };
 
+/* ── the tree's collapse-all trigger (درخواست‌های یازده‌گانه A1) ── */
+export const faCollapseMenu: Widen<typeof collapseMenu> = {
+  /* The desktop's own words (fa.ts:472-473) — the live-state pair. */
+  collapseAll: "جمع‌کردن همه",
+  expandAll: "بازکردن همه",
+};
+
 /* ── the whole-document editor ── */
 export const faDocEditor: Widen<typeof docEditor> = {
   title: "ویرایش سند",
@@ -428,6 +436,9 @@ export const faEditorDirty: Widen<typeof editorDirty> = {
  *    them; the touch hints and action card mobile-fresh) ── */
 export const faQuick: Widen<typeof quick> = {
   summon: "برگهٔ سریع",
+  /* درخواست‌های یازده‌گانه A6: برچسب خنثای تطبیق در مقدار راز —
+   * واژه‌های خودِ دسکتاپ (fa.ts:100). */
+  matchedInSecret: "در مقدار راز تطبیق شد",
   searchLabel: "جستجوی Clavis",
   searchPlaceholder: "جستجوی Clavis…",
   recent: "اخیر",

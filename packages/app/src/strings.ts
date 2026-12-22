@@ -426,6 +426,18 @@ export const sortMenu = {
 } as const;
 
 /**
+ * The tree's collapse-all trigger (the eleven asks A1 — the desktop's U3
+ * pattern): the live-state a11y pair — "Collapse all" while anything
+ * expandable is expanded, "Expand all" once everything is flat. The
+ * desktop's own words (entryList.collapseAll/expandAll, en.ts:528-529).
+ * Session-only, per-device, never in the vault.
+ */
+export const collapseMenu = {
+  collapseAll: "Collapse all",
+  expandAll: "Expand all",
+} as const;
+
+/**
  * The whole-document editor (the library-UX round — §40's "later" promise
  * kept): a document group's content editable in place, plain documents
  * byte-exact; rich documents stay desktop-editable (the notice says so —
@@ -565,6 +577,11 @@ export const quick = {
   /** The search field's label + placeholder (desktop: "Search Clavis…"). */
   searchLabel: "Search Clavis",
   searchPlaceholder: "Search Clavis…",
+  /** The eleven asks A6: the NEUTRAL label for a secret/redacted content
+   *  hit — the desktop's own words (matchedIn.content, en.ts:128). The
+   *  row shows name + this label, never a snippet (the W2 amendment's
+   *  ceiling, DECISIONS §139). */
+  matchedInSecret: "Matched in secret value",
   /** The section headers (desktop popup.tsx topHeaders, verbatim). */
   recent: "Recent",
   /* §126 W1: the star concept speaks Favorites here too (§122's one
@@ -922,6 +939,7 @@ import {
   faSharedSheets,
   faSharedTabs,
   faSortMenu,
+  faCollapseMenu,
   faTabs,
   faTrashView,
   faTree,
@@ -948,6 +966,7 @@ export type AppStrings = {
   favorites: Widen<typeof favorites>;
   recentView: Widen<typeof recentView>;
   sortMenu: Widen<typeof sortMenu>;
+  collapseMenu: Widen<typeof collapseMenu>;
   docEditor: Widen<typeof docEditor>;
   dataTools: Widen<typeof dataTools>;
   resetData: Widen<typeof resetData>;
@@ -987,6 +1006,7 @@ const appStringsEn: AppStrings = {
   favorites,
   recentView,
   sortMenu,
+  collapseMenu,
   docEditor,
   dataTools,
   resetData,
@@ -1025,6 +1045,7 @@ const appStringsFa: AppStrings = {
   favorites: faFavorites,
   recentView: faRecentView,
   sortMenu: faSortMenu,
+  collapseMenu: faCollapseMenu,
   docEditor: faDocEditor,
   dataTools: faDataTools,
   resetData: faResetData,

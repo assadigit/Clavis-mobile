@@ -22,9 +22,67 @@ import { Pressable, View } from "react-native";
 import type { ReactNode } from "react";
 import { AppText as Text } from "./AppText";
 import type { LibraryRow } from "../core/libraryModel";
+import type { MatchRange, RowMatchInfo } from "../core/searchMatch";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcCheck, IcStar } from "./icons";
 import { useStrings } from "../strings";
+
+/**
+ * The eleven asks A6 — the accent render: paints [start, end) RUNE ranges
+ * as brand-colored spans (the desktop's HighlightText — ranges, never
+ * string splicing, so an accent can never split a surrogate pair; the
+ * Farsi glyphs and emoji ride exactly). `numberOfLines` truncation keeps
+ * the row's single-line budget; a11y reads the WHOLE text (the accents
+ * are visual only — accessibilityLabel carries the plain text).
+ */
+export function HighlightText({
+  text,
+  ranges,
+  numberOfLines,
+  className,
+}: {
+  text: string;
+  ranges: ReadonlyArray<MatchRange>;
+  numberOfLines?: number;
+  className?: string;
+}) {
+  if (ranges.length === 0) {
+    return (
+      <Text numberOfLines={numberOfLines} className={className}>
+        {text}
+      </Text>
+    );
+  }
+  const runes = [...text];
+  const spans: Array<{ text: string; hit: boolean }> = [];
+  let at = 0;
+  for (const r of ranges) {
+    if (r.start < at || r.end > runes.length || r.end <= r.start) {
+      continue; // malformed — dropped, never rendered (the desktop's rule)
+    }
+    if (r.start > at) {
+      spans.push({ text: runes.slice(at, r.start).join(""), hit: false });
+    }
+    spans.push({ text: runes.slice(r.start, r.end).join(""), hit: true });
+    at = r.end;
+  }
+  if (at < runes.length) {
+    spans.push({ text: runes.slice(at).join(""), hit: false });
+  }
+  return (
+    <Text numberOfLines={numberOfLines} className={className}>
+      {spans.map((s, i) =>
+        s.hit ? (
+          <Text key={i} className="font-semibold text-brand dark:text-brandNight">
+            {s.text}
+          </Text>
+        ) : (
+          <Text key={i}>{s.text}</Text>
+        ),
+      )}
+    </Text>
+  );
+}
 
 export function EntryRow({
   row,
@@ -36,6 +94,7 @@ export function EntryRow({
   padLeft,
   highlight,
   dimmed,
+  match,
 }: {
   row: LibraryRow;
   copied: boolean;
@@ -50,6 +109,10 @@ export function EntryRow({
   highlight?: boolean;
   /** §118: the row being dragged. */
   dimmed?: boolean;
+  /** The eleven asks A6: the query's per-row match info (the name accent +
+   *  the snippet second line / the neutral secret label). Undefined =
+   *  the tree / the empty-query rows render exactly as before. */
+  match?: RowMatchInfo;
 }) {
   const t = useStrings();
 
@@ -98,9 +161,19 @@ export function EntryRow({
               accessibilityElementsHidden
             />
           ) : null}
-          <Text numberOfLines={1} className="flex-shrink text-base font-medium text-ink dark:text-ink-night">
-            {row.name}
-          </Text>
+          {match === undefined ? (
+            <Text numberOfLines={1} className="flex-shrink text-base font-medium text-ink dark:text-ink-night">
+              {row.name}
+            </Text>
+          ) : (
+            /* The eleven asks A6: the name accent (the query's ranges). */
+            <HighlightText
+              text={row.name}
+              ranges={match.nameRanges}
+              numberOfLines={1}
+              className="flex-shrink text-base font-medium text-ink dark:text-ink-night"
+            />
+          )}
           {row.shared ? (
             <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
               <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
@@ -128,6 +201,23 @@ export function EntryRow({
                   : ""
               : ""}
         </Text>
+        {/* The eleven asks A6: the match second line — the bounded,
+         * word-boundary snippet with the keyword accented (the desktop's
+         * two-line row), or the NEUTRAL label for a secret/redacted hit
+         * (the W2 amendment's ceiling — the matched text never renders).
+         * Absent match → the row stays two-line exactly as today. */}
+        {match !== undefined && match.secretHit ? (
+          <Text numberOfLines={1} className="text-xs font-medium text-ink-muted dark:text-ink-muted-night">
+            {t.quick.matchedInSecret}
+          </Text>
+        ) : match !== undefined && match.snippet !== null ? (
+          <HighlightText
+            text={match.snippet}
+            ranges={match.snippetRanges}
+            numberOfLines={1}
+            className="text-xs text-ink-muted dark:text-ink-muted-night"
+          />
+        ) : null}
       </View>
       <Pressable
         accessibilityRole="button"

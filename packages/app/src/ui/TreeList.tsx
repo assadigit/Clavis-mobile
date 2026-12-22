@@ -122,6 +122,14 @@ export interface TreeListProps {
    *  exactly the screen plus the drop. */
   onCustomOrderCommitted: () => void;
   showToast: (text: string) => void;
+  /** The eleven asks A1: the LIFTED session-only expand state (the
+   * collapse-all verb's own set) — starts fully expanded, never written
+   * to the vault (the desktop's own rule). */
+  collapsed: ReadonlySet<string>;
+  /** The row-toggle verb (the lifted state's setter — one tap flips one
+   * folder/group; the header's collapse-all speaks the same verb N times
+   * through the set itself). */
+  onToggleCollapsed: (id: string) => void;
   /** §89: the top-aligned scroll hook + the list-interactive mark. */
   top: ReturnType<typeof useTopAlignedScroll>;
 }
@@ -460,11 +468,12 @@ const MemoRow = TreeRowItem;
 export function TreeList(props: TreeListProps) {
   const t = useStrings();
 
-  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top } = props;
+  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed } = props;
 
-  /* Session-only expand state — starts fully expanded, never written to
-   * the vault (the desktop's own rule). */
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  /* The eleven asks A1: the session-only expand state is LIFTED to
+   * LibraryHome (the desktop's own U3 lift — the header's collapse-all
+   * verb owns the same set); this component consumes it read-only through
+   * the props and speaks every row toggle through onToggleCollapsed. */
   const [dragState, setDragState] = useState<DragState | null>(null);
   /* The subfolder sheet's target folder (§118: the nested-folder gap). */
   const [subfolderOf, setSubfolderOf] = useState<{ id: string; name: string } | null>(null);
@@ -528,14 +537,11 @@ export function TreeList(props: TreeListProps) {
   const lastSignature = useRef("");
   const measurePending = useRef(false);
 
+  /* The eleven asks A1: the toggle verb is the lifted setter's own single-
+   * id contract (LibraryHome's toggleCollapsed carries the Set algebra). */
   const toggle = useCallback((id: string) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+    onToggleCollapsed(id);
+  }, [onToggleCollapsed]);
 
   /* ── the drag engine ─────────────────────────────────────────────────── */
 

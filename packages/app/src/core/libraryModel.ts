@@ -32,6 +32,7 @@ import {
   type UIItem,
   type VaultData,
 } from "@clavis/core";
+import { rowMatchInfo, type RowMatchInfo } from "./searchMatch";
 
 /* ── the row: one live entry, redacted (values never cross — T3) ────────── */
 
@@ -571,4 +572,39 @@ export function filterAndRank(
   return ranked
     .map((e) => rowOf.get(e.id))
     .filter((r): r is LibraryRow => r !== undefined);
+}
+
+/**
+ * The eleven asks A6 — the per-row search-match map for one query's ranked
+ * rows: id → RowMatchInfo (the name accent ranges + the bounded snippet
+ * line, or the NEUTRAL secret-hit flag the row renders as the label).
+ *
+ * Derives from the SAME pool filterAndRank searched (the content-bearing
+ * pair when the scope allows it — the snippet needs the entry's content
+ * field) and the redacted row map (visibility/isSecret — the W2 amendment's
+ * displayable rule reads the ROW, never the raw store). Rows the map does
+ * not carry render exactly as today (no accent, no second line).
+ */
+export function matchInfoForRows(
+  model: LibraryModel,
+  query: string,
+  rows: ReadonlyArray<LibraryRow>,
+): ReadonlyMap<string, RowMatchInfo> {
+  const map = new Map<string, RowMatchInfo>();
+  if (query.trim() === "") {
+    return map;
+  }
+  const pool = model.contentEntries ?? model.entries;
+  const entryOf = new Map(pool.map((e) => [e.id, e]));
+  for (const row of rows) {
+    const entry = entryOf.get(row.id);
+    if (entry === undefined) {
+      continue;
+    }
+    map.set(
+      row.id,
+      rowMatchInfo(query, { entry, visibility: row.visibility, isSecret: row.isSecret }),
+    );
+  }
+  return map;
 }
