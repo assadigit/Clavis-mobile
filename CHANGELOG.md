@@ -1133,8 +1133,15 @@ environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primar
   states (D16), and the Phase 1/2 shared-feature split (D8).
 - Wrote SPEC §0–§3 and the §5 body against the desktop's SPEC/DECISIONS.
 
-## [Unreleased — §139 the eleven-asks round, in flight] (2026-12-22)
+## [v0.34.0] — §139 the eleven-asks round, part one (2026-12-22; Release 492776215, the tag at cd87af6)
 
+- **A1 (M1): Collapse all / Expand all** beside the sort picker — the desktop's verb, the two-tap snapshot restore.
+- **A2 (M1): the search field freed** — the scope sentence retired on both surfaces; the placeholder shows completely.
+- **A6 (M1): the search-match snippet rows** — the matched line with the keyword accented; secret/masked hits keep the neutral "Matched in secret value" label, never a snippet.
+- **A3 (M2): the detail's always-on set is Copy / Share / Delete** — every export rides behind one "Export…" disclosure; "Copy value" is just "Copy".
+- **A5 (M2): the copy/share glyphs** beside their labels.
+- **A10 (M2): the Icon | Emoji switcher** — one side active, picking one clears the other.
+- **A11 (M2): the name placeholder** suggests "e.g. Postal code".
 - **A4 (M3, 2c6aaa3): the visibility default flips to FULL** — absent visibility reads full on the phone ("by default nothing is secret, so show all of it, only redact it when user turned on a toggle"); Masked is now an explicit choice (the spelled level, saved as such — the trap fixed); Partial unchanged; the vault format unchanged; the desktop keeps its own default (the cross-client read asymmetry is §139's flagged record).
 - **A8 (M4, 3bb7451): Vazirmatn on every Farsi content** — the rune-wise font rule: Farsi script in any content input renders Vazirmatn (the value, the env/doc paste boxes, the field values, the document editor, the shared-scan lines); Latin keeps the monospace secret voice.
-- In flight (not yet in a release): A9 the Farsi-numerals preference, A7 the vault remove/Delete repair, the v0.34.0/vc40/bn40 flight.
+- **The flight:** the D52 five-place stamp + build-all.sh's guards (the stale :152 message fixed, the §130 class) + release-v0.34.0.yml armed + the v0.33.0 copy's push trigger retired the same push; run 51051333715 all green; Release 492776215; releases/latest → v0.34.0; the APK 30,561,413 bytes, sha256 c9020d931821c7d5d3cc62d0a8e0e23e28741bbb1a4f7b5ad745d7d1b373dc9f byte-verified. **Rides the next release (pre-declared in the notes + the tag message): A9 the Farsi-numerals preference, A7 the vault remove/Delete repair.**
