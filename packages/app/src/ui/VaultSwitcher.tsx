@@ -11,24 +11,32 @@
  *   the Welcome screen and Settings). One tap opens the sheet.
  *
  * - `VaultSwitcher` — ONE RN Modal whose card carries the surfaces
- *   (§3.2's one-level-back rule, sheet-shaped — see vaultSwitcherModel):
+ *     (§3.2's one-level-back rule, sheet-shaped — see vaultSwitcherModel):
  *     list    the vaults + "New vault…" + "Manage vaults…" rows;
  *     create  the name dialog (New vault…);
- *     manage  the Manage vaults page (rename / remove per vault, Done);
+ *     manage  the Manage vaults page (rename / remove / delete per vault,
+ *             Done);
  *     rename  the rename dialog (asked from Manage);
  *     remove  the remove confirm (the Obsidian wording — files stay) —
  *             a nested ConfirmDialog, the EditorSheet's own pattern for
- *             confirms inside Modals.
+ *             confirms inside Modals;
+ *     delete  the §139 A7 real-Delete confirm (the permanence wording —
+ *             the folder and every file go, unrecoverable), asked from
+ *             Manage beside the remove confirm.
  *
  * The verbs are the caller's (App.tsx): switching drops the session and
  * boots the chosen vault through the existing state machine (the sheet
- * closes; the mask owns the in-between); create/rename/remove operate on
- * the registry only (Q2=A: instant, no file moves), their refusals routed
- * by vaultSwitcherModel.writeRefusal to the sheet's inline line. The
- * success notices (switched/created/renamed/removed) are the parent's —
- * they ride the Library's one-shot notice banner (§85's channel), not a
- * toast: a switch remounts the tree and a shell-local toast would die
- * with it.
+ * closes; the mask owns the in-between); create/rename/remove/delete
+ * operate on the registry only (Q2=A: instant, no file moves — the
+ * delete's folder removal beside it), their refusals routed by
+ * vaultSwitcherModel.writeRefusal to the sheet's inline line. THE A7
+ * FIX: the remove and delete CONFIRM surfaces render the routed
+ * sentence INSIDE the ConfirmDialog themselves — the owner's bug (the
+ * wordless refusal on the ACTIVE vault's remove) dies; the dialog stays
+ * open until Done/back. The success notices (switched/created/renamed/
+ * removed/deleted) are the parent's — they ride the Library's one-shot
+ * notice banner (§85's channel), not a toast: a switch remounts the
+ * tree and a shell-local toast would die with it.
  *
  * §81 discipline: button/header/alert roles only. Tokens only. §86/§87:
  * the carrier fills the Modal root and carries the dark class (an RN
@@ -88,6 +96,7 @@ export function VaultSwitcher({
   onCreate,
   onRename,
   onRemove,
+  onDelete,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -107,6 +116,9 @@ export function VaultSwitcher({
   onRename: (id: string, name: string) => VerbOutcome;
   /** Remove FROM LIST — the Obsidian wording: the files stay. */
   onRemove: (id: string) => VerbOutcome;
+  /** §139 A7 — the real Delete: the registry entry AND the folder go
+   *  (unrecoverable); refuses the active and the last vault. */
+  onDelete: (id: string) => VerbOutcome;
 }) {
   const t = useStrings();
   /* The sheet's own back-stack (vaultSwitcherModel's seam). A fresh mount
@@ -195,6 +207,9 @@ export function VaultSwitcher({
   };
 
   const removeTarget = entries.find((e) => e.id === targetId) ?? null;
+  /* The same lookup answers the delete confirm's target (the §139 A7
+   * surface shares the targetId state — one dialog target seam). */
+  const deleteTarget = removeTarget;
 
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={back}>
@@ -403,6 +418,19 @@ export function VaultSwitcher({
                           {t.vaults.remove}
                         </Text>
                       </Pressable>
+                      {/* §139 A7: the real Delete affordance — beside the
+                       *  files-stay Remove, its own confirm naming the
+                       *  permanence (the folder and every file go). */}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.vaults.delete}: ${entry.name}`}
+                        onPress={() => go("delete", entry.id)}
+                        className="min-h-9 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-3 active:opacity-80 dark:bg-dangerSoft-night"
+                      >
+                        <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
+                          {t.vaults.delete}
+                        </Text>
+                      </Pressable>
                     </View>
                   </View>
                 );
@@ -465,7 +493,10 @@ export function VaultSwitcher({
 
           {/* ── the REMOVE confirm (the Obsidian wording — a nested
                 ConfirmDialog, the EditorSheet's own pattern for confirms
-                inside a Modal) ── */}
+                inside a Modal). THE §139 A7 FIX: the refusal renders
+                INSIDE the dialog — the one-table writeRefusal routing
+                unchanged; the dialog stays open until Done/back (the
+                wordless refusal on the ACTIVE vault's remove dies). ── */}
           {surface === "remove" && removeTarget !== null ? (
             <ConfirmDialog
               dark={dark}
@@ -489,6 +520,52 @@ export function VaultSwitcher({
               <Text className="text-sm text-ink dark:text-ink-night">
                 {t.vaults.removeConfirmBody}
               </Text>
+              {refusalText() !== null ? (
+                <Text
+                  accessibilityRole="alert"
+                  className="text-sm text-dangerText dark:text-dangerText-night"
+                >
+                  {refusalText()}
+                </Text>
+              ) : null}
+            </ConfirmDialog>
+          ) : null}
+
+          {/* ── the §139 A7 DELETE confirm (the real Delete vault — its own
+                permanence-naming copy, distinct from the remove's "nothing
+                is deleted"; the same inline refusal line; asked from
+                Manage, back returns there) ── */}
+          {surface === "delete" && deleteTarget !== null ? (
+            <ConfirmDialog
+              dark={dark}
+              title={t.vaults.deleteConfirmTitle}
+              cancelLabel={t.vaults.done}
+              confirmLabel={t.vaults.deleteButton}
+              onCancel={back}
+              onConfirm={() => {
+                if (targetId === null) {
+                  back();
+                  return;
+                }
+                const outcome = onDelete(targetId);
+                if (outcome.ok) {
+                  go("manage");
+                  return;
+                }
+                refuse(outcome.error);
+              }}
+            >
+              <Text className="text-sm text-ink dark:text-ink-night">
+                {t.vaults.deleteConfirmBody}
+              </Text>
+              {refusalText() !== null ? (
+                <Text
+                  accessibilityRole="alert"
+                  className="text-sm text-dangerText dark:text-dangerText-night"
+                >
+                  {refusalText()}
+                </Text>
+              ) : null}
             </ConfirmDialog>
           ) : null}
         </View>

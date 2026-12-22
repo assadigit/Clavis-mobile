@@ -183,6 +183,7 @@ vi.mock("@clavis/core", () => ({
 import {
   activeVaultId,
   createVaultEntry,
+  deleteVaultEntry,
   ensureVaultLayout,
   envelopeExistsFor,
   listVaults,
@@ -447,6 +448,33 @@ describe("vaults — the registry verbs", () => {
     // desktop's order — a ghost id on a 1-entry registry answers "last").
     expect(removeVaultEntry("a", "a")).toEqual({ ok: false, error: "active" });
     expect(removeVaultEntry("a", "ghost-active")).toEqual({ ok: false, error: "last" });
+  });
+
+  it("§139 A7 deleteVaultEntry: the registry entry AND the whole folder go; the same two refusals, same order", () => {
+    seedVaultFolder("a");
+    seedVaultFolder("b", ["deletions.json", "backups/clavis-data-20261201-090000.json"]);
+    const entries = [entry({ id: "a", name: "Main" }), entry({ id: "b", name: "Notes" })];
+    seedRegistry(JSON.stringify(entries));
+    // The ACTIVE vault refuses (one cannot delete the vault one is
+    // standing in — the switch-away sentence).
+    expect(deleteVaultEntry("a", "a")).toEqual({ ok: false, error: "active" });
+    // Not-found from the healthy registry (the checks run before the act).
+    expect(deleteVaultEntry("ghost", "a")).toEqual({ ok: false, error: "not-found" });
+    // A good delete: the registry entry goes…
+    expect(deleteVaultEntry("b", "a")).toEqual({ ok: true });
+    expect(listVaults().map((e) => e.id)).toEqual(["a"]);
+    // …AND the whole folder goes — the envelope, deletions, the backups
+    // family — unrecoverable (the permanence the confirm names).
+    expect(fs.files.has(`${DOC}/vaults/b/clavis-mobile-envelope`)).toBe(false);
+    expect(fs.files.has(`${DOC}/vaults/b/deletions.json`)).toBe(false);
+    expect(fs.files.has(`${DOC}/vaults/b/backups/clavis-data-20261201-090000.json`)).toBe(false);
+    expect([...fs.files.keys()].filter((k) => k.startsWith(`${DOC}/vaults/b/`))).toEqual([]);
+    // The active vault's folder stays untouched.
+    expect(fs.files.has(`${DOC}/vaults/a/clavis-mobile-envelope`)).toBe(true);
+    // The LAST vault refuses (the same rule as remove — no vault-less
+    // state exists on mobile), the active check first.
+    expect(deleteVaultEntry("a", "a")).toEqual({ ok: false, error: "active" });
+    expect(deleteVaultEntry("a", "ghost-active")).toEqual({ ok: false, error: "last" });
   });
 
   it("stampOpenedVault stamps lastOpenedAt and persists the pointer", async () => {

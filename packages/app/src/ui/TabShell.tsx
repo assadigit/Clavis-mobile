@@ -99,6 +99,7 @@ export function TabShell({
   onVaultCreate,
   onVaultRename,
   onVaultRemove,
+  onVaultDelete,
   onToggleSearchRedact,
   restored,
   dark,
@@ -144,6 +145,9 @@ export function TabShell({
   onVaultRename: (id: string, name: string) => VerbOutcome;
   /** §124: remove from list — the files stay (the Obsidian wording). */
   onVaultRemove: (id: string) => VerbOutcome;
+  /** §139 A7: the real Delete — the registry entry AND the folder go
+   *  (unrecoverable); the active and last vaults are refused. */
+  onVaultDelete: (id: string) => VerbOutcome;
   /** §126 W2: flips the device-local search scope (App owns the session's
    *  setSearchRedact call) — the model re-read re-indexes every surface. */
   onToggleSearchRedact: (next: boolean) => void;
@@ -488,6 +492,7 @@ export function TabShell({
           }}
           onRename={onVaultRename}
           onRemove={onVaultRemove}
+          onDelete={onVaultDelete}
         />
       ) : null}
     </SafeAreaView>

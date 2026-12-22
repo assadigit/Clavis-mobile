@@ -652,6 +652,41 @@ export function removeVaultEntry(id: string, activeId: string | null): VaultWrit
   return { ok: true };
 }
 
+/**
+ * §139 A7 — the REAL Delete vault (the owner's "no way to delete a vault,
+ * only remove from list"): the registry entry AND the vault's whole folder
+ * go — `vaultDirOf(id)` (documents/vaults/<id>: the sealed envelope,
+ * deletions.json, the whole backups/ family), UNRECOVERABLE. The same two
+ * refusals as the list-only remove, for the same reasons in the same
+ * order: the ACTIVE vault (one cannot delete the vault one is standing
+ * in — switch away first) and the LAST vault (no vault-less state exists
+ * on mobile).
+ *
+ * The order (the migration's own convention): the folder first, the
+ * registry write LAST — the registry's state is the durable success
+ * marker. A folder already gone on disk is fine (idempotent); like every
+ * registry verb, an IO failure throws to the caller (the verb set's
+ * standing shape — the refusals are the honest answers, never IO). */
+export function deleteVaultEntry(id: string, activeId: string | null): VaultWriteOutcome {
+  const entries = listVaults();
+  if (id === activeId) {
+    return { ok: false, error: "active" };
+  }
+  if (entries.length <= 1) {
+    return { ok: false, error: "last" };
+  }
+  const next = entries.filter((e) => e.id !== id);
+  if (next.length === entries.length) {
+    return { ok: false, error: "not-found" };
+  }
+  const dir = vaultDirOf(id);
+  if (dir.exists) {
+    dir.delete(); // recursive by the native contract — the whole family goes
+  }
+  writeRegistry(next);
+  return { ok: true };
+}
+
 /** Stamps lastOpenedAt = now on the entry (the Obsidian reopen rule — the
  *  registry's fallback pointer) + persists the per-device pointer (the
  *  mobile's own active record). Best-effort on the registry write: a

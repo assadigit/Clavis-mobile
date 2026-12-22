@@ -76,6 +76,7 @@ import {
   listVaults,
   removeVaultEntry,
   renameVaultEntry,
+  deleteVaultEntry,
   type VaultEntry,
 } from "./core/vaults";
 import { phaseAfterOpen } from "./core/vaultSwitcherModel";
@@ -965,6 +966,26 @@ export default function App() {
     [locale],
   );
 
+  /**
+   * §139 A7 — the real Delete vault: the registry entry AND the vault's
+   * whole folder go (unrecoverable — the delete confirm names exactly
+   * that). The active and the last vault are refused by the registry verb
+   * (the sentence renders inside the confirm dialog); a successful
+   * delete refreshes the switcher's list, the deleted notice rides the
+   * §85 banner.
+   */
+  const handleVaultDelete = useCallback(
+    (id: string): VerbOutcome => {
+      const outcome = deleteVaultEntry(id, activeVaultRef.current?.id ?? null);
+      if (outcome.ok) {
+        setVaultEntries(listVaults());
+        setImportNotice(appStringsFor(locale).vaults.deleted);
+      }
+      return outcome;
+    },
+    [locale],
+  );
+
   /* ── render ───────────────────────────────────────────────────────────── */
 
   /* §86/§87: the carrier wrapper holds the `dark` class — kept for the
@@ -1053,6 +1074,7 @@ export default function App() {
                 onVaultCreate={handleVaultCreate}
                 onVaultRename={handleVaultRename}
                 onVaultRemove={handleVaultRemove}
+                onVaultDelete={handleVaultDelete}
                 onToggleSearchRedact={(next) => session.setSearchRedact(next)}
                 restored={restoredUiState}
                 dark={dark}

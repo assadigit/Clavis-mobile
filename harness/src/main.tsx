@@ -294,6 +294,13 @@ function Harness() {
                 onRemove={(id) =>
                   id === FAKE_ACTIVE ? { ok: false, error: "active" } : { ok: true }
                 }
+                /* §139 A7: the real Delete's seam twin — the same
+                 * registry-verb contract (the active vault refuses with
+                 * the switch-away sentence; the delete surface renders
+                 * it inline after the fix). */
+                onDelete={(id) =>
+                  id === FAKE_ACTIVE ? { ok: false, error: "active" } : { ok: true }
+                }
               />
             ) : (
               <View className="flex-1 items-center justify-center">

@@ -13,14 +13,17 @@
  *    just created/imported it" — `justAnswered`, App's explicitSetupRef).
  *
  * 2. `SwitcherSurface` + `switcherNext` — the switcher sheet's own
- *    back-stack (list ⇄ create / manage ⇄ rename / remove), the §3.2
- *    one-level-back rule, sheet-shaped: every sub-surface returns to its
- *    asker; the sheet itself closes.
+ *    back-stack (list ⇄ create / manage ⇄ rename / remove / delete), the
+ *    §3.2 one-level-back rule, sheet-shaped: every sub-surface returns to
+ *    its asker; the sheet itself closes.
  *
  * 3. `writeRefusal` — the registry verbs' refusals routed to the sheet's
- *    inline line (the two §124 refusals + the blank-name refusal). A
+ *    inline line (the §124 refusals + the blank-name refusal). A
  *    refusal that needs no words (not-found/corrupt — registry damage
  *    the reload heals) routes to null: the list refresh IS the answer.
+ *    The A7 fix's rule: the REMOVE and DELETE confirm surfaces render the
+ *    routed sentence INSIDE the ConfirmDialog themselves (the wordless
+ *    refusal — the owner's bug — dies; the one-table routing unchanged).
  */
 
 /* ── 1. the open outcome's phase route ─────────────────────────────── */
@@ -54,13 +57,16 @@ export function phaseAfterOpen(opened: OpenLike, justAnswered: boolean): AfterOp
 
 /* ── 2. the sheet's back-stack ─────────────────────────────────────── */
 
-/** The switcher sheet's surfaces (§3.2 one level back, sheet-shaped). */
+/** The switcher sheet's surfaces (§3.2 one level back, sheet-shaped).
+ *  §139 A7 grows `delete` — the real Delete vault's own confirm (its
+ *  permanence-naming copy), asked from the manage page like rename. */
 export type SwitcherSurface =
   | "list"
   | "create"
   | "manage"
   | "rename"
-  | "remove";
+  | "remove"
+  | "delete";
 
 /** A surface change the sheet dispatches (the target id rides the call
  *  site's own state — a pure transition never carries it). */
@@ -70,13 +76,14 @@ export type SwitcherMove =
   | { readonly to: "manage" }
   | { readonly to: "rename" }
   | { readonly to: "remove" }
+  | { readonly to: "delete" }
   | { readonly to: null }; // close
 
 /**
  * The back rule: a sub-surface's back returns to its asker — create and
- * remove go back to the LIST (they ask from it), rename goes back to the
- * MANAGE page (it asks from there); the list's back CLOSES the sheet. A
- * null move closes whatever surface is showing.
+ * remove go back to the LIST (they ask from it), rename and delete go
+ * back to the MANAGE page (they ask from there); the list's back CLOSES
+ * the sheet. A null move closes whatever surface is showing.
  */
 export function switcherNext(surface: SwitcherSurface, move: SwitcherMove): SwitcherSurface | null {
   if (move.to === null) {
@@ -85,8 +92,8 @@ export function switcherNext(surface: SwitcherSurface, move: SwitcherMove): Swit
   if (move.to !== "list") {
     return move.to; // every sub-surface opens directly over the sheet
   }
-  if (surface === "rename") {
-    return "manage"; // rename was asked from Manage — back returns there
+  if (surface === "rename" || surface === "delete") {
+    return "manage"; // rename/delete asked from Manage — back returns there
   }
   return null; // list's back (create/remove dismissed) closes the sheet
 }

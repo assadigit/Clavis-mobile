@@ -699,6 +699,16 @@ export const vaults = {
   removeConfirmTitle: "Remove this vault from the list?",
   /** The Obsidian wording: removal keeps the files. */
   removeConfirmBody: "Its folder and files stay on this device — nothing is deleted.",
+  /* §139 A7 (the real Delete vault): the verb's own permanence-naming
+   * copy — DISTINCT from the remove confirm's "nothing is deleted" (the
+   * two confirms can never be mistaken for each other). The row control,
+   * the confirm's title/body/button, and the success notice. */
+  delete: "Delete",
+  deleteConfirmTitle: "Delete this vault forever?",
+  deleteConfirmBody:
+    "The vault's folder and every file inside it are deleted from this device. This cannot be undone.",
+  deleteButton: "Delete forever",
+  deleted: "Vault deleted — its folder and files are gone.",
   lastOneRefusal: "At least one vault must stay in the list.",
   switchAwayFirst: "Switch to another vault first.",
   manageTitle: "Manage vaults",
