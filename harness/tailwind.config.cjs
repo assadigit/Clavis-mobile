@@ -35,7 +35,7 @@ module.exports = {
         "well-night": "#1A222E",
         wellLine: "#D5DDE8",
         "wellLine-night": "#2C3542",
-        success: "#0C8018",
+        success: "#00732F",
         "success-night": "#6BF178",
         danger: "#CB263A",
         "danger-night": "#E05468",

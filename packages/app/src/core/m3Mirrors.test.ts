@@ -2,8 +2,10 @@
  * The §137 M3 pins (the three mirrors — asks 12/13/15):
  *
  * - the toggle language: the switchOn/switchSecret/switchKnob tokens carry
- *   the desktop's U45 values VERBATIM in BOTH themes (one language across
- *   both clients — the icon round's precedent); the AA gate grew from 30
+ *   the desktop's switch values VERBATIM in BOTH themes (one language across
+ *   both clients — the icon round's precedent; §137 carried the U45 hexes,
+ *   §161's 2026-12-22 green rebrand carries light #00873C / dark #6BF178
+ *   unchanged); the AA gate grew from 30
  *   to 34 pairs (the knob-vs-on-track non-text pairs, never weakened —
  *   the count is pinned here so a silent regression fails);
  * - the per-field copy: the runCopyText helper (the app half of the core's
@@ -30,15 +32,24 @@ import { appStringsFor } from "../strings";
 
 describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
   it("light: the green ON, the light-red secret, the white knob", () => {
-    expect(tokens.light.switchOn).toBe("#0C8018");
+    expect(tokens.light.switchOn).toBe("#00873C"); // §161 (2026-12-22): the green rebrand's green-600
     expect(tokens.light.switchSecret).toBe("#DB5A6C");
     expect(tokens.light.switchKnob).toBe("#FFFFFF");
+    /* §161's mirror pins — the green family + the small-green-text seat
+       follow the desktop's post-rebrand tokens verbatim: green-600
+       #00873C fills, green-700 #00732F the darker step, and the
+       "Copied" check rides green-700 (#00873C is a touch too light on
+       the grey canvas — the desktop's --color-success-text move). */
+    expect(tokens.palette.green600).toBe("#00873C");
+    expect(tokens.palette.green700).toBe("#00732F");
+    expect(tokens.light.colorSuccessText).toBe("#00732F");
   });
 
   it("dark: the lightened green, the SAME one-value light red, the dark knob", () => {
-    expect(tokens.dark.switchOn).toBe("#6BF178");
+    expect(tokens.dark.switchOn).toBe("#6BF178"); // §161: the dark-theme greens are UNTOUCHED
     expect(tokens.dark.switchSecret).toBe("#DB5A6C"); // ONE value both themes — the desktop's own
     expect(tokens.dark.switchKnob).toBe("#121A27");
+    expect(tokens.dark.colorSuccessText).toBe("#6BF178"); // unchanged
   });
 
   it("the AA gate grew to 34 pairs (30 + the four knob-vs-track non-text pairs)", () => {

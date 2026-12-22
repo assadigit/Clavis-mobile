@@ -58,8 +58,8 @@ export const tokens = {
     gray700: "#314158",
     gray800: "#1D293D",
     gray900: "#0F172B",
-    green600: "#0C8018", // BW success-600
-    green700: "#08510F",
+    green600: "#00873C", // the 2026-12-22 green rebrand (the desktop's DECISIONS §161) — was BW success-600 #0C8018
+    green700: "#00732F", // the rebrand's darker step — fills' hover/pressed + small green text
     red600: "#CB263A", // BW danger-600
     red700: "#951B2A", // BW danger-700
     amber600: "#FFBF00", // BW warning-600
@@ -83,7 +83,7 @@ export const tokens = {
     textOnAccent: "#FFFFFF",
 
     /* Status colors (never rely on color alone: pair with icon + label) */
-    colorSuccessText: "#0C8018", // var(--green-600) — the "Copied" check
+    colorSuccessText: "#00732F", // var(--green-700) — the "Copied" check (§161: #00873C is a touch too light on the grey canvas)
     colorDangerFill: "#CB263A", // var(--red-600) — delete buttons; white text = 5.4:1
     colorDangerText: "#951B2A", // var(--red-700)
     colorWarningText: "#8E4000", // var(--amber-700)
@@ -133,7 +133,7 @@ export const tokens = {
        both sides): the switch family's OWN on-colors, copied VERBATIM from
        the desktop's --color-switch-* (one language across both clients, the
        icon round's precedent). The knob rides the theme's own value too. */
-    switchOn: "#0C8018", // the conventional green ON — the desktop's light --color-switch-on (green-600)
+    switchOn: "#00873C", // the conventional green ON — the desktop's light --color-switch-on (green-600, §161)
     switchSecret: "#DB5A6C", // LIGHT red — the desktop's ONE-value-both-themes secret fill
     switchKnob: "#FFFFFF", // the desktop's light knob
   },
