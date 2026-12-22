@@ -1,3 +1,21 @@
+## Session 2026-12-22 (evening) — §139 M3 the A4 flip + M4's A8 BUILT (the rebuilt sandbox; A9/A7/M6 follow)
+
+**Goal:** continue the eleven-asks round from the prompt — but the sandbox was RECYCLED: the repo was re-cloned fresh from origin (the prompt's premise HEAD 4424b02 was already two commits behind; upstream had ca8bbe3 the harness library-stage fix + 9a92a64 the M2 landing, both verified present and green on the fresh clone — suite 679/679 baseline). This session built from there.
+
+**Status: M3 (A4 the visibility flip) LANDED — 2c6aaa3 — and M4's A8 (the rune-wise Vazirmatn rule) LANDED — 3bb7451 — both pushed. A9, A7, and the M6 flight are NOT done this session (honest, below).**
+
+- **M3/A4 (2c6aaa3):** absent visibility reads FULL on the phone (service.ts uiItem — the value crosses the envelope; "by default nothing is secret"); the spelled `"masked"` level (VisibilityMasked, NormalizeVisibility keeps it) is the way back to today's redacted read; partial keeps the gated hint. THE TRAP FIXED: EditorSheet's save writes the SPELLED "masked" (the pre-flip "" write would read FULL and silently display a Masked save in the open); editorGuard's edit mapping re-aimed READ-PRESERVING (an absent row seeds "full" — the level the phone READS — so an untouched edit-save never silently redacts an open item; the reverse mapping was the trap's mirror); createDraft's default is "full". The render sites flipped with the read (EntryRow's ladder, EntryDetail's isFull + member rows, QuickSheet's rowPreview, searchMatch's displayable gate — an absent item's content hit carries the snippet). The vault bytes NEVER change (no migration; the store keeps absent). The desktop divergence verified read-only against the desktop repo's model.go:64: the desktop coerces the spelled "masked" away, so a phone-authored masked item reads masked on BOTH clients; a phone-authored absent item reads full on the phone / masked on the desktop — §139's flagged asymmetry. The control's notes re-voice en+fa (MaskedNote "Dots — hide the value"; FullNote "(default)"). +13 pins (elevenAsksM3.test.ts), 18 pre-flip pins re-aimed (every redaction fixture spells the masked level; the flip has its own absent-read pins). **Suite 695/695; six gates green.** Live-harness verified: the absent GitHub token's value renders open with NO Reveal button (detail), the library rows carry values, the editor control seeds "· Full" for absent rows, the Masked pick round-trips through the control. Captures under docs/assets/2026-12-22-m3-* (light+dark).
+- **M4/A8 (3bb7451):** core/farsiText.ts — hasFarsiScript (the Arabic-script blocks; Farsi digits count; ZWNJ alone doesn't) + contentFontStyle (Vazirmatn the moment Farsi script rides the LIVE text, monospace otherwise — the secret/key Latin voice survives). Wired at every content seat: EditorSheet's value/env/doc/field-value, DocumentEditorSheet's draft, EnvPastePreview's key chips, SharedView's masked line; the dead MONO_STYLE consts retire. +8 pins (elevenAsksM4.test.ts). **Suite 703/703; six gates green.**
+
+**NOT done this session (honest):**
+- **A9 the numeral preference** (the fa-only Settings toggle default ON, the typed-digit mapping at input, the display shaping, the matcher's Latin↔Farsi digit equivalence) — unstarted.
+- **A7 the vault-remove repair** — the M5 discipline (reproduce FIRST: the harness ?stage=vaults driving the ACTIVE-vault remove path, the wordless-refusal BEFORE capture at VaultSwitcher.tsx:472-496) — unstarted.
+- **M6 the v0.34.0/vc40/bn40 flight** — unstarted (the D52 five-place stamp + build-all.sh's guards incl. the stale ":152 versionCode != 38" message fix, release-v0.34.0.yml armed + the v0.33.0 copy's push trigger retired the same push, the notes, the arming push, the byte-verified APK, releases/latest).
+
+**Next session:** A9 (the SecureStore seam beside clavis.mobile.locale, locale.ts:20-78's shape) → A7 (the vaults stage + the refusal render fix + deleteVaultEntry) → M6 per docs/specs/eleven-asks.md. The suite's build gates stand at 703/703.
+
+---
+
 ## Session 2026-12-22 (later) — §139 the eleven asks round OPENS + M1 BUILT
 
 **Goal:** open the round (audit + spec + DECISIONS §139, docs-only) then build M1 — A1 the collapse-all, A2 the scope retirement, A6 the search-match snippet rows.
