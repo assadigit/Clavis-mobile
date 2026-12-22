@@ -12,6 +12,10 @@
  *   recent    QuickSheet, empty query (the Recent-first browse state)
  *   search    QuickSheet — type the query into its autofocused input from
  *             the browser (the §136 lesson: keystrokes, not empty fills)
+ *   library   LibraryHome, the real tree (the §139 M1 capture vehicle —
+ *             the collapse-all verb, the freed search field, the snippet
+ *             rows; the missing stub was `Animated`/`BackHandler` on the
+ *             rn.ts boundary, TreeList's drag chip imports Animated)
  *   detail    ItemDetail of FAKE GitHub token (the value block + ONE Copy);
  *             ?item= picks another row (fake-item-4 — the §137 M3 field
  *             rows + the heading copy capture fixture)
@@ -46,6 +50,7 @@ import { appStringsFor, LocaleContext, StringsContext } from "../../packages/app
 
 // The real components.
 import { QuickSheet } from "../../packages/app/src/ui/QuickSheet";
+import { LibraryHome } from "../../packages/app/src/ui/LibraryHome";
 import { ItemDetail, GroupDetail } from "../../packages/app/src/ui/EntryDetail";
 import { EditorSheet } from "../../packages/app/src/ui/EditorSheet";
 import type { QuickRow } from "../../packages/app/src/core/quickSheetModel";
@@ -167,6 +172,23 @@ function Harness() {
                 onToggleFavorite={() => undefined}
                 onEditDocument={() => undefined}
               />
+            ) : STAGE === "library" ? (
+              <LibraryHome
+                getModel={() => model}
+                dispatch={dispatch}
+                dark={dark}
+                onOpenEditor={() => undefined}
+                editorOpen={false}
+                setQuickOpen={() => undefined}
+                vaultVersion={version}
+                vaultName="harness"
+                onOpenVaultSwitcher={() => undefined}
+                importNotice={null}
+                onDismissImportNotice={() => undefined}
+                pendingOpen={null}
+                onPendingOpenHandled={() => undefined}
+                onOpenDocEditor={() => undefined}
+              />
             ) : STAGE === "editor" ? (
               <EditorSheet
                 target={{ mode: "editItem", row: rowById(EDIT_ITEM) }}
@@ -187,7 +209,7 @@ function Harness() {
               />
             ) : (
               <View className="flex-1 items-center justify-center">
-                <p>Unknown stage — ?stage=recent|search|detail|group|editor|newitem</p>
+                <p>Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem</p>
               </View>
             )}
             {/* the controls bar (§137: bottom-anchored, harness chrome only —

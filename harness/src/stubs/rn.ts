@@ -86,8 +86,10 @@ export const Modal = wrapClassNames(RNW.Modal, "Modal");
 
 /* Everything else re-exported verbatim (types, APIs, non-visual pieces). */
 export const ActivityIndicator = RNW.ActivityIndicator;
+export const Animated = RNW.Animated;
 export const Appearance = RNW.Appearance;
 export const AppState = RNW.AppState;
+export const BackHandler = RNW.BackHandler;
 export const Button = RNW.Button;
 export const Dimensions = RNW.Dimensions;
 export const Easing = RNW.Easing;

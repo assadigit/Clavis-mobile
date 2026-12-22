@@ -22,7 +22,8 @@ cd harness && bun install && bun run dev   # http://127.0.0.1:5183
 
 Stages (the `?stage=` param — the desktop's `?mode=` convention):
 `recent` (the Recent-first sheet) · `search` (type into the autofocused input
-from the browser) · `detail` (FAKE GitHub token) · `group` (FAKE Deploy set)
+from the browser) · `library` (LibraryHome — the real tree, the §139 M1
+capture vehicle) · `detail` (FAKE GitHub token) · `group` (FAKE Deploy set)
 · `editor` (FAKE Postal code — the custom-fields + visibility surfaces).
 `&theme=dark` for the dark carrier. The bottom-anchored toggle is harness
 chrome (the §137 lesson): hide it via eval before captures.
