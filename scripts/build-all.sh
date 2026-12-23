@@ -153,8 +153,8 @@ echo "$NAME_LINE" | grep -q "package: name='app.clavis.mobile'" || { echo "FATAL
 # the stamp and the error messages SAY the expected pair — the v0.33.0
 # stamp left "versionCode != 38" behind a '39' pattern (facts drift in
 # the refusal message is its own failure mode).
-echo "$NAME_LINE" | grep -q "versionCode='42'" || { echo "FATAL: versionCode != 42"; exit 1; }
-echo "$NAME_LINE" | grep -q "versionName='0.36.0'" || { echo "FATAL: versionName != 0.36.0"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionCode='43'" || { echo "FATAL: versionCode != 43"; exit 1; }
+echo "$NAME_LINE" | grep -q "versionName='0.37.0'" || { echo "FATAL: versionName != 0.37.0"; exit 1; }
 # §130 (the facts-drift fix): the facts file's version pair is DERIVED from
 # the badging line — never hardcoded again. The §129 stamp missed the pair;
 # the shipped v0.30.0 facts said versionCode 31 against a correctly-built
@@ -200,7 +200,7 @@ PY
 # ── 8. The owner's copy (local-box nicety; untracked, never committed) ─────
 OUT_DIR="${CLAVIS_OUT_DIR:-$REPO_ROOT/download}"
 if mkdir -p "$OUT_DIR" 2>/dev/null; then
-  cp "$APK" "$OUT_DIR/Clavis-v0.36.0.apk" || true
+  cp "$APK" "$OUT_DIR/Clavis-v0.37.0.apk" || true
   cp "$FACTS" "$OUT_DIR/apk-facts.json" || true
 fi
 

@@ -1,0 +1,76 @@
+# release-v0.37.0.yml — §144 the UX Round 6 phone half (the owner's
+# ten-ask round, the desktop's v1.37.0 twin): the audit's applicable set
+# — A5 the richHint sentence, A9 Value→Content/محتوا, A6 the bordered
+# buttons, A8 the 300-char document cap. The N/A set recorded with
+# reasons (A1/A2/A3/A7/A10). The conductor, unchanged: checkout → bun →
+# JDK 21 → build-all.sh (six gates + prebuild + APK, guards say
+# 0.37.0/43) → create-release.py (the annotated tag + Release + APK
+# asset) → report-status.py. The arming push: this file's landing IS the
+# trigger; the v0.36.0 copy's push trigger retires the same push
+# (workflow_dispatch-only) — the §125/§129/§137 house convention.
+
+name: release-v0.37.0
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.37.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.37.0 \
+            --title "Clavis Mobile v0.37.0 — Your ten asks (the phone half)" \
+            --notes-file docs/releases/v0.37.0-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.37.0 — §144 the UX Round 6 phone half: A5 the richHint sentence dies at both render seats, A9 Value→Content/محتوا everywhere user-facing, A6 the filled labeled buttons gain the border-line hairline (one outline language for every button), A8 the document detail caps at 300 plain-text chars + ellipsis (read-only; the Edit document affordance carries the whole doc). N/A recorded with reasons: A1 (the phone already renders the conventional Copy glyph), A2 (no doc meta on phone rows), A3 (the toolbar wrap IS the phone's a11y shape), A7 (the note already collapses), A10 (the placeholder already simple). The desktop's v1.37.0 flew the same window — one round, both apps" \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py

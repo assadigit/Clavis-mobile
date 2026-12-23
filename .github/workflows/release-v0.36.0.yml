@@ -47,15 +47,9 @@
 name: release-v0.36.0
 
 on:
+  # §144: the v0.37.0 copy's landing retired this push trigger — the
+  # workflow_dispatch button re-flies it (idempotent after a success).
   workflow_dispatch:
-  push:
-    # §133: the plain scalar spelling — the §130/§131 archaeology in one
-    # line: the old copies carry the bracket-eaten list form (fail-open, the
-    # flights fired anyway); the §131 fix precedent is this plain spelling.
-    branches: main
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.36.0.yml'
 
 permissions:
   contents: write
