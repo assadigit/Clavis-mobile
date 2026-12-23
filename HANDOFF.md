@@ -1,3 +1,14 @@
+## Session 2026-12-23 — the UX Round 6 phone half BUILT AND FLOWN (v0.37.0/vc43/bn43; the desktop's v1.37.0 twin)
+
+**Goal (written before pushing):** open the phone half of UX Round 6 per docs/specs/2026-12-22-owner-round-ux6.md — its own audit, the applicable mirrors, the six gates, its own lane.
+
+**Status: DONE — the applicable set built (07d0223), the lane armed and flown.** A5 the richHint sentence dies (4 string files + both render seats); A9 Value→Content/«محتوا»; A6 the filled labeled buttons gain the border-line hairline (14 files); A8 the 300-char capped document preview. The N/A set recorded with reasons (A1/A2/A3/A7/A10) — no silent skips. The harness repaired (3983c43 — the capture-group aliases for the deep imports outside root) + 10+10 BEFORE/AFTER captures both themes. Gates: typecheck ×4, vitest 735/735 (the §139 A9 source-scan pin reworked per §138), ESLint, token lint, AA 34/34. The lane: D52 stamp 0.37.0/43 + build-all guards + release-v0.37.0.yml + notes (a346d5e) — the arming push AUTO-FIRED (run 51357806539); the workflow's create-release stamps the annotated tag v0.37.0 and publishes the Release.
+
+**Known issues / boundaries (honest):** the sandbox recycled mid-session — the phone's local work was rebuilt from GitHub; the desktop's pushed commits were untouched.
+
+**Next session:** verify the release flight's landing (the APK byte-verification + releases/latest) if this window closed before the workflow finished, then the owner's next round from their report.
+
+---
 ## Session 2026-12-22 (evening) — the owner's ten-ask round SPECCED (the phone companion; no code; the full round spec rides the desktop repo)
 
 **Goal:** the owner's ten asks (five screenshots, kept OUT of git) were specced as the desktop's UX Round 6; this repo carries the same spec with the phone's applicability section — `docs/specs/2026-12-22-owner-round-ux6.md` (7eecd8a; the full round spec is the desktop repo's `docs/specs/ux-round-6.md`, its 288612d).

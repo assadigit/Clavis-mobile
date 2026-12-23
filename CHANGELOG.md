@@ -1,5 +1,10 @@
 # Changelog — Clavis Mobile spec set
 
+## 2026-12-23 — §144 the UX Round 6 phone half FLOWN: v0.37.0/vc43/bn43 — A5 the richHint sentence, A9 Value→Content, A6 the bordered buttons, A8 the 300-char cap (the N/A set recorded; the desktop's v1.37.0 twin)
+
+The ten-ask round's applicable set (DECISIONS §144): the richHint sentence dies at both render seats (keys retired in four string files), every user-facing "Value" → "Content"/«محتوا», the filled labeled buttons join the outline family (the border-line hairline across 14 files), and the document detail caps at 300 plain-text chars + ellipsis (read-only; the Edit document affordance carries the whole document). A1/A2/A3/A7/A10 N/A recorded with reasons — no silent skips. The harness repaired for the round's captures (the deep-import aliases). Gates on the change tree: typecheck ×4, vitest 735/735 (the §139 A9 source-scan pin reworked per §138), ESLint, token lint, AA 34/34; the D52 stamp 0.37.0/43 + the six gates re-run green on the stamped tree; the arming push AUTO-FIRED release-v0.37.0 (run 51357806539).
+
+
 Newest first. Entries from Sessions 1–3 were reconstructed in Session 4 after the second
 
 ## 2026-12-22 — session: §142 the eleven-asks round CLOSED — A9 Farsi numerals + A7 the vault remove repair + the real Delete vault, released as v0.36.0/vc42/bn42 (releases/latest → v0.36.0)
