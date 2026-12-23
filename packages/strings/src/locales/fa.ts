@@ -41,7 +41,8 @@ export const fa: Widen<typeof strings> = {
     selectedBody: "برای دیدن، یک ورودی از فهرست برگزینید.",
   },
   search: {
-    placeholder: "جستجوی Clavis…",
+    /* UX Round 6 (A10 mirror): پیش‌نویس سادهٔ جستجو. */
+    placeholder: "جستجو",
     ariaLabel: "جستجوی Clavis",
     noResults: (query: string) => `چیزی پیدا نشد. برای ساختن «${query}»، «افزودن» را بزنید.`,
     /* درخواست‌های یازده‌گانه A2: کلیدهای scopeFull/scopeMetadata حذف شدند —

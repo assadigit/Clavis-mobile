@@ -30,7 +30,11 @@ export const strings = {
     selectedBody: "Pick an entry from the list to see it here.",
   },
   search: {
-    placeholder: "Search Clavis…",
+    /* UX Round 6 (A10 mirror, the owner's round-close answer #6): the
+     * placeholder goes plain "Search" (the desktop §163 twin's shape:
+     * the aria keeps its descriptive sentence; the icon picker and the
+     * scoped siblings keep their own words). */
+    placeholder: "Search",
     ariaLabel: "Search Clavis",
     /** Mobile wording (D16): the desktop says "Press Enter to create …". */
     noResults: (query: string) => `Nothing found. Tap Add to create “${query}”.`,
