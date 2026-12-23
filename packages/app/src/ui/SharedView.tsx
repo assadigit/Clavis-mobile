@@ -329,7 +329,7 @@ function ClusterCard({
           accessibilityLabel={t.sharedHome.mergeInto}
           onPress={() => onMerge(cluster)}
           disabled={disabled}
-          className={`min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80 ${
+          className={`min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
             disabled ? "opacity-50" : ""
           }`}
         >

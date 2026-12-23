@@ -443,7 +443,7 @@ export function QuickSheet({
                 accessibilityRole="button"
                 accessibilityLabel={t.quick.openLibrary}
                 onPress={onOpenLibrary ?? onClose}
-                className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                className="min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
               >
                 <Text className="text-sm font-semibold text-onBrand">{t.quick.openLibrary}</Text>
               </Pressable>

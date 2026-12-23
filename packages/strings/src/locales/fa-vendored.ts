@@ -101,7 +101,7 @@ export const faVendored = {
     created: (name) => `گروه «${name}» با کل سند افزوده شد.`,
     saved: (name) => `سند به‌روزرسانی شد — «${name}».`,
     emptyWarning: "سند خالی است — نخست کل پرونده را بچسبانید.",
-    richHint: "متن غنی — قالب‌بندی در Clavis نگه داشته می‌شود. «کپی سند» متن ساده می‌چسباند؛ «کپی قالب‌بندی‌شده» قالب‌بندی را نگه می‌دارد.",
+    /* UX Round 6 (A5): richHint بازنشسته. */
     stripTitle: "قالب‌بندی برداشته شود؟",
     stripBody: (name) => `تبدیل «${name}» به متن ساده، پررنگ، مورب، فهرست‌ها و تراز را برمی‌دارد. کلمات می‌مانند.`,
     stripKeep: "نگه‌داشتن متن غنی",
@@ -124,7 +124,7 @@ export const faVendored = {
     name: "نام",
     namePlaceholder: "توکن GitHub",
     key: "کلید — هنگام کپی گروه به‌صورت NAME=value به‌کار می‌رود",
-    value: "مقدار",
+    value: "محتوا",
     category: "پوشه",
     tags: "برچسب‌ها",
     note: "یادداشت",

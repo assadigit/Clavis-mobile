@@ -94,7 +94,7 @@ export const library = {
 /** The entry detail screens (§85 candidate). Proposed §8.2 keys: `detail.*`. */
 export const detail = {
   back: "Back",
-  value: "Value",
+  value: "Content",
   reveal: "Reveal",
   hide: "Hide",
   copyAction: "Copy",
@@ -903,8 +903,7 @@ export const openLink = {
  *  the richText toolbar, the docMode toggle, the strip pair — en.ts:136-147,
  *  314-359 verbatim). */
 export const richDoc = {
-  richHint:
-    "Rich text — formatting is kept in Clavis. “Copy document” pastes plain text; “Copy formatted” keeps the styling.",
+  /* UX Round 6 (A5): richHint retired. */
   stripTitle: "Remove formatting?",
   stripBody: (name: string) =>
     `Switching “${name}” to plain text removes bold, italic, lists and alignment. The words stay.`,

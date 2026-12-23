@@ -54,7 +54,7 @@ export function KeyLossScreen({
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onImportBackup}
-            className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
+            className="min-h-12 items-center justify-center rounded-xl border border-line bg-brand px-8 active:opacity-80 dark:border-line-night"
           >
             <Text className="text-base font-medium text-onBrand">{t.strings.keyloss.import}</Text>
           </Pressable>

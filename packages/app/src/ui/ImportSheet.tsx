@@ -139,7 +139,7 @@ export function ImportSheet({
         accessibilityRole="button"
         accessibilityLabel={t.dataTools.done}
         onPress={close}
-        className="min-h-12 flex-1 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+        className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
         <Text className="text-base font-medium text-onBrand">{t.dataTools.done}</Text>
       </Pressable>
@@ -193,7 +193,7 @@ export function ImportSheet({
             accessibilityLabel={t.dataTools.replace}
             onPress={() => apply("replace")}
             disabled={applying}
-            className="min-h-12 flex-1 items-center justify-center rounded-lg bg-danger px-3 active:opacity-80"
+            className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-danger px-3 active:opacity-80 dark:border-line-night"
           >
             <Text className="text-base font-medium text-onBrand">{t.dataTools.replace}</Text>
           </Pressable>

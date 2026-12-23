@@ -570,7 +570,7 @@ export function SettingsScreen({
                   accessibilityRole="button"
                   accessibilityLabel={t.dataTools.backupNow}
                   onPress={backupNow}
-                  className="my-2 min-h-11 items-center justify-center rounded-lg bg-brandSoft px-4 active:opacity-80"
+                  className="my-2 min-h-11 items-center justify-center rounded-lg border border-line bg-brandSoft px-4 active:opacity-80 dark:border-line-night"
                 >
                   <Text className="text-sm font-medium text-brand">{t.dataTools.backupNow}</Text>
                 </Pressable>
@@ -628,7 +628,7 @@ export function SettingsScreen({
                     setAlsoResetSettings(false);
                     setResetOpen(true);
                   }}
-                  className="min-h-11 self-start items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
+                  className="min-h-11 self-start items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
                 >
                   <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
                     {t.resetData.eraseButton}

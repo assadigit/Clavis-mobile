@@ -770,7 +770,7 @@ export function LibraryHome({
                   accessibilityRole="button"
                   accessibilityLabel={t.newMenu.item}
                   onPress={() => onOpenEditor({ mode: "newItem" })}
-                  className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                  className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
                 >
                   <Text className="text-base font-medium text-onBrand">{t.newMenu.item}</Text>
                 </Pressable>
@@ -863,7 +863,7 @@ export function LibraryHome({
                       accessibilityRole="button"
                       accessibilityLabel={t.newMenu.item}
                       onPress={() => onOpenEditor({ mode: "newItem" })}
-                      className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                      className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
                     >
                       <Text className="text-base font-medium text-onBrand">{t.newMenu.item}</Text>
                     </Pressable>

@@ -109,7 +109,7 @@ export const faLibrary: Widen<typeof library> = {
 /* ── the entry detail screens ── */
 export const faDetail: Widen<typeof detail> = {
   back: "بازگشت",
-  value: "مقدار",
+  value: "محتوا",
   reveal: "نمایش",
   hide: "پوشاندن",
   copyAction: "کپی",
@@ -693,8 +693,7 @@ export const faOpenLink: Widen<typeof openLink> = {
 /* ── the rich-text document surfaces (the desktop's doc/richText/docMode
  *    fa.ts verbatim) ── */
 export const faRichDoc: Widen<typeof richDoc> = {
-  richHint:
-    "متن غنی — قالب‌بندی در Clavis نگه داشته می‌شود. «کپی سند» متن ساده می‌چسباند؛ «کپی قالب‌بندی‌شده» قالب‌بندی را نگه می‌دارد.",
+  /* UX Round 6 (A5): richHint retired. */
   stripTitle: "قالب‌بندی برداشته شود؟",
   stripBody: (name: string) =>
     `تبدیل «${name}» به متن ساده، پررنگ، مورب، فهرست‌ها و تراز را برمی‌دارد. کلمات می‌مانند.`,

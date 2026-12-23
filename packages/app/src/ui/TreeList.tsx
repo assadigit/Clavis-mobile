@@ -1159,7 +1159,7 @@ export function TreeList(props: TreeListProps) {
                 accessibilityRole="button"
                 accessibilityLabel={t.tree.subfolderCreate}
                 onPress={createSubfolder}
-                className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                className="min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
               >
                 <Text className="text-base font-medium text-onBrand">{t.tree.subfolderCreate}</Text>
               </Pressable>
@@ -1262,7 +1262,7 @@ export function TreeList(props: TreeListProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t.folders.rename}
                   onPress={renameFolder}
-                  className="min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                  className="min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
                 >
                   <Text className="text-base font-medium text-onBrand">{t.folders.rename}</Text>
                 </Pressable>

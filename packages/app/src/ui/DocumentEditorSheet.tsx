@@ -211,7 +211,7 @@ export function DocumentEditorSheet({
               accessibilityLabel={t.strings.editor.save}
               onPress={save}
               disabled={!canSave}
-              className={`min-h-11 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80 ${
+              className={`min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
                 canSave ? "" : "opacity-50"
               }`}
             >
@@ -322,9 +322,6 @@ export function DocumentEditorSheet({
                     ariaLabel={t.docEditor.title}
                     placeholder={t.richDoc.richPlaceholder}
                   />
-                  <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-                    {t.richDoc.richHint}
-                  </Text>
                   <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{stats}</Text>
                 </ScrollView>
               )}

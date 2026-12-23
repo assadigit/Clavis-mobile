@@ -222,7 +222,7 @@ describe("§139 A9 — the wiring scans (every seat)", () => {
     expect(ui).toContain("shapeDigits(revealed)");
     expect(ui).toContain("shapeDigits(row.note)");
     expect(ui).toContain('shapeDigits(revealedFields?.[i]?.value ?? "")');
-    expect(ui).toContain("shapeDigits(IsRichDocument(document) ? DocumentPlainText(document) : document)");
+    expect(ui).toContain('shapeDigits(capped ? [...plain].slice(0, 300).join("") + "…" : plain)');
   });
   it("EntryRow + QuickSheet + SharedView: the snippet lines and the value preview shape", () => {
     expect(src("../ui/EntryRow.tsx")).toContain("shapeDigits(row.value)");

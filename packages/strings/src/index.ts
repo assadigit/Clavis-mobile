@@ -70,8 +70,8 @@ export const strings = {
     created: (name: string) => `Group “${name}” added with the whole document.`,
     saved: (name: string) => `Document updated — “${name}”.`,
     emptyWarning: "The document is empty — paste the whole file first.",
-    richHint:
-      "Rich text — formatting is kept in Clavis. “Copy document” pastes plain text; “Copy formatted” keeps the styling.",
+    /* UX Round 6 (A5): richHint retired — the sentence dies at both render
+     * spots (EntryDetail's rich note + DocumentEditorSheet's hint row). */
     stripTitle: "Remove formatting?",
     stripBody: (name: string) =>
       `Switching “${name}” to plain text removes bold, italic, lists and alignment. The words stay.`,

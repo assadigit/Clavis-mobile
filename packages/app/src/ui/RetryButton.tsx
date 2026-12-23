@@ -12,7 +12,7 @@ export function RetryButton({ label, onRetry }: { label: string; onRetry: () => 
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onRetry}
-      className="min-h-12 min-w-11 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
+      className="min-h-12 min-w-11 items-center justify-center rounded-xl border border-line bg-brand px-8 active:opacity-80 dark:border-line-night"
     >
       <Text className="text-base font-medium text-onBrand">{label}</Text>
     </Pressable>

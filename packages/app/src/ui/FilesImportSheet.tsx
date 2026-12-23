@@ -336,7 +336,7 @@ export function FilesImportSheet({
         accessibilityRole="button"
         accessibilityLabel={t.importFiles.importMarkdown}
         onPress={pick}
-        className="min-h-12 items-center justify-center self-stretch rounded-lg bg-brand px-4 active:opacity-80"
+        className="min-h-12 items-center justify-center self-stretch rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
         <Text className="text-base font-medium text-onBrand">{t.importFiles.importMarkdown}</Text>
       </Pressable>
@@ -352,7 +352,7 @@ export function FilesImportSheet({
           accessibilityRole="button"
           accessibilityLabel={t.importFiles.importMarkdown}
           onPress={pick}
-          className="min-h-12 flex-1 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+          className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
         >
           <Text className="text-base font-medium text-onBrand">{t.importFiles.importMarkdown}</Text>
         </Pressable>
@@ -434,7 +434,7 @@ export function FilesImportSheet({
           accessibilityRole="button"
           accessibilityLabel={t.importFiles.importNFiles(draft.parsedCount)}
           onPress={apply}
-          className="min-h-12 flex-1 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+          className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
         >
           <Text className="text-base font-medium text-onBrand">
             {t.importFiles.importNFiles(draft.parsedCount)}

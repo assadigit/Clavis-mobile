@@ -338,7 +338,7 @@ export function VaultSwitcher({
                   accessibilityState={{ disabled: busy }}
                   disabled={busy}
                   onPress={() => submitName(null)}
-                  className={`min-h-11 flex-1 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80 ${busy ? "opacity-50" : ""}`}
+                  className={`min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${busy ? "opacity-50" : ""}`}
                 >
                   <Text className="text-base font-medium text-onBrand">{t.vaults.createButton}</Text>
                 </Pressable>
@@ -412,7 +412,7 @@ export function VaultSwitcher({
                         accessibilityRole="button"
                         accessibilityLabel={`${t.vaults.remove}: ${entry.name}`}
                         onPress={() => go("remove", entry.id)}
-                        className="min-h-9 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-3 active:opacity-80 dark:bg-dangerSoft-night"
+                        className="min-h-9 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-3 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
                       >
                         <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
                           {t.vaults.remove}
@@ -425,7 +425,7 @@ export function VaultSwitcher({
                         accessibilityRole="button"
                         accessibilityLabel={`${t.vaults.delete}: ${entry.name}`}
                         onPress={() => go("delete", entry.id)}
-                        className="min-h-9 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-3 active:opacity-80 dark:bg-dangerSoft-night"
+                        className="min-h-9 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-3 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
                       >
                         <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
                           {t.vaults.delete}
@@ -483,7 +483,7 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.renameButton}
                   onPress={() => submitName(targetId)}
-                  className="min-h-11 flex-1 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+                  className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
                 >
                   <Text className="text-base font-medium text-onBrand">{t.vaults.renameButton}</Text>
                 </Pressable>

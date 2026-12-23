@@ -89,7 +89,7 @@ export function ConfirmDialog({
                 accessibilityLabel={confirmLabel}
                 onPress={onConfirm}
                 disabled={disabled}
-                className={`min-h-11 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night ${
+                className={`min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night ${
                   disabled ? "opacity-50" : ""
                 }`}
               >

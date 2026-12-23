@@ -291,7 +291,7 @@ function DeleteZone({
             accessibilityRole="button"
             accessibilityLabel={t.detail.deleteAction}
             onPress={onDelete}
-            className="min-h-11 flex-1 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
+            className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
           >
             <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
               {t.detail.deleteAction}
@@ -312,7 +312,7 @@ function DeleteZone({
           onDelete();
         }
       }}
-      className="min-h-11 items-center justify-center rounded-lg bg-dangerSoft px-4 active:opacity-80 dark:bg-dangerSoft-night"
+      className="min-h-11 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
     >
       <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
         {t.detail.deleteAction}
@@ -793,7 +793,7 @@ export function ItemDetail({
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyValue}
         onPress={copy}
-        className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg bg-brand px-4 active:opacity-80"
+        className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
         <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
         <Text className="text-base font-medium text-onBrand">{t.detail.copyValue}</Text>
@@ -1063,7 +1063,7 @@ export function GroupDetail({
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyAllMarkdown}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+        className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
         <Text className="text-base font-medium text-onBrand">{t.detail.copyAllMarkdown}</Text>
       </Pressable>
@@ -1105,7 +1105,7 @@ export function GroupDetail({
               accessibilityRole="button"
               accessibilityLabel={t.detail.addMember}
               onPress={onAddMember}
-              className="min-h-9 items-center justify-center rounded-lg bg-brand px-3 active:opacity-80"
+              className="min-h-9 items-center justify-center rounded-lg border border-line bg-brand px-3 active:opacity-80 dark:border-line-night"
             >
               <IcPlus className="h-4 w-4 text-onBrand" accessibilityElementsHidden />
             </Pressable>
@@ -1246,17 +1246,12 @@ function DocumentGroupDetail({
       <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
         {t.strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0)}
       </Text>
-      {row.docRich ? (
-        <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
-          {t.strings.doc.richHint}
-        </Text>
-      ) : null}
 
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyDocument}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-lg bg-brand px-4 active:opacity-80"
+        className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
         <Text className="text-base font-medium text-onBrand">{t.detail.copyDocument}</Text>
       </Pressable>
@@ -1306,11 +1301,22 @@ function DocumentGroupDetail({
         {document === null ? (
           <Text className="text-sm text-ink-muted dark:text-ink-muted-night">…</Text>
         ) : (
-          <Text selectable className="text-base text-ink dark:text-ink-night">
-            {/* A9: the display shape rides the document body (content-
-             * bearing — stored Latin digits shape in Farsi documents). */}
-            {shapeDigits(IsRichDocument(document) ? DocumentPlainText(document) : document)}
-          </Text>
+          /* UX Round 6 (A8 mirror): a document over 300 plain-text
+             characters renders a CAPPED read-only preview (first 300 +
+             ellipsis) — the Edit document affordance above carries the
+             whole document; ≤300 keeps the full selectable body. The
+             stats line above (§40) reports the true size either way. */
+          (() => {
+            const plain = IsRichDocument(document) ? DocumentPlainText(document) : document;
+            const capped = [...plain].length > 300;
+            return (
+              <Text selectable className="text-base text-ink dark:text-ink-night">
+                {/* A9: the display shape rides the document body (content-
+                 * bearing — stored Latin digits shape in Farsi documents). */}
+                {shapeDigits(capped ? [...plain].slice(0, 300).join("") + "…" : plain)}
+              </Text>
+            );
+          })()
         )}
       </View>
 
