@@ -81,6 +81,18 @@ export default defineConfig({
       { find: /^expo-file-system\/legacy$/, replacement: path.resolve(here, "src/stubs/expo-file-system.ts") },
       { find: /^expo-document-picker$/, replacement: path.resolve(here, "src/stubs/expo-document-picker.ts") },
       { find: /^expo-sharing$/, replacement: path.resolve(here, "src/stubs/expo-sharing.ts") },
+      // UX Round 6 (the capture-vehicle repair): the app files live OUTSIDE
+      // this root (../packages/app), so node_modules resolution walks the
+      // IMPORTER's chain — packages/app's own — where lucide-react-native,
+      // @noble/* and unicode-emoji-json are NOT installed. A bare-name
+      // alias can't carry a subpath; the capture-group regex maps the whole
+      // deep-import family into the harness's own node_modules (the deps
+      // the harness package.json now lists).
+      { find: /^lucide-react-native\/dist\/esm\/icons\/(.*)$/, replacement: path.resolve(here, "node_modules/lucide-react-native/dist/esm/icons/$1") },
+      { find: /^lucide-react-native$/, replacement: path.resolve(here, "node_modules/lucide-react-native/dist/esm/lucide-react-native.js") },
+      { find: /^@noble\/ciphers\/(.*)$/, replacement: path.resolve(here, "node_modules/@noble/ciphers/$1") },
+      { find: /^@noble\/hashes\/(.*)$/, replacement: path.resolve(here, "node_modules/@noble/hashes/$1") },
+      { find: /^unicode-emoji-json\/(.*)$/, replacement: path.resolve(here, "node_modules/unicode-emoji-json/$1") },
     ],
   },
   build: { target: "es2022" },
