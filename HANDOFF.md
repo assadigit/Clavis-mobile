@@ -1,3 +1,15 @@
+## Session 2026-12-24 — the phone's OWN brand icon pack round SPEC'D (audit + spec, no code; the desktop's flown §173 is the map; the lane is v0.38.0/vc44/bn44)
+
+**Goal (written before pushing):** open the phone's own brand round per the standing boundary note ("the phone twin renders the fallback glyph for `brand:` values until its own brand round — its own lane") — the owner's lane pick (this session's prompt): mirror the desktop's pack/picker/rows. The audit (`docs/audits/2026-12-24-brand-icon-pack.md`) + the spec (`docs/specs/brand-icon-pack.md`) are grafted; NO code was written (the planning session per AGENTS §3 — the next session builds).
+
+**Status: DONE — the round is specced.** The audit's map: the chain is ONE centralized `EntryTile` gate (TypeGlyph.tsx) + TWO side seats that resolve `iconName` themselves — the editor's icon trigger (EditorSheet.tsx:944-970, the phone's own Round-12 trap: a `brand:` value renders there as raw muted TEXT today) and the picker's cells (IconPickerLevel.tsx) — all three change together or the round fails. The storage is ALREADY brand-ready (iconName verbatim since §135; the desktop's §173 verified the round-trip). The spec's shape: M1 the pack module (the desktop's shipped 43 VERBATIM, `#`-less fills for the token lint, the pure `resolveBrandIcon` + alias-search helper) · M2 `BrandGlyph` (react-native-svg, the dark flip via the ink token at render time) + the brand branch at all three seats · M3 the Brands tab LAST + `catBrands` en/fa + the `brand:<slug>` commit through the existing onPick · M4 the node-pure pins + the six gates + the harness captures with the VLM family review (the desktop's render-verification lesson) + the **v0.38.0/vc44/bn44** flight per the D52/§129 ritual. Five open questions ride their recorded defaults (the desktop's §173 precedents: the copied table, the ink flip, Brands LAST, the live-preview trigger, the existing well).
+
+**Known boundaries:** the Add Login companion (the desktop's headline seat — the live-preview Name row + Brands-first seeding) rides §147's deferred round; the §148/§149/§151 deferred mirrors stay queued on their own lanes. **The v0.38.0 lane carries §145's unflown Search mirror too** (landed 4e78e52, after the v0.37.0 tag) — the release notes name both.
+
+**Next session:** open the brand round from the spec — read `AGENTS.md` (the desktop's, the shared discipline) + this file + `DECISIONS.md` tail + the audit + the spec first; audit-first captures (BEFORE, both themes, with brand-carrying FAKE fixtures); build M1→M4; the six gates on the stamped tree; the flight ritual + the ledger close (the next § is §152 at spec time — read the tail).
+
+---
+
 ## Session 2026-12-23 — the UX Round 6 phone half BUILT AND FLOWN (v0.37.0/vc43/bn43; the desktop's v1.37.0 twin)
 
 **Goal (written before pushing):** open the phone half of UX Round 6 per docs/specs/2026-12-22-owner-round-ux6.md — its own audit, the applicable mirrors, the six gates, its own lane.
