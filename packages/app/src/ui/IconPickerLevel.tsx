@@ -24,7 +24,8 @@ import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
 import { ICON_CATEGORIES } from "./icon-pack";
-import { resolveIconGlyph } from "./TypeGlyph";
+import { BRAND_CATEGORIES, BRAND_LOOKUP, brandSearch, resolveBrandIcon } from "./brand-pack";
+import { BrandGlyph, resolveIconGlyph } from "./TypeGlyph";
 
 /** The cell grid: the emoji picker's own density shape, six across (the
  *  marks are 20px strokes — the tiles keep the 44dp floor between them). */
@@ -52,14 +53,29 @@ export function IconPickerLevel({
    * top of the picker body, same rule as every scroller. */
   const top = useTopAlignedScroll();
 
-  /* Search spans the whole pack (the desktop's own rule); a category tab
-   * is the browse view. */
+  /* The brand round (v0.38.0): the composed tab list — the ten lucide
+   * categories with the ONE Brands category riding LAST (the desktop's
+   * own shape, eleventh). A brand tab's cells are slugs; a lucide tab's
+   * cells are lucide export names — one grid, two packs, one picker. */
+  const TABS = [...ICON_CATEGORIES, ...BRAND_CATEGORIES];
+
+  /* Search spans BOTH packs (the desktop's own rule — the brand half
+   * matches on the LABEL and the ALIASES through the pure helper, so
+   * "chatgpt" finds OpenAI and "google mail" finds Gmail); a category
+   * tab is the browse view. A hit cell is a plain NAME in either pack's
+   * own vocabulary — the grid renders it through the per-pack gates and
+   * the pick commits it verbatim ("brand:<slug>" through the existing
+   * onPick — the §135 commit seam, unchanged). */
   const search = query.trim().toLowerCase();
   const cells = useMemo(() => {
     if (search !== "") {
-      const all: string[] = [];
-      for (const c of ICON_CATEGORIES) for (const n of c.icons) all.push(n);
-      return all.filter((n) => n.toLowerCase().includes(search));
+      const lucide: string[] = [];
+      for (const c of ICON_CATEGORIES) for (const n of c.icons) lucide.push(n);
+      const lucideHits = lucide.filter((n) => n.toLowerCase().includes(search));
+      return [...lucideHits, ...brandSearch(search).map((slug) => "brand:" + slug)];
+    }
+    if (tab === ICON_CATEGORIES.length) {
+      return BRAND_CATEGORIES[0].icons.map((slug) => "brand:" + slug);
     }
     return ICON_CATEGORIES[tab]?.icons ?? [];
   }, [search, tab]);
@@ -111,8 +127,10 @@ export function IconPickerLevel({
         className="min-h-11 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
       />
 
-      {/* the ten category tabs — dictionary labels, fixed-height pills
-       *  (§86's chip rules: a set height beats any cross-axis stretch). */}
+      {/* the category tabs — dictionary labels, fixed-height pills (§86's
+       *  chip rules: a set height beats any cross-axis stretch). The brand
+       *  round (v0.38.0): the Brands tab rides LAST (eleventh) — the
+       *  desktop's own shape. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -120,7 +138,7 @@ export function IconPickerLevel({
         className="h-11 shrink-0"
         contentContainerStyle={{ gap: 8, height: 44 }}
       >
-        {ICON_CATEGORIES.map((c, index) => {
+        {TABS.map((c, index) => {
           const active = index === tab && search === "";
           return (
             <Pressable
@@ -160,8 +178,31 @@ export function IconPickerLevel({
         contentContainerStyle={[{ gap: 4, paddingBottom: 32 }, top.contentContainerStyle]}
         accessibilityLabel={t.iconPicker.resultsAria}
         renderItem={({ item }) => {
+          /* The brand round (v0.38.0): the brand branch FIRST — a
+           * "brand:<slug>" cell renders BrandGlyph with the LABEL as its
+           * a11y name (never the slug); the lucide cells keep their own
+           * bridge + export-name labels (data, in every locale). The
+           * pick commits the cell's own value verbatim through the
+           * existing onPick — "brand:<slug>" rides the §135 commit seam
+           * unchanged. */
+          const brandSlug = resolveBrandIcon(item);
+          if (brandSlug !== undefined) {
+            const active = item === selected;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug}
+                onPress={() => onPick(item)}
+                className={`h-11 flex-1 items-center justify-center rounded-lg active:opacity-80 ${
+                  active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
+                }`}
+              >
+                <BrandGlyph slug={brandSlug} large />
+              </Pressable>
+            );
+          }
           /* TypeGlyph's own bridge — the pack's marks render through the
-           *  ONE cssInterop seam, same as every tile. */
+           * ONE cssInterop seam, same as every tile. */
           const Mark = resolveIconGlyph(item);
           const active = item === selected;
           return (

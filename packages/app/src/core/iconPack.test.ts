@@ -137,9 +137,16 @@ describe("§135 the render chain (EntryTile: iconName → emoji → type glyph)"
 describe("§135 the picker chrome (IconPickerLevel)", () => {
   const picker = src("packages/app/src/ui/IconPickerLevel.tsx");
 
-  it("the search spans the WHOLE pack (the desktop's own rule); a tab is the browse view", () => {
-    expect(picker).toContain("for (const c of ICON_CATEGORIES) for (const n of c.icons) all.push(n)");
+  it("the search spans BOTH packs (the desktop's own rule, the brand round's widening); a tab is the browse view", () => {
+    /* The brand round (v0.38.0) widened the span: the lucide names keep
+     * their own single-loop shape, and the brand half joins through the
+     * pure alias helper with the "brand:" prefix on each hit — one
+     * search, two packs. A tab (eleven now, Brands LAST) is the browse
+     * view. */
+    expect(picker).toContain("for (const c of ICON_CATEGORIES) for (const n of c.icons) lucide.push(n)");
+    expect(picker).toContain("...brandSearch(search).map((slug) => \"brand:\" + slug)");
     expect(picker).toContain("ICON_CATEGORIES[tab]?.icons ?? []");
+    expect(picker).toContain("tab === ICON_CATEGORIES.length");
   });
 
   it("tapping a tab clears the query; the clear row and the no-match sentence ride the dictionary", () => {

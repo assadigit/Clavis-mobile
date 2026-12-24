@@ -287,6 +287,9 @@ export const faIconPicker: Widen<typeof iconPicker> = {
   catNature: "طبیعت",
   catHealth: "سلامت",
   catSymbols: "نشانه‌ها",
+  /* The brand round (v0.38.0): the Brands tab's fa label — the
+     desktop's own word (its iconPicker block, one voice both clients). */
+  catBrands: "برندها",
 };
 
 /* ── the Settings surfaces beyond the chrome ── */

@@ -310,6 +310,9 @@ export const emojiPicker = {
  * iconPicker block (one voice, both clients); the labels are shaped to
  * the mobile level's surfaces (the back row, the clear row). The icon
  * NAMES themselves are lucide's own export names — data, never localized.
+ * The brand round (v0.38.0) adds the ONE category label the Brands tab
+ * needs (catBrands, en+fa — the desktop's own word); brand labels and
+ * aliases stay English data (the §120 precedent, like lucide names).
  */
 export const iconPicker = {
   /** The level's back row. */
@@ -336,6 +339,8 @@ export const iconPicker = {
   catNature: "Nature",
   catHealth: "Health",
   catSymbols: "Symbols",
+  /** The brand round (v0.38.0): the Brands tab — LAST in the level. */
+  catBrands: "Brands",
 } as const;
 
 /**

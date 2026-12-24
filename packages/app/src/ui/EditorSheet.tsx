@@ -64,7 +64,8 @@ import { registerDraftReporter } from "../core/uiState";
 import { CompactCopyButton } from "./CompactCopyButton";
 import { runCopyText } from "../core/copyTextRun";
 import type { DispatchFn } from "./EntryDetail";
-import { EntryTile, resolveIconGlyph } from "./TypeGlyph";
+import { BrandGlyph, EntryTile, resolveIconGlyph } from "./TypeGlyph";
+import { BRAND_LOOKUP, resolveBrandIcon } from "./brand-pack";
 import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcFileText, IcKey, IcPlus, IcStickyNote, IcX } from "./icons";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
@@ -951,6 +952,26 @@ export function EditorSheet({
                       >
                         {iconMode === "icon"
                           ? (() => {
+                              /* The brand round (v0.38.0): the brand branch
+                               * FIRST — a `brand:<slug>` draft renders the
+                               * live BrandGlyph preview + the brand LABEL
+                               * (never the raw namespaced text — the
+                               * Round-12 trap this seat was the phone's own
+                               * specimen of: the trigger is an INLINE chain
+                               * copy, so it changes with EntryTile or the
+                               * round fails its own acceptance). */
+                              const brandSlug = resolveBrandIcon(iconName);
+                              if (brandSlug !== undefined) {
+                                const label = BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug;
+                                return (
+                                  <>
+                                    <BrandGlyph slug={brandSlug} large />
+                                    <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                                      {label}
+                                    </Text>
+                                  </>
+                                );
+                              }
                               const Mark = resolveIconGlyph(iconName);
                               return Mark !== undefined ? (
                                 <Mark

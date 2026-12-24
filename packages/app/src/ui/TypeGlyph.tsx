@@ -32,7 +32,8 @@
  * extends ViewProps, so the hiding props ride the icon itself).
  */
 
-import { View } from "react-native";
+import { useColorScheme, View } from "react-native";
+import { Path, Svg } from "react-native-svg";
 import { AppText as Text } from "./AppText";
 import {
   IcAlignLeft,
@@ -46,6 +47,8 @@ import {
   withClasses,
 } from "./icons";
 import { ICON_LOOKUP, ICON_NAME_SET, resolveIconComponent } from "./icon-pack";
+import { BRAND_LOOKUP, resolveBrandIcon } from "./brand-pack";
+import { tokens } from "@clavis/tokens";
 
 export type GlyphKind = "secret" | "text" | "group" | "document" | "folder";
 
@@ -67,6 +70,47 @@ const ICON_GLYPHS = new Map<string, BridgedIcon>(
  */
 export function resolveIconGlyph(iconName?: string): BridgedIcon | undefined {
   return resolveIconComponent(iconName) === undefined ? undefined : ICON_GLYPHS.get(iconName!);
+}
+
+/**
+ * The brand glyph renderer (the phone's brand round, v0.38.0): the inline
+ * 24×24 <Svg> with the pack's flat fill-path array — react-native-svg
+ * draws the official marks natively (the same runtime every Lucide mark
+ * already rides). Sizing is NativeWind classes exactly like every other
+ * mark (the MarkGlyph sizes; no px — the token lint's rule). Decorative
+ * only: hidden from accessibility, the entry's name is its accessible
+ * name (SvgProps extends ViewProps, so the hiding props ride the glyph).
+ *
+ * THE DARK FLIP — the phone's own answer (the desktop flips through a CSS
+ * rule; RN has none): a `flip: true` path (a near-black official mark
+ * that would vanish on the dark well) renders the INK token instead —
+ * tokens.dark.text on the dark well, tokens.light.text on the light one —
+ * the brands' own dark-mode white marks (every black-brand publishes
+ * them). The theme is read through useColorScheme (RN's own observable —
+ * the SAME appearance runtime every `dark:` class resolves against, the
+ * App.tsx:52 precedent: setColorScheme drives it, so a theme flip
+ * re-renders the glyph with the rest of the tree). The "#" on the fill
+ * is added HERE, at draw time — the pack stores its fills without it so
+ * the token lint's hex rule passes by construction (the desktop's own
+ * generation-time answer).
+ */
+export function BrandGlyph({ slug, large }: { slug: string; large?: boolean }) {
+  const icon = BRAND_LOOKUP.get(slug);
+  const dark = useColorScheme() === "dark";
+  const ink = dark ? tokens.dark.text : tokens.light.text;
+  if (icon === undefined) return null;
+  return (
+    <Svg
+      viewBox="0 0 24 24"
+      className={large ? "h-5 w-5" : "h-4 w-4"}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {icon.paths.map((p, i) => (
+        <Path key={i} d={p.d} fill={p.flip ? ink : "#" + p.fill} />
+      ))}
+    </Svg>
+  );
 }
 
 /**
@@ -108,7 +152,11 @@ export function TypeGlyph({ kind, large }: { kind: GlyphKind; large?: boolean })
  *  AHEAD of the emoji — the desktop's EntryTile order, one icon language
  *  across both clients: iconName → emoji (§88) → the type glyph; a name
  *  outside the pack falls back through the same chain, so old vaults
- *  with stray names never break. */
+ *  with stray names never break.
+ *  The brand round (v0.38.0): a `brand:<slug>` pick renders FIRST — the
+ *  desktop's own chain order (its §173), one icon language across both
+ *  clients: brand → lucide → emoji → the type glyph; an unknown slug
+ *  falls through exactly like a stray lucide name. */
 export function EntryTile({
   kind,
   isSecret,
@@ -124,7 +172,8 @@ export function EntryTile({
   large?: boolean;
   /** §88: the entry's emoji icon — "" renders the type glyph. */
   icon?: string;
-  /** §135: the desktop-picked lucide name — unknown names fall through. */
+  /** §135/§brand: the desktop-picked lucide OR `brand:<slug>` name —
+   *  unknown values fall through the chain. */
   iconName?: string;
 }) {
   const glyph: GlyphKind =
@@ -137,8 +186,10 @@ export function EntryTile({
         : isSecret
           ? "secret"
           : "text";
-  /* The validation set is the ONLY render gate — a stray name never
-     renders (the next step in the chain does). */
+  /* The validation sets are the ONLY render gates — a stray name never
+     renders (the next step in the chain does). The brand gate comes
+     FIRST (the round's own chain order). */
+  const brandSlug = resolveBrandIcon(iconName);
   const mark = resolveIconGlyph(iconName);
   return (
     <View
@@ -148,7 +199,9 @@ export function EntryTile({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {mark !== undefined ? (
+      {brandSlug !== undefined ? (
+        <BrandGlyph slug={brandSlug} large={large} />
+      ) : mark !== undefined ? (
         <MarkGlyph Mark={mark} large={large} />
       ) : icon !== undefined && icon !== "" ? (
         <Text className={large ? "text-xl" : "text-base"}>{icon}</Text>
