@@ -63,10 +63,10 @@ jobs:
           set -o pipefail
           python3 scripts/create-release.py \
             --tag v0.38.0 \
-            --title "Clavis Mobile v0.38.0 — Your ten asks (the phone half)" \
+            --title "Clavis Mobile v0.38.0 — The brand icon pack: 43 web-service marks, the phone's own round" \
             --notes-file docs/releases/v0.38.0-release-notes.md \
             --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
-            --tag-message "v0.38.0 — §144 the UX Round 6 phone half: A5 the richHint sentence dies at both render seats, A9 Value→Content/محتوا everywhere user-facing, A6 the filled labeled buttons gain the border-line hairline (one outline language for every button), A8 the document detail caps at 300 plain-text chars + ellipsis (read-only; the Edit document affordance carries the whole doc). N/A recorded with reasons: A1 (the phone already renders the conventional Copy glyph), A2 (no doc meta on phone rows), A3 (the toolbar wrap IS the phone's a11y shape), A7 (the note already collapses), A10 (the placeholder already simple). The desktop's v1.37.0 flew the same window — one round, both apps" \
+            --tag-message "v0.38.0 — the phone's OWN brand icon pack round (the desktop's flown v1.45.0/§173 twin): the desktop's shipped 43 web-service brand marks VERBATIM on the existing iconName field (brand:<slug>, no schema change), BrandGlyph + the brand branch at every seat (rows, the editor trigger's live preview, the picker cells, the detail header), the Brands tab LAST with the alias search (chatgpt→OpenAI, google mail→Gmail), the dark flip as the ink token, 16 node-pure pins (incl. the byte-parity pin against the desktop's table) + the VLM family review; the lane also carries §145's unflown Search mirror (the plain Search placeholder, 4e78e52). One icon language, both apps" \
             2>&1 | tee /tmp/clavis-deploy.log
 
       - name: report — report-status.py (the failed run's self-report)
