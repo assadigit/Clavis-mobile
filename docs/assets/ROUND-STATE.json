@@ -1,0 +1,46 @@
+{
+ "repos": {
+  "mobile": "assadigit/Clavis-mobile @ 54601bc (v0.38.0 flown)",
+  "desktop": "assadigit/Clavis @ e79570b (v1.45.0 flown)"
+ },
+ "progress": {
+  "audit": "DONE \u2014 desktop generate-brand-pack.mjs is the curation source (CURATION+VENDORED tables, window 30-60, flip by luminance, byte-parity pin); phone grafts verbatim via scripts/graft-brand-pack.mjs",
+  "gap_analysis": "DONE \u2014 simple-icons@16.41.0 covers: ebay, aliexpress, airbnb, bookingdotcom, uber, paramountplus, applemusic, soundcloud, imdb, quora, vodafone, afterpay, indeed, qantas (+ canva via si7 package at /tmp/si7 \u2014 may not survive recycle; re-fetch: npm pack simple-icons@7.12.0)",
+  "sourcing": "48 normalized entries in pack-entries.json (0 pipeline failures). VLM QA verdicts: ~26 GOOD/OK, 10 BAD (commsec, australiansuper, agl(has AGL-Energy-Logo.svg fetched at raw2/agl.wiki3.svg \u2014 unused yet), awaresuper, flybuys, kayo, ing, restsuper, everydayrewards, tenplay) + optus garbled (optus2.wiki3.svg = Commons Optus logo fetched, unused)",
+  "pipeline": "brand-gap-normalize.mjs \u2014 the badge model (plate+ink two-layer potrace), fully working; run from /tmp/icons with R2=/tmp/icons/raw2"
+ },
+ "next_steps": [
+  "1. Re-clone repos + re-fetch /tmp assets if the sandbox recycles (all raw assets were under /tmp/icons \u2014 they will NOT survive; the pack-entries.json in this folder DOES survive and holds the 48 normalized entries)",
+  "2. Fix the 10 BAD icons: better sources \u2014 CommSec (CommBank family), AustralianSuper, Kayo/BINGE (Streamotion family \u2014 try their brand CDNs), ING (ing.com global logo svg), REST/Hostplus, Everyday Rewards (Woolworths), 10 Play (Network 10), Flybuys",
+  "3. Then: extend the desktop manifest (CURATION in priority-tier order per the owner's spec \u2014 Gmail/Google first, then identity providers, banks, AU services...), vendored additions, raise window to 60-110, regenerate, gates, push",
+  "4. Phone: re-graft, update pins (43\u2192~90, order, window, CI literals), six gates, captures, VLM, release v0.39.0/vc45/bn45",
+  "5. Final report with before/after counts, skips, provenance, ordering logic, tests, screenshots"
+ ],
+ "owner_spec_todos": "The full task text is in the conversation; key rules: priority tiers (Gmail/Google at top, Apple/Microsoft/Amazon next; AU banks Tier 3; streaming Tier 4), deterministic order, no duplicates, skip Medicare/ATO (myGov covers), Google ecosystem = one entry, Apple Account distinct consideration, CommSec\u2260CommBank, myID\u2260myGov",
+ "saved_files": [
+  "pack-entries.json (48 normalized entries + provenance)",
+  "sheet-light.png/dark.png (contact sheets)",
+  "suspects2.png (12 close-ups)",
+  "the 4 pipeline scripts"
+ ],
+ "final_counts": {
+  "before": 43,
+  "after_planned": 95,
+  "new": 52,
+  "excluded_could_not_source": 10
+ },
+ "excluded": [
+  "commsec",
+  "australiansuper",
+  "awaresuper",
+  "flybuys",
+  "kayo",
+  "ing",
+  "restsuper",
+  "everydayrewards",
+  "tenplay",
+  "optus"
+ ],
+ "artifacts_pushed": "mobile 42a7cd3: docs/assets/pack-entries.json + gap-manifest.json (safe on GitHub)",
+ "priority_order": "Gmail > Google > Apple > Microsoft > Amazon > email peers > social > AI > shopping/travel > productivity > payments > streaming/music > AU free-to-air > AU banks > government > telcos > utilities > employment > property > post > super > gaming"
+}
