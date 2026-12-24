@@ -1,4 +1,6 @@
-## Session 2026-12-24 — the phone's OWN brand icon pack round SPEC'D (audit + spec, no code; the desktop's flown §173 is the map; the lane is v0.38.0/vc44/bn44)
+## Session 2026-12-24 (the build window) — the phone's OWN brand icon pack round BUILT AND FLOWN (v0.38.0/vc44/bn44; the desktop's §173 twin)
+
+**Goal (written before pushing):** build the spec (`docs/specs/brand-icon-pack.md`) end to end — M1 the pack module (the desktop's shipped 43 VERBATIM, `#`-less fills), M2 `BrandGlyph` + the brand branch at ALL THREE seats (EntryTile, the editor trigger, the picker cells), M3 the Brands tab + the alias search + `catBrands` en/fa, M4 the node-pure pins + the six gates + the BEFORE/AFTER captures with the VLM family review, then the **v0.38.0/vc44/bn44** flight per the D52/§129 ritual (carrying §145's unflown Search mirror — the notes name both) + the ledger close at **§152**.
 
 **Goal (written before pushing):** open the phone's own brand round per the standing boundary note ("the phone twin renders the fallback glyph for `brand:` values until its own brand round — its own lane") — the owner's lane pick (this session's prompt): mirror the desktop's pack/picker/rows. The audit (`docs/audits/2026-12-24-brand-icon-pack.md`) + the spec (`docs/specs/brand-icon-pack.md`) are grafted; NO code was written (the planning session per AGENTS §3 — the next session builds).
 
@@ -6,7 +8,15 @@
 
 **Known boundaries:** the Add Login companion (the desktop's headline seat — the live-preview Name row + Brands-first seeding) rides §147's deferred round; the §148/§149/§151 deferred mirrors stay queued on their own lanes. **The v0.38.0 lane carries §145's unflown Search mirror too** (landed 4e78e52, after the v0.37.0 tag) — the release notes name both.
 
+**Status: OPEN — the build session runs from here.**
+
+**Known boundaries:** the Add Login companion rides §147's deferred round; the §148/§149/§151 deferred mirrors stay queued. The v0.38.0 lane carries §145's unflown Search mirror — the release notes name both.
+
 **Next session:** open the brand round from the spec — read `AGENTS.md` (the desktop's, the shared discipline) + this file + `DECISIONS.md` tail + the audit + the spec first; audit-first captures (BEFORE, both themes, with brand-carrying FAKE fixtures); build M1→M4; the six gates on the stamped tree; the flight ritual + the ledger close (the next § is §152 at spec time — read the tail).
+
+---
+
+## Session 2026-12-24 — the phone's OWN brand icon pack round SPEC'D (audit + spec, no code; the desktop's flown §173 is the map; the lane is v0.38.0/vc44/bn44)
 
 ---
 

@@ -66,6 +66,46 @@ export function fakeVaultData(): VaultData {
     ],
     items: [
       {
+        /* The brand round's capture fixture (the spec's own pick): a
+         * `brand:gmail` secret picked on the DESKTOP (the round's headline
+         * story — the phone twin renders it as the same mark now). BEFORE
+         * captures show the fallback type glyph (the standing boundary
+         * note, made visible); AFTER show the Gmail mark in every seat. */
+        id: "fake-item-0",
+        name: "FAKE Gmail login",
+        key: "GMAIL_LOGIN",
+        value: "FAKE-gmail-user-pass-000000",
+        note: "",
+        categoryId: "c1",
+        tags: ["gmail"],
+        isSecret: true,
+        iconName: "brand:gmail",
+        useCount: 9,
+        lastUsedAt: T0,
+        createdAt: T0,
+        updatedAt: T0,
+        deletedAt: null,
+      },
+      {
+        /* The brand round's second fixture: a `brand:steam` item (the
+         * dark-flip family's representative lives elsewhere — this one
+         * rides the multicolor Steam mark's own flip flag in the pack). */
+        id: "fake-item-6",
+        name: "FAKE Steam account",
+        key: "STEAM_LOGIN",
+        value: "FAKE-steam-user-pass-000000",
+        note: "",
+        categoryId: "c1",
+        tags: ["steam"],
+        isSecret: true,
+        iconName: "brand:steam",
+        useCount: 2,
+        lastUsedAt: T3,
+        createdAt: T3,
+        updatedAt: T3,
+        deletedAt: null,
+      },
+      {
         id: "fake-item-1",
         name: "FAKE GitHub token",
         key: "GITHUB_TOKEN",
@@ -74,6 +114,7 @@ export function fakeVaultData(): VaultData {
         categoryId: "c1",
         tags: ["github"],
         isSecret: true,
+        iconName: "brand:openai",
         shared: true,
         useCount: 12,
         lastUsedAt: T0,
@@ -159,9 +200,13 @@ export function fakeVaultData(): VaultData {
         name: "FAKE Deploy set",
         categoryId: "c1",
         tags: [],
+        /* The brand round's third fixture (the spec's pick): a
+         * `brand:openai` GROUP member row — the group's own tile and the
+         * member rows both carry the pick through the chain. */
         itemIds: ["fake-item-1", "fake-item-3"],
         mode: "",
         isSecret: true,
+        iconName: "brand:gitlab",
         useCount: 0,
         lastUsedAt: null,
         createdAt: T3,
