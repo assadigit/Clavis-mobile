@@ -44,7 +44,8 @@ import { Pressable, ScrollView, Share, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
-import { CopyGlyph, EntryTile } from "./TypeGlyph";
+import { BrandGlyph, CopyGlyph, EntryTile } from "./TypeGlyph";
+import { resolveBrandIcon } from "./brand-pack";
 import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
@@ -105,6 +106,7 @@ export function copyToastText(outcome: CopyOutcome): string {
 function DetailShell({
   title,
   icon,
+  iconName,
   onBack,
   action,
   favoriteAction,
@@ -114,6 +116,15 @@ function DetailShell({
   title: string;
   /** §88: the entry's emoji, rendered beside the title ("" = none). */
   icon?: string;
+  /** The brand round (v0.38.0): the header's own mark — a `brand:<slug>`
+   *  pick renders the BrandGlyph beside the title (the desktop's §173
+   *  detail-header seat). Lucide names stay the phone's own §135 header
+   *  shape (the emoji + the title — the desktop renders its lucide
+   *  header mark inside EntryTile; the phone's header seat predates the
+   *  lucide pack and never carried it), so only the brand half widens
+   *  here: the desktop's §173 acceptance named "the Gmail row + detail
+   *  header", and this is the phone's twin of that seat. */
+  iconName?: string;
   onBack: () => void;
   /** §86: the header's right action (Edit on the details). */
   action?: React.ReactNode;
@@ -153,6 +164,9 @@ function DetailShell({
           <Text className="text-xl" accessibilityElementsHidden>
             {icon}
           </Text>
+        ) : null}
+        {resolveBrandIcon(iconName) !== undefined ? (
+          <BrandGlyph slug={resolveBrandIcon(iconName)!} large />
         ) : null}
         <Text
           accessibilityRole="header"
@@ -716,6 +730,7 @@ export function ItemDetail({
     <DetailShell
       title={row.name}
       icon={row.icon}
+      iconName={row.iconName}
       onBack={onBack}
       /* §137 M3 (ask 15 — the U48 mirror): the heading's own copy button
        * beside the title — the item's NAME, never secret-class. Read-only
@@ -1043,6 +1058,7 @@ export function GroupDetail({
     <DetailShell
       title={row.name}
       icon={row.icon}
+      iconName={row.iconName}
       onBack={onBack}
       favoriteAction={
         readOnly || onToggleFavorite === undefined ? undefined : (
@@ -1227,6 +1243,7 @@ function DocumentGroupDetail({
     <DetailShell
       title={row.name}
       icon={row.icon}
+      iconName={row.iconName}
       onBack={onBack}
       favoriteAction={
         readOnly || onToggleFavorite === undefined ? undefined : (

@@ -42,7 +42,11 @@
  */
 import { useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { Pressable, View } from "react-native";
+// MUST precede every react-native-web import: it patches matchMedia for the
+// brand round's dark-flip captures (?theme=dark) before RNW captures the
+// query (harness/src/theme-media.ts).
+import "./theme-media";
+import { Appearance, Pressable, View } from "react-native";
 
 // The harness stylesheet — Tailwind over the app's own class vocabulary.
 import "./harness.css";
@@ -99,6 +103,13 @@ function dispatchOf(service: Service) {
 const params = new URLSearchParams(window.location.search);
 const STAGE = params.get("stage") ?? "recent";
 const THEME = params.get("theme") === "dark" ? "dark" : "light";
+/* The brand round (v0.38.0): the dark-flip capture seam lives in
+ * ./theme-media (the FIRST import above) — RNW's Appearance is a read-only
+ * matchMedia stub (no setColorScheme), so the ?theme=dark page patches the
+ * media query before react-native-web captures it. The DEVICE needs none of
+ * this: NativeWind's setColorScheme (App.tsx:284) installs the Appearance
+ * override RN's useColorScheme follows there. */
+void Appearance;
 /** §139 A9: the fa provider (?locale=fa) — the strings, the mirrors and the
  *  RTL flag follow it; the numeral preference's mirror starts ON (the
  *  default the ask ships with; the settings stage's toggle drives it). */
