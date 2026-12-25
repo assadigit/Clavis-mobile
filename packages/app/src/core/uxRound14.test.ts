@@ -188,3 +188,65 @@ describe("UX14 A5 — the meta row's note chip (the source scans)", () => {
     expect(chipBlock.slice(0, chipBlock.indexOf("</View>"))).not.toContain("onPress");
   });
 });
+
+/* ── A10 — the custom-fields bordered wrapper ────────────────────────────── */
+
+describe("UX14 A10 — the editor's custom-fields wrapper (the source scans)", () => {
+  it("the whole section (label + empty line + rows + Add button) wraps in the bordered card family", () => {
+    const sheet = src("../ui/EditorSheet.tsx");
+    const block = sheet.slice(sheet.indexOf("UX Round 14 A10"), sheet.indexOf("UX Round 14 A10") + 6000);
+    expect(block).toContain("rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night");
+    // the empty line lives INSIDE (customFieldsNone within the wrapper).
+    expect(block.indexOf("customFieldsNone")).toBeGreaterThan(block.indexOf("rounded-xl border border-line"));
+    // the Add button lives INSIDE too (the wrapper closes after it).
+    expect(block.indexOf("t.editorFields.addField")).toBeGreaterThan(block.indexOf("rounded-xl border border-line"));
+  });
+});
+
+/* ── A11 — the chevron honesty ───────────────────────────────────────────── */
+
+describe("UX14 A11 — the chevron honesty (the source scans + the pure truth)", () => {
+  it("the tree's folder row gates the chevron on the derived expandable truth (the slot stays)", () => {
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain("{item.expandable ? (\n              item.expanded ?");
+    // the reserved slot keeps the alignment (the childless folder keeps the min-w-6 slot).
+    expect(tree).toContain('<View className="min-w-6 items-center justify-center">\n            {item.expandable ? (');
+  });
+
+  it("the QuickSheet's drills chevron gates on the model's truth", () => {
+    const sheet = src("../ui/QuickSheet.tsx");
+    expect(sheet).toContain("{drills && row.drillsHasContent ? (");
+  });
+
+  it("the model derives the truth: documents always drill; classic groups on members; folders on entries; items never", () => {
+    const model = src("../core/quickSheetModel.ts");
+    expect(model).toContain("drillsHasContent: (g?.isDocument ?? false) || (g?.memberCount ?? 0) > 0,");
+    expect(model).toContain("drillsHasContent: (cat?.entryCount ?? 0) > 0,");
+    expect(model.match(/drillsHasContent: false,/g)?.length).toBe(2); // item rows + member rows
+  });
+});
+
+/* ── the N/A set — A6/A7/A8 (no silent skips) ───────────────────────────── */
+
+describe("UX14 A6/A7/A8 — the N/A records, pinned (the audit's own findings)", () => {
+  it("A6 N/A-built: the phone's NewSheet already carries the folder create (since §86)", () => {
+    const menu = src("../ui/NewSheet.tsx");
+    expect(menu).toContain("label: t.newMenu.folder, target: { mode: \"newFolder\" }");
+  });
+
+  it("A7 N/A-checked: the long-press cards carry Copy/Edit/Delete (+pin) — the phone's superset", () => {
+    const home = src("../ui/LibraryHome.tsx");
+    expect(home).toContain("t.quick.actionEdit");
+    expect(home).toContain("t.quick.actionDelete");
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain("label={t.folders.rename}");
+    expect(tree).toContain("label={t.folders.delete}");
+  });
+
+  it("A8 N/A-built: the detail's heading carries the copy affordance + star + Edit (the desktop's destination shape already)", () => {
+    const detail = src("../ui/EntryDetail.tsx");
+    expect(detail).toContain("nameAction");
+    expect(detail).toContain("favoriteAction");
+    expect(detail).toContain("action={readOnly ? undefined : <EditAction");
+  });
+});

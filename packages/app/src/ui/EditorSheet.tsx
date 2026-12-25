@@ -1061,7 +1061,12 @@ export function EditorSheet({
              * the old verbose keys stay in the dictionary for the later
              * sweep. */}
             {isItem ? (
-              <View className="gap-2">
+              /* UX Round 14 A10 (§154): the whole section wraps in the
+               * bordered card family (the value card's own recipe) — the
+               * header label, the empty line, the rows, and the Add field
+               * button all live INSIDE the one box; the detail's fields
+               * card already wears this shape. Zero behavior change. */
+              <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
                 <FieldLabel>{t.editorFields.customFields}</FieldLabel>
                 {fields.length === 0 ? (
                   <Text className="text-sm text-ink-muted dark:text-ink-muted-night">

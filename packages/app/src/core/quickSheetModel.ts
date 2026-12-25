@@ -61,6 +61,11 @@ export interface QuickRow {
   readonly isDocument: boolean;
   readonly shared: boolean;
   readonly pinned: boolean;
+  /** UX Round 14 A11 (§154): the row's drills chevron renders only when
+   *  there is something to drill INTO — a classic group with members, a
+   *  category with entries (documents always drill into their file). The
+   *  pure derivation below computes it; the sheet's render gates on it. */
+  readonly drillsHasContent: boolean;
 }
 
 /** One drill-down level (desktop rows.tsx NavLoc, v1.11.0 §51). */
@@ -138,6 +143,8 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
       isDocument: false,
       shared: false,
       pinned: entry.pinned,
+      /* A11: a folder with zero entries has nothing to drill into. */
+      drillsHasContent: (cat?.entryCount ?? 0) > 0,
     };
   }
   const row = model.rowById.get(entry.id);
@@ -157,6 +164,9 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
       preview: g !== undefined ? memberPreview(model, g) : "",
       shared: false,
       pinned: entry.pinned,
+      /* A11: a document group always drills (its file); a classic group
+       * drills only when it carries members. */
+      drillsHasContent: (g?.isDocument ?? false) || (g?.memberCount ?? 0) > 0,
     };
   }
   return {
@@ -171,6 +181,8 @@ function quickRowFromEntry(model: LibraryModel, entry: SearchEntry): QuickRow {
     preview: row !== undefined ? rowPreview(row) : "",
     shared: row?.shared ?? false,
     pinned: entry.pinned,
+    /* A11: an item row never drills (its tap opens the detail). */
+    drillsHasContent: false,
   };
 }
 
@@ -275,6 +287,8 @@ export function buildQuickDrillRows(model: LibraryModel, loc: QuickLoc, query: s
         isDocument: false,
         shared: row.shared,
         pinned: row.pinned,
+        /* A11: a member row never drills (its tap opens the detail). */
+        drillsHasContent: false,
       };
     });
   }

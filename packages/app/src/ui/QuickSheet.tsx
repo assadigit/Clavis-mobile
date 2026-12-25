@@ -654,7 +654,11 @@ function SheetRow({
           <CopyGlyph large />
         </Pressable>
       ) : null}
-      {drills ? (
+      {/* UX Round 14 A11 (§154): the drills chevron renders only when the
+       * row has something to drill INTO (the model's drillsHasContent
+       * truth — a childless group or an empty folder shows no chevron; a
+       * document group keeps its chevron, it always drills into its file). */}
+      {drills && row.drillsHasContent ? (
         <View className="min-h-11 min-w-11 items-center justify-center">
           <IcChevronRight
             className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"

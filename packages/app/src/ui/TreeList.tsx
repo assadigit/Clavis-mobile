@@ -370,18 +370,25 @@ const TreeRowItem = memo(function TreeRowItem({
             ...(collapsedToSpacer ? { opacity: 0.25, transform: [{ scale: 0.9 }] } : undefined),
           }}
         >
+          {/* UX Round 14 A11 (§154): the folder row's chevron renders only
+           * when the folder HOLDS content (the already-derived expandable
+           * truth, libraryTree's hasContent — the render ignored it). The
+           * reserved min-w-6 slot stays (the tree's alignment convention);
+           * a childless folder loses the icon, never the layout. */}
           <View className="min-w-6 items-center justify-center">
-            {item.expanded ? (
-              <IcChevronDown
-                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                accessibilityElementsHidden
-              />
-            ) : (
-              <IcChevronRight
-                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
-                accessibilityElementsHidden
-              />
-            )}
+            {item.expandable ? (
+              item.expanded ? (
+                <IcChevronDown
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              ) : (
+                <IcChevronRight
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              )
+            ) : null}
           </View>
           <EntryTile kind="category" isSecret={false} />
           <View className="min-w-0 flex-1 gap-1">
