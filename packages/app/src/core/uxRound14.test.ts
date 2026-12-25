@@ -116,3 +116,75 @@ describe("UX14 A2 — the detail header's identity tile (the source scans)", () 
     expect(row).not.toMatch(/<EntryTile[^>]*large/);
   });
 });
+
+/* ── A3 — the value seat's explicit Edit pencil ─────────────────────────── */
+
+describe("UX14 A3 — the value card's Edit pencil (the source scans)", () => {
+  const detail = src("../ui/EntryDetail.tsx");
+
+  it("the pencil icon exists in the bridged set (the IcStickyNote precedent)", () => {
+    const icons = src("../ui/icons.tsx");
+    expect(icons).toContain('import Pencil from "lucide-react-native/dist/esm/icons/pencil"');
+    expect(icons).toContain("export const IcPencil = withClasses(Pencil);");
+  });
+
+  it("the pencil rides the value card's header row in the REVEALED state only (the desktop's rule)", () => {
+    expect(detail).toContain("{isFull || revealed !== null ? (");
+    expect(detail).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    // the masked state shows Reveal alone — the pencil is INSIDE the revealed branch.
+    const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("copy — the primary action"));
+    expect(valueCard).toContain("readOnly ? null : (");
+    expect(valueCard).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
+  });
+
+  it("the reveal stays IN-PLACE unmasking (one card, the content swaps — no container transform)", () => {
+    const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("copy — the primary action"));
+    // ONE card wrapper renders both states (the content ternary inside a single <Text>).
+    expect(valueCard).toContain('rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
+    expect(valueCard).toContain("{isFull\n            ? shapeDigits(row.value)\n            : revealed !== null\n              ? shapeDigits(revealed)");
+  });
+});
+
+/* ── A4 — the note pill's label ─────────────────────────────────────────── */
+
+describe("UX14 A4 — the editor's note pill (the source scans)", () => {
+  it("the pill carries the glyph + the WORD (zero new strings — the existing key)", () => {
+    const sheet = src("../ui/EditorSheet.tsx");
+    const noteBlock = sheet.slice(sheet.indexOf("§122: the note — one clickable"), sheet.indexOf("§122: Advanced options"));
+    expect(noteBlock).toContain("<IcStickyNote");
+    expect(noteBlock).toContain("{t.editorFields.note}\n                  </Text>");
+    // the pill's full box stays the pressable (the whole pill toggles).
+    expect(noteBlock).toContain("min-h-11 flex-row items-center gap-1.5 self-start rounded-lg border px-3");
+    // the two-way state + the content-seeded open + the filled state unchanged.
+    expect(noteBlock).toContain("onPress={() => setNoteOpen((v) => !v)}");
+    expect(noteBlock).toContain('accessibilityState={{ expanded: noteOpen }}');
+  });
+
+  it("the note word exists in BOTH dictionaries (the §120 rule — no new key was needed)", () => {
+    expect(src("../strings.ts")).toContain('note: "Note"');
+    expect(src("../strings-fa.ts")).toContain('note: "یادداشت"');
+  });
+});
+
+/* ── A5 — the note chip on the detail's meta row ────────────────────────── */
+
+describe("UX14 A5 — the meta row's note chip (the source scans)", () => {
+  const detail = src("../ui/EntryDetail.tsx");
+
+  it("the chip renders only when a note exists, LAST in the meta row, glyph + the existing word", () => {
+    const metaRow = detail.slice(detail.indexOf("meta chips: category · shared · tags"), detail.indexOf("the value block: masked by default"));
+    expect(metaRow).toContain('{row.note !== "" ? (');
+    expect(metaRow).toContain("<IcStickyNote");
+    expect(metaRow).toContain("{t.detail.note}</Text>");
+    // the chip rides AFTER the tags (the row's last segment — the desktop's rule).
+    const noteIdx = metaRow.indexOf('{row.note !== "" ? (');
+    const tagIdx = metaRow.indexOf("{row.tags.map((tag) => (");
+    expect(noteIdx).toBeGreaterThan(tagIdx);
+  });
+
+  it("the note word is a signal, not a control (no onPress on the chip)", () => {
+    const metaRow = detail.slice(detail.indexOf("meta chips: category · shared · tags"), detail.indexOf("the value block: masked by default"));
+    const chipBlock = metaRow.slice(metaRow.indexOf('{row.note !== "" ? ('));
+    expect(chipBlock.slice(0, chipBlock.indexOf("</View>"))).not.toContain("onPress");
+  });
+});

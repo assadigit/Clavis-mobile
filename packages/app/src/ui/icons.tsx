@@ -58,6 +58,10 @@ import History from "lucide-react-native/dist/esm/icons/history";
 // bundler's resolution is the real gate).
 import Home from "lucide-react-native/dist/esm/icons/house";
 import Key from "lucide-react-native/dist/esm/icons/key";
+// UX Round 14 A3 (§154): the value seat's explicit Edit affordance — the
+// desktop's Edit pencil (its §175 "an Edit (pencil) icon-button beside the
+// Eye/EyeOff toggle", mirrored at the phone's value card header row).
+import Pencil from "lucide-react-native/dist/esm/icons/pencil";
 import Layers from "lucide-react-native/dist/esm/icons/layers";
 import Pin from "lucide-react-native/dist/esm/icons/pin";
 import Plus from "lucide-react-native/dist/esm/icons/plus";
@@ -155,3 +159,6 @@ export const IcArrowDownUp = withClasses(ArrowDownUp);
 export const IcChevronsDownUp = withClasses(ChevronsDownUp);
 /** The eleven asks A5: the Share row's mark (the desktop's own Share2). */
 export const IcShare2 = withClasses(Share2);
+/** UX Round 14 A3 (§154): the value seat's Edit pencil (the desktop's
+ *  §175 shape, the phone's value-card header row seat). */
+export const IcPencil = withClasses(Pencil);

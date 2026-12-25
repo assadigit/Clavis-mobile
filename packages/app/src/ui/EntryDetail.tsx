@@ -45,7 +45,7 @@ import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
-import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar } from "./icons";
+import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
 import { runCopyText } from "../core/copyTextRun";
@@ -819,36 +819,72 @@ export function ItemDetail({
        * opens the EditorSheet as today. Read-only hides the action. */
       action={readOnly ? undefined : <EditAction onPress={isShared ? () => setSharedSheet("edit") : onEdit} />}
     >
-      {/* meta chips: category · shared · tags */}
+      {/* meta chips: category · shared · tags
+       * UX Round 14 A5 (§154): the NOTE chip rides LAST — the glyph + the
+       * existing detail.note word, rendered only when a note exists
+       * (note !== "" — the vault's own truth; a blank note is no note).
+       * A signal, not a control: the phone's detail is a read surface
+       * (the recorded divergence from the desktop's live affordance —
+       * its meta indicator opens the note editor in place). */}
       <View className="flex-row flex-wrap gap-2">
         {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
         {row.shared ? <MetaChip label={t.strings.shared.tab} /> : null}
         {row.tags.map((tag) => (
           <MetaChip key={tag} label={`#${tag}`} />
         ))}
+        {row.note !== "" ? (
+          <View className="flex-row items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 dark:border-line-night dark:bg-surface-night">
+            <IcStickyNote className="h-3.5 w-3.5 text-brand dark:text-brandNight" accessibilityElementsHidden />
+            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.detail.note}</Text>
+          </View>
+        ) : null}
       </View>
 
       {/* the value block: masked by default, reveal on demand — §59: a
        * visibility-FULL item shows its value in the open (the one envelope
        * exception — the state carries it; no reveal button), partial and
-       * masked keep today's masked presentation + reveal. */}
+       * masked keep today's masked presentation + reveal.
+       * UX Round 14 A3 (§154): the reveal is IN-PLACE unmasking (the phone's
+       * existing shape — one card, the content swaps, the container never
+       * transforms; the audit's verified finding) + the explicit EDIT
+       * pencil rides the card's header row in the REVEALED state only
+       * (the masked state shows Reveal alone — the desktop's rule: never
+       * an Edit that would first reveal anyway), routing to the same onEdit
+       * the header's EditAction speaks; read-only vaults never see it (the
+       * §86 rule — the header's Edit already hides there). */}
       <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">
             {t.detail.value}
           </Text>
-          {isFull ? null : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={revealed !== null ? t.detail.hide : t.detail.reveal}
-              onPress={toggleReveal}
-              className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
-            >
-              <Text className="text-sm font-medium text-brand">
-                {revealed !== null ? t.detail.hide : t.detail.reveal}
-              </Text>
-            </Pressable>
-          )}
+          <View className="flex-row items-center gap-1">
+            {isFull ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={revealed !== null ? t.detail.hide : t.detail.reveal}
+                onPress={toggleReveal}
+                className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+              >
+                <Text className="text-sm font-medium text-brand">
+                  {revealed !== null ? t.detail.hide : t.detail.reveal}
+                </Text>
+              </Pressable>
+            )}
+            {/* A3: the explicit Edit affordance — revealed-state-only, the
+             * same onEdit the header's Edit speaks. */}
+            {isFull || revealed !== null ? (
+              readOnly ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.detail.edit}
+                  onPress={isShared ? () => setSharedSheet("edit") : onEdit}
+                  className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+                >
+                  <IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
+                </Pressable>
+              )
+            ) : null}
+          </View>
         </View>
         <Text
           selectable={isFull || revealed !== null}

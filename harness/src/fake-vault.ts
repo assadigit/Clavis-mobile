@@ -79,6 +79,9 @@ export function fakeVaultData(): VaultData {
         categoryId: "c1",
         tags: ["gmail"],
         isSecret: true,
+        /* UX Round 14 A3 (§154): the masked capture fixture — the Reveal →
+         * pencil walk rides THIS item (the only masked fixture). */
+        visibility: "masked",
         iconName: "brand:gmail",
         useCount: 9,
         lastUsedAt: T0,
@@ -164,7 +167,10 @@ export function fakeVaultData(): VaultData {
         name: "FAKE Postal code",
         key: "",
         value: "4656757",
-        note: "",
+        /* UX Round 14 A5 (§154): the note-bearing capture fixture — the
+         * meta row's note chip renders on THIS item (and the editor's
+         * content-seeded note pill opens expanded on it). */
+        note: "FAKE — the letterbox number, not the street.",
         categoryId: "c1",
         tags: ["postal"],
         isSecret: false,

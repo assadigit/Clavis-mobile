@@ -814,7 +814,15 @@ export function EditorSheet({
                 expands the field under it. The icon carries the field's
                 a11y label; it reads as "set" (the brand voice) while the
                 field is open OR a note exists, so a drafted note is never
-                invisible when collapsed. */}
+                invisible when collapsed.
+                UX Round 14 A4 (§154): the icon-button grows into the
+                LABELED pill — the glyph + the editorFields.note word
+                (zero new strings; the fa mirror rides the existing key),
+                the pill's full box the pressable (as before). The two-way
+                toggle, the content-seeded open, and the filled state are
+                the §122 shape, unchanged; the desktop's "Note · Optional"
+                wording stays the phone's own single word (its compact
+                pill, the recorded divergence). */}
             {isItem ? (
               <View className="gap-2">
                 <Pressable
@@ -822,7 +830,7 @@ export function EditorSheet({
                   accessibilityLabel={t.editorFields.note}
                   accessibilityState={{ expanded: noteOpen }}
                   onPress={() => setNoteOpen((v) => !v)}
-                  className={`min-h-11 w-11 items-center justify-center self-start rounded-lg border active:opacity-80 ${
+                  className={`min-h-11 flex-row items-center gap-1.5 self-start rounded-lg border px-3 active:opacity-80 ${
                     noteOpen || note !== ""
                       ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                       : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -831,11 +839,20 @@ export function EditorSheet({
                   <IcStickyNote
                     className={
                       noteOpen || note !== ""
-                        ? "h-5 w-5 text-brand dark:text-brandNight"
-                        : "h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+                        ? "h-4 w-4 text-brand dark:text-brandNight"
+                        : "h-4 w-4 text-ink-muted dark:text-ink-muted-night"
                     }
                     accessibilityElementsHidden
                   />
+                  <Text
+                    className={
+                      noteOpen || note !== ""
+                        ? "text-sm font-medium text-brand dark:text-brand"
+                        : "text-sm text-ink-muted dark:text-ink-muted-night"
+                    }
+                  >
+                    {t.editorFields.note}
+                  </Text>
                 </Pressable>
                 {noteOpen ? (
                   <TextInput
