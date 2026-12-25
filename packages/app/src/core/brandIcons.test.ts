@@ -57,11 +57,11 @@ const OWNER_17 = [
 ];
 
 describe("brand round — the pack invariants (the desktop's shipped 43, verbatim)", () => {
-  it("43 entries, unique slugs, the 30–60 window", () => {
-    expect(BRAND_LOOKUP.size).toBe(43);
-    expect(BRAND_NAME_SET.size).toBe(43);
-    expect(BRAND_NAME_SET.size).toBeGreaterThanOrEqual(30);
-    expect(BRAND_NAME_SET.size).toBeLessThanOrEqual(60);
+  it("105 entries, unique slugs, the 60–110 window (the gap-fill round: 43→105)", () => {
+    expect(BRAND_LOOKUP.size).toBe(105);
+    expect(BRAND_NAME_SET.size).toBe(105);
+    expect(BRAND_NAME_SET.size).toBeGreaterThanOrEqual(60);
+    expect(BRAND_NAME_SET.size).toBeLessThanOrEqual(110);
   });
 
   it("every slug matches ^[a-z0-9]+$ and keys its own entry", () => {
@@ -91,12 +91,32 @@ describe("brand round — the pack invariants (the desktop's shipped 43, verbati
     }
   });
 
-  it("the single Brands category carries all 43, ordered per the desktop's table", () => {
+  it("the single Brands category carries all 105, ordered per the desktop's table", () => {
     expect(BRAND_CATEGORIES.length).toBe(1);
     const cat = BRAND_CATEGORIES[0];
     expect(cat.id).toBe("brands");
     expect(cat.labelKey).toBe("catBrands");
     expect(cat.icons).toEqual([...BRAND_LOOKUP.keys()]);
+  });
+
+  it("the priority order: Gmail first, the deterministic tier sequence (the owner's gap-fill spec)", () => {
+    const slugs = [...BRAND_LOOKUP.keys()];
+    expect(slugs[0]).toBe("gmail");
+    expect(slugs[1]).toBe("google");
+    expect(slugs[2]).toBe("apple");
+    const idx = (s: string) => slugs.indexOf(s);
+    expect(idx("amazon")).toBeLessThan(idx("ebay"));
+    expect(idx("ebay")).toBeLessThan(idx("netflix"));
+    expect(idx("netflix")).toBeLessThan(idx("tenplay"));
+    expect(idx("tenplay")).toBeLessThan(idx("commbank"));
+    expect(idx("commbank")).toBeLessThan(idx("mygov"));
+    expect(idx("mygov")).toBeLessThan(idx("telstra"));
+    expect(idx("telstra")).toBeLessThan(idx("agl"));
+    expect(idx("agl")).toBeLessThan(idx("flybuys"));
+    expect(idx("flybuys")).toBeLessThan(idx("seek"));
+    expect(idx("seek")).toBeLessThan(idx("realestatecomau"));
+    expect(idx("realestatecomau")).toBeLessThan(idx("australiansuper"));
+    expect(idx("australiansuper")).toBeLessThan(idx("steam"));
   });
 
   it("the byte-parity pin: the phone's slug table is the desktop's shipped table exactly (43 slugs, same order, same paths)", () => {
@@ -127,22 +147,14 @@ describe("brand round — the pack invariants (the desktop's shipped 43, verbati
       const desktopLines = desktopTable
         .split("\n")
         .filter((l) => l.trimStart().startsWith('["') && l.includes("{ slug:"));
-      expect(desktopLines.length).toBe(43);
+      expect(desktopLines.length).toBe(105);
       for (const line of desktopLines) {
         expect(phoneText).toContain(line.trimEnd());
       }
     } else {
       // CI shape: the 43 slugs are pinned literally (the desktop ledger's set).
       expect([...BRAND_NAME_SET].join(",")).toBe(
-        [
-          "gmail", "microsoftoutlook", "protonmail", "yahoo", "facebook", "linkedin",
-          "instagram", "x", "threads", "tiktok", "tumblr", "reddit", "pinterest",
-          "telegram", "whatsapp", "signal", "messenger", "discord", "snapchat",
-          "openai", "claude", "deepseek", "grok", "googlegemini", "perplexity",
-          "google", "microsoft", "apple", "wordpress", "notion", "github", "gitlab",
-          "figma", "dropbox", "slack", "zoom", "youtube", "twitch", "netflix",
-          "spotify", "steam", "paypal", "amazon",
-        ].join(","),
+        [        "gmail", "google", "apple", "microsoft", "amazon", "microsoftoutlook", "protonmail", "yahoo", "youtube", "whatsapp", "facebook", "instagram", "tiktok", "x", "linkedin", "snapchat", "telegram", "reddit", "messenger", "discord", "threads", "pinterest", "tumblr", "signal", "openai", "claude", "googlegemini", "deepseek", "grok", "perplexity", "ebay", "aliexpress", "temu", "airbnb", "bookingdotcom", "uber", "github", "gitlab", "notion", "figma", "canva", "adobe", "dropbox", "wordpress", "slack", "zoom", "paypal", "afterpay", "netflix", "disneyplus", "primevideo", "appletvplus", "paramountplus", "applemusic", "soundcloud", "spotify", "stan", "binge", "kayo", "abciview", "sbs", "sevenplus", "ninenow", "tenplay", "imdb", "quora", "commbank", "nab", "anz", "westpac", "macquarie", "ing", "up", "ubank", "bankwest", "bendigo", "commsec", "stake", "mygov", "myid", "servicevictoria", "telstra", "optus", "vodafone", "aussiebroadband", "agl", "origin", "energyaustralia", "flybuys", "everydayrewards", "auspost", "seek", "indeed", "jora", "careerone", "adzuna", "workforceaustralia", "realestatecomau", "qantas", "australiansuper", "hostplus", "restsuper", "awaresuper", "steam", "twitch",].join(","),
       );
     }
   });
@@ -187,6 +199,17 @@ describe("brand round — the search helper (the alias table, pure)", () => {
     expect(brandSearch("hotmail")).toEqual(["microsoftoutlook"]);
     expect(brandSearch("anthropic")).toEqual(["claude"]);
     expect(brandSearch("")).toEqual([]); // empty query: no hits
+    // the gap-fill round's AU aliases (the new 62-service span)
+    expect(brandSearch("netbank")).toEqual(["commbank"]);
+    expect(brandSearch("commonwealth securities")).toEqual(["commsec"]);
+    expect(brandSearch("my gov")).toEqual(["mygov"]);
+    expect(brandSearch("aware super")).toEqual(["awaresuper"]);
+    expect(brandSearch("rest super")).toEqual(["restsuper"]);
+    expect(brandSearch("fly buys")).toEqual(["flybuys"]);
+    expect(brandSearch("network 10")).toEqual(["tenplay"]);
+    expect(brandSearch("woolworths rewards")).toEqual(["everydayrewards"]);
+    expect(brandSearch("national australia bank")).toEqual(["nab"]);
+    expect(brandSearch("qantas airways")).toEqual(["qantas"]);
   });
 
   it("a lucide-only query still finds lucide names — the picker's own span (source pin)", () => {
