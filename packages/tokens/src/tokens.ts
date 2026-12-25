@@ -112,6 +112,11 @@ export const tokens = {
     glassSaturate: "100%",
     glassShadow: "0 1px 2px rgba(29, 41, 61, 0.05), 0 4px 16px rgba(29, 41, 61, 0.07)",
     overlayShadow: "0 12px 32px rgba(29, 41, 61, 0.16)", // menus, modals, sheets
+    /* UX Round 14 A1 (the desktop's --shadow-action verbatim — its §175):
+       the pale modern elevation on the copy affordance family. The phone's
+       consumers parse the string (ui/shadow.ts) — the token is the single
+       source, never a hand-typed second value (the pin asserts the parse). */
+    actionShadow: "0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08)",
     selectedBar: "#175DDC", // var(--color-primary) — 3px left bar on the selected row
 
     /* Wells: recessed list surfaces (a group's member list) */
@@ -184,6 +189,9 @@ export const tokens = {
     glassSaturate: "100%", // inherited from :root
     glassShadow: "0 1px 2px rgba(0, 0, 0, 0.40), 0 4px 16px rgba(0, 0, 0, 0.32)",
     overlayShadow: "0 12px 32px rgba(0, 0, 0, 0.50)",
+    /* UX Round 14 A1 (the desktop's --shadow-action-dark — the .28/.35
+       alphas its §175 named): the dark theme's pair. */
+    actionShadowDark: "0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.35)",
     selectedBar: "#65ABFF",
 
     /* Wells */

@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, useColorScheme, View } from "react-native";
 import type { ReactNode } from "react";
 import { AppText as Text } from "./AppText";
 import type { LibraryRow } from "../core/libraryModel";
@@ -27,6 +27,7 @@ import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcCheck, IcStar } from "./icons";
 import { useStrings } from "../strings";
 import { shapeDigits } from "../core/farsiDigits";
+import { actionShadowStyle } from "./shadow";
 
 /**
  * The eleven asks A6 — the accent render: paints [start, end) RUNE ranges
@@ -236,6 +237,9 @@ export function EntryRow({
         accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
         onPress={onCopy}
         className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
+        /* UX Round 14 A1 (§154): the pale action shadow — the desktop's
+         * --shadow-action mirrored as the parsed token (ui/shadow.ts). */
+        style={actionShadowStyle(useColorScheme() === "dark")}
       >
         {copied ? (
           <IcCheck
@@ -243,7 +247,10 @@ export function EntryRow({
             accessibilityElementsHidden
           />
         ) : (
-          <CopyGlyph />
+          /* A1: the glyph steps to the family's large size — the affordance
+           * reads prominent at the same 44dp box (the platform rule already
+           * met; the box never grows). */
+          <CopyGlyph large />
         )}
       </Pressable>
     </Pressable>

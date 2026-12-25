@@ -40,16 +40,16 @@
  */
 
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { Pressable, ScrollView, Share, useColorScheme, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
-import { BrandGlyph, CopyGlyph, EntryTile } from "./TypeGlyph";
-import { resolveBrandIcon } from "./brand-pack";
+import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
 import { runCopyText } from "../core/copyTextRun";
+import { actionShadowStyle } from "./shadow";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
@@ -107,6 +107,9 @@ function DetailShell({
   title,
   icon,
   iconName,
+  iconKind,
+  iconIsSecret,
+  iconIsDocument,
   onBack,
   action,
   favoriteAction,
@@ -123,8 +126,17 @@ function DetailShell({
    *  header mark inside EntryTile; the phone's header seat predates the
    *  lucide pack and never carried it), so only the brand half widens
    *  here: the desktop's §173 acceptance named "the Gmail row + detail
-   *  header", and this is the phone's twin of that seat. */
+   *  header", and this is the phone's twin of that seat.
+   *  UX Round 14 A2 (§154): the mark now renders inside the header
+   *  identity TILE (below) — every identity form joins the one well. */
   iconName?: string;
+  /** A2: the entry's kind, for the tile's type glyph (the chain's last
+   *  step — a mark-less entry still reads as the identity tile). */
+  iconKind?: "item" | "group" | "category";
+  /** A2: the entry's secret flag (the tile's glyph choice). */
+  iconIsSecret?: boolean;
+  /** A2: a document group's glyph distinction (§111.3). */
+  iconIsDocument?: boolean;
   onBack: () => void;
   /** §86: the header's right action (Edit on the details). */
   action?: React.ReactNode;
@@ -160,14 +172,20 @@ function DetailShell({
             accessibilityElementsHidden
           />
         </Pressable>
-        {icon !== undefined && icon !== "" ? (
-          <Text className="text-xl" accessibilityElementsHidden>
-            {icon}
-          </Text>
-        ) : null}
-        {resolveBrandIcon(iconName) !== undefined ? (
-          <BrandGlyph slug={resolveBrandIcon(iconName)!} large />
-        ) : null}
+        {/* UX Round 14 A2 (§154): the header's identity renders inside the
+         * lg EntryTile well (the phone's 40dp — its own recorded divergence
+         * from the desktop's 48px/36px-row rhythm) with the stronger line,
+         * so the header reads "identity tile, quiet actions". The chain
+         * inside the well is the family's own (brand → lucide → emoji →
+         * the type glyph) — one tile, one identity; the bare-glyph header
+         * cluster (the emoji at text-xl / the brand at h-5) retires. */}
+        <HeaderIdentityTile
+          kind={iconKind ?? "item"}
+          isSecret={iconIsSecret === true}
+          isDocument={iconIsDocument}
+          icon={icon}
+          iconName={iconName}
+        />
         <Text
           accessibilityRole="header"
           numberOfLines={1}
@@ -200,6 +218,53 @@ function MetaChip({ label }: { label: string }) {
   return (
     <View className="rounded-full border border-line bg-surface px-2.5 py-1 dark:border-line-night dark:bg-surface-night">
       <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{label}</Text>
+    </View>
+  );
+}
+
+/** UX Round 14 A2 (§154): the detail header's identity tile — the lg
+ *  EntryTile well (40dp) with the STRONGER line the prominence ladder
+ *  speaks (the desktop's --glass-border-strong mirror: the well's border
+ *  rides the line token's full strength beside the quiet header
+ *  actions). One tile, every identity form: the EntryTile chain renders
+ *  brand → lucide → emoji → the type glyph inside the SAME well — the
+ *  detail's identity reads as the desktop's "big identity" while the row
+ *  tiles stay compact (prominence is a heading-only concept). Decorative:
+ *  the title carries the accessible name (the well is
+ *  accessibilityElementsHidden, EntryTile's own rule). */
+function HeaderIdentityTile({
+  kind,
+  isSecret,
+  isDocument,
+  icon,
+  iconName,
+}: {
+  kind: "item" | "group" | "category";
+  isSecret: boolean;
+  isDocument?: boolean;
+  icon?: string;
+  iconName?: string;
+}) {
+  return (
+    <View
+      className="items-center justify-center rounded-lg border border-wellLine bg-well dark:border-wellLine-night dark:bg-well-night"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      /* A1's pale elevation carries the identity's prominence (the
+       * desktop's lg-tile "stronger border + the same pale --shadow-action"
+       * ladder — the tile reads raised off the header's canvas). */
+      style={actionShadowStyle(useColorScheme() === "dark")}
+    >
+      <View className="h-10 w-10 items-center justify-center">
+        <EntryTile
+          kind={kind}
+          isSecret={isSecret}
+          isDocument={isDocument}
+          large
+          icon={icon}
+          iconName={iconName}
+        />
+      </View>
     </View>
   );
 }
@@ -731,6 +796,8 @@ export function ItemDetail({
       title={row.name}
       icon={row.icon}
       iconName={row.iconName}
+      iconKind="item"
+      iconIsSecret={row.isSecret}
       onBack={onBack}
       /* §137 M3 (ask 15 — the U48 mirror): the heading's own copy button
        * beside the title — the item's NAME, never secret-class. Read-only
@@ -1059,6 +1126,9 @@ export function GroupDetail({
       title={row.name}
       icon={row.icon}
       iconName={row.iconName}
+      iconKind="group"
+      iconIsSecret={row.isSecret}
+      iconIsDocument={row.isDocument}
       onBack={onBack}
       favoriteAction={
         readOnly || onToggleFavorite === undefined ? undefined : (
@@ -1168,8 +1238,11 @@ export function GroupDetail({
                 showToast(copyToastText(outcome), { check: outcome.ok });
               }}
               className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
+              /* UX Round 14 A1 (§154): the pale action shadow on the member
+               * row's copy box — the parsed token (ui/shadow.ts). */
+              style={actionShadowStyle(useColorScheme() === "dark")}
             >
-              <CopyGlyph />
+              <CopyGlyph large />
             </Pressable>
           </Pressable>
         ))}
@@ -1244,6 +1317,9 @@ function DocumentGroupDetail({
       title={row.name}
       icon={row.icon}
       iconName={row.iconName}
+      iconKind="group"
+      iconIsSecret={row.isSecret}
+      iconIsDocument={row.isDocument}
       onBack={onBack}
       favoriteAction={
         readOnly || onToggleFavorite === undefined ? undefined : (

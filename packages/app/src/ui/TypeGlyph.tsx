@@ -256,11 +256,15 @@ export function SearchGlyph() {
  * Library row, the group-detail member row, the sheet's group row).
  * Decorative only: the button's a11y label keeps saying what it does, and
  * the copied state swaps to the IcCheck beat (the desktop's own swap).
+ *
+ * UX Round 14 A1 (§154): the row-copy seats' glyph steps up to the
+ * family's large size (`large` — the TypeGlyph/BrandGlyph 20dp form) —
+ * the affordance reads prominent inside its unchanged 44dp box.
  */
-export function CopyGlyph() {
+export function CopyGlyph({ large }: { large?: boolean }) {
   return (
     <IcCopy
-      className="h-4 w-4 text-brand dark:text-brandNight"
+      className={`${large ? "h-5 w-5" : "h-4 w-4"} text-brand dark:text-brandNight`}
       accessibilityElementsHidden
     />
   );

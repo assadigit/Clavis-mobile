@@ -476,12 +476,15 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
   });
 
   it("§111.4: the material copy glyph replaces the COPY text affordances", () => {
-    expect(src("../ui/EntryRow.tsx")).toContain("<CopyGlyph />");
-    expect(src("../ui/EntryDetail.tsx")).toContain("<CopyGlyph />");
-    expect(src("../ui/QuickSheet.tsx")).toContain("<CopyGlyph />");
+    /* UX Round 14 A1 (§154): the three row-copy seats' glyphs stepped to
+     * the large form (<CopyGlyph large />) — the pin re-aimed in place,
+     * the §138 discipline (the superseded source pin follows the truth). */
+    expect(src("../ui/EntryRow.tsx")).toContain("<CopyGlyph large />");
+    expect(src("../ui/EntryDetail.tsx")).toContain("<CopyGlyph large />");
+    expect(src("../ui/QuickSheet.tsx")).toContain("<CopyGlyph large />");
     // The glyph itself is the two-page mark, in the brand pair.
     const glyphs = src("../ui/TypeGlyph.tsx");
-    expect(glyphs).toContain("export function CopyGlyph()");
+    expect(glyphs).toContain("export function CopyGlyph({ large }: { large?: boolean })");
   });
 
   it("§111.5: long-press row actions in the Library — the sheet's card reused, all four actions wired", () => {
