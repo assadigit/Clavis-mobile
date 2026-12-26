@@ -1,3 +1,15 @@
+## Session 2026-12-26 — the v0.40.0 release flight: UX Round 14's phone mirrors FLOWN (§156; the §154/§155 build's own release session; the desktop's flown v1.47.0 twin)
+
+**Goal (written before pushing):** fly the phone v0.40.0 flight per the D52/§129 ritual on the §154/§155 built tree — the five-place stamp 0.40.0/vc46/bn46, build-all.sh's aapt guards SAYING the pair, release-v0.40.0.yml armed with the v0.39.0 copy's push trigger retired the same push, the paste-ready notes, the six gates on the exact stamped tree, then the arming push → workflow → byte-verify → releases/latest ritual, then the ledger close at §156.
+
+**Status: LANDED AND RELEASED — v0.40.0/vc46/bn46 is live** (Release 497868821; the annotated tag v0.40.0, tag object 3a4126de8e2d135075030a354da61c1b656daa0e, at the arming commit 0d28f62; releases/latest → v0.40.0; the APK **30,782,145 bytes, sha256 59a3969db3e09bbb4ef73ff246402a9cbc66f340a08400a744344b35808e43bb** — byte-verified against GitHub's own asset digest on an independent re-download). The arming push AUTO-FIRED the workflow first try: **run 51869818004 ALL GREEN** (created 00:18:37Z, completed 00:27:20Z; the ritual's six gates + the prebuild + the §40 memory guards + the APK + the aapt/apksigner verification at versionCode 46/versionName 0.40.0, then the deploy: the annotated tag, the Release with the notes + the app-release.apk asset, releases/latest). The gates re-run green on the stamped tree locally BEFORE the push: typecheck ×4, vitest 780/780, ESLint, token lint, AA 34/34, check:version 0.40.0/46. **The trigger retirement, critical this lane:** the build session's ux14-driver pushes had re-fired the v0.39.0 workflow three times (runs 51845556823 success / 51846142059 cancelled / 51846455701 success — the idempotence held every completed firing, nothing moved); the v0.39.0 copy's push trigger retired at the arming push (workflow_dispatch-only, the §125/§129/§137 convention) — the arming push fired release-v0.40.0.yml ALONE, and no later code push can re-fire the v0.39.0 lane.
+
+**Known boundaries (honest):** the device-side eyeball (the pale shadow on a real screen, the pencil beside the revealed value, the note chip on a noting item, the folder chevron honesty in the tree) rides the release notes' minute-long checklist; the APK was NOT built locally (the runner's ritual built + verified it); the §147/§148/§149/§151 deferred mirrors stay queued on their own lanes.
+
+**Next session:** the owner's next round from their report.
+
+---
+
 ## Session 2026-12-25 (the build window) — UX Round 14's phone mirrors BUILT (§154/§155; the desktop's flown v1.47.0 twin; NO release this session — the release is its own session per the owner's working order)
 
 **Goal (written before pushing):** mirror the desktop's UX Round 14 (its spec docs/specs/ux-round-14.md — THE contract; its DECISIONS §175–§176) in the phone's own shapes per this repo's own audit-first convention: the audit → the spec → three build checkpoints (the shapes → the editors → the additive seats), each with the full gates + the pins + the VLM captures both themes + a push; the ledger close; NO version stamp, NO tag, NO release.
