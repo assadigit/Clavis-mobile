@@ -1,0 +1,82 @@
+# release-v0.41.0.yml — the phone's UX Round 15 mirror round (the desktop's
+# flown v1.48.0 twin, its DECISIONS §177): the four real mirrors of the
+# owner's j.png correction round — the avatar-as-trigger (the editor's own
+# tile IS the picker trigger; the §139 A10 switcher + its trigger row
+# retire), the un-bold check (N/A-checked — the phone's disclosure already
+# reads regular, pinned), the delete rule (every toast carries the close ✕ +
+# 5s; the folder delete joins the undo ring — DeleteCategory returns an
+# undoToken, the undo restores exactly; the purge seats stay close-only,
+# the recorded boundary), the emoji tofu probe (the PUA-baseline
+# measurement through RN's own text layout, per machine, honest fallback)
+# + both pickers' close ✕. The conductor, unchanged: checkout → bun → JDK
+# 21 → build-all.sh (six gates + prebuild + APK, guards say 0.41.0/47) →
+# create-release.py (the annotated tag + Release + APK asset) →
+# report-status.py. The arming push: this file's landing IS the trigger;
+# the v0.40.0 copy's push trigger retires the same push
+# (workflow_dispatch-only) — the §125/§129/§137 house convention.
+
+name: release-v0.41.0
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.41.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.41.0 \
+            --title "Clavis Mobile v0.41.0 — UX Round 15's phone mirrors: the avatar trigger, the delete rule, the tofu probe" \
+            --notes-file docs/releases/v0.41.0-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.41.0 — the UX Round 15 phone-mirror round (the desktop's flown v1.48.0 twin, its DECISIONS §177): the avatar-as-trigger — the editor's own header tile (the EntryTile chain: brand → lucide → emoji → the type glyph) IS the picker trigger, the §139 A10 segmented switcher + its trigger row retire (the desktop retired its Sticker trigger the same way), the one-mark invariant moving into the picker levels' commits; the un-bold check — the phone's visibility disclosure already renders regular (no base-button weight-medium to shed), N/A-checked and pinned; the delete rule — every toast carries a leading close ✕ (the shared quick.close word en+fa, injected per locale) at the 5s undo window (was 8s; the desktop shortened its own the same round), the folder delete joins the undo ring (DeleteCategory returns an undoToken — the VALUE-copy snapshot + the re-parented children + the unfiled entries; UndoDelete restores exactly; a re-created child keeps its own parent, a trashed entry is skipped), TreeList's deleteFolder rides the undo verb, the purge seats stay close-only (the recorded boundary — the trash WAS the undo), the vault delete keeps its §139 A7 confirm; the emoji tofu probe — each dataset emoji measured against the PUA baseline (\uE000, no font carries it) through RN's own text layout (EmojiProbeText, one hidden pass per mount; core/emojiProbe.ts's pure rule at the desktop's own 0.5px tolerance; a dead probe filters nothing — the honest fallback), the emptied tabs sweep, both pickers' trailing close ✕. Suite 798/798 (+18 pins: 17 uxRound15 + the TestDeleteCategoryUndoRestoresExactly store pin; 6 stale source pins re-aimed per the §138 discipline). The five N/A asks recorded with reasons in §157's map. One design language, both apps" \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
