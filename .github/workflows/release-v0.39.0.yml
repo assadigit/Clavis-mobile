@@ -16,14 +16,8 @@ name: release-v0.39.0
 
 on:
   workflow_dispatch:
-  push:
-    # §133: the plain scalar spelling — the §130/§131 archaeology in one
-    # line: the old copies carry the bracket-eaten list form (fail-open, the
-    # flights fired anyway); the §131 fix precedent is this plain spelling.
-    branches: main
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/release-v0.39.0.yml'
+  # RETIRED by the v0.40.0 lane (the §125/§129/§137 convention: each copy's
+  # push trigger fires once, at its own landing; the newest lane owns the push).
 
 permissions:
   contents: write

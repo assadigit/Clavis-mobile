@@ -6,4 +6,4 @@
  * `android.versionCode`/`ios.buildNumber` in app.config.ts, and the `vX.Y.Z`
  * git tag must all agree on release.
  */
-export const APP_VERSION = "0.39.0";
+export const APP_VERSION = "0.40.0";
