@@ -757,8 +757,10 @@ export function LibraryHome({
            * the two creates (§86: the vault must be able to GAIN content).
            * The 2026-12-26 artist commission (IL-01): the first-run
            * welcome gains the stately-key-in-vault HERO — the one
-           * large/high-DPI seat (160 px on the 1024 px master); the
-           * title, hint and the two creates are untouched below it. */
+           * large/high-DPI seat, the enlargement round's 2.75x step
+           * (160 → 440, viewport-capped; the corrected rendering) on the
+           * 1024 px master; the title, hint and the two creates are
+           * untouched below it. */
           <View className="flex-1 items-center justify-center gap-4">
             <EmptyHeroIllustration />
             <Text

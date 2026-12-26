@@ -1,3 +1,15 @@
+## Session 2026-12-26 (the same day, follow-up) — THE EMPTY-STATE UPGRADE ON THE PHONE: 2.75x enlargement + the two replacement artworks (the desktop's §181 twin lane)
+
+**Goal (per the desktop's AGENTS discipline):** the owner's follow-up directives — (1) the empty-state illustrations are too small and must sit 2.5-3x larger, (2) the right panel gains its own no-selection artwork (the pack's hero — DESKTOP-ONLY, the phone has no detail column), (3) the uploaded update pack's instructions (the corrected vault, the premium glass keys) — both apps, this lane the phone's.
+
+**Status: DONE AND RELEASED — v0.43.0/vc49/bn49 flew the same day (release-v0.43.0.yml armed; DECISIONS §161's ledger close; the desktop's v1.50.0 twin its own repo the same day).** The build: every seat 2.75x larger (the tab empties + the searched no-results 96 → 264 px; the quick sheet's pair 72 → 198 px; the welcome hero 160 → 440 px viewport-capped at width-32 — the honest physical ceiling on narrow screens, §161); the corrected vault rides the welcome hero, the premium glass two-keys the shared art (the phone's future seat); the set switches to the 1024 px masters (the retired 384s delete — the enlarged seats at 2-3x DPI pass the 384 ceiling, §159's own clause fired). Theme STATE (useColorScheme), no treatments, decorative a11y, the seats' words/layout — the §159 contract unchanged. Verified: 12 in-situ harness captures both themes at a 390x844 viewport (VLM-passed); the artwork's multi-hue gate is the desktop's §181 record (the same PNG bytes). Gates: typecheck x4, vitest 798/798, ESLint, token lint, AA 34/34, the D52 guard green pre-push.
+
+**Known boundaries (honest):** the right-panel hero is desktop-only (no phone equivalent — recorded); the human device smoke test is the owner's; the desktop's §181 carries the two-hue honest finds.
+
+**Next session:** the owner's device checklist (the hero against their own screen, the three tab empties, the quick sheet's pair, both themes).
+
+---
+
 ## Session 2026-12-26 (wrap-up) — THE ILLUSTRATION COMMISSION FLOWN ON THE PHONE: v0.42.0/vc48/bn48 — both apps verified, everything pushed and released
 
 **Goal:** the owner's directive — check the whole spec is done for BOTH apps (the phone and the desktop), make sure everything is pushed, committed, deployed, released; verify nothing remains.

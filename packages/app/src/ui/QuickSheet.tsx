@@ -408,9 +408,10 @@ export function QuickSheet({
                 noData ? (
                   /* The 2026-12-26 artist commission (IL-01): the
                    * nothing-yet state gains the vault art — the sheet's
-                   * constrained seat rides the 384 px render at 72 px. */
+                   * constrained seat rides the 2.75x step (72 → 198 px,
+                   * the enlargement round) on the 1024 px master. */
                   <View className="items-center gap-1 px-6 py-10">
-                    <EmptyIllustration name="all" px={72} />
+                    <EmptyIllustration name="all" px={198} />
                     <Text className="text-base text-center text-ink dark:text-ink-night">
                       {t.quick.emptyNothingYet}
                     </Text>
@@ -420,9 +421,9 @@ export function QuickSheet({
                   </View>
                 ) : (
                   /* IL-07: the not-found state gains the honest
-                   * magnifier at the same constrained size. */
+                   * magnifier at the same constrained 2.75x step. */
                   <View className="items-center justify-center gap-1 px-6 py-10">
-                    <EmptyIllustration name="search" px={72} />
+                    <EmptyIllustration name="search" px={198} />
                     <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
                       {t.quick.emptyNotFound}
                     </Text>

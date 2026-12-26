@@ -1,0 +1,87 @@
+# release-v0.43.0.yml — the phone's empty-state upgrade round (the
+# desktop's flown v1.50.0 twin, its DECISIONS §181; this lane's record is
+# §161): the owner's ggg.png/hhh.png follow-up — every empty-state
+# illustration 2.75x larger (the 2.5-3x directive's mid-range: the tab
+# empties + the searched no-results 96→264px; the quick sheet's pair
+# 72→198px; the firstRun welcome hero 160→440px where the screen allows,
+# viewport-capped at width-32 — the honest physical ceiling on narrow
+# screens); the corrected vault rides the welcome hero, the premium glass
+# two-keys the shared art (the phone's future seat); the set switches to
+# the 1024px masters (the enlarged seats at 2-3x DPI pass the 384
+# renders' ceiling — §159's "future large seat" clause fired, the
+# retired 384s delete); the pack's right-panel no-selection hero is
+# DESKTOP-ONLY (the phone has no detail column — the recorded boundary);
+# useColorScheme picks the variant — the theme STATE, never a surface
+# sniff; resizeMode contain, transparent, no tint/filter; decorative
+# a11y. The conductor, unchanged: checkout → bun → JDK 21 → build-all.sh
+# (six gates + prebuild + APK, guards SAY 0.43.0/49) → create-release.py
+# (the annotated tag + Release + APK asset) → report-status.py. The
+# arming push: this file's landing IS the trigger; the v0.42.0 copy's
+# push trigger retires the same push (workflow_dispatch-only) — the
+# §125/§129/§137 house convention.
+
+name: release-v0.43.0
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.43.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.43.0 \
+            --title "Clavis Mobile v0.43.0 — the empty-state upgrade: 2.75x larger art, the corrected artworks" \
+            --notes-file docs/releases/v0.43.0-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.43.0 — the empty-state upgrade round (the desktop's §181 twin, flown v1.50.0; this lane's record §161): every empty-state illustration 2.75x larger (the owner's 2.5-3x directive's mid-range — the tab empties + the searched no-results 96→264px, the quick sheet's pair 72→198px, the firstRun welcome hero 160→440px viewport-capped at width-32); the corrected vault rides the welcome hero, the premium glass two-keys the shared art; the set switches to the 1024px masters (the enlarged seats at 2-3x DPI pass the 384 renders' ceiling, §159's own clause fired, the retired 384s delete); the pack's right-panel no-selection hero is desktop-only (no phone detail column — the recorded boundary); useColorScheme picks the light/dark variant — the theme STATE, never a surface sniff; resizeMode contain, transparent, no tint/filter; decorative a11y; the seats' words/layout untouched. Suite 798/798 on the round's tree; the six gates + the D52 five-place stamp 0.43.0/49 verified on the exact stamped tree. One design language, both apps" \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
