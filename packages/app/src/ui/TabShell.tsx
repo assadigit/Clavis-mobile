@@ -63,15 +63,15 @@ import { QuickSheet } from "./QuickSheet";
 import { RecentView } from "./RecentView";
 import { SettingsScreen } from "./SettingsScreen";
 import { SharedView } from "./SharedView";
-import { Toast, useToast } from "./Toast";
+import { setToastCloseLabel, Toast, useToast } from "./Toast";
 import { TrashView } from "./TrashView";
 import { VaultSwitcher } from "./VaultSwitcher";
 import { IcHistory, IcHome, IcLayers, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
 import { useStrings } from "../strings";
 
-/** §5.7: the delete toast's Undo window (8 s, desktop parity). */
-const UNDO_MS = 8000;
+/** §5.7 → UX Round 15 (§157, the desktop j.png delete rule): the Undo window is 5 s (was 8 s — the desktop shortened its own the same round: the shorter beat is the undo-snackbar convention, and the toast now carries a close ✕). */
+const UNDO_MS = 5000;
 
 /** The tabs (the library-UX round's Home / Favorites / Settings / Recent +
  *  the W5 Shared tab, §127 row 1 — the desktop sidebar's fifth surface,
@@ -199,6 +199,15 @@ export function TabShell({
    * both open it). */
   const [vaultSwitcherOpen, setVaultSwitcherOpen] = useState(false);
   const { toast, show, dismiss } = useToast();
+
+  /* UX Round 15 (§157): the toast's own close ✕ speaks the shared Close
+   *  word in the live locale (the Toast module takes it once per locale
+   *  change — its own injection seam, so it never imports the strings).
+   *  The TabShell owns the surface every delete toast rides; the label
+   *  it sets here is the one every Toast instance reads. */
+  useEffect(() => {
+    setToastCloseLabel(t.quick.close);
+  }, [t]);
 
   /* The model follows the session (App re-render = a new getModel). */
   useEffect(() => {

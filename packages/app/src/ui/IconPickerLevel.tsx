@@ -22,6 +22,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import { IcX } from "./icons";
 import { useStrings } from "../strings";
 import { ICON_CATEGORIES } from "./icon-pack";
 import { BRAND_CATEGORIES, BRAND_LOOKUP, brandSearch, resolveBrandIcon } from "./brand-pack";
@@ -82,14 +83,33 @@ export function IconPickerLevel({
 
   return (
     <View className="flex-1" accessibilityLabel={t.iconPicker.pickerAria}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.iconPicker.title}
-        onPress={onBack}
-        className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
-      >
-        <Text className="text-base font-medium text-brand">‹ {t.iconPicker.title}</Text>
-      </Pressable>
+      <View className="flex-row items-center gap-1">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.iconPicker.title}
+          onPress={onBack}
+          className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+        >
+          <Text className="text-base font-medium text-brand">‹ {t.iconPicker.title}</Text>
+        </Pressable>
+        {/* UX Round 15 (§157, the owner's j.png ask): the level's trailing
+         * close ✕ — the visible icon affordance for the same
+         * back-without-commit the Back row carries (the phone's pickers
+         * are in-sheet LEVELS; ✕ = the level's own dismiss). The shared
+         * Close word rides its a11y label (quick.close, en+fa — no new
+         * string). */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.quick.close}
+          onPress={onBack}
+          className="ml-auto h-11 w-11 items-center justify-center rounded-lg active:opacity-80"
+        >
+          <IcX
+            className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+            accessibilityElementsHidden
+          />
+        </Pressable>
+      </View>
 
       {/* the clear row — back to the emoji (§88) / the type glyph */}
       <Pressable

@@ -28,8 +28,8 @@ import { useStrings } from "../strings";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
 const COPIED_FEEDBACK_MS = 1400;
-/** §5.7: the delete toast's Undo window (8 s, desktop parity). */
-const UNDO_MS = 8000;
+/** §5.7 → UX Round 15 (§157, the desktop j.png delete rule): the Undo window is 5 s (was 8 s — the desktop shortened its own the same round: the shorter beat is the undo-snackbar convention, and the toast now carries a close ✕). */
+const UNDO_MS = 5000;
 
 /* ── the grouping (pure — the day math, local midnight boundaries) ────── */
 

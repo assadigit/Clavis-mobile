@@ -968,6 +968,102 @@ describe("store", () => {
     }
   });
 
+  // UX Round 15 (§157, the desktop's j.png delete rule mirror): the
+  // category delete joins the undo ring — the folder restores EXACTLY
+  // (itself, its re-parented children, its unfiled entries), the
+  // desktop's own restore-exactly contract pinned the same way its
+  // ux-round15 Go test pins it.
+  it("TestDeleteCategoryUndoRestoresExactly", () => {
+    const f = newFixture();
+    const topR = f.s.CreateCategory("Projects", null);
+    if (!topR.ok) {
+      throw new Error(topR.error);
+    }
+    const top = topR.category;
+    const victimR = f.s.CreateCategory("Client work", top.id);
+    if (!victimR.ok) {
+      throw new Error(victimR.error);
+    }
+    const victim = victimR.category;
+    const subR = f.s.CreateCategory("Hibana", victim.id);
+    if (!subR.ok) {
+      throw new Error(subR.error);
+    }
+    const sub = subR.category;
+
+    const it = mustItem(f.s, "i-in-victim", "v");
+    const upIt = f.s.UpdateItem(it.id, { categoryId: victim.id });
+    if (!upIt.ok) {
+      throw new Error(`UpdateItem: ${upIt.error}`);
+    }
+    const g = mustGroup(f.s, "G", []);
+    const upG = f.s.UpdateGroup(g.id, { categoryId: victim.id });
+    if (!upG.ok) {
+      throw new Error(`UpdateGroup: ${upG.error}`);
+    }
+
+    const del = f.s.DeleteCategory(victim.id);
+    if (!del.ok) {
+      throw new Error(`DeleteCategory: ${del.error}`);
+    }
+    const token = del.token;
+    let st = f.s.State();
+    expect(st.data.categories.some((c) => c.id === victim.id), "deleted folder must be gone").toBe(false);
+    expect(parentOf(f.s, sub.id), "the subfolder lifts to the victim's parent").toBe(top.id);
+    for (const i of st.data.items) {
+      if (i.id === it.id) {
+        expect(i.categoryId, "the victim's items become unfiled").toBeNull();
+      }
+    }
+    for (const gg of st.data.groups) {
+      if (gg.id === g.id) {
+        expect(gg.categoryId, "the victim's groups become unfiled").toBeNull();
+      }
+    }
+
+    // Undo restores exactly: the folder, the re-parented child, the
+    // unfiled item AND group all come back to their original homes.
+    const undo = f.s.UndoDelete(token);
+    if (!undo.ok) {
+      throw new Error(`UndoDelete: ${undo.error}`);
+    }
+    st = f.s.State();
+    expect(st.data.categories.some((c) => c.id === victim.id), "undo restores the folder itself").toBe(true);
+    expect(parentOf(f.s, sub.id), "undo re-files the re-parented child under the restored folder").toBe(victim.id);
+    for (const i of st.data.items) {
+      if (i.id === it.id) {
+        expect(i.categoryId, "undo re-files the unfiled item").toBe(victim.id);
+      }
+    }
+    for (const gg of st.data.groups) {
+      if (gg.id === g.id) {
+        expect(gg.categoryId, "undo re-files the unfiled group").toBe(victim.id);
+      }
+    }
+
+    // A deleted-again entry is skipped (its own trash rules own it): the
+    // folder's unfiled entry going to trash between delete and undo does
+    // not resurrect it INTO the folder.
+    const del2 = f.s.DeleteCategory(victim.id);
+    if (!del2.ok) {
+      throw new Error(`DeleteCategory 2: ${del2.error}`);
+    }
+    const softDel = f.s.DeleteEntry(KindItem, it.id);
+    if (!softDel.ok) {
+      throw new Error(`DeleteEntry: ${softDel.error}`);
+    }
+    const undo2 = f.s.UndoDelete(del2.token);
+    if (!undo2.ok) {
+      throw new Error(`UndoDelete 2: ${undo2.error}`);
+    }
+    st = f.s.State();
+    for (const i of st.data.items) {
+      if (i.id === it.id) {
+        expect(i.deletedAt !== null, "a trashed entry is not resurrected by the folder's undo").toBe(true);
+      }
+    }
+  });
+
   it("TestNormalizeCategoryTreeSanitization", () => {
     // Dangling parent, self-parent, and a 2-cycle all drop to top level.
     const raw: Record<string, unknown> = {

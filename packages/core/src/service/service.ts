@@ -884,11 +884,14 @@ export class Service {
         return this.done(null);
       }
       case "deleteCategory": {
+        /* UX Round 15 (§157, the desktop's j.png delete rule mirror): the
+         *  folder delete carries an undoToken like deleteEntry's — every
+         *  deletion carries an UNDO where a verb exists. */
         const r = this.store.DeleteCategory(getStr(p, "id"));
         if (!r.ok) {
           return FailErr(r.error);
         }
-        return this.done(null);
+        return this.done({ undoToken: r.token });
       }
       case "openUrl": {
         // A revealed item value that is a link (§40 nice-to-have: URLs

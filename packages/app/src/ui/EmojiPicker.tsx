@@ -11,14 +11,29 @@
  * hands the picked emoji back, and the carrier geometry (§87) stays the
  * editor's own.
  *
+ * UX Round 15 (§157, the desktop's j.png tofu find, mirrored): the
+ * dataset's Unicode 15.1 codepoints the device's emoji font cannot
+ * render draw as tofu boxes — a glyph probe filters them per machine
+ * (EmojiProbeText measures each candidate against the PUA baseline
+ * through RN's own text layout; the pure rule lives in
+ * core/emojiProbe.ts). The filter runs ONCE per mount over the whole
+ * dataset (one layout pass, not per cell); until the answer lands the
+ * dataset stands unfiltered — a probe that cannot measure filters
+ * nothing (the honest fallback, the desktop's own discipline). The same
+ * round adds the header's trailing close ✕ (the owner's ask — the Back
+ * row keeps its own verb; the ✕ is the visible icon affordance).
+ *
  * §81 discipline: accessibilityRole button only; every cell is labeled
  * with its emoji's dataset name. Tokens only.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { EmojiProbeText } from "./EmojiProbeText";
+import { IcX } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import { filterSupported } from "../core/emojiProbe";
 import dataByGroup from "unicode-emoji-json/data-by-group.json";
 import { useStrings } from "../strings";
 
@@ -57,23 +72,70 @@ export function EmojiPickerLevel({
   const t = useStrings();
 
   const [tab, setTab] = useState(0);
+  /* UX Round 15 (§157): the tofu probe's answer — the set of dataset
+   * emoji THIS device renders (null = the probe has not answered; the
+   * dataset stands unfiltered until it does, and an empty probe answer
+   * that means "measured, none missing" filters nothing either way —
+   * the honest per-machine answer). */
+  const [supported, setSupported] = useState<ReadonlySet<string> | null>(null);
+  const allEmojis = useMemo(() => CATEGORIES.flatMap((c) => c.emojis.map((e) => e.emoji)), []);
   /* §89: the measured top-pin — a sparse category (few emojis) must pin
    * to the top of the picker body, same rule as every scroller. */
   const top = useTopAlignedScroll();
-  const category = CATEGORIES[tab] ?? CATEGORIES[0]!;
+
+  /* The probe runs ONCE per mount over the whole dataset (one layout
+   * pass, never per cell / per tab switch). */
+  useEffect(() => {
+    setSupported(null);
+  }, []);
+
+  const category = useMemo(() => {
+    const base = CATEGORIES[tab] ?? CATEGORIES[0]!;
+    if (supported === null) {
+      return base;
+    }
+    const emojis = base.emojis.filter((e) => supported.has(e.emoji));
+    return { name: base.name, emojis };
+  }, [tab, supported]);
 
   const cells = useMemo(() => category.emojis, [category]);
 
   return (
     <View className="flex-1">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.emojiPicker.title}
-        onPress={onBack}
-        className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
-      >
-        <Text className="text-base font-medium text-brand">‹ {t.emojiPicker.title}</Text>
-      </Pressable>
+      {/* UX Round 15 (§157): the probe's measuring row — hidden, one
+       * layout pass, the PUA baseline + every dataset emoji. */}
+      <EmojiProbeText
+        candidates={allEmojis}
+        onResult={(tofuWidth, widths) => setSupported(filterSupported(tofuWidth, widths))}
+      />
+
+      <View className="flex-row items-center gap-1">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.emojiPicker.title}
+          onPress={onBack}
+          className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+        >
+          <Text className="text-base font-medium text-brand">‹ {t.emojiPicker.title}</Text>
+        </Pressable>
+        {/* UX Round 15 (§157, the owner's j.png ask): the level's trailing
+         * close ✕ — the visible icon affordance for the same
+         * back-without-commit the Back row carries (the phone's pickers
+         * are in-sheet LEVELS; ✕ = the level's own dismiss). The shared
+         * Close word rides its a11y label (quick.close, en+fa — no new
+         * string). */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.quick.close}
+          onPress={onBack}
+          className="ml-auto h-11 w-11 items-center justify-center rounded-lg active:opacity-80"
+        >
+          <IcX
+            className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+            accessibilityElementsHidden
+          />
+        </Pressable>
+      </View>
 
       {/* the "No icon" row — back to the entry-type glyph */}
       <Pressable
@@ -100,7 +162,10 @@ export function EmojiPickerLevel({
       </Pressable>
 
       {/* the category tabs — Android's own categories, fixed-height pills
-       *  (§86's chip rules: a set height beats any cross-axis stretch). */}
+       *  (§86's chip rules: a set height beats any cross-axis stretch).
+       *  UX Round 15 (§157): a probe-emptied category drops its tab too
+       *  (the desktop's empty-group sweep — no tab whose grid is all
+       *  tofu); unprobed, every tab stands. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -109,6 +174,10 @@ export function EmojiPickerLevel({
       >
         {CATEGORIES.map((c, index) => {
           const active = index === tab;
+          const emptied = supported !== null && !c.emojis.some((e) => supported.has(e.emoji));
+          if (emptied) {
+            return null;
+          }
           return (
             <Pressable
               key={c.name}

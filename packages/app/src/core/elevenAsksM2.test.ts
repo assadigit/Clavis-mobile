@@ -105,25 +105,23 @@ describe("§139 M2 — A5 the copy/share glyphs", () => {
   });
 });
 
-describe("§139 M2 — A10 the icon/emoji switcher (one mark per entry)", () => {
+describe("§139 M2 — A10 the icon/emoji switcher (one mark per entry) → UX Round 15 re-aim: the avatar tile is the trigger", () => {
   const sheet = src("../ui/EditorSheet.tsx");
 
-  it("the segmented pair rides the §127 radio idiom with the two side labels", () => {
-    expect(sheet).toContain("iconKindIcon");
-    expect(sheet).toContain("iconKindEmoji");
-    expect(sheet).toContain('accessibilityState={{ selected: iconMode === opt.mode }}');
+  it("the avatar tile replaces the retired segmented pair (the §139 A10 radio seats died with the round-15 move)", () => {
+    /* UX Round 15 (§157): the desktop retired its separate Sticker
+     * trigger — the avatar tile IS the picker trigger. The phone's §139
+     * A10 segmented Icon|Emoji switcher (the one-mark rule's own seat)
+     * retired with the move; the ONE-MARK invariant survives through the
+     * picker levels' commits (the re-aimed pin below). */
+    expect(sheet).toContain("<EntryTile\n                kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
+    expect(sheet).not.toContain("iconKindIcon");
+    expect(sheet).not.toContain('accessibilityState={{ selected: iconMode === opt.mode }}');
   });
 
-  it("the mutual exclusion: picking Icon clears the emoji, picking Emoji clears the iconName", () => {
-    expect(sheet).toContain('if (opt.mode === "icon") {\n                                setIcon("");');
-    expect(sheet).toContain("setIconName(\"\");");
-    // The two clears ride the same onPress (the switch verb).
-    const switchBlock = sheet.slice(
-      sheet.indexOf("setIconMode(opt.mode);"),
-      sheet.indexOf("className={`min-h-11 flex-1 flex-row items-center justify-center"),
-    );
-    expect(switchBlock).toContain('setIcon("")');
-    expect(switchBlock).toContain('setIconName("")');
+  it("the mutual exclusion rides the picker levels' commits (an icon pick clears the emoji; an emoji pick clears the iconName)", () => {
+    expect(sheet).toContain("onPick={(name) => {\n              setIconName(name);\n              setIcon(\"\");");
+    expect(sheet).toContain("onPick={(emoji) => {\n              setIcon(emoji);\n              setIconName(\"\");");
   });
 
   it("the seed invariant: a both-marks item edits to its iconName side (the emoji seeds empty)", () => {
@@ -136,27 +134,21 @@ describe("§139 M2 — A10 the icon/emoji switcher (one mark per entry)", () => 
     expect(sheet).toContain('(restoreDraft?.iconName ?? initial.iconName) !== "" ? "icon" : "emoji"');
   });
 
-  it("the level routing: ONE trigger opens the ACTIVE side's picker only", () => {
+  it("the level routing: the AVATAR TILE opens the ACTIVE side's picker only", () => {
     expect(sheet).toContain(
-      'iconMode === "icon" ? setIconNamePickerOpen(true) : setIconPickerOpen(true)',
+      "if (iconMode === \"icon\") {\n                  setIconNamePickerOpen(true);\n                } else {\n                  setIconPickerOpen(true);\n                }",
     );
     expect(sheet).toContain(
-      'iconMode === "icon" ? t.iconPicker.pickTitle : t.editorFields.iconTriggerEmoji',
+      "iconMode === \"icon\"\n                    ? t.iconPicker.pickTitle\n                    : t.editorFields.iconTriggerEmoji",
     );
   });
 
-  it("the trigger renders the ACTIVE side's value (icon glyph or emoji)", () => {
-    expect(sheet).toContain("const Mark = resolveIconGlyph(iconName);");
-    expect(sheet).toContain('<Text className="text-xl">{icon}</Text>');
-    expect(sheet).toContain("{t.editorFields.iconChangeHint}");
+  it("the tile renders the ACTIVE side's mark (the EntryTile chain — icon or emoji)", () => {
+    expect(sheet).toContain("large\n                icon={icon}\n                iconName={iconName}");
   });
 
-  it("the switcher's strings land en + fa", () => {
-    expect(appStringsFor("en").editorFields.iconKindIcon).toBe("Icon");
-    expect(appStringsFor("en").editorFields.iconKindEmoji).toBe("Emoji");
+  it("the trigger's strings land en + fa (the a11y pair survives the seat move)", () => {
     expect(appStringsFor("en").editorFields.iconTriggerEmoji).toBe("Pick an emoji");
-    expect(appStringsFor("fa").editorFields.iconKindIcon).toBe("نماد");
-    expect(appStringsFor("fa").editorFields.iconKindEmoji).toBe("ایموجی");
     expect(appStringsFor("fa").editorFields.iconTriggerEmoji).toBe("انتخاب ایموجی");
   });
 });

@@ -181,14 +181,19 @@ describe("§135 the editor seam (the draft + every save path)", () => {
     expect(nameSpreads).toBe(iconSpreads);
   });
 
-  it("the lucide side rides the §139 A10 switcher — one trigger, its label naming the ACTIVE side", () => {
+  it("the lucide side rides the avatar tile (the UX Round 15 re-aim) — the tile's label names the ACTIVE side", () => {
     const sheet = src("packages/app/src/ui/EditorSheet.tsx");
     /* §139 A10 superseded the §135 two-trigger discipline (two colliding
-     * icon-only rows): the segmented Icon|Emoji switcher carries ONE
-     * trigger whose a11y label flips with the side — the icon side keeps
-     * the pickTitle voice, the emoji side its own twin (iconTriggerEmoji),
-     * so the labels still never collide for screen readers. */
-    expect(sheet).toContain("iconMode === \"icon\" ? t.iconPicker.pickTitle : t.editorFields.iconTriggerEmoji");
+     * icon-only rows): ONE trigger whose a11y label flips with the side —
+     * the icon side keeps the pickTitle voice, the emoji side its own twin
+     * (iconTriggerEmoji), so the labels still never collide for screen
+     * readers. UX Round 15 (§157, the desktop's j.png mirror): the trigger
+     * seat moved from the §139 switcher's row to the editor's own header
+     * avatar tile (the desktop retired its Sticker trigger the same way);
+     * the label rule carries over VERBATIM. */
+    expect(sheet).toContain(
+      "iconMode === \"icon\"\n                    ? t.iconPicker.pickTitle\n                    : t.editorFields.iconTriggerEmoji",
+    );
     expect(sheet).toContain("setIconNamePickerOpen(true)");
   });
 });

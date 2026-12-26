@@ -2,8 +2,8 @@
  * The toast surface (§5.4's voice), extracted for reuse (§112, Roadmap
  * Phase 2): the Library home, the tab shell, and the Trash view all show
  * transient feedback — one sentence, and (deletes) an Undo action — with
- * the same hold (2.5 s) and the same dismissal. The component moved here
- * from LibraryHome.tsx unchanged; useToast is the same state + timer the
+ * the same hold and the same dismissal. The component moved here from
+ * LibraryHome.tsx unchanged; useToast is the same state + timer the
  * Library used to carry inline.
  *
  * Surfaces compose their own action toasts (the §5.7 Undo pattern) through
@@ -14,13 +14,21 @@
  * color — the in-app confirmation the owner asked for (never only the OS
  * clipboard hint).
  *
+ * UX Round 15 (§157, the desktop's j.png delete rule mirror): every
+ * toast carries a leading close ✕ — the desktop's own ask (the toast
+ * could not be dismissed before it timed out). The ✕ rides the shared
+ * Close word as its a11y label (quick.close, en+fa — no new string), a
+ * compact icon-only affordance (the toast is a two-line surface — the
+ * 44dp floor rule would read as a THIRD column on it; the ✕ keeps the
+ * family's token idiom at the toast's own compact rhythm).
+ *
  * §81 discipline: alert role only. Tokens only.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
-import { IcCheck } from "./icons";
+import { IcCheck, IcX } from "./icons";
 
 /** The toast hold (desktop toast voice, §5.4 — 2.5 s on a phone). */
 const TOAST_MS = 2500;
@@ -36,6 +44,19 @@ export interface ToastState {
   readonly duration: number;
 }
 
+/** The close ✕'s a11y label — set once by the surface that owns the toast
+ *  (the app's own shared Close word; injected so this module never imports
+ *  the strings seam). */
+let toastCloseLabel = "Close";
+
+/** UX Round 15: the shared Close word for the toast's own ✕ — every
+ *  surface calls this once (the app's boot already wires the strings'
+ *  locale; a surface that never set it keeps the English word — the
+ *  honest fallback, never a crash). */
+export function setToastCloseLabel(label: string): void {
+  toastCloseLabel = label;
+}
+
 /** The transient copy/delete feedback (§5.4's toast voice, bottom-anchored;
  *  deletes carry §5.7's Undo action). */
 export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismiss: () => void }) {
@@ -48,6 +69,19 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
         accessibilityRole="alert"
         className="flex-row items-center gap-3 rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
       >
+        {/* UX Round 15: the close ✕ — dismisses the toast on tap (the
+         *  desktop's own ask: no deletion toast should outlive its welcome). */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={toastCloseLabel}
+          onPress={onDismiss}
+          className="h-9 w-9 items-center justify-center rounded-lg active:opacity-80"
+        >
+          <IcX
+            className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+            accessibilityElementsHidden
+          />
+        </Pressable>
         {toast.check === true ? (
           <IcCheck
             className="h-4 w-4 text-success dark:text-success-night"

@@ -242,14 +242,21 @@ describe("brand round — the chain at ALL THREE seats (source pins)", () => {
     expect(typeGlyph).toContain("bg-well dark:bg-well-night");
   });
 
-  it("the editor's icon trigger: BrandGlyph + the LABEL — the raw-slug text is dead (the Round-12 trap, pinned per seat)", () => {
+  it("the editor's avatar tile renders the chain through EntryTile (the Round-15 re-aim: the trigger row died, the tile carries the preview)", () => {
     const sheet = src("packages/app/src/ui/EditorSheet.tsx");
-    expect(sheet).toContain("const brandSlug = resolveBrandIcon(iconName);");
-    expect(sheet).toContain("<BrandGlyph slug={brandSlug} large />");
-    expect(sheet).toContain("BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug");
-    // The muted raw-name branch still exists for LUCIDE stray names (the
-    // pre-brand behavior) — but a brand value never reaches it.
-    expect(sheet).toContain('{iconName !== "" ? iconName : t.iconPicker.searchPlaceholder}');
+    /* UX Round 15 (§157): the retired §139 A10 trigger row carried the
+     * BrandGlyph + LABEL inline preview; the editor's own header tile
+     * (EntryTile, the avatar-as-trigger) now carries the same chain —
+     * the BRAND branch renders inside EntryTile itself (TypeGlyph's own
+     * seat, pinned above), so the editor's proof is the TILE + the
+     * icon/iconName props feeding it (never a raw-slug text — the
+     * Round-12 trap stays dead at this seat). */
+    expect(sheet).toContain("<EntryTile\n                kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
+    expect(sheet).toContain("large\n                icon={icon}\n                iconName={iconName}");
+    // the raw-slug text seat is gone from the editor entirely (no
+    // inline chain copy to drift — the tile owns it).
+    expect(sheet).not.toContain("BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug");
+    expect(sheet).not.toContain('{iconName !== "" ? iconName : t.iconPicker.searchPlaceholder}');
   });
 
   it("the picker's cells: BrandGlyph with the LABEL as the a11y name (never the slug)", () => {

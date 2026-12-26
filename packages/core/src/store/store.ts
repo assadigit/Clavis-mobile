@@ -92,6 +92,7 @@ import {
   type State,
   type VaultData,
   KindItem,
+  KindGroup,
   ManualKeep,
   NewerVersionMessage,
   NowISO,
@@ -436,12 +437,31 @@ interface Membership {
 
 /** One undo ring record (store.go:186): a full snapshot of the deleted
  *  entry (value included — RAM only, never serialized to the UI beyond the
- *  opaque token) plus, for items, where it sat in each live group. */
+ *  opaque token) plus, for items, where it sat in each live group.
+ *  UX Round 15 (§157, the desktop's j.png delete rule mirror): the
+ *  CATEGORY branch — the deleted folder's own snapshot plus the collateral
+ *  the delete moved (the re-parented children, the unfiled entries), so the
+ *  folder delete restores exactly on UndoDelete (the desktop's Go round
+ *  extended its ring the same way). */
 interface UndoRecord {
   kind: EntryKind;
   item?: Item;
   group?: Group;
   memberships: Membership[];
+  /** The category branch: the deleted folder's own snapshot. */
+  category?: Category;
+  /** The subfolders that were re-parented up (undo re-files them under the
+   *  restored folder). */
+  catChildIDs?: string[];
+  /** The items/groups that were unfiled (undo re-files them). */
+  catEntries?: CatEntryMove[];
+}
+
+/** One unfiled entry of a deleted category (its kind + id, so undo can
+ *  re-file it). UX Round 15. */
+interface CatEntryMove {
+  kind: EntryKind;
+  id: string;
 }
 
 /* ─────────────────────────────── the Store ─────────────────────────────── */
@@ -1768,6 +1788,35 @@ export class Store {
           g.itemIds.splice(at, 0, saved.id);
         }
       }
+    } else if (rec.category !== undefined && rec.catEntries !== undefined && rec.catChildIDs !== undefined) {
+      /* UX Round 15 (§157, the desktop's j.png mirror): the folder
+       * restores exactly — itself, its re-parented children, its unfiled
+       * entries. A child re-created meanwhile keeps its own parent
+       * (never force-filed); a deleted entry is skipped (its own trash
+       * rules own it — the desktop's own restore rules, mirrored). */
+      const saved: Category = { ...rec.category };
+      if (this.categoryByID(saved.id) === undefined) {
+        this.data.categories.push(saved);
+      }
+      for (const childID of rec.catChildIDs) {
+        const c = this.categoryByID(childID);
+        if (c !== undefined && c.parentId != null && c.parentId !== saved.id) {
+          c.parentId = saved.id;
+        }
+      }
+      for (const m of rec.catEntries) {
+        if (m.kind === KindItem) {
+          const it = this.findItem(m.id);
+          if (it !== undefined && it.deletedAt === null) {
+            it.categoryId = saved.id;
+          }
+        } else {
+          const g = this.findGroup(m.id);
+          if (g !== undefined && g.deletedAt === null) {
+            g.categoryId = saved.id;
+          }
+        }
+      }
     } else {
       const saved: Group = { ...rec.group!, deletedAt: null };
       const idx = this.groupIndex(saved.id);
@@ -1784,6 +1833,8 @@ export class Store {
     // v1.4.1: undo is an intentional un-delete — forget the tombstone.
     if (rec.kind === KindItem) {
       removeTombLocked(this, rec.item!.id);
+    } else if (rec.category !== undefined) {
+      // The category branch keeps no tombstone (nothing to forget).
     } else {
       removeTombLocked(this, rec.group!.id);
     }
@@ -2288,8 +2339,20 @@ export class Store {
    * subcategories one level up — to the deleted category's own parent, or
    * the top level. No subcategory is ever deleted by side effect
    * (store.go:1747).
+   *
+   * UX Round 15 (§157, the desktop's j.png delete rule mirror — every
+   * deletion carries an UNDO): the category delete joins the undo ring.
+   * The snapshot is a VALUE copy — the filtering below reuses the
+   * categories slice's backing array in place (cats is built over the same
+   * elements), so holding the victim by reference would see it overwritten
+   * by the survivors' shifts (the desktop's own Go find, mirrored before
+   * it could bite here); the collateral lists (CatChildIDs + CatEntries)
+   * record the moves so UndoDelete restores exactly — itself, its
+   * re-parented children, its unfiled entries. A category record keeps no
+   * tombstone (the desktop's store.go:1705 note — the phone's
+   * DeleteCategory has never carried one either).
    */
-  DeleteCategory(id: string): OkResult {
+  DeleteCategory(id: string): TokenResult {
     const werr = this.assertWritable();
     if (werr !== null) {
       return { ok: false, error: werr };
@@ -2298,6 +2361,36 @@ export class Store {
     if (victim === undefined) {
       return { ok: false, error: notFound("Category", id) };
     }
+    const token = this.newID();
+    const snapshot: Category = { ...victim };
+    const childIDs: string[] = [];
+    for (const c of this.data.categories) {
+      if (c.parentId != null && c.parentId === id) {
+        childIDs.push(c.id);
+      }
+    }
+    const entries: CatEntryMove[] = [];
+    for (const it of this.data.items) {
+      if (it.categoryId === id) {
+        entries.push({ kind: KindItem, id: it.id });
+      }
+    }
+    for (const g of this.data.groups) {
+      if (g.categoryId === id) {
+        entries.push({ kind: KindGroup, id: g.id });
+      }
+    }
+    this.undoRing.set(token, {
+      kind: KindGroup, // the ring's own kind tag is the entry kind; the
+      // category branch is reached by the record's own fields below.
+      category: snapshot,
+      catChildIDs: childIDs,
+      catEntries: entries,
+      memberships: [],
+      item: undefined,
+      group: undefined,
+    });
+    this.trackUndo(token);
     const orphan = victim.parentId ?? undefined; // where the children go
     const cats: Category[] = [];
     for (const c of this.data.categories) {
@@ -2321,7 +2414,10 @@ export class Store {
       }
     }
     const serr = this.saveLocked(kindDaily);
-    return serr === null ? { ok: true } : { ok: false, error: serr };
+    if (serr !== null) {
+      return { ok: false, error: serr };
+    }
+    return { ok: true, token };
   }
 
   /* ── settings (store.go:1785) ── */

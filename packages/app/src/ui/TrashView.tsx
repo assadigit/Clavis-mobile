@@ -46,19 +46,32 @@ export function TrashView({
   const top = useTopAlignedScroll();
   const { toast, show, dismiss } = useToast();
 
+  /* UX Round 15 (§157): the permanent seats' hold — 5 s, the round's
+   *  delete-rule beat (the toasts carry the close ✕ through the Toast
+   *  component itself). */
+  const PURGE_MS = 5000;
+
   /** One action, one toast — §8.2's sentences on success, the core's own
-   *  error verbatim on refusal (the read-only banner explains the rest). */
+   *  error verbatim on refusal (the read-only banner explains the rest).
+   *  UX Round 15 (§157, the desktop's j.png delete rule mirror — the
+   *  recorded boundary): the PURGE and EMPTY seats are permanent by
+   *  design (the tombstones are gone; the trash WAS the undo), so their
+   *  toasts carry the close ✕ (every toast does now) at 5 s and NO Undo
+   *  verb — the desktop's own boundary wording, mirrored honestly. The
+   *  RESTORE toast keeps its plain 2.5 s beat (it is a confirmation, not
+   *  a deletion — the round's rule rides the destructive family only). */
   const run = useCallback(
     (
       action: "restoreEntry" | "purgeEntry" | "emptyTrash",
       payload: Record<string, unknown>,
       message: string,
+      permanent = false,
     ) => {
       try {
         const r = dispatch(action, payload);
         if (r["ok"] === true) {
           onChanged();
-          show(message);
+          show(message, permanent ? { duration: PURGE_MS } : undefined);
           return;
         }
         show(typeof r["error"] === "string" ? (r["error"] as string) : t.trashView.failed);
@@ -76,10 +89,13 @@ export function TrashView({
   );
   const purge = useCallback(
     (row: TrashRow) =>
-      run("purgeEntry", { kind: row.kind, id: row.id }, t.strings.trash.purged(row.name)),
+      run("purgeEntry", { kind: row.kind, id: row.id }, t.strings.trash.purged(row.name), true),
     [run],
   );
-  const empty = useCallback(() => run("emptyTrash", {}, t.strings.trash.emptied), [run]);
+  const empty = useCallback(
+    () => run("emptyTrash", {}, t.strings.trash.emptied, true),
+    [run],
+  );
 
   return (
     <View className="flex-1 gap-3 px-4 py-4">

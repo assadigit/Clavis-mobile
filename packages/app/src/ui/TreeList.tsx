@@ -87,6 +87,11 @@ const HOVER_EXPAND_MS = 600;
 const AUTOSCROLL_EDGE = 64;
 const AUTOSCROLL_STEP = 20;
 const AUTOSCROLL_BEAT = 60;
+/** UX Round 15 (§157, the desktop's j.png delete rule): the folder delete's
+ *  Undo window — 5 s, the same beat every delete toast rides this round (the
+ *  tree's own copy of the four surfaces' constant; the surfaces keep their
+ *  own per-file constants by the house idiom). */
+const UNDO_MS = 5000;
 
 /** A registered row element (RN's new typing hands refs back as opaque
  *  elements; `measureInWindow` is the runtime contract we rely on — plus
@@ -121,7 +126,11 @@ export interface TreeListProps {
    *  wrote the displayed order into the ranks, so the Custom view is
    *  exactly the screen plus the drop. */
   onCustomOrderCommitted: () => void;
-  showToast: (text: string) => void;
+  /** The tree's toast seam — plain text by default; UX Round 15 (§157):
+   *  the folder delete's Undo rides the §5.7 opts shape (action + duration)
+   *  through the SAME prop the plain toasts use (the host's own useToast
+   *  `show` carries both — the prop's type widened to the house shape). */
+  showToast: (text: string, opts?: { actionLabel?: string; onAction?: () => void; duration?: number }) => void;
   /** The eleven asks A1: the LIFTED session-only expand state (the
    * collapse-all verb's own set) — starts fully expanded, never written
    * to the vault (the desktop's own rule). */
@@ -887,10 +896,14 @@ export function TreeList(props: TreeListProps) {
     }
   }, [renaming, renameValue, dispatch, showToast, onModelChanged]);
 
-  /** Delete: `deleteCategory {id}` → deleteToast(name) or
-   *  deleteToastWithSubs(name) — the desktop's direct-children rule
-   *  (sidebar.tsx:285: hasChildren picks the with-subs sentence; the
-   *  store lifts the subfolders one level, the entries become unfiled). */
+  /** Delete: `deleteCategory {id}` → the UX Round 15 delete rule (§157,
+   *  the desktop's j.png mirror): the folder delete now carries an
+   *  undoToken (the store's ring extended to categories this round — the
+   *  folder restores exactly: itself, its re-parented children, its
+   *  unfiled entries), so the toast rides the §5.7 Undo verb at the 5 s
+   *  window + the close ✕ (the plain deleteToast pair stays the sentence —
+   *  deleteToastWithSubs when the folder carried children, the
+   *  direct-children rule unchanged). */
   const deleteFolder = useCallback(() => {
     if (deletingFolder === null) return;
     const target = deletingFolder;
@@ -902,11 +915,31 @@ export function TreeList(props: TreeListProps) {
       if (r["ok"] === true) {
         setDeletingFolder(null);
         setFolderCard(null);
-        showToast(
-          hasChildren
-            ? t.folders.deleteToastWithSubs(target.name)
-            : t.folders.deleteToast(target.name),
-        );
+        if (typeof r["undoToken"] === "string") {
+          showToast(
+            hasChildren
+              ? t.folders.deleteToastWithSubs(target.name)
+              : t.folders.deleteToast(target.name),
+            {
+              actionLabel: t.strings.undo.toast("").action,
+              onAction: () => {
+                try {
+                  dispatch("undoDelete", { undoToken: r["undoToken"] });
+                  onModelChanged();
+                } catch {
+                  // An expired/failed undo lands as a no-op; the toast is gone.
+                }
+              },
+              duration: UNDO_MS,
+            },
+          );
+        } else {
+          showToast(
+            hasChildren
+              ? t.folders.deleteToastWithSubs(target.name)
+              : t.folders.deleteToast(target.name),
+          );
+        }
         onModelChanged();
       } else {
         showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
