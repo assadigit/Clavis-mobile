@@ -24,6 +24,7 @@ import { useCallback } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { DispatchFn } from "./EntryDetail";
+import { EmptyIllustration } from "./EmptyIllustration";
 import { EntryTile } from "./TypeGlyph";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
@@ -139,7 +140,10 @@ export function TrashView({
           />
         )}
         ListEmptyComponent={
+          /* The 2026-12-26 artist commission (IL-06): the resting bin
+           * above the existing hint. */
           <View className="flex-1 items-center justify-center gap-1 py-12">
+            <EmptyIllustration name="trash" />
             <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
               {t.trashView.emptyHint}
             </Text>

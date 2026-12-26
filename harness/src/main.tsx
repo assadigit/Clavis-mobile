@@ -66,6 +66,9 @@ import { ItemDetail, GroupDetail } from "../../packages/app/src/ui/EntryDetail";
 import { EditorSheet } from "../../packages/app/src/ui/EditorSheet";
 import { SettingsScreen } from "../../packages/app/src/ui/SettingsScreen";
 import { VaultSwitcher } from "../../packages/app/src/ui/VaultSwitcher";
+import { RecentView } from "../../packages/app/src/ui/RecentView";
+import { FavoritesView } from "../../packages/app/src/ui/FavoritesView";
+import { TrashView } from "../../packages/app/src/ui/TrashView";
 import type { VaultEntry } from "../../packages/app/src/core/vaults";
 import type { QuickRow } from "../../packages/app/src/core/quickSheetModel";
 
@@ -313,10 +316,32 @@ function Harness() {
                   id === FAKE_ACTIVE ? { ok: false, error: "active" } : { ok: true }
                 }
               />
+            ) : STAGE === "recentview" ? (
+              /* The 2026-12-26 illustration commission's capture seats —
+               * the app's three tab views over the same fake model (with
+               * ?empty=1 the clean-slate vault makes each tab's empty
+               * state render for the VLM gate). */
+              <RecentView
+                model={model}
+                dispatch={dispatch}
+                onOpenRow={() => undefined}
+                onOpenEditor={() => undefined}
+                onModelChanged={refresh}
+              />
+            ) : STAGE === "favoritesview" ? (
+              <FavoritesView
+                model={model}
+                dispatch={dispatch}
+                onOpenRow={() => undefined}
+                onOpenEditor={() => undefined}
+                onModelChanged={refresh}
+              />
+            ) : STAGE === "trashview" ? (
+              <TrashView model={model} dispatch={dispatch} onChanged={refresh} />
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|recentview|favoritesview|trashview
                 </p>
               </View>
             )}

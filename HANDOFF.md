@@ -1,3 +1,15 @@
+## Session 2026-12-26 — THE ILLUSTRATION COMMISSION LANDS ON THE PHONE: the empty states gain the artist's brand set (the desktop's §179 twin lane)
+
+**Goal:** the owner's directive — the delivered pack takes effect on BOTH apps; this lane wires the phone's nine reachable seats per the brief.
+
+**Status: DONE AND PUSHED.** The build: `EmptyIllustration`/`EmptyHeroIllustration` (ui/EmptyIllustration.tsx — useColorScheme-driven variant choice, resizeMode contain, decorative a11y) over `packages/app/assets/illustrations/{light,dark}/` (the 384 px renders + the vault's 1024 px master pair); the seats — the firstRun welcome hero (160 px), Recent/Favorites/Trash (96 px), the library search no-results (96 px), the quick sheet's nothing-yet + not-found (72 px); the TreeList plain-empty wired defensively (firstRun covers the empty vault); the Shared view's check icon untouched (the brief's boundary). The harness grew three capture stages (recentview/favoritesview/trashview). The mapping + verification record: docs/assets/artist/2026-12-26-illustration-integration.md; DECISIONS §159.
+
+**Known boundaries (honest):** the human device smoke test is the owner's (the captures are the browser harness, not a phone screen); the folder art has no reachable phone seat; the artist-level hue findings ride the desktop's §179 record (on saturated blue-gray the folder/trash/search dark bodies soften at 96 px — accents survive; the phone's real surfaces pass).
+
+**Next session:** the owner's device checklist (the welcome hero, the three tab empties, the quick sheet's two states, both themes).
+
+---
+
 ## Session 2026-12-26 — ROUND 15's phone mirrors BUILT + FLOWN: v0.41.0/vc47/bn47 (§158; the desktop's flown v1.48.0 twin)
 
 **Goal:** the §157 lane — the four real mirrors of the desktop's correction round (its DECISIONS §177, flown v1.48.0): the avatar-as-trigger, the un-bold check, the delete rule, the emoji tofu + the picker close; the five N/A asks stay recorded with reasons; the v0.41.0/vc47/bn47 flight per the D52/§129 ritual.

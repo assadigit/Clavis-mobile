@@ -67,6 +67,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import type { DispatchFn } from "./EntryDetail";
 import { GroupDetail, ItemDetail, copyToastText } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
+import { EmptyHeroIllustration, EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
 import { RecoveryBannerX } from "./EntryRowsW5";
 import { KeyGlyph } from "./KeyGlyph";
@@ -753,8 +754,13 @@ export function LibraryHome({
         {model.firstRun ? (
           /* The in-process empty vault (§82: a just-created/imported empty
            * vault stays open) — the desktop's empty-vault state: hint plus
-           * the two creates (§86: the vault must be able to GAIN content). */
+           * the two creates (§86: the vault must be able to GAIN content).
+           * The 2026-12-26 artist commission (IL-01): the first-run
+           * welcome gains the stately-key-in-vault HERO — the one
+           * large/high-DPI seat (160 px on the 1024 px master); the
+           * title, hint and the two creates are untouched below it. */
           <View className="flex-1 items-center justify-center gap-4">
+            <EmptyHeroIllustration />
             <Text
               accessibilityRole="header"
               className="text-2xl font-semibold text-center text-ink dark:text-ink-night"
@@ -849,6 +855,9 @@ export function LibraryHome({
             ListEmptyComponent={
               query !== "" ? (
                 <View className="flex-1 items-center justify-center gap-1 py-12">
+                  {/* The 2026-12-26 artist commission (IL-07): the searched
+                      no-results gains the honest magnifier above the line. */}
+                  <EmptyIllustration name="search" />
                   <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
                     {t.strings.search.noResults(query)}
                   </Text>

@@ -46,6 +46,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import { copyToastText, runCopy, type DispatchFn } from "./EntryDetail";
+import { EmptyIllustration } from "./EmptyIllustration";
 import { CopyGlyph, EntryTile, PinGlyph } from "./TypeGlyph";
 import { IcCheck, IcChevronLeft, IcChevronRight, IcX } from "./icons";
 import { hapticSuccess } from "./haptic";
@@ -405,7 +406,11 @@ export function QuickSheet({
               }
               ListEmptyComponent={
                 noData ? (
+                  /* The 2026-12-26 artist commission (IL-01): the
+                   * nothing-yet state gains the vault art — the sheet's
+                   * constrained seat rides the 384 px render at 72 px. */
                   <View className="items-center gap-1 px-6 py-10">
+                    <EmptyIllustration name="all" px={72} />
                     <Text className="text-base text-center text-ink dark:text-ink-night">
                       {t.quick.emptyNothingYet}
                     </Text>
@@ -414,7 +419,10 @@ export function QuickSheet({
                     </Text>
                   </View>
                 ) : (
-                  <View className="items-center justify-center px-6 py-10">
+                  /* IL-07: the not-found state gains the honest
+                   * magnifier at the same constrained size. */
+                  <View className="items-center justify-center gap-1 px-6 py-10">
+                    <EmptyIllustration name="search" px={72} />
                     <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
                       {t.quick.emptyNotFound}
                     </Text>

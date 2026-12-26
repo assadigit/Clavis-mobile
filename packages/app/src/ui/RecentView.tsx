@@ -20,6 +20,7 @@ import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import type { DispatchFn } from "./EntryDetail";
 import { copyToastText, runCopy } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
+import { EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
 import { onTogglePin } from "./QuickSheet";
 import { Toast, useToast } from "./Toast";
@@ -223,7 +224,10 @@ export function RecentView({
             )
           }
           ListEmptyComponent={
+            /* The 2026-12-26 artist commission (IL-02): the unstarted
+             * clock above the existing hint. */
             <View className="flex-1 items-center justify-center gap-2 py-12">
+              <EmptyIllustration name="recent" />
               <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
                 {t.recentView.emptyHint}
               </Text>

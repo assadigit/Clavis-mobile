@@ -3131,3 +3131,15 @@ The §157 lane opened and closed in one window: the audit (docs/audits/2026-12-2
 **Known boundaries (honest):** the device-side eyeball (the avatar tap opening the picker, the folder undo restoring on a real phone, the tofu grid) rides the release notes' checklist; the emoji probe's onTextLayout answer is the RN-shape the desktop's canvas cannot be on a phone — the measured widths are the machine's own truth either way.
 
 Revisit: the owner's next round from their report.
+
+### §159 — the illustration commission lands on the phone (2026-12-26; the owner's directive: the delivered pack takes effect on BOTH apps, the desktop's §179 twin lane)
+
+The artist's seven-state empty illustration set (the December 2026 brief — the source zip archived in the desktop repo) replaces the phone's text-only empties: the first-run welcome gains the VAULT HERO at 160 px on the 1024 px master (the one large/high-DPI seat — 3x screens ask 480 device px, past the 384 ceiling); Recent the clock, Favorites the star, Trash the bin, the searched no-results + the quick sheet's not-found the magnifier, the quick sheet's nothing-yet the vault — all on the 384 px renders at 72-96 px. Every seat keeps its words, layout and spacing; the art is decorative (accessibilityElementsHidden + no-hide-descendants, the LogoMark's own pattern).
+
+- **Theme selection is the app's theme STATE**: useColorScheme() — the same source every dark: class rides; never a surface-color sniff. resizeMode contain set explicitly (RN's default is cover).
+- **The phone's honest boundaries** (the brief's own records): the Shared view keeps its check icon (the duplicates tool's clean state — IL-04's seat is the future shared-entries list); the tree's plain-empty is defensive (firstRun covers every empty vault); the folder art ships in the map with no reachable phone seat (the tree never drills into a lone folder).
+- **The harness grows three capture stages** (recentview/favoritesview/trashview — the REAL tab views over the fake model, the §84 node-pure suite untouched).
+
+Gates on the final tree: typecheck ×4, vitest 798/798, ESLint, token lint, AA 34/34. Verification: 14 in-situ harness captures both themes (VLM-passed) + the theme-seam DOM checks (light pages load light/, dark pages dark/) — docs/assets/artist/2026-12-26-illustration-integration.md carries the full record.
+
+Revisit: the human device checklist (the owner's); the future shared-entries list seat; the artist-level hue findings (the desktop's §179 record).

@@ -44,6 +44,7 @@ import {
 import { AppText as Text } from "./AppText";
 import { ActionCardHeader, ActionRow } from "./ActionCard";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
 import { EntryTile } from "./TypeGlyph";
 import { IcChevronDown, IcChevronRight, IcGripVertical } from "./icons";
@@ -1151,7 +1152,10 @@ export function TreeList(props: TreeListProps) {
           ) : undefined
         }
         ListEmptyComponent={
+          /* The 2026-12-26 artist commission (IL-01): the tree's plain
+           * empty gains the vault art above the line. */
           <View className="flex-1 items-center justify-center gap-4 py-12">
+            <EmptyIllustration name="all" />
             <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
               {t.library.noResultsPlain}
             </Text>

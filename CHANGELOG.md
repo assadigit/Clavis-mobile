@@ -1,5 +1,15 @@
 # Changelog — Clavis Mobile spec set
 
+## 2026-12-26 — §159 the illustration commission lands: the empty states gain the artist's brand set (the desktop's §179 twin; the phone's FIRST empty-state art)
+
+- **The seven states and their art** (the December 2026 brief's inventory): the first-run welcome gains the **vault hero** at 160 px (the 1024 px master — the one large/high-DPI seat); **Recent** the clock, **Favorites** the star, **Trash** the bin (96 px each); the library's searched no-results + the quick sheet's not-found the **magnifier**; the quick sheet's nothing-yet the **vault** at the sheet-constrained 72 px. The words, layout and spacing of every seat are untouched — the art sits above the hint text.
+- **Theme-true, treatment-free**: useColorScheme() — the same theme source every dark: class rides — picks the light/ or dark/ variant; never a background sniff. resizeMode contain (RN's default cover overridden), transparent, no tint/filter/opacity; decorative a11y (hidden from screen readers, the hint line carries the words).
+- **The recorded boundaries** (the brief's own): the Shared view keeps its check icon (IL-04 waits for the future shared-entries list); the tree's plain-empty is defensive (firstRun covers the empty vault); the folder art ships with no reachable phone seat.
+- **The harness** grows three capture stages (`recentview|favoritesview|trashview`) — the REAL tab views over the fake model.
+- **Verified**: 14 in-situ harness captures both themes at the rendered size (VLM-passed) + the theme-seam DOM checks; the multi-hue gate rode the pack as a whole (the desktop lane's 42-cell record). Gates: typecheck ×4, vitest 798/798, ESLint, token lint, AA 34/34.
+
+# Changelog — Clavis Mobile spec set
+
 ## 2026-12-26 — §158 Round 15's phone mirrors FLOWN: v0.41.0/vc47/bn47 — the avatar-as-trigger, the delete rule (the folder undo ring), the tofu probe + the pickers' close (the desktop's flown v1.48.0 twin)
 
 - **The avatar-as-trigger:** the editor's header carries the entry's own lg EntryTile — tapping the tile opens the icon/emoji picker (the ACTIVE side's level; the a11y pair unchanged); the §139 A10 switcher + its trigger row retire; the one-mark invariant moves into the picker levels' commits.
