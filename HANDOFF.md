@@ -1,12 +1,24 @@
+## Session 2026-12-26 (wrap-up) — THE ILLUSTRATION COMMISSION FLOWN ON THE PHONE: v0.42.0/vc48/bn48 — both apps verified, everything pushed and released
+
+**Goal:** the owner's directive — check the whole spec is done for BOTH apps (the phone and the desktop), make sure everything is pushed, committed, deployed, released; verify nothing remains.
+
+**Status: DONE AND VERIFIED — v0.42.0 FLOWN (run 51956465879 ALL GREEN; releases/latest → v0.42.0).** The verification sweep before the flight: the 16 runtime assets byte-identical to the artist's pack (7 states × light/dark at 384 px + the vault's 1024 px master pair, RGBA, transparent corners); the nine seats re-read in the tree (the welcome hero 160 px, Recent/Favorites/Trash 96 px, the search no-results 96 px, the quick sheet's nothing-yet + not-found 72 px, the TreeList plain-empty defensive); the theme seam re-read (useColorScheme — the theme STATE, never a surface sniff; resizeMode contain; decorative a11y); the Shared view's check icon untouched per the brief. The flight: the D52 five-place stamp 0.42.0/48 + the guards SAYING 48/0.42.0 + release-v0.42.0.yml armed (the v0.41.0 copy's trigger retired the same push) + the paste-ready notes; the arming push AUTO-FIRED the workflow — the six gates + the prebuild + the APK + the aapt/apksigner verification + the deploy (the annotated tag, the Release, the APK asset, the digest re-check) all green first try. Nothing remains in this lane: no open PRs, no open issues, the old branches are superseded history (their content landed on main via later commits). The desktop's twin (v1.49.0) flew the same day in its own repo.
+
+**Known boundaries (honest):** the human device smoke test is the owner's (the captures are the browser harness, not a phone screen); the artist-level hue findings stay recorded (the desktop's §179 record; the phone's real surfaces pass).
+
+**Next session:** the owner's next round from their report; the standing candidates stay queued (the §147 Add Login companion, the §148/§149/§151 deferred mirrors).
+
+---
+
 ## Session 2026-12-26 — THE ILLUSTRATION COMMISSION LANDS ON THE PHONE: the empty states gain the artist's brand set (the desktop's §179 twin lane)
 
 **Goal:** the owner's directive — the delivered pack takes effect on BOTH apps; this lane wires the phone's nine reachable seats per the brief.
 
-**Status: DONE AND PUSHED.** The build: `EmptyIllustration`/`EmptyHeroIllustration` (ui/EmptyIllustration.tsx — useColorScheme-driven variant choice, resizeMode contain, decorative a11y) over `packages/app/assets/illustrations/{light,dark}/` (the 384 px renders + the vault's 1024 px master pair); the seats — the firstRun welcome hero (160 px), Recent/Favorites/Trash (96 px), the library search no-results (96 px), the quick sheet's nothing-yet + not-found (72 px); the TreeList plain-empty wired defensively (firstRun covers the empty vault); the Shared view's check icon untouched (the brief's boundary). The harness grew three capture stages (recentview/favoritesview/trashview). The mapping + verification record: docs/assets/artist/2026-12-26-illustration-integration.md; DECISIONS §159.
+**Status: DONE AND RELEASED — v0.42.0 flew the same day (the wrap-up session; DECISIONS §160).** The build: `EmptyIllustration`/`EmptyHeroIllustration` (ui/EmptyIllustration.tsx — useColorScheme-driven variant choice, resizeMode contain, decorative a11y) over `packages/app/assets/illustrations/{light,dark}/` (the 384 px renders + the vault's 1024 px master pair); the seats — the firstRun welcome hero (160 px), Recent/Favorites/Trash (96 px), the library search no-results (96 px), the quick sheet's nothing-yet + not-found (72 px); the TreeList plain-empty wired defensively (firstRun covers the empty vault); the Shared view's check icon untouched (the brief's boundary). The harness grew three capture stages (recentview/favoritesview/trashview). The mapping + verification record: docs/assets/artist/2026-12-26-illustration-integration.md; DECISIONS §159.
 
 **Known boundaries (honest):** the human device smoke test is the owner's (the captures are the browser harness, not a phone screen); the folder art has no reachable phone seat; the artist-level hue findings ride the desktop's §179 record (on saturated blue-gray the folder/trash/search dark bodies soften at 96 px — accents survive; the phone's real surfaces pass).
 
-**Next session:** the owner's device checklist (the welcome hero, the three tab empties, the quick sheet's two states, both themes).
+**Next session:** the owner's device checklist (the welcome hero, the three tab empties, the quick sheet's two states, both themes) — the flight is closed.
 
 ---
 

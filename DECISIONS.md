@@ -3143,3 +3143,10 @@ The artist's seven-state empty illustration set (the December 2026 brief — the
 Gates on the final tree: typecheck ×4, vitest 798/798, ESLint, token lint, AA 34/34. Verification: 14 in-situ harness captures both themes (VLM-passed) + the theme-seam DOM checks (light pages load light/, dark pages dark/) — docs/assets/artist/2026-12-26-illustration-integration.md carries the full record.
 
 Revisit: the human device checklist (the owner's); the future shared-entries list seat; the artist-level hue findings (the desktop's §179 record).
+
+
+### §160 — v0.42.0 flies the illustration commission on the phone (2026-12-26; the owner's everything-released order)
+
+The owner's verification-and-release order ("check whether all spec is done for both mobile and desktop; make sure everything is pushed, committed, deployed, released; verify nothing remaining") flew the §159 tree: the D52 five-place stamp 0.42.0/48, build-all.sh's guards SAYING 48/0.42.0, release-v0.42.0.yml armed at the arming push 37162f3 (the v0.41.0 copy's trigger retired the same push — workflow_dispatch-only), run 51956465879 ALL GREEN first firing — the annotated tag v0.42.0 (tag object e59b29ff), Release 498470024 live with the notes + the app-release.apk asset (33,593,357 bytes, sha256 bc661db151b8611d…, byte-verified against GitHub's own digest on an independent re-download), releases/latest → v0.42.0. The desktop's twin (v1.49.0, its repo's §179/§180) flew the same day — the commission now serves BOTH apps. The human device smoke test is the owner's.
+
+Revisit: at the owner's device checklist (the welcome hero, the three tab empties, the quick sheet's two states, both themes).
