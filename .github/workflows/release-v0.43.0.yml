@@ -51,7 +51,7 @@ jobs:
           fetch-depth: 0
 
       - name: bun
-        uses: oven-sh/setup-bun@2
+        uses: oven-sh/setup-bun@v2
 
       - name: JDK 21 (Temurin)
         uses: actions/setup-java@v4
