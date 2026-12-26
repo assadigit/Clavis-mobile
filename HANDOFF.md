@@ -1,3 +1,15 @@
+## Session 2026-12-26 — ROUND 15's phone mirrors BUILT + FLOWN: v0.41.0/vc47/bn47 (§158; the desktop's flown v1.48.0 twin)
+
+**Goal:** the §157 lane — the four real mirrors of the desktop's correction round (its DECISIONS §177, flown v1.48.0): the avatar-as-trigger, the un-bold check, the delete rule, the emoji tofu + the picker close; the five N/A asks stay recorded with reasons; the v0.41.0/vc47/bn47 flight per the D52/§129 ritual.
+
+**Status: BUILT AND FLOWN — run 51936270260 ALL GREEN** (auto-fired on the arming push 12823da; created 10:42:42Z, completed 10:56:17Z). **LANDED AND VERIFIED:** the annotated tag v0.41.0 (tag object 2951f3e) at 12823da; Release 498312512 live with the notes + the app-release.apk asset (30,786,629 bytes, sha256 36ad696d…dd7af9, byte-verified against GitHub's own digest on an independent re-download); releases/latest → v0.41.0. The build (b4a480d): the audit (docs/audits/2026-12-26-ux-round-15-phone.md) → the four mirrors — the editor's own header EntryTile IS the picker trigger (the §139 A10 switcher + trigger row retire; the one-mark invariant moves to the picker levels' commits), the un-bold N/A-checked pin (the disclosure already reads regular), the delete rule (every toast's leading close ✕ + 5 s; DeleteCategory joins the undo ring — the VALUE-copy snapshot + the collateral lists, UndoDelete restores exactly; TreeList rides it; the purge seats close-only — the recorded boundary), the tofu probe (the PUA baseline through RN's onTextLayout, one pass per mount; the pure rule at the desktop's 0.5 px tolerance; the honest fallback filters nothing; the emptied-tab sweep) + both pickers' trailing ✕. Suite **798/798** (+18 pins; 6 stale pins re-aimed per §138); the six gates green on the mirror tree + the exact stamped tree. The flight (12823da): the D52 five-place stamp + the guards SAYING 47/0.41.0 + release-v0.41.0.yml armed (the v0.40.0 copy's trigger retired the same push) + the paste-ready notes; the arming push AUTO-FIRED run 51936270260.
+
+**Known boundaries (honest):** the device-side eyeball rides the notes' checklist (the avatar tap, the folder undo, the tofu grid, the pickers' ✕).
+
+**Next session:** the owner's next round from their report; the standing candidates stay queued (the §147 Add Login companion, the §148/§149/§151 deferred mirrors).
+
+---
+
 ## Session 2026-12-26 — ROUND 15'S PHONE AUDIT: four real mirrors queued; the desktop's round is BUILT + PUSHED in its own repo
 
 **Goal:** the owner's correction round ("take effect for both mobile (if applicable) and desktop") — audit the nine asks against the phone's seats before any build.
