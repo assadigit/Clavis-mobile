@@ -1,3 +1,15 @@
+## Session 2026-12-26 — ROUND 15'S PHONE AUDIT: four real mirrors queued; the desktop's round is BUILT + PUSHED in its own repo
+
+**Goal:** the owner's correction round ("take effect for both mobile (if applicable) and desktop") — audit the nine asks against the phone's seats before any build.
+
+**Status: the AUDIT is DONE (DECISIONS §157); the phone's mirrors are QUEUED on their own lane.** The desktop's round landed in five pushed milestones (its repo's §177): the heading cleanup, the context-menu fixes (the desktop's Remove was a silent no-op — the wiring never reached the list), the delete-with-undo rule (Go side included), the tofu probe + picker close, the 280px detail floor + dynamic resizer maxes, the un-bold, the bare note pill, the compact Plain/Rich pair. The phone's four real mirrors (§157): the avatar-as-trigger, the un-bold check, the delete-undo rule, the emoji tofu + close; five asks N/A with reasons.
+
+**Known boundaries (honest):** the phone's four mirrors did NOT build this session — the desktop's round consumed the window; they open their own lane (v0.41.0/vc47/bn47, the six gates + the §129 conductor ritual) per the §147-151 convention. The desktop's release flight (v1.48.0) also awaits its own session.
+
+**Next session:** the phone's round-15 mirror lane — read AGENTS.md + this file + DECISIONS §157 first; build the four real mirrors (the avatar-trigger, the un-bold seat check, the delete-undo toasts, the emoji probe + close), record the N/A set, then the v0.41.0 flight if the owner orders it.
+
+---
+
 ## Session 2026-12-26 — the v0.40.0 release flight: UX Round 14's phone mirrors FLOWN (§156; the §154/§155 build's own release session; the desktop's flown v1.47.0 twin)
 
 **Goal (written before pushing):** fly the phone v0.40.0 flight per the D52/§129 ritual on the §154/§155 built tree — the five-place stamp 0.40.0/vc46/bn46, build-all.sh's aapt guards SAYING the pair, release-v0.40.0.yml armed with the v0.39.0 copy's push trigger retired the same push, the paste-ready notes, the six gates on the exact stamped tree, then the arming push → workflow → byte-verify → releases/latest ritual, then the ledger close at §156.
