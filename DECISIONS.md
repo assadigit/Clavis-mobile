@@ -3159,3 +3159,10 @@ The owner's follow-up directives: **(1)** the empty-state illustrations sat too 
 - Gates: typecheck ×4, vitest 798/798, ESLint, token lint, AA 34/34, the D52 guard — all green on the round's tree.
 
 Revisit: at the owner's device checklist (the hero against their own screen); the desktop's §181 carries the round's full record (the right-panel hero, the two-hue honest finds).
+
+
+### §162 — v0.43.0 flies the empty-state upgrade on the phone (2026-12-26; the owner's both-apps follow-up)
+
+The §161 tree flew: the D52 five-place stamp 0.43.0/49, build-all.sh's guards SAYING 49/0.43.0, release-v0.43.0.yml armed at the arming push 35650cd (the v0.42.0 copy's trigger retired the same push). **The honest flight note:** the arming push's run 51963728873 died at Set up job — the conductor's bun step carried `oven-sh/setup-bun@2` (a one-byte transcription miss; every release copy v0.22.0→v0.42.0 spells `@v2`, and the runner cannot resolve a tag-less `2`) — the same class of first-attempt death the v0.29.0 flight recorded (§ there: the wrong-org spelling). The fix commit a8ce9a9 (one byte, `@v2`) re-armed the conductor through the workflow's own paths trigger; **run 51964168525 ALL GREEN** — the ritual's six gates + the prebuild + the APK + the aapt/apksigner verification at versionCode 49/versionName 0.43.0, then the deploy: the annotated tag v0.43.0, **Release 498546609** live with the notes + the app-release.apk asset (**38,190,657 bytes, sha256 addb1c31caddd471f3cfb73ddeda1ec740bdd6406972c94cb07d5118b8d008b9** — byte-verified against GitHub's own asset digest on an independent re-download), releases/latest → v0.43.0. The desktop's twin (v1.50.0, its repo's §181/§182) flew the same day — the upgrade serves BOTH apps. The human device smoke test is the owner's.
+
+Revisit: at the owner's device checklist (the welcome hero against their own screen, the three tab empties, the quick sheet's pair, both themes).
