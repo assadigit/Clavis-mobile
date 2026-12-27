@@ -197,13 +197,13 @@ describe("M2 — the spacing seats (source scans)", () => {
     }
   });
 
-  it("the tree's rows carry the section-start margin (mt-3, the scale's own 12) — both the folder and the entry arms", () => {
+  it("the tree's rows carry the section-start margin (§174 ask 6: mt-1.5, the 6dp step — was mt-1.5/12, the owner's 'a little too much space between items') — both the folder and the entry arms", () => {
     const tree = src("../ui/TreeList.tsx");
     // the prop threads through
     expect(tree).toContain("sectionStart={isSectionStartRow(rows[index - 1], item)}");
-    expect(tree).toContain('className={sectionStart ? "mt-3" : undefined}');
+    expect(tree).toContain('className={sectionStart ? "mt-1.5" : undefined}');
     // both render arms carry it (the folder arm + the entry arm)
-    expect(tree.match(/className=\{sectionStart \? "mt-3" : undefined\}/g)?.length).toBe(2);
+    expect(tree.match(/className=\{sectionStart \? "mt-1.5" : undefined\}/g)?.length).toBe(2);
   });
 
   it("the floors never move: 56dp rows (min-h-14), 44dp targets (min-h-11), the scale untouched", () => {

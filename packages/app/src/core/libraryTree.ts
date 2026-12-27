@@ -1060,6 +1060,23 @@ export interface HitTestResult {
  * means the finger is in no row. Pure — the gesture engine feeds the
  * measured rects and the content-Y.
  */
+/** §174 (the report's ask 7: "you can't drag a folder to sort them as
+ *  first folder"): is the finger ABOVE every measured row — the natural
+ *  "drop it at the top" gesture that the old engine answered with NO
+ *  target (the hit-test found no row, the drop died silently)? Pure —
+ *  the move handler synthesizes the first droppable row's TOP zone with
+ *  it, which the existing gap machinery resolves to "insert before the
+ *  first" (moveCategory index 0). */
+export function aboveAllRows(rects: ReadonlyArray<RowRect>, pageY: number, scrollY: number): boolean {
+  const y = pageY - scrollY;
+  for (const r of rects) {
+    if (y >= r.y) {
+      return false; /* at or below some row's top — not above the list */
+    }
+  }
+  return rects.length > 0;
+}
+
 export function hitTestRow(
   rects: ReadonlyArray<RowRect>,
   pageY: number,

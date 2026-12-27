@@ -51,6 +51,7 @@ import { IcChevronDown, IcChevronRight, IcGripVertical } from "./icons";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import {
+  aboveAllRows,
   acceptsDrop,
   buildTreeRows,
   hitTestRow,
@@ -367,7 +368,7 @@ const TreeRowItem = memo(function TreeRowItem({
   const showAfter = afterKey !== null && hoverKeys.afterHover === afterKey;
   if (item.rowKind === "folder") {
     return (
-      <View ref={register} collapsable={false} onLayout={onLayoutRow} className={sectionStart ? "mt-3" : undefined}>
+      <View ref={register} collapsable={false} onLayout={onLayoutRow} className={sectionStart ? "mt-1.5" : undefined}>
         {showInsert || showAfter ? <GapShade /> : null}
         <InsertLine active={showInsert} />
         <InsertLine active={showAfter} edge="bottom" />
@@ -473,7 +474,7 @@ const TreeRowItem = memo(function TreeRowItem({
     </>
   );
   return (
-    <View ref={register} collapsable={false} onLayout={onLayoutRow} className={sectionStart ? "mt-3" : undefined}>
+    <View ref={register} collapsable={false} onLayout={onLayoutRow} className={sectionStart ? "mt-1.5" : undefined}>
       {showInsert || showAfter ? <GapShade /> : null}
       <InsertLine active={showInsert} />
       <InsertLine active={showAfter} edge="bottom" />
@@ -737,7 +738,23 @@ export function TreeList(props: TreeListProps) {
       /* §126 W3: content-relative hit-testing — pageY − the LIVE scroll
        * offset against scroll-invariant rects. No re-measure, no
        * stale-rect class, no async drift. */
-      const hit = hitTestRow(rects.current, pageY, scrollY.current);
+      let hit = hitTestRow(rects.current, pageY, scrollY.current);
+      /* §174 (ask 7): the finger above the whole list = "insert FIRST" —
+       * the same-kind gap family's first row, top zone (the old engine
+       * answered no-row with no-target, so the owner's natural "drag it
+       * to the top" died silently). The dragged row's own zone never
+       * becomes a gap (hoveredTargetKey's own rule keeps holding). */
+      if (hit.key === null && aboveAllRows(rects.current, pageY, scrollY.current)) {
+        const firstGapRow = rowsRef.current.find(
+          (r) =>
+            r.key !== st.rowKey &&
+            ((st.drag.kind === "folder" && r.rowKind === "folder") ||
+              (st.drag.kind !== "folder" && r.rowKind === st.drag.kind && r.memberOf === null)),
+        );
+        if (firstGapRow !== undefined) {
+          hit = { key: firstGapRow.key, zone: "top" };
+        }
+      }
       const hovered = hoveredTargetKey(hit, rowsRef.current, st.drag, st.rowKey);
       /* Auto-scroll runs on EVERY move (the finger's edge proximity is
        * continuous, not discrete) — but on refs only, never state. The

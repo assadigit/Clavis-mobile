@@ -406,3 +406,37 @@ describe("§174.10 — the report's ask 9: the per-field emoji icon", () => {
     expect(model).toContain("fieldIcons: (it.fields ?? []).map((f) => f.icon ?? \"\")");
   });
 });
+
+describe("§174.11 — the report's asks 6+7 (the tree's density + drag-to-first)", () => {
+  it("the section-start margin steps down to 6dp (folders stop reading sparse; the 8dp row gap stays)", () => {
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain('className={sectionStart ? "mt-1.5" : undefined}');
+    expect(tree).not.toContain('className={sectionStart ? "mt-3" : undefined}');
+  });
+
+  it("the finger ABOVE the whole list synthesizes the first same-kind row's top gap (insert-first)", async () => {
+    const { aboveAllRows, hoveredTargetKey } = await import("./libraryTree");
+    /* above every rect → true; inside → false; empty → false. */
+    const rects = [
+      { key: "a", y: 100, height: 50 },
+      { key: "b", y: 150, height: 50 },
+    ];
+    expect(aboveAllRows(rects, 150, 0)).toBe(false); /* 150 is below the first top (100) */
+    expect(aboveAllRows(rects, 99, 0)).toBe(true);
+    expect(aboveAllRows(rects, 100, 0)).toBe(false);
+    expect(aboveAllRows(rects, 120, 0)).toBe(false);
+    expect(aboveAllRows([], 0, 0)).toBe(false);
+    /* the synthesized hit resolves through the SAME gap machinery to
+     * "before the first" — a folder drag over the first folder row. */
+    const rows = [
+      { rowKind: "folder" as const, key: "folder:f1", id: "f1", name: "A", depth: 0, parentId: null, siblingIndex: 0, count: 1, expandable: true, expanded: true },
+      { rowKind: "folder" as const, key: "folder:f2", id: "f2", name: "B", depth: 0, parentId: null, siblingIndex: 1, count: 0, expandable: false, expanded: false },
+    ];
+    const hovered = hoveredTargetKey({ key: "folder:f1", zone: "top" }, rows, { kind: "folder", id: "f2" }, "folder:f2");
+    expect(hovered).toBe("gap:folder:f1");
+    /* and the source wires the synthesis into the move handler. */
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain("aboveAllRows(rects.current, pageY, scrollY.current)");
+    expect(tree).toContain("hit = { key: firstGapRow.key, zone: \"top\" }");
+  });
+});
