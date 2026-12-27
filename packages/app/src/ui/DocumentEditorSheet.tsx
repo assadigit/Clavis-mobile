@@ -41,7 +41,6 @@ import type { LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { contentFontStyle } from "../core/farsiText";
 import { mapTypedDigits } from "../core/farsiDigits";
 import { useStrings } from "../strings";
 
@@ -296,7 +295,6 @@ export function DocumentEditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
-                      style={contentFontStyle(draft)}
                       className="min-h-80 items-start py-2 text-left text-base text-ink dark:text-ink-night"
                     />
                   </View>

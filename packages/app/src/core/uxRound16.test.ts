@@ -277,3 +277,238 @@ describe("UX16 A4 — the paragraph boundary (the pure rule, pinned both sides)"
     expect(src("../strings-fa.ts")).toContain('showLess: "نمایش کمتر"');
   });
 });
+
+/* ── A5 — the reading font + the item content Plain/Rich pair ───────────── */
+
+describe("UX16 A5 — the editor speaks the reading font (the mono voice is dead)", () => {
+  it("contentFontStyle is retired — every content input renders the ONE face (AppTextInput's Vazirmatn default)", () => {
+    expect(src("farsiText.ts")).not.toContain("export function contentFontStyle");
+    for (const f of ["EditorSheet", "DocumentEditorSheet", "EnvPastePreview", "SharedView"]) {
+      expect(src(`../ui/${f}.tsx`), f).not.toContain("contentFontStyle");
+    }
+    expect(src("../ui/AppText.tsx")).toContain('const APP_FONT_FAMILY = "Vazirmatn"');
+  });
+});
+
+describe("UX16 A5 — the item content Plain/Rich pair (the editor's machinery)", () => {
+  it("the mode pair renders (the radiogroup) and the mode is DERIVED from the stored string (no second state)", () => {
+    const ui = src("../ui/EditorSheet.tsx");
+    expect(ui).toContain('accessibilityRole="radiogroup"');
+    expect(ui).toContain("accessibilityLabel={t.richDoc.docModeAria}");
+    expect(ui).toContain("const valueIsRich = IsRichDocument(value);");
+    expect(ui).toContain("<RichDocEditor");
+    expect(ui).toContain("onChange={(html) => setValue(RichSentinel + html)}");
+  });
+
+  it("plain → rich is lossless; rich → plain with formatting refuses through the strip pair", () => {
+    const ui = src("../ui/EditorSheet.tsx");
+    expect(ui).toContain("setValue(RichSentinel + plainToRich(value));");
+    expect(ui).toContain("richHasFormatting(htmlFromRichDoc(value))");
+    expect(ui).toContain("setValueStripOpen(true)");
+    expect(ui).toContain("<ConfirmDialog");
+    expect(ui).toContain("t.richDoc.stripTitle");
+    expect(ui).toContain("setValue(DocumentPlainText(value));");
+  });
+
+  it("the save guard rides the sanitizer EXACTLY as the document editor does (rich bytes keeplist-clean)", () => {
+    const ui = src("../ui/EditorSheet.tsx");
+    expect(ui).toContain(
+      "valueIsRich\n      ? RichSentinel + sanitizeRichHtml(htmlFromRichDoc(value))\n      : value;",
+    );
+  });
+
+  it("a rich draft's emptiness rides its PLAIN text (a sentinel-only draft is empty)", () => {
+    const ui = src("../ui/EditorSheet.tsx");
+    expect(ui).toContain(
+      'valueOk = !isItem || (valueIsRich ? DocumentPlainText(value).trim() !== "" : value.trim() !== "")',
+    );
+  });
+});
+
+describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", () => {
+  function richVaultJson(): string {
+    return JSON.stringify({
+      schemaVersion: 1,
+      appVersion: "0.45.0",
+      encryption: { enabled: false },
+      settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
+      categories: [],
+      items: [
+        {
+          id: "rich-1",
+          name: "rich",
+          key: "",
+          value: "<!--clavis-rich--><div>the words</div>",
+          note: "",
+          categoryId: null,
+          tags: [],
+          isSecret: false,
+          visibility: "full",
+          pinned: false,
+          useCount: 0,
+          lastUsedAt: null,
+          createdAt: "2026-11-01T10:00:00Z",
+          updatedAt: "2026-11-01T10:00:00Z",
+          deletedAt: null,
+        },
+      ],
+      groups: [],
+    });
+  }
+
+  it("the state's item value is the PLAIN text; the valueRich flag rides the envelope; getValue stays VERBATIM", () => {
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const port: PersistPort = {
+      write: (p, b) => files.set(p, b.slice()),
+      read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
+      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      remove: (p) => files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b) => b + ".tmp" + (seq++),
+    };
+    const opened = New("/d", "vault", port);
+    if (!opened.ok) throw new Error(opened.error);
+    ImportBackup(opened.store, "replace", richVaultJson());
+    const service = new Service(opened.store, { clipboard: { write: () => true, clear: () => undefined } });
+    const state = service.GetState();
+    const ui = (state.data.items as Array<{ value: string; valueRich?: boolean }>)[0]!;
+    expect(ui.value).toBe("the words"); // the plain text — prose, never the sentinel
+    expect(ui.valueRich).toBe(true); // the docRich precedent's flag
+    // getValue keeps the RAW stored string (the editor's own bytes).
+    const got = service.Dispatch("getValue", JSON.stringify({ id: "rich-1" }));
+    expect(got["value"]).toBe("<!--clavis-rich--><div>the words</div>");
+  });
+
+  it("the copy verb pastes the PLAIN text for a rich value (the stored sentinel never reaches a clipboard)", () => {
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const port: PersistPort = {
+      write: (p, b) => files.set(p, b.slice()),
+      read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
+      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      remove: (p) => files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b) => b + ".tmp" + (seq++),
+    };
+    const opened = New("/d", "vault", port);
+    if (!opened.ok) throw new Error(opened.error);
+    ImportBackup(opened.store, "replace", richVaultJson());
+    const r = opened.store.Copy("item", "rich-1");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.copy.text).toBe("the words");
+    }
+  });
+
+  it("the search index matches a rich value's PLAIN text (a query for markup never hits)", async () => {
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const port: PersistPort = {
+      write: (p, b) => files.set(p, b.slice()),
+      read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
+      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      remove: (p) => files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b) => b + ".tmp" + (seq++),
+    };
+    const opened = New("/d", "vault", port);
+    if (!opened.ok) throw new Error(opened.error);
+    ImportBackup(opened.store, "replace", richVaultJson());
+    const st = opened.store.State();
+    // the exported index builders take VaultData — the raw world where the
+    // sentinel lives; the itemContent rule derives the plain text.
+    const { BuildEntries } = await import("@clavis/core/src/search/search");
+    const entries = BuildEntries(st.data, { content: true });
+    const hit = entries.find((e) => e.content !== undefined && e.content.includes("the words"));
+    expect(hit).toBeDefined();
+    const markupHit = entries.find((e) => e.content !== undefined && e.content.includes("clavis-rich"));
+    expect(markupHit).toBeUndefined();
+  });
+
+  it("the rich round-trip: updateItem writes the sentinel+HTML; a re-read returns it byte-exact (save → reopen → styled)", () => {
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const port: PersistPort = {
+      write: (p, b) => files.set(p, b.slice()),
+      read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
+      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      remove: (p) => files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b) => b + ".tmp" + (seq++),
+    };
+    const opened = New("/d", "vault", port);
+    if (!opened.ok) throw new Error(opened.error);
+    ImportBackup(opened.store, "replace", richVaultJson());
+    const service = new Service(opened.store, { clipboard: { write: () => true, clear: () => undefined } });
+    const r = service.Dispatch(
+      "updateItem",
+      JSON.stringify({ id: "rich-1", patch: { value: "<!--clavis-rich--><div>updated <b>words</b></div>" } }),
+    );
+    expect(r["ok"]).toBe(true);
+    const got = service.Dispatch("getValue", JSON.stringify({ id: "rich-1" }));
+    expect(got["value"]).toBe("<!--clavis-rich--><div>updated <b>words</b></div>");
+  });
+
+  it("the PLAIN-BYTES guarantee: a plain item's value survives an untouched save byte-identically", () => {
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const port: PersistPort = {
+      write: (p, b) => files.set(p, b.slice()),
+      read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
+      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      remove: (p) => files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b) => b + ".tmp" + (seq++),
+    };
+    const opened = New("/d", "vault", port);
+    if (!opened.ok) throw new Error(opened.error);
+    ImportBackup(
+      opened.store,
+      "replace",
+      JSON.stringify({
+        schemaVersion: 1,
+        appVersion: "0.45.0",
+        encryption: { enabled: false },
+        settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
+        categories: [],
+        items: [
+          {
+            id: "plain-1",
+            name: "plain",
+            key: "",
+            value: "FAKE-plain-bytes-123\n\nsecond paragraph",
+            note: "",
+            categoryId: null,
+            tags: [],
+            isSecret: false,
+            pinned: false,
+            useCount: 0,
+            lastUsedAt: null,
+            createdAt: "2026-11-01T10:00:00Z",
+            updatedAt: "2026-11-01T10:00:00Z",
+            deletedAt: null,
+          },
+        ],
+        groups: [],
+      }),
+    );
+    const service = new Service(opened.store, { clipboard: { write: () => true, clear: () => undefined } });
+    // an untouched edit-save (the editor's own path: the value round-trips
+    // through the sheet's state verbatim).
+    const r = service.Dispatch(
+      "updateItem",
+      JSON.stringify({ id: "plain-1", patch: { value: "FAKE-plain-bytes-123\n\nsecond paragraph" } }),
+    );
+    expect(r["ok"]).toBe(true);
+    const got = service.Dispatch("getValue", JSON.stringify({ id: "plain-1" }));
+    expect(got["value"]).toBe("FAKE-plain-bytes-123\n\nsecond paragraph");
+  });
+
+  it("the detail renders the rich blocks (the full item's on-demand read) and the share body derives the plain text", () => {
+    const ui = src("../ui/EntryDetail.tsx");
+    expect(ui).toContain('row.valueRich && richValue !== null ? (');
+    expect(ui).toContain("IsRichDocument(revealed) ? (");
+    expect(ui).toContain("lines.push(IsRichDocument(value) ? DocumentPlainText(value) : value);");
+  });
+});

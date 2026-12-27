@@ -2500,7 +2500,14 @@ export class Store {
       if (item === undefined || item.deletedAt !== null) {
         return { ok: false, error: notFound("Item", id) };
       }
-      return { ok: true, copy: { text: item.value, lineCount: 1, containsSecret: item.isSecret } };
+      /* UX Round 16 A5 (the desktop's U1, store.go:2185): a rich value
+       * copies its PLAIN text — the words without markup, the document
+       * precedent (§57/§130). The stored sentinel + HTML never reaches a
+       * clipboard. DocumentPlainText returns plain values verbatim. */
+      return {
+        ok: true,
+        copy: { text: DocumentPlainText(item.value), lineCount: 1, containsSecret: item.isSecret },
+      };
     }
     const group = this.findGroup(id);
     if (group === undefined || group.deletedAt !== null) {

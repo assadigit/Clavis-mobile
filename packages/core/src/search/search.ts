@@ -66,6 +66,7 @@
  *   compareRecent / homeEntries / buildTopEntries / RECENT_LIMIT —
  *       frontend-only, mirrored verbatim from search.ts / rows.tsx.
  */
+import { DocumentPlainText } from "../store/richdoc";
 import type { CustomField, EntryKind, Item, VaultData } from "../store/model";
 import type { UIVaultData } from "../service/service";
 
@@ -271,7 +272,10 @@ function isFullVaultData(data: IndexableVault): boolean {
  * NEVER persisted: the index row is memory-only.
  */
 function itemContent(it: Item): string {
-  const parts: string[] = [it.value];
+  /* UX Round 16 A5 (§171 — the desktop search.go:273): a rich value's
+   * index text is its PLAIN text (the words, never the markup — a query
+   * for "div" must not hit a formatted value). */
+  const parts: string[] = [DocumentPlainText(it.value)];
   if (it.fields !== undefined) {
     for (const f of it.fields) {
       parts.push(f.value);

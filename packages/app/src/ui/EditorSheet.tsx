@@ -41,12 +41,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
-import { ParseCredentialBlock } from "@clavis/core";
+import { DocumentPlainText, IsRichDocument, ParseCredentialBlock, RichSentinel } from "@clavis/core";
+import {
+  htmlFromRichDoc,
+  plainToRich,
+  richHasFormatting,
+  sanitizeRichHtml,
+} from "@clavis/core/src/store/richtext-sanitize";
+import { RichDocEditor } from "./RichDocEditor";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EmojiPickerLevel } from "./EmojiPicker";
 import { IconPickerLevel } from "./IconPickerLevel";
 import { EnvPastePreview } from "./EnvPastePreview";
-import { contentFontStyle } from "../core/farsiText";
 import { mapTypedDigits } from "../core/farsiDigits";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
 import {
@@ -232,6 +238,31 @@ export function EditorSheet({
   // §86/T3: the edited item's value, fetched ON DEMAND (getValue) — the only
   // value in this sheet, and it dies with the sheet (like ItemDetail's reveal).
   const [value, setValue] = useState(() => restoreDraft?.value ?? initial.value);
+
+  /* UX Round 16 A5 (§171): the value's rich mode — DERIVED from the stored
+   * string (the desktop's value-field rule: isRichDoc(value) is the one
+   * truth, no second state to desync). The strip guard's dialog state. */
+  const valueIsRich = IsRichDocument(value);
+  const [valueStripOpen, setValueStripOpen] = useState(false);
+
+  /** The mode switch (the desktop's switchMode, both directions): plain →
+   *  rich is LOSSLESS (one paragraph per line); rich → plain with
+   *  formatting present refuses through the strip dialog (the words stay,
+   *  the styling goes — never a silent loss), else converts directly. */
+  const switchValueMode = (next: "plain" | "rich"): void => {
+    if (saving || next === (valueIsRich ? "rich" : "plain")) {
+      return;
+    }
+    if (next === "rich") {
+      setValue(RichSentinel + plainToRich(value));
+      return;
+    }
+    if (richHasFormatting(htmlFromRichDoc(value))) {
+      setValueStripOpen(true);
+      return;
+    }
+    setValue(DocumentPlainText(value));
+  };
   const [note, setNote] = useState(() => restoreDraft?.note ?? initial.note);
   const [categoryId, setCategoryId] = useState<string | null>(() => restoreDraft?.categoryId ?? initial.categoryId);
   const [tagsText, setTagsText] = useState(() => restoreDraft?.tagsText ?? initial.tagsText);
@@ -389,7 +420,9 @@ export function EditorSheet({
       : t.editorFields.namePlaceholderGroup;
 
   const nameOk = name.trim() !== "";
-  const valueOk = !isItem || value.trim() !== "";
+  /* UX Round 16 A5: in rich mode the value's emptiness rides its PLAIN
+   * text (the words, never the markup — a sentinel-only draft is empty). */
+  const valueOk = !isItem || (valueIsRich ? DocumentPlainText(value).trim() !== "" : value.trim() !== "");
   const canSave = nameOk && valueOk && !saving;
 
   /* A4: the header Save label — the desktop's create footer switches by
@@ -465,6 +498,12 @@ export function EditorSheet({
    *  backend re-cleans defensively) + visibility ("" = masked = the
    *  vault's absent key). */
   const runSave = (): Record<string, unknown> => {
+    /* UX Round 16 A5: a rich value saves the SANITIZED keeplist HTML (the
+     * document editor's own save boundary, verbatim); a plain value saves
+     * its bytes untouched — no new format, no migration. */
+    const valuePayload = valueIsRich
+      ? RichSentinel + sanitizeRichHtml(htmlFromRichDoc(value))
+      : value;
     const cat = categoryId !== null ? { categoryId } : {};
     const catPatch = { categoryId: categoryId ?? "" };
     const tags = parseTags(tagsText);
@@ -487,8 +526,7 @@ export function EditorSheet({
           input: {
             name: name.trim(),
             ...iconPatch, ...iconNamePatch,
-            value,
-            key: initial.key, // §122: no field — the stored key rides verbatim
+            value: valuePayload,            key: initial.key, // §122: no field — the stored key rides verbatim
             note,
             ...cat,
             tags,
@@ -504,8 +542,7 @@ export function EditorSheet({
           patch: {
             name: name.trim(),
             ...iconPatch, ...iconNamePatch,
-            value,
-            key: initial.key, // §122: no field — the stored key rides verbatim
+            value: valuePayload,            key: initial.key, // §122: no field — the stored key rides verbatim
             note,
             ...catPatch,
             tags,
@@ -521,8 +558,7 @@ export function EditorSheet({
           input: {
             name: name.trim(),
             ...iconPatch, ...iconNamePatch,
-            value,
-            key: initial.key, // §122: no field — the stored key rides verbatim
+            value: valuePayload,            key: initial.key, // §122: no field — the stored key rides verbatim
             note,
             ...cat,
             tags,
@@ -826,7 +862,6 @@ export function EditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
-                      style={contentFontStyle(envText)}
                       className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
                     />
                     {/* The live §45 preview — parsed keys only (T3): the
@@ -846,7 +881,6 @@ export function EditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
-                      style={contentFontStyle(docText)}
                       className={`${INPUT_CLASS} min-h-32 items-start py-3 text-left`}
                     />
                   </View>
@@ -856,22 +890,73 @@ export function EditorSheet({
 
             {isItem ? (
               <View className="gap-2">
-                <FieldLabel>{t.editorFields.value}</FieldLabel>
-                <TextInput
-                  accessibilityLabel={t.editorFields.value}
-                  placeholder={t.editorFields.valuePlaceholder}
-                  value={value}
-                  /* A9: the typed-digit map — a fa user's Farsi-scripted
-                   * value maps its Latin digits to ۰-۹ at the keystroke
-                   * (pure-Latin secrets keep their digits — the A8 voice);
-                   * the vault keeps exactly what was typed. */
-                  onChangeText={(next) => setValue(mapTypedDigits(next))}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  multiline
-                  style={contentFontStyle(value)}
-                  className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
-                />
+                {/* UX Round 16 A5 (§171): the item content field gains the
+                 * document editor's own machinery — the Plain/Rich mode
+                 * pair (the desktop's value-field parity). The mode lives
+                 * in the STORED STRING itself (the §57 sentinel — no second
+                 * state, no desync): a rich value opens in rich mode;
+                 * plain → rich is lossless (one paragraph per line); rich
+                 * → plain with formatting present asks first (the strip
+                 * pair below — the words stay, the styling goes). */}
+                <View
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel={t.richDoc.docModeAria}
+                  className="flex-row gap-2"
+                >
+                  {(
+                    [
+                      { mode: "plain" as const, label: t.richDoc.docModePlain },
+                      { mode: "rich" as const, label: t.richDoc.docModeRich },
+                    ]
+                  ).map((opt) => (
+                    <Pressable
+                      key={opt.mode}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: !valueIsRich === (opt.mode === "plain") }}
+                      accessibilityLabel={opt.label}
+                      onPress={() => switchValueMode(opt.mode)}
+                      disabled={saving}
+                      className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-3 active:opacity-80 ${
+                        !valueIsRich === (opt.mode === "plain")
+                          ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                          : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                      }`}
+                    >
+                      <Text
+                        className={`text-sm font-medium ${
+                          !valueIsRich === (opt.mode === "plain")
+                            ? "text-brand dark:text-brandNight"
+                            : "text-ink dark:text-ink-night"
+                        }`}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {!valueIsRich ? (
+                  <TextInput
+                    accessibilityLabel={t.editorFields.value}
+                    placeholder={t.editorFields.valuePlaceholder}
+                    value={value}
+                    /* A9: the typed-digit map — a fa user's Farsi-scripted
+                     * value maps its Latin digits to ۰-۹ at the keystroke
+                     * (pure-Latin secrets keep their digits); the vault
+                     * keeps exactly what was typed. */
+                    onChangeText={(next) => setValue(mapTypedDigits(next))}
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                    multiline
+                    className={`${INPUT_CLASS} min-h-24 items-start py-3 text-left`}
+                  />
+                ) : (
+                  <RichDocEditor
+                    value={htmlFromRichDoc(value)}
+                    onChange={(html) => setValue(RichSentinel + html)}
+                    ariaLabel={t.editorFields.value}
+                    placeholder={t.richDoc.richPlaceholder}
+                  />
+                )}
               </View>
             ) : null}
 
@@ -1077,7 +1162,6 @@ export function EditorSheet({
                         autoCorrect={false}
                         autoCapitalize="none"
                         multiline
-                        style={contentFontStyle(f.value)}
                         className={`${INPUT_CLASS} min-h-11 items-start py-3 text-left`}
                       />
                     </View>
@@ -1222,6 +1306,25 @@ export function EditorSheet({
             * the scrim and system back are "Keep editing" (never the
             * destructive side). The body names the draft — the typed name
             * if there is one, else the sheet's own title. */}
+        {/* UX Round 16 A5: the rich → plain strip guard (the document
+            editor's own pair — the words stay, the formatting goes). */}
+        {valueStripOpen ? (
+          <ConfirmDialog
+            dark={dark}
+            title={t.richDoc.stripTitle}
+            cancelLabel={t.richDoc.stripKeep}
+            confirmLabel={t.richDoc.stripConfirm}
+            onCancel={() => setValueStripOpen(false)}
+            onConfirm={() => {
+              setValue(DocumentPlainText(value));
+              setValueStripOpen(false);
+            }}
+          >
+            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+              {t.richDoc.stripBody(name.trim() !== "" ? name.trim() : title)}
+            </Text>
+          </ConfirmDialog>
+        ) : null}
         {guard === "confirming" ? (
           <ConfirmDialog
             dark={dark}

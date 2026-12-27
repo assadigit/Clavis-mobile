@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { contentFontStyle, hasFarsiScript } from "./farsiText";
+import { hasFarsiScript } from "./farsiText";
 
 const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
 
@@ -39,29 +39,27 @@ describe("§139 A8 — hasFarsiScript (the rune-wise predicate)", () => {
   });
 });
 
-describe("§139 A8 — contentFontStyle (the per-input font pick)", () => {
-  it("Farsi content renders Vazirmatn; Latin keeps the mono voice", () => {
-    expect(contentFontStyle("کد پستی من").fontFamily).toBe("Vazirmatn");
-    expect(contentFontStyle("ghp_secret_value").fontFamily).toBe("monospace");
-  });
-  it("the pick is LIVE-text derived (empty starts mono, Farsi typing re-faces)", () => {
-    expect(contentFontStyle("").fontFamily).toBe("monospace");
-    expect(contentFontStyle("۴۶۵۶۷۵۷").fontFamily).toBe("Vazirmatn");
+describe("§139 A8 → UX16 A5 — the font rule RETIRED (the editor speaks the reading face)", () => {
+  it("contentFontStyle is gone from the module and every seat (Vazirmatn always — AppTextInput's default)", () => {
+    const helper = src("farsiText.ts");
+    expect(helper).not.toContain("export function contentFontStyle");
+    expect(helper).not.toContain("monospace");
+    // the reading face is the wrapper's own default, not a per-seat style.
+    const wrapper = src("../ui/AppText.tsx");
+    expect(wrapper).toContain('const APP_FONT_FAMILY = "Vazirmatn"');
+    for (const f of ["EditorSheet", "DocumentEditorSheet", "EnvPastePreview", "SharedView"]) {
+      expect(src(`../ui/${f}.tsx`), f).not.toContain("contentFontStyle");
+    }
   });
 });
 
-describe("§139 A8 — the wiring scans (every content seat)", () => {
-  it("EditorSheet: the value/env/doc/field-value seats call contentFontStyle on the live text", () => {
+describe("§139 A8 → UX16 A5 — the wiring scans (every content seat rides the ONE face)", () => {
+  it("no seat carries a per-input font override — the editor and the reading surfaces render the same family", () => {
     const ui = src("../ui/EditorSheet.tsx");
-    expect(ui).toContain("style={contentFontStyle(value)}");
-    expect(ui).toContain("style={contentFontStyle(envText)}");
-    expect(ui).toContain("style={contentFontStyle(docText)}");
-    expect(ui).toContain("style={contentFontStyle(f.value)}");
+    expect(ui).not.toContain("fontFamily");
     expect(ui).not.toContain("style={MONO_STYLE}");
-  });
-  it("DocumentEditorSheet: the draft seat; EnvPastePreview: the key chips; SharedView: the masked line", () => {
-    expect(src("../ui/DocumentEditorSheet.tsx")).toContain("style={contentFontStyle(draft)}");
-    expect(src("../ui/EnvPastePreview.tsx")).toContain("style={contentFontStyle(c.key)}");
-    expect(src("../ui/SharedView.tsx")).toContain("contentFontStyle(maskFromLast4(cluster.valueLast4))");
+    expect(src("../ui/DocumentEditorSheet.tsx")).not.toContain("fontFamily");
+    expect(src("../ui/EnvPastePreview.tsx")).not.toContain("fontFamily");
+    expect(src("../ui/SharedView.tsx")).not.toContain("fontFamily");
   });
 });

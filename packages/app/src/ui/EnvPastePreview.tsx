@@ -24,7 +24,6 @@ import type { ParsedCredential } from "@clavis/core";
 import { AppText as Text } from "./AppText";
 import { IcLayers } from "./icons";
 import { useStrings } from "../strings";
-import { contentFontStyle } from "../core/farsiText";
 
 export function EnvPastePreview({
   creds,
@@ -58,7 +57,6 @@ export function EnvPastePreview({
             >
               <Text
                 numberOfLines={1}
-                style={contentFontStyle(c.key)}
                 className="text-xs text-ink dark:text-ink-night"
               >
                 {c.key}

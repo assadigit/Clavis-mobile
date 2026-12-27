@@ -185,6 +185,28 @@ export function fakeVaultData(): VaultData {
         deletedAt: null,
       },
       {
+        /* UX Round 16 A5 (§171): the rich item-value fixture — a full-
+         * visibility item whose value carries the §57 sentinel + keelist
+         * HTML (the detail renders its blocks; the editor opens rich). */
+        id: "fake-item-7",
+        name: "FAKE Rich notes",
+        key: "",
+        value:
+          "<!--clavis-rich-->" +
+          "<div><b>FAKE rich value</b> — the first paragraph.</div>" +
+          "<div>The second paragraph rides behind View full.</div>",
+        note: "",
+        categoryId: "c2",
+        tags: ["rich"],
+        isSecret: false,
+        visibility: "full",
+        useCount: 1,
+        lastUsedAt: T1,
+        createdAt: T1,
+        updatedAt: T1,
+        deletedAt: null,
+      },
+      {
         id: "fake-item-5",
         name: "FAKE Prod SSH key",
         key: "PROD_SSH",

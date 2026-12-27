@@ -31,7 +31,6 @@ import type { DispatchFn } from "./EntryDetail";
 import { IcCheck, IcKey } from "./icons";
 import { Toast, useToast } from "./Toast";
 import { useStrings } from "../strings";
-import { contentFontStyle } from "../core/farsiText";
 import { shapeDigits } from "../core/farsiDigits";
 
 export function SharedView({
@@ -298,7 +297,7 @@ function ClusterCard({
          *  hint = the bare dots (no last-4 is ever requested or rendered).
          *  A9: the display shape rides the fragment (the rune gate leaves
          *  a script-less last4 untouched). */}
-        <Text style={contentFontStyle(maskFromLast4(cluster.valueLast4))} className="text-xs text-ink-muted dark:text-ink-muted-night">
+        <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
           {shapeDigits(maskFromLast4(cluster.valueLast4))}
         </Text>
         <View className="rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">

@@ -70,6 +70,13 @@ export interface LibraryRow {
    */
   readonly value: string;
   /**
+   * UX Round 16 A5 (§171): the value is rich text (sentinel + HTML) — the
+   * `value` above is its PLAIN text (the envelope's own derivation); the
+   * flag lets the detail render blocks and the editor open in rich mode.
+   * Always false for groups.
+   */
+  readonly valueRich: boolean;
+  /**
    * §59: the per-item visibility level as it crossed the state envelope —
    * "" = masked (the vault's absent key) | "partial" | "full".
    */
@@ -336,6 +343,9 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         // §59: the envelope's value column — "" for masked/partial, the
         // value itself for visibility-full (the one owner-chosen exception).
         value: it.value,
+        // UX Round 16 A5: the rich flag (the envelope's own docRich
+        // precedent) — the value above is already the PLAIN text.
+        valueRich: it.valueRich === true,
         visibility: it.visibility ?? "",
         // §59: the names-only view + the count (values never cross).
         fieldNames: (it.fields ?? []).map((f) => f.name),
@@ -369,6 +379,7 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         isSecret: g.isSecret === true,
         valueLast4: "",
         value: "",
+        valueRich: false,
         visibility: "",
         fieldNames: [],
         fieldsCount: 0,

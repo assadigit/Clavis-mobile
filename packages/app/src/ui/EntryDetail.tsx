@@ -42,7 +42,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { AppText as Text } from "./AppText";
-import { IsRichDocument } from "@clavis/core";
+import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
@@ -505,7 +505,9 @@ function itemShareBody(row: LibraryRow, fetchValue: () => string | null): string
   }
   const value = fetchValue();
   if (value !== null && value !== "") {
-    lines.push(value);
+    /* UX Round 16 A5: a rich value shares its PLAIN text (the copy's own
+     * rule — the words, never the markup). */
+    lines.push(IsRichDocument(value) ? DocumentPlainText(value) : value);
   }
   if (row.note !== "") {
     lines.push("", "Note:", row.note);
@@ -766,6 +768,27 @@ export function ItemDetail({
      button + today's masked presentation. The value block needs no reveal
      button for full items, and the fields card carries its own. */
   const isFull = row.visibility === "full" || row.visibility === "";
+  /* UX Round 16 A5 (§171): a visibility-FULL rich value renders its
+   * BLOCKS in the Content card — the plain text already crossed (the
+   * envelope's own derivation), and the markup rides a mount-time getValue
+   * read (the DocumentGroupDetail document-fetch pattern; the value is
+   * already in the open for a full item, this adds only the styling). A
+   * failed fetch falls back to the plain text — never a blank card. */
+  const [richValue, setRichValue] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isFull || !row.valueRich) {
+      return;
+    }
+    try {
+      const r = dispatch("getValue", { id: row.id });
+      if (r["ok"] === true && typeof r["value"] === "string") {
+        setRichValue(r["value"] as string);
+      }
+    } catch {
+      // the plain text stays — the card renders ClampedPlain on null.
+    }
+  }, [dispatch, row.id, isFull, row.valueRich]);
+
 
   const fetchValueAndFields = (): void => {
     try {
@@ -957,9 +980,29 @@ export function ItemDetail({
          * numeral preference, never a byte change; the masked last4
          * fragment carries no script and passes the rune gate). */}
         {isFull ? (
-          <ClampedPlain text={row.value} viewFull={t.detail.viewFull} showLess={t.detail.showLess} />
+          /* UX Round 16 A5: a full RICH value renders its blocks (the
+           * composer's idle voice — RichBlocksView) under A4's
+           * one-paragraph rule; the plain fallback covers the fetch's
+           * null window and plain values alike. */
+          row.valueRich && richValue !== null ? (
+            <ClampedBlocks
+              blocks={parseRichBlocks(htmlFromRichDoc(richValue))}
+              viewFull={t.detail.viewFull}
+              showLess={t.detail.showLess}
+            />
+          ) : (
+            <ClampedPlain text={row.value} viewFull={t.detail.viewFull} showLess={t.detail.showLess} />
+          )
         ) : revealed !== null ? (
-          <ClampedPlain text={revealed} viewFull={t.detail.viewFull} showLess={t.detail.showLess} />
+          IsRichDocument(revealed) ? (
+            <ClampedBlocks
+              blocks={parseRichBlocks(htmlFromRichDoc(revealed))}
+              viewFull={t.detail.viewFull}
+              showLess={t.detail.showLess}
+            />
+          ) : (
+            <ClampedPlain text={revealed} viewFull={t.detail.viewFull} showLess={t.detail.showLess} />
+          )
         ) : (
           <Text selectable={false} className="text-base text-ink dark:text-ink-night">
             {row.valueLast4 !== "" ? `••••• ${row.valueLast4}` : "••••••••"}

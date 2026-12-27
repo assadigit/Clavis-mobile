@@ -197,6 +197,10 @@ export interface UIItem extends Omit<Item, "fields"> {
   fields?: UIField[];
   /** The item's field count (companion of fields; §59). */
   fieldsCount?: number;
+  /** UX Round 16 A5: the value is rich text (sentinel + HTML) — `value`
+   *  carries its PLAIN text; the flag lets the UI render blocks and the
+   *  editor open in rich mode (the uiGroup docRich precedent). */
+  valueRich?: boolean;
 }
 
 /**
@@ -265,7 +269,17 @@ function last4PerRule(value: string, show: boolean): string {
  */
 function redactState(st: State, transparencyOn: boolean): StateEnvelope {
   const items: UIItem[] = st.data.items.map((it) => {
-    const v = it.value;
+    /* UX Round 16 A5 (§171 — the desktop's value-field parity, its
+     * service.go:128-135): a rich value (sentinel + HTML) crosses as its
+     * PLAIN text — the dots preview masks words, never markup; a FULL
+     * item's value renders as prose, not a sentinel. The RAW stored
+     * string still never crosses except through the on-demand getValue
+     * read (kept verbatim for editing); the valueRich flag (the uiGroup
+     * docRich precedent) tells the UI the body is rich so the detail can
+     * render its blocks and the editor can open in rich mode. */
+    const raw = it.value;
+    const v = IsRichDocument(raw) ? DocumentPlainText(raw) : raw;
+    const valueRich = IsRichDocument(raw);
     const fields = it.fields;
     const last4 = last4PerRule(v, st.data.settings.showLast4);
     const ui: UIItem = {
@@ -295,6 +309,10 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
       ...(it.sortOrder ? { sortOrder: it.sortOrder } : {}), // v1.21.0 manual order
       value: "", // D12 §1: values never cross to the UI
       ...(last4 !== "" ? { valueLast4: last4 } : {}),
+      /* UX Round 16 A5: the rich flag (the docRich precedent) — the plain
+       * text above is the render; the flag says the body carries the §57
+       * markup. */
+      ...(valueRich ? { valueRich: true } : {}),
       /* v1.17.0 §59: field names cross (metadata), values never — the
        * name-only shadow, emitted in the trailing shadowing positions
          (Go's uiItem declaration order: value, valueLast4, fields,
@@ -1170,7 +1188,13 @@ export class Service {
         for (let i = 0; i < clusters.length; i++) {
           for (const it of st.data.items) {
             if (it.id === clusters[i]!.itemId) {
-              clusters[i]!.valueLast4 = last4PerRule(trimSpace(it.value), st.data.settings.showLast4);
+              /* UX Round 16 A5: the hint derives the value's PLAIN text (a
+                 * rich value's last-4 is its words' tail, never the
+                 * markup's — the desktop's own rule). */
+              clusters[i]!.valueLast4 = last4PerRule(
+                trimSpace(DocumentPlainText(it.value)),
+                st.data.settings.showLast4,
+              );
               break;
             }
           }
