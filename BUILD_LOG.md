@@ -1,5 +1,20 @@
 # Build Log — Clavis Mobile
 
+## Session 2026-12-27 — M4 the mobile VLM verification + the cross-platform closeout (DECISIONS §168)
+
+**Tree:** main @ 08250fd (the M3 close) → 29c2940 (M4.a) → 0f9ae63 (M4.b) → 4397926 (M4.c) → this close. All seven gates green at every commit: typecheck ×4 · vitest 849/849 · ESLint · lint:tokens · lint:jsx · check:contrast 63 → **65** · check:version 0.44.0/50 (unstamped by design).
+
+**The work:** the full 114-capture matrix (19 stages × three walks × both themes; the three NEW feedback harness stages + the kbeditor approximation seat; the A/B vs the M3 close byte-identical) → the safety sweep (114/114 ALLOW, OCR + secret shapes BEFORE submission) → the VLM pass over all 114 (104 clean; the 10 finding-carrying captures adjudicated by measurement; two genuine fixes: the stage's bodyless dialog, the pastel-danger gate rows) → the parity matrix (30+ roles same/converged; the secret-switch alignment — the one prop dropped, the lever kept, the seat pin re-aimed) → the invariants by diff vs 08250fd (packages/core + the four seams + app.config.ts + modules untouched; exactly three app-source files changed) → the production prebuild green (the manifest carries the INTERNET tools:node=remove line) → the ledger close.
+
+**The CI:** the flown v0.44.0 lane's §133 trigger fired on every scripts/-touching push: run 52112294497 on 29c2940 completed ALL GREEN (a runner-side full-build verification of the M4.a tree); the firing on 0f9ae63 (52115421833) verified at the close; the idempotence held every firing (the tag at 97755eb, the release + APK bytes untouched). The trigger retires only at the next lane's arming push.
+
+**The A/B:** the M4.a baseline vs the M3 close — 26/26 pairs 0.000% (byte-identical). The fixes' A/B — the confirm seats (the re-shot stage: the body sentence present), the secret-switch flip exactly the 40×14 switch track in every newitem/kbeditor capture (0.092–0.123%), the editor stage 0.000% (its toggle renders OFF).
+
+**A tooling honesty find, recorded:** the vite dev server served a stale EditorSheet mid-session (the first kbeditor re-shoots rendered the retired red) — caught by the pixel zone check, the server restarted, the seats re-shot verified-green. The A/B discipline exists for exactly this.
+
+**Boundaries:** no device/emulator (the harness is the vehicle; the native focus/keyboard presentations are device-side; the hitSlop seats ride the source pins); the fa walk verifies the strings/numerals seam but not the native layout mirror; the kbeditor seat is the keyboard approximation (§166); the APK steps need the SDK (absent — the runner owns them); the human device smoke test + the density trade-offs' human read are the owner's; the §73/§123 keystore item stays owner-side.
+
+
 ## Session 2026-12-27 — M3 the mobile accessibility/gates round (DECISIONS §167)
 
 **Tree:** main @ dc73d71 → 0f6857a (M3.a) → 512ad26 (M3.b) → 6939427 (M3.c) → this close. All gates green at every commit: typecheck ×4 · vitest 825→848→**849** · ESLint · lint:tokens · **lint:jsx (new)** · check:contrast 63 · check:version 0.44.0/50 (unstamped by design).
