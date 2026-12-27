@@ -189,7 +189,10 @@ describe("UX15 M4 — the emoji tofu probe (the desktop's canvas rule, phone-sha
   it("the picker mounts the probe + filters its cells + sweeps emptied tabs", () => {
     const picker = src("../ui/EmojiPicker.tsx");
     expect(picker).toContain("<EmojiProbeText");
-    expect(picker).toContain("onResult={(tofuWidth, widths) => setSupported(filterSupported(tofuWidth, widths))}");
+    /* §174 re-aim: the call now carries the handed count (the truncation
+     * gate) — the intent (the probe's result drives the filter) is
+     * unchanged, the seat is the same. */
+    expect(picker).toContain("filterSupported(tofuWidth, widths, probeCandidates.length)");
     expect(picker).toContain("const emojis = base.emojis.filter((e) => supported.has(e.emoji));");
     expect(picker).toContain("const emptied = supported !== null && !c.emojis.some((e) => supported.has(e.emoji));");
   });

@@ -33,7 +33,7 @@ import { AppText as Text } from "./AppText";
 import { EmojiProbeText } from "./EmojiProbeText";
 import { IcX } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { filterSupported } from "../core/emojiProbe";
+import { EMOJI_PROBE_CONTROLS, filterSupported } from "../core/emojiProbe";
 import dataByGroup from "unicode-emoji-json/data-by-group.json";
 import { useStrings } from "../strings";
 
@@ -60,6 +60,7 @@ export function EmojiPickerLevel({
   onPick,
   onClear,
   onBack,
+  onSwitchToIcons,
 }: {
   /** The entry's current icon ("" = none) — shown on the "No icon" row. */
   selected: string;
@@ -68,6 +69,12 @@ export function EmojiPickerLevel({
   /** The "No icon" row — clears back to the type glyph. */
   onClear: () => void;
   onBack: () => void;
+  /** §174 (the report's "neither loads emojies nor icons"): the level
+   *  switcher's other side — the emoji level and the icon level are BOTH
+   *  reachable from either avatar state now (the retired §139 switcher's
+   *  one-mark invariant untouched: a pick commits through the same
+   *  seams as ever). */
+  onSwitchToIcons: () => void;
 }) {
   const t = useStrings();
 
@@ -79,6 +86,12 @@ export function EmojiPickerLevel({
    * the honest per-machine answer). */
   const [supported, setSupported] = useState<ReadonlySet<string> | null>(null);
   const allEmojis = useMemo(() => CATEGORIES.flatMap((c) => c.emojis.map((e) => e.emoji)), []);
+  /* §174: the probe's candidate list carries the CONTROL glyphs beside the
+   * dataset (the pre-Unicode-6 set every font carries — a control that
+   * reads tofu-equal disqualifies the machine's whole measurement, and
+   * the filter falls back to the unfiltered dataset rather than emptying
+   * the picker). */
+  const probeCandidates = useMemo(() => [...EMOJI_PROBE_CONTROLS, ...allEmojis], [allEmojis]);
   /* §89: the measured top-pin — a sparse category (few emojis) must pin
    * to the top of the picker body, same rule as every scroller. */
   const top = useTopAlignedScroll();
@@ -103,11 +116,38 @@ export function EmojiPickerLevel({
   return (
     <View className="flex-1">
       {/* UX Round 15 (§157): the probe's measuring row — hidden, one
-       * layout pass, the PUA baseline + every dataset emoji. */}
+       * layout pass, the PUA baseline + every dataset emoji (§174: the
+       * controls ride first; the handed count feeds the truncation gate). */}
       <EmojiProbeText
-        candidates={allEmojis}
-        onResult={(tofuWidth, widths) => setSupported(filterSupported(tofuWidth, widths))}
+        candidates={probeCandidates}
+        onResult={(tofuWidth, widths) => setSupported(filterSupported(tofuWidth, widths, probeCandidates.length))}
       />
+
+      {/* §174: the level switcher — the emoji side (active) beside the icon
+       * side, the two existing pickTitle words; both levels reachable from
+       * either avatar state (the report's "neither loads" answered on the
+       * reachability axis too). §81: buttons with selected state. */}
+      <View className="flex-row gap-2 py-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.editorFields.iconTriggerEmoji}
+          accessibilityState={{ selected: true }}
+          className="min-h-9 flex-1 items-center justify-center rounded-full border border-brand bg-brandSoft px-3 dark:border-brand dark:bg-brandSoft-night"
+        >
+          <Text className="text-sm font-medium text-brand dark:text-brandNight">
+            {t.editorFields.iconTriggerEmoji}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.iconPicker.pickTitle}
+          accessibilityState={{ selected: false }}
+          onPress={onSwitchToIcons}
+          className="min-h-9 flex-1 items-center justify-center rounded-full border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <Text className="text-sm text-ink dark:text-ink-night">{t.iconPicker.pickTitle}</Text>
+        </Pressable>
+      </View>
 
       <View className="flex-row items-center gap-1">
         <Pressable

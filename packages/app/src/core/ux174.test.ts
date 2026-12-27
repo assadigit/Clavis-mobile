@@ -216,3 +216,54 @@ describe("§174.5 — the report's ask 1: a favorited star is FULLY FILLED", () 
     expect(detail).toContain('import { tokens } from "@clavis/tokens";');
   });
 });
+
+describe("§174.6 — the report's ask 5, the emoji probe's self-validation (an empty picker can never happen again)", () => {
+  it("the four disqualification gates: dead baseline, truncated event, failed control, pathological fraction", async () => {
+    const { filterSupported, EMOJI_PROBE_CONTROLS } = await import("./emojiProbe");
+    /* Gate 4 — the equal-width failure class (the suspected device mode):
+     * EVERY emoji measures tofu-equal → the probe disqualifies itself and
+     * the WHOLE dataset stands (the owner's empty grid, answered). */
+    const allTofu = new Map<string, number>([["a", 16], ["b", 16.1], ["c", 15.9], ["d", 16.05]]);
+    expect(filterSupported(16, allTofu, allTofu.size).size).toBe(4);
+    /* Gate 3 — a control that reads tofu-equal voids the machine. */
+    const failedControl = new Map<string, number>([
+      ...EMOJI_PROBE_CONTROLS.map((c) => [c, 16] as const),
+      ["a", 20],
+      ["b", 21],
+    ]);
+    expect(filterSupported(16, failedControl, failedControl.size).size).toBe(failedControl.size);
+    /* ...while a control that passes lets the honest rule apply. */
+    const goodControl = new Map<string, number>([
+      ...EMOJI_PROBE_CONTROLS.map((c, i) => [c, 20 + i] as const),
+      ["a", 20],
+      ["tofu", 16.1],
+    ]);
+    const ok = filterSupported(16, goodControl, goodControl.size);
+    expect(ok.has("a")).toBe(true);
+    expect(ok.has("tofu")).toBe(false);
+    /* Gate 2 — the truncated event: under half the handed candidates
+     * measured → everything stands (an unknown is not unsupported). */
+    const truncated = new Map<string, number>([["a", 20]]);
+    expect(filterSupported(16, truncated, 100).size).toBe(1);
+    /* Gate 1 — the dead baseline, as ever. */
+    expect(filterSupported(0, new Map([["a", 0]])).size).toBe(1);
+  });
+
+  it("the picker carries the controls into the probe and hands the count to the truncation gate", () => {
+    const picker = src("../ui/EmojiPicker.tsx");
+    expect(picker).toContain("const probeCandidates = useMemo(() => [...EMOJI_PROBE_CONTROLS, ...allEmojis], [allEmojis]);");
+    expect(picker).toContain("filterSupported(tofuWidth, widths, probeCandidates.length)");
+  });
+
+  it("both picker levels carry the side switcher (the two existing words, selected state, both directions)", () => {
+    const emoji = src("../ui/EmojiPicker.tsx");
+    const icon = src("../ui/IconPickerLevel.tsx");
+    const sheet = src("../ui/EditorSheet.tsx");
+    expect(emoji).toContain("onSwitchToIcons: () => void;");
+    expect(icon).toContain("onSwitchToEmoji: () => void;");
+    expect(emoji).toContain("onPress={onSwitchToIcons}");
+    expect(icon).toContain("onPress={onSwitchToEmoji}");
+    expect(sheet).toContain("onSwitchToEmoji={() => {");
+    expect(sheet).toContain("onSwitchToIcons={() => {");
+  });
+});

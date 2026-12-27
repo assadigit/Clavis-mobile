@@ -37,14 +37,18 @@ export function IconPickerLevel({
   onPick,
   onClear,
   onBack,
+  onSwitchToEmoji,
 }: {
-  /** The entry's current name ("" = none) — the clear row's state. */
+  /** The entry's current name ("" = none — the clear row's state). */
   selected: string;
   /** A tap on a mark — hands the name back and closes the level. */
   onPick: (name: string) => void;
-  /** The "Remove icon" row — clears back to the emoji/glyph chain. */
+  /** The "Remove icon" clear row — back to the emoji/glyph chain. */
   onClear: () => void;
   onBack: () => void;
+  /** §174: the level switcher's other side (the emoji picker's twin —
+   *  both levels reachable from either avatar state). */
+  onSwitchToEmoji: () => void;
 }) {
   const t = useStrings();
 
@@ -108,6 +112,33 @@ export function IconPickerLevel({
             className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
             accessibilityElementsHidden
           />
+        </Pressable>
+      </View>
+
+      {/* §174: the level switcher — the icon side (active) beside the emoji
+       * side, the two existing pickTitle words; the emoji level's twin
+       * pill pair, mirrored. §81: buttons with selected state. */}
+      <View className="flex-row gap-2 py-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.editorFields.iconTriggerEmoji}
+          accessibilityState={{ selected: false }}
+          onPress={onSwitchToEmoji}
+          className="min-h-9 flex-1 items-center justify-center rounded-full border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <Text className="text-sm text-ink dark:text-ink-night">
+            {t.editorFields.iconTriggerEmoji}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.iconPicker.pickTitle}
+          accessibilityState={{ selected: true }}
+          className="min-h-9 flex-1 items-center justify-center rounded-full border border-brand bg-brandSoft px-3 dark:border-brand dark:bg-brandSoft-night"
+        >
+          <Text className="text-sm font-medium text-brand dark:text-brandNight">
+            {t.iconPicker.pickTitle}
+          </Text>
         </Pressable>
       </View>
 

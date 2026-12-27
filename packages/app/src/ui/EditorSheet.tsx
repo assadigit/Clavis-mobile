@@ -735,12 +735,18 @@ export function EditorSheet({
               setIconNamePickerOpen(false);
             }}
             onBack={() => setIconNamePickerOpen(false)}
+            /* §174: the level switcher — the emoji side is one tap away
+             * (both levels reachable from either avatar state). */
+            onSwitchToEmoji={() => {
+              setIconNamePickerOpen(false);
+              setIconPickerOpen(true);
+            }}
           />
         ) : iconPickerOpen ? (
           /* §88: the emoji level — an in-sheet swap exactly like the
-           *  CategoryPicker; the picked emoji lands in the icon state.
-           *  UX Round 15 (§157): the one-mark invariant rides the commit
-           *  here too — an emoji pick also clears the iconName side. */
+           * CategoryPicker; the picked emoji lands in the icon state.
+           * UX Round 15 (§157): the one-mark invariant rides the commit
+           * here too — an emoji pick also clears the iconName side. */
           <EmojiPickerLevel
             selected={icon}
             onPick={(emoji) => {
@@ -753,6 +759,11 @@ export function EditorSheet({
               setIconPickerOpen(false);
             }}
             onBack={() => setIconPickerOpen(false)}
+            /* §174: the level switcher — the icon side is one tap away. */
+            onSwitchToIcons={() => {
+              setIconPickerOpen(false);
+              setIconNamePickerOpen(true);
+            }}
           />
         ) : (
           <ScrollView
