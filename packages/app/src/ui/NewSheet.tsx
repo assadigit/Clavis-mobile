@@ -49,7 +49,7 @@ export function NewSheet({
                 accessibilityLabel={row.label}
                 onPress={() => onPick(row.target)}
                 className={`min-h-12 flex-row items-center gap-3 px-4 active:opacity-80 ${
-                  index > 0 ? "border-t border-line dark:border-line-night" : ""
+                  index > 0 ? "border-t border-divider dark:border-divider-night" : ""
                 }`}
               >
                 <EntryTile kind={row.kind} isSecret={false} />

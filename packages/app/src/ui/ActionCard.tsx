@@ -37,7 +37,7 @@ export function ActionCardHeader({
   name: string;
 }) {
   return (
-    <View className="flex-row items-center gap-3 border-b border-line px-4 py-3 dark:border-line-night">
+    <View className="flex-row items-center gap-3 border-b border-divider px-4 py-3 dark:border-divider-night">
       <EntryTile kind={kind} isSecret={isSecret} isDocument={isDocument} icon={icon} iconName={iconName} />
       <Text numberOfLines={1} className="flex-1 text-base font-semibold text-ink dark:text-ink-night">
         {name}

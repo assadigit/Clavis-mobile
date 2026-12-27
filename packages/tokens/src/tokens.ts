@@ -5,6 +5,18 @@
  * Inter). D26/D27: the values are reused verbatim; only the carrier changed
  * (CSS custom properties → one typed object).
  *
+ * M1 (the design-system programme's token round, the desktop's D1 twin):
+ * light keeps the BW edition's roles byte-for-byte except the desktop's own
+ * D1 light additions it was missing — the near-white card surface #FCFCFD
+ * (the "no pure white" rule), the raised/editor-alias fixes for the
+ * v1.16.0 cascade artifacts, the status-subtle trio, and the D4 focus-ring
+ * alpha. Dark is the D1 rework of the BW import (the audit's §5 matrix, M1
+ * column): the layered cool-slate ramp (canvas #0F141C → panel #1B232F →
+ * raised #252F3D), deep #175DDC filled active states with white on-text,
+ * the restrained emerald #4CC98D, the green-600 switch with a white knob,
+ * and the measured hairline #242C3A (the §192 rule on this ramp, measured
+ * by scripts/m1-divider-measure.mjs — never a pasted desktop hex).
+ *
  * RULE (D26): this file is the ONLY place a hex color or a px/ms size
  * literal may exist in UI-reachable code. tools/check-tokens.mjs
  * (`lint:tokens`) enforces it; tools/check-contrast.mjs (`check:contrast`)
@@ -85,6 +97,10 @@ export const tokens = {
     /* Status colors (never rely on color alone: pair with icon + label) */
     colorSuccessText: "#00732F", // var(--green-700) — the "Copied" check (§161: #00873C is a touch too light on the grey canvas)
     colorDangerFill: "#CB263A", // var(--red-600) — delete buttons; white text = 5.4:1
+    /* M1 (the desktop's D1 unified danger pair): the solid family's hover
+       deepens to red-700 (white on it 8.5:1) — the same construction the
+       desktop's U10 planted. Same value both themes. */
+    colorDangerFillStrong: "#951B2A", // var(--red-700)
     colorDangerText: "#951B2A", // var(--red-700)
     colorWarningText: "#8E4000", // var(--amber-700)
     /* The pastel danger fill (the delete buttons' resting state — the
@@ -103,7 +119,11 @@ export const tokens = {
     backdropImage: "none",
 
     /* Surfaces (flat; the glass tokens drive Bitwarden surfaces) */
-    glassBg: "#FFFFFF", // cards, panels, inputs, chips
+    /* M1: the near-white card surface #FCFCFD (the desktop's D1 "no pure
+       white" rule — --glass-bg resolves to it there, so the whole light
+       theme carries zero pure-white surfaces; the panel pairs re-gate in
+       check:contrast through this value). */
+    glassBg: "#FCFCFD", // cards, panels, inputs, chips
     glassBgHover: "rgba(26, 65, 172, 0.08)", // BW --color-hover-default tint
     glassBgSelected: "#DBE5F6", // var(--brand-100) — selected row
     glassBorder: "#D5DDE8", // var(--gray-200) — 1px control/divider borders
@@ -123,16 +143,36 @@ export const tokens = {
     wellBg: "#F3F6F9", // var(--backdrop-base) — faint recessed tint on white cards
     wellBorder: "#D5DDE8", // var(--gray-200) — 1px bound so the list reads as one object
 
-    /* Dark theme surfaces (the html.solid surface set, same values in :root) */
-    solidSurface: "#202733", // BW dark background
-    solidSurfaceRaised: "#26303E",
-    solidBorder: "#3D4756",
+    /* Dark theme surfaces (the html.solid surface set — M1 fixes the three
+       v1.16.0 cascade artifacts: the light block carried the DARK values
+       because the old CSS defined --solid-* once at :root and only html.solid
+       consumed them. The desktop's D1 :root aliases are the light
+       equivalents — raised = gray-50 #F7F9FA, surface = the card, border =
+       the glass line — dormant in light (no light consumer), carried so the
+       semantic contract reads the same as the desktop's.) */
+    solidSurface: "#FCFCFD",
+    solidSurfaceRaised: "#F7F9FA",
+    solidBorder: "#D5DDE8",
 
     /* Controls */
     controlTrack: "#D5DDE8", // var(--gray-200) — unchecked toggle track
     divider: "#E6ECF2", // var(--gray-100) — hairline between list rows
+    /* M1 (the desktop's D1 status contract): the subtle status surfaces —
+       quiet tinted backgrounds for status seats that are not filled CTAs
+       (the danger family already had its pastel above). No consumer yet;
+       the tokens exist so a future subtle seat cannot invent a one-off
+       hex (the desktop's own D1 precedent). Text/muted on each are gated
+       in check:contrast from birth. */
+    successSubtleBg: "#E4F5EB",
+    warningSubtleBg: "#FDF3D8",
+    infoSubtleBg: "#EEF6FF",
     overlayScrim: "rgba(15, 23, 43, 0.45)", // behind modals / sheets
-    focusRing: "0 0 0 3px rgba(23, 93, 220, 0.25)",
+    /* M1: the D4 focus bar — the alpha 0.25→0.75 (the desktop's §189: the
+       3px halo's change-of-appearance measures ≥3.05:1 against every real
+       surface; the pack's F.5 "focus indicators must be visible" made
+       measured). The hue stays the signature blue; the composite pins ride
+       check:contrast's boundary list. */
+    focusRing: "0 0 0 3px rgba(23, 93, 220, 0.75)",
 
     /* §137 M3 (ask 12, the desktop's UX Round 4 U45 mirror — DECISIONS §137
        both sides): the switch family's OWN on-colors, copied VERBATIM from
@@ -143,47 +183,82 @@ export const tokens = {
     switchKnob: "#FFFFFF", // the desktop's light knob
   },
 
-  /* ---- Dark theme — the desktop's html.solid overrides, resolved.
-     Tokens the dark block leaves to the :root cascade (glass-highlight,
-     glass-blur, glass-saturate, the backdrop glows) carry their :root
-     values, marked "inherited", so `dark` is a complete standalone theme. ---- */
+  /* ---- Dark theme — the D1 rework (the M1 round; the desktop's own D1
+     construction, the audit §5 matrix's M1 column). History: the v1.16.0
+     port imported the BW dark block verbatim (light-blue #65ABFF primary +
+     dark on-text, the fluorescent #6BF178 success, BW charcoal/navy
+     surfaces). M1 re-points it to the owner's direction: layered cool slate
+     with a restrained blue undertone, deep #175DDC filled active states
+     with white on-text, the measured restrained emerald — every value
+     gated in check:contrast against the new surfaces. Tokens the old block
+     left to the :root cascade keep carrying their :root values, marked
+     "inherited", so `dark` stays a complete standalone theme. ---- */
   dark: {
-    /* Core roles */
-    colorPrimary: "#65ABFF", // BW dark primary-600
-    colorPrimaryStrong: "#AAC3EF", // BW dark primary-700 (lighter)
-    colorSecondary: "#121A27", // BW dark background-alt
-    colorAccent: "#65ABFF",
-    colorAccentText: "#65ABFF", // ~7:1 on dark surfaces
-    colorNeutral: "#525B6A",
+    /* Core roles — the signature blue itself now fills the dark CTAs
+       (white on it 5.8:1, the exact light pairing); the light #65ABFF
+       fill + dark-text construction is retired. */
+    colorPrimary: "#175DDC",
+    colorPrimaryStrong: "#1A41AC", // hover/pressed deepens — same motion as light (white 8.8:1)
+    colorSecondary: "#0F141C", // the canvas value
+    colorAccent: "#175DDC",
+    /* The accessible brand foreground: a light tint of the family
+       (7.7:1 panel, 5.5:1 selected, 9.0:1 canvas) — the fill stays for
+       filled CTAs only. */
+    colorAccentText: "#8FB6F5",
+    colorNeutral: "#46536A", // the mid slate line: quiet borders, scrollbar thumb
 
     /* Text */
-    text: "#F3F6F9", // BW dark text-main
-    textMuted: "#97A8C5", // BW dark text-muted, lightened for AA — 6.2:1 on panels, 4.78:1 on selected rows (v1.3.1)
-    textOnPrimary: "#121A27", // dark text on the light-blue button
-    textOnAccent: "#121A27",
+    text: "#F3F6F9", // unchanged — 14.6:1 on the new panel
+    textMuted: "#A0B2CF", // unchanged — 7.4:1 panel, 8.6:1 canvas, 5.3:1 selected, 8.0:1 well
+    textOnPrimary: "#FFFFFF", // white on the deep fills — the on-text unifies with light
+    textOnAccent: "#FFFFFF",
 
     /* Status colors */
-    colorSuccessText: "#6BF178", // BW dark success-600
-    colorDangerFill: "#E05468", // lightened for AA — dark on-primary text = 4.69:1 (v1.3.1)
-    colorDangerText: "#FF4E63", // BW dark danger-600
-    colorWarningText: "#FFBF00",
-    /* The pastel danger resting fill, dark (the desktop's dark
-       --danger-soft-bg verbatim — #FF4E63 on it = 4.60:1, AA). */
+    /* The restrained emerald's text tier — 7.6:1 on the panel (was the
+       fluorescent #6BF178 at 10.4:1; the margin traded for calm, AA kept
+       wide — the pack's E.4 ask, measured not assumed). */
+    colorSuccessText: "#4CC98D",
+    /* The D1 unified deep-red pair: the filled danger CTAs carry the same
+       deep red as light (white 5.4:1), hover deepens to red-700 (white
+       8.5:1); the lightened #E05468 + dark on-text construction is
+       retired. */
+    colorDangerFill: "#CB263A",
+    colorDangerFillStrong: "#951B2A",
+    colorDangerText: "#FF4E63", // unchanged — the small danger text tier (4.9:1 on the new panel)
+    colorWarningText: "#FFBF00", // unchanged — 9.6:1 on the new panel
+    /* The pastel danger resting fill, dark (unchanged — danger text 4.6:1 on it). */
     dangerSoftBg: "#382129",
     /* Fainter than dark textMuted — the drag-grip whisper ink. */
     textFaint: "#6E7F9B",
+    /* M1 (the desktop's D1 status contract, dark side — text/muted on
+       each: 15.0/7.5, 14.1/7.1, 14.5/7.3). */
+    successSubtleBg: "#12241C",
+    warningSubtleBg: "#2C2415",
+    infoSubtleBg: "#16233C",
 
     /* Backdrop / canvas */
-    backdropBase: "#121A27",
+    /* The canvas — deepest cool slate (hsl 217 30% 8.4%): the layered ramp
+       canvas #0F141C (L* 6) → panel #1B232F (L* 13.5) → raised #252F3D
+       (L* 19), real separation at every step, hue 215-217 at 24-31%
+       saturation — cool slate with a restrained blue undertone, never the
+       navy cast of the BW import, never flat charcoal. */
+    backdropBase: "#0F141C",
     backdropGlowPrimary: "transparent", // inherited from :root
     backdropGlowAccent: "transparent", // inherited from :root
     backdropImage: "none",
 
-    /* Surfaces */
-    glassBg: "#202733", // panels
-    glassBgHover: "rgba(170, 195, 239, 0.10)", // BW dark hover-default
-    glassBgSelected: "#2A3A52",
-    glassBorder: "#3D4756",
+    /* Surfaces — the layered slate ramp */
+    glassBg: "#1B232F", // panels (L* 13.5)
+    /* The brand-300 wash (the D1 dark hover) — over the panel it
+       composites to ~#263246; rgba stays unmeasurable by the contrast
+       parser by design (the D4 composite-alpha lesson: boundary records,
+       never a silent pass). */
+    glassBgHover: "rgba(121, 161, 233, 0.12)",
+    /* The selected row — the DEEP brand fill (hsl 216 54% 26%): text
+       10.5:1, muted 5.3:1, accent 5.5:1 on it; the desaturated navy
+       #2A3A52 construction is retired. */
+    glassBgSelected: "#1E3A65",
+    glassBorder: "#394556", // the neutral control line
     glassHighlight: "transparent", // inherited from :root
     glassBlur: 0, // inherited from :root
     glassSaturate: "100%", // inherited from :root
@@ -192,29 +267,52 @@ export const tokens = {
     /* UX Round 14 A1 (the desktop's --shadow-action-dark — the .28/.35
        alphas its §175 named): the dark theme's pair. */
     actionShadowDark: "0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.35)",
-    selectedBar: "#65ABFF",
+    /* brand-300's value — the light family tint as the 3px bar on the deep
+       fill (4.4:1 against it; fill + bar + text contrast signal selection,
+       never color alone). */
+    selectedBar: "#79A1E9",
 
     /* Wells */
-    wellBg: "#1A222E", // recessed below the #202733 panel
-    wellBorder: "#2C3542", // var(--divider) → the dark divider
+    /* The recessed member well — below the panel, above the canvas
+       (muted 8.0:1 on it). */
+    wellBg: "#141B26",
+    /* The well's 1px bound rides the divider in dark (the desktop's own
+       §192 construction: --well-border: var(--divider)) — the measured
+       hairline, quiet with it. */
+    wellBorder: "#242C3A",
 
-    /* Dark theme surfaces (html.solid re-states them; same values) */
-    solidSurface: "#202733",
-    solidSurfaceRaised: "#26303E",
-    solidBorder: "#3D4756",
+    /* Dark theme surfaces (the D1 slate trio) */
+    solidSurface: "#1B232F",
+    solidSurfaceRaised: "#252F3D", // keycaps + raised seats (muted 6.3:1 on it)
+    solidBorder: "#394556",
 
     /* Controls */
-    controlTrack: "#3D4756",
-    divider: "#2C3542",
+    controlTrack: "#394556", // the off track rides the neutral line
+    /* The M1 measured hairline (the §192 rule on THIS ramp, measured by
+       scripts/m1-divider-measure.mjs: search of the cool-slate family on
+       panel #1B232F under raised #252F3D, ranked by light's own ~1.16:1
+       relationship with the ≤80% whisper-position margin):
+       #242C3A = 1.13:1 / +51% relative / ΔL* 4.4 — under the raised tier
+       (1.17:1) with a real gap, ordering panel 13.5 < hairline 17.8 <
+       raised 19.1 restored, family hsl(218, 23, 18). The desktop's own
+       #222C3A on the same ramp measures 1.121:1 — convergence on the
+       neighborhood is the rule agreeing, not a paste. */
+    divider: "#242C3A",
     overlayScrim: "rgba(0, 0, 0, 0.55)",
-    focusRing: "0 0 0 3px rgba(101, 171, 255, 0.35)",
+    /* The D4 focus bar, dark side — the alpha 0.35→0.75 (the brand-300
+       family ring: change-of-appearance ≥3.05:1 against every real
+       surface, the desktop's §189 bar). */
+    focusRing: "0 0 0 3px rgba(121, 161, 233, 0.75)",
 
-    /* §137 M3 (the U45 mirror, dark) — the desktop's dark switch block
-       VERBATIM: the lightened green ON, the same one-value light red, the
-       dark knob. */
-    switchOn: "#6BF178",
+    /* §137 M3 planted the family; M1 (the desktop's D1 pairing, DECISIONS
+       §186) re-points the dark side: the ON track is green-600's value —
+       the same restrained emerald as light — with the WHITE knob (4.63:1
+       non-text, the exact light pairing; the neon #6BF178 track + dark
+       knob died with the neon). Every ON toggle is the conventional
+       green, both themes, one identity. */
+    switchOn: "#00873C",
     switchSecret: "#DB5A6C", // ONE value both themes — the desktop's own
-    switchKnob: "#121A27",
+    switchKnob: "#FFFFFF",
   },
 
   /* ---- Typography (Bitwarden uses Inter; --font-mono for all secret

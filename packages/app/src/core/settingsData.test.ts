@@ -466,7 +466,11 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     expect(pack).toContain('from "lucide-react-native/dist/esm/icons/folder"');
     expect(pack).toContain('from "lucide-react-native/dist/esm/icons/copy"');
     const tailwind = src("../../tailwind.config.ts");
-    expect(tailwind).toContain('brandNight: "dark.colorPrimary"');
+    // M1 re-aim (§138): the slot's INTENT — brand strokes stay readable on
+    // the dark surfaces — now reads the D1 accessible brand FOREGROUND
+    // (colorAccentText #8FB6F5, 7.7:1 on the new panel); dark.colorPrimary
+    // became the deep #175DDC FILL, ~2:1 under an icon stroke.
+    expect(tailwind).toContain('brandNight: "dark.colorAccentText"');
     // The callers that know the document distinction pass it. (v0.15.0
     // §118: the Library's row anatomy lives in ui/EntryRow.tsx now — the
     // extraction the tree demanded; the scan follows the wiring.)

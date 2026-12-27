@@ -4,10 +4,14 @@
  * - the toggle language: the switchOn/switchSecret/switchKnob tokens carry
  *   the desktop's switch values VERBATIM in BOTH themes (one language across
  *   both clients — the icon round's precedent; §137 carried the U45 hexes,
- *   §161's 2026-12-22 green rebrand carries light #00873C / dark #6BF178
- *   unchanged); the AA gate grew from 30
+ *   §161's 2026-12-22 green rebrand carried light #00873C, and M1 — the
+ *   design-system token round — completed the family: green-600 ON + the
+ *   white knob + the #4CC98D emerald text tier in dark, the D1 pairing);
+ *   the AA gate grew from 30
  *   to 34 pairs (the knob-vs-on-track non-text pairs, never weakened —
- *   the count is pinned here so a silent regression fails);
+ *   the count is pinned here so a silent regression fails), then to 59
+ *   in M1 (the subtle trio + the dark well/raised + the D4 composite
+ *   pins + the §192 hairline rows);
  * - the per-field copy: the runCopyText helper (the app half of the core's
  *   copyText verb — empty refuses, failures pass the core's voice), the
  *   detail card's per-row wiring + the no-display secret path (the
@@ -45,21 +49,35 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
     expect(tokens.light.colorSuccessText).toBe("#00732F");
   });
 
-  it("dark: the lightened green, the SAME one-value light red, the dark knob", () => {
-    expect(tokens.dark.switchOn).toBe("#6BF178"); // §161: the dark-theme greens are UNTOUCHED
+  it("dark: the green-600 ON, the SAME one-value light red, the WHITE knob (the M1 re-aim)", () => {
+    /* §161 kept the BW dark greens (#6BF178/#121A27) untouched BY ITS OWN
+       SCOPE; M1 (the desktop's D1 pairing, its §186) retires the neon
+       construction: the ON track is green-600 both themes with the WHITE
+       knob (4.63:1 non-text — the exact light pairing), and the success
+       text tier is the restrained emerald (7.6:1 on the new panel). */
+    expect(tokens.dark.switchOn).toBe("#00873C");
     expect(tokens.dark.switchSecret).toBe("#DB5A6C"); // ONE value both themes — the desktop's own
-    expect(tokens.dark.switchKnob).toBe("#121A27");
-    expect(tokens.dark.colorSuccessText).toBe("#6BF178"); // unchanged
+    expect(tokens.dark.switchKnob).toBe("#FFFFFF");
+    expect(tokens.dark.colorSuccessText).toBe("#4CC98D");
   });
 
-  it("the AA gate grew to 34 pairs (30 + the four knob-vs-track non-text pairs)", () => {
+  it("the AA gate grew to 59 pairs (30 → 34 §137 M3 → 59 M1, never weakened)", () => {
     const tool = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
     const pairCount = (tool.match(/\{ theme: "(light|dark)",/g) ?? []).length;
-    expect(pairCount, "pairs only grow — 30 → 34, never weakened").toBe(34);
+    expect(pairCount, "pairs only grow — 34 → 59, never weakened").toBe(59);
     expect(tool).toContain('fg: "switchKnob",        bg: "switchOn"');
     expect(tool).toContain('fg: "switchKnob",        bg: "switchSecret"');
     // The non-text pairs ride the 3:1 large-text threshold (WCAG 1.4.11).
     expect((tool.match(/switchKnob[\s\S]{0,120}?large: true/g) ?? []).length).toBe(4);
+    // M1's additions are present by name: the D4 composite pins and the
+    // §192 decorative hairline rows (the boundary/non-text list).
+    expect(tool).toContain('fg: "#5085E4",  bg: "glassBg"');
+    expect(tool).toContain('fg: "#6282BB",  bg: "glassBg"');
+    expect(tool).toContain('fg: "divider",   bg: "glassBg"');
+    expect(tool).toContain('fg: "wellBorder", bg: "wellBg"');
+    // the three §192 rows are PAIR entries (the runner's own rows.push line
+    // also carries the flag — match the entry shape, not the bare literal).
+    expect((tool.match(/,\s*hairline:\s*true\s*},/g) ?? []).length).toBe(3);
   });
 
   it("TokenSwitch: the variant picks the on-track; the knob follows the theme; the off-track is untouched", () => {

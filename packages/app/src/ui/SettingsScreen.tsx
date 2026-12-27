@@ -450,7 +450,7 @@ export function SettingsScreen({
               accessibilityRole="button"
               accessibilityLabel={t.settingsContent.trashRow}
               onPress={onOpenTrash}
-              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line px-4 active:opacity-80 dark:border-line-night"
+              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
             >
               <View className="flex-1 flex-row items-center gap-3">
                 <IcTrash2
@@ -510,7 +510,7 @@ export function SettingsScreen({
               accessibilityRole="button"
               accessibilityLabel={t.importFiles.importMarkdown}
               onPress={filesImport.start}
-              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line px-4 active:opacity-80 dark:border-line-night"
+              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
             >
               <Text className="flex-1 text-base text-ink dark:text-ink-night">
                 {t.importFiles.importMarkdown}
@@ -565,7 +565,7 @@ export function SettingsScreen({
            *  vault hides the row (a write affordance, the reset rule). ── */}
           <Section title={model.backups.length > 0 ? t.dataTools.backupsCount(model.backups.length) : t.dataTools.backups}>
             {model.readOnly ? null : (
-              <View className="flex-row items-center gap-3 border-b border-line px-4 dark:border-line-night">
+              <View className="flex-row items-center gap-3 border-b border-divider px-4 dark:border-divider-night">
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.dataTools.backupNow}
@@ -771,7 +771,7 @@ function BackupRowCard({
 
   const takenOn = backup.takenAt.slice(0, 10);
   return (
-    <View className="min-h-14 flex-row items-center gap-3 border-b border-line px-4 dark:border-line-night">
+    <View className="min-h-14 flex-row items-center gap-3 border-b border-divider px-4 dark:border-divider-night">
       <View className="min-w-0 flex-1 gap-1 py-2">
         <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
           {backup.name}

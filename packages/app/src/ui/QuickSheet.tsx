@@ -320,7 +320,7 @@ export function QuickSheet({
           >
             {/* the path header (drilling only — the whole path, §3.3b) */}
             {drilling && path !== null ? (
-              <View className="flex-row items-center gap-2 border-b border-line px-4 py-2 dark:border-line-night">
+              <View className="flex-row items-center gap-2 border-b border-divider px-4 py-2 dark:border-divider-night">
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.quick.back}
@@ -443,7 +443,7 @@ export function QuickSheet({
             ) : null}
 
             {/* the footer: touch hints + the Open-Clavis affordance */}
-            <View className="flex-row items-center gap-3 border-t border-line px-4 pt-2 dark:border-line-night">
+            <View className="flex-row items-center gap-3 border-t border-divider px-4 pt-2 dark:border-divider-night">
               <Text
                 numberOfLines={2}
                 className="flex-1 text-xs text-ink-muted dark:text-ink-muted-night"

@@ -63,12 +63,20 @@ function contrast(fg, bg) {
 /* ---- pair list & runner ------------------------------------------------- */
 
 /**
- * The pairs the app actually uses — 15 per theme (30 total, v1.3.1), the
- * desktop list ported name-for-name. Surfaces: panels (glassBg), selected
- * rows (glassBgSelected), the canvas (backdropBase), primary buttons normal
- * + hover, danger buttons normal + hover. Add a pair whenever a new
- * text/background combination lands in the design tokens. `large: true`
- * loosens the threshold from 4.5:1 to 3:1 (WCAG AA large-text definition).
+ * The pairs the app actually uses. M1 (the design-system token round) grew
+ * the list 34 → 59 the way the desktop grew 61 → 87 across D1–D4: the
+ * re-aimed danger-hover rows ride the new fill-strong token, the subtle
+ * status trio + the dark well + the dark raised surface gain their
+ * text/muted pairs, the D4 composite-alpha focus-ring pins carry the
+ * composited hexes (the parser cannot measure rgba — the pin FAILS LOUDLY
+ * on drift, that is the point), and the §192 hairline rows record the
+ * between-item separator relationships as DECORATIVE boundary rows (the
+ * desktop's §189/§192 stance: never AA-gated, but guarded by the rule —
+ * ≤1.25:1 and under the raised tier — so drift fails loudly). `large:
+ * true` loosens the threshold from 4.5:1 to 3:1 (WCAG AA large-text
+ * definition). `hairline: true` marks a decorative §192 boundary row
+ * (reported, not AA-counted; the rule guard applies). A `fg` that is a
+ * literal hex (the D4 composite pins) is used as-is.
  */
 const PAIRS = [
   // Light theme (tokens.light — the desktop's :root)
@@ -85,7 +93,10 @@ const PAIRS = [
   { theme: "light", fg: "textMuted",        bg: "backdropBase",     label: "muted text on canvas (light)" },
   { theme: "light", fg: "colorAccentText",  bg: "backdropBase",     label: "accent text on canvas (light)" },
   { theme: "light", fg: "textOnPrimary",    bg: "colorDangerFill",  label: "danger button text (light)" },
-  { theme: "light", fg: "textOnPrimary",    bg: "colorDangerText",  label: "danger button text, hover (light)" },
+  // M1: the solid danger family's hover deepens to the new fill-strong
+  // token (the D1 unified pair) — the old pairing against the danger TEXT
+  // tier was the retired BW construction's artifact.
+  { theme: "light", fg: "textOnPrimary",    bg: "colorDangerFillStrong", label: "danger button text, hover (light)" },
   { theme: "light", fg: "textOnPrimary",    bg: "colorPrimaryStrong", label: "button text on primary, hover (light)" },
   // §137 M3 (the desktop's UX Round 4 S4/U45 mirror): the switch family's
   // ON tracks — the knob against each on-fill, a NON-TEXT UI pair (WCAG
@@ -108,24 +119,86 @@ const PAIRS = [
   { theme: "dark", fg: "textMuted",        bg: "backdropBase",     label: "muted text on canvas (dark)" },
   { theme: "dark", fg: "colorAccentText",  bg: "backdropBase",     label: "accent text on canvas (dark)" },
   { theme: "dark", fg: "textOnPrimary",    bg: "colorDangerFill",  label: "danger button text (dark)" },
-  { theme: "dark", fg: "textOnPrimary",    bg: "colorDangerText",  label: "danger button text, hover (dark)" },
+  // M1: the D1 unified deep-red pair — hover deepens to red-700 (white
+  // 8.5:1); the old white-on-#FF4E63 pairing was the retired BW hover
+  // artifact (it measures 3.22:1 and was never the shipped construction).
+  { theme: "dark", fg: "textOnPrimary",    bg: "colorDangerFillStrong", label: "danger button text, hover (dark)" },
   { theme: "dark", fg: "textOnPrimary",    bg: "colorPrimaryStrong", label: "button text on primary, hover (dark)" },
   // §137 M3: the switch family's ON tracks, dark theme — same four-pair
   // growth the desktop landed (51 → 55 there, 30 → 34 here).
   { theme: "dark", fg: "switchKnob",        bg: "switchOn",          label: "toggle knob on green track (dark) — non-text", large: true },
   { theme: "dark", fg: "switchKnob",        bg: "switchSecret",      label: "toggle knob on secret-red track (dark) — non-text", large: true },
+  // M1 (the desktop's D1 pattern): the reworked dark surfaces as
+  // BACKGROUNDS — the member well and the raised keycap tier (the D0-audit
+  // coverage-gap mirrors; every pair resolves against the new slate ramp).
+  { theme: "dark", fg: "text",             bg: "wellBg",            label: "text on member well (dark)" },
+  { theme: "dark", fg: "textMuted",        bg: "wellBg",            label: "muted text on member well (dark)" },
+  { theme: "dark", fg: "text",             bg: "solidSurfaceRaised", label: "text on raised surface (dark)" },
+  { theme: "dark", fg: "textMuted",        bg: "solidSurfaceRaised", label: "muted text on raised surface (dark)" },
+  // M1 (the desktop's D1 status contract): the subtle status surfaces,
+  // both themes — text and muted text must hold AA on each (no consumer
+  // yet; the gate owns them from birth so a future seat can never land
+  // ungated).
+  { theme: "light", fg: "text",            bg: "successSubtleBg",  label: "text on success subtle surface (light)" },
+  { theme: "light", fg: "textMuted",       bg: "successSubtleBg",  label: "muted text on success subtle surface (light)" },
+  { theme: "light", fg: "text",            bg: "warningSubtleBg",  label: "text on warning subtle surface (light)" },
+  { theme: "light", fg: "textMuted",       bg: "warningSubtleBg",  label: "muted text on warning subtle surface (light)" },
+  { theme: "light", fg: "text",            bg: "infoSubtleBg",     label: "text on info subtle surface (light)" },
+  { theme: "light", fg: "textMuted",       bg: "infoSubtleBg",     label: "muted text on info subtle surface (light)" },
+  { theme: "dark", fg: "text",            bg: "successSubtleBg",  label: "text on success subtle surface (dark)" },
+  { theme: "dark", fg: "textMuted",       bg: "successSubtleBg",  label: "muted text on success subtle surface (dark)" },
+  { theme: "dark", fg: "text",            bg: "warningSubtleBg",  label: "text on warning subtle surface (dark)" },
+  { theme: "dark", fg: "textMuted",       bg: "warningSubtleBg",  label: "muted text on warning subtle surface (dark)" },
+  { theme: "dark", fg: "text",            bg: "infoSubtleBg",     label: "text on info subtle surface (dark)" },
+  { theme: "dark", fg: "textMuted",       bg: "infoSubtleBg",     label: "muted text on info subtle surface (dark)" },
+  /* M1 — the D4 composite-alpha pins (the desktop's §189 lesson, ported):
+     the rgba() focus ring composites to FIXED hexes against its real
+     surfaces at the .75 alpha (both themes). The fg values below are the
+     COMPUTED composites (recomputed from the tokens this round — they
+     match the desktop's own pins exactly because both themes now ride the
+     same rgba over the same surfaces); if focusRing's alpha or hue ever
+     changes, the composited hex must be recomputed and re-pinned here —
+     the pair FAILS LOUDLY on drift (that is the point). */
+  { theme: "light", fg: "#5085E4",  bg: "glassBg",         label: "focus-ring composite on panel (light) — non-text", large: true },
+  { theme: "light", fg: "#4E83E3",  bg: "backdropBase",    label: "focus-ring composite on canvas (light) — non-text", large: true },
+  { theme: "light", fg: "#487FE3",  bg: "glassBgSelected", label: "focus-ring composite on selected row (light) — non-text", large: true },
+  { theme: "dark",  fg: "#6282BB",  bg: "glassBg",         label: "focus-ring composite on panel (dark) — non-text", large: true },
+  { theme: "dark",  fg: "#5F7EB6",  bg: "backdropBase",    label: "focus-ring composite on canvas (dark) — non-text", large: true },
+  { theme: "dark",  fg: "#6287C8",  bg: "glassBgSelected", label: "focus-ring composite on selected row (dark) — non-text", large: true },
+  /* M1 — the §192 hairline boundary rows (DECORATIVE: the desktop's
+     §189/§192 stance — a between-item hairline is never AA-gated; these
+     rows are report-only for WCAG but guarded by the RULE so drift fails
+     loudly). The guard, faithful to BOTH shipped records: the measured
+     ratio must stay in the ~1.1–1.2:1 whisper band (≤1.25 with rounding);
+     AND when the raised tier is a real elevation step over the same
+     surface (≥1.05:1 — the dark construction, where the §192 clutter read
+     was born), the hairline must sit strictly UNDER it. In light the
+     raised tier is itself a whisper step (gray-50 on the near-white card
+     = 1.03:1 by design), so the band alone governs there — the
+     owner-approved light read (1.16:1, "light mode looks fine") is the
+     calibration reference, not a violation. The values: light #E6ECF2 on
+     the near-white card; dark #242C3A = the M1 measured answer
+     (scripts/m1-divider-measure.mjs); the dark well bound rides the same
+     token (the desktop's own construction). */
+  { theme: "light", fg: "divider",   bg: "glassBg", label: "between-item hairline on panel (light) — decorative §192", hairline: true },
+  { theme: "dark",  fg: "divider",   bg: "glassBg", label: "between-item hairline on panel (dark) — decorative §192", hairline: true },
+  { theme: "dark",  fg: "wellBorder", bg: "wellBg", label: "member well bound, rides the divider (dark) — decorative §192", hairline: true },
 ];
 
 /**
- * Resolve a pair side to its hex literal. Only hex literals are accepted as
- * final values — rgba() tints, transparent, none and numbers cannot be
- * measured and fail loudly (the desktop's v1.3.1 rule, kept).
+ * Resolve a pair side to its hex literal. A side may be a token key of the
+ * theme block or — the M1 D4 composite pins — a literal hex (used as-is).
+ * Only hex literals are accepted as final values — rgba() tints,
+ * transparent, none and numbers cannot be measured and fail loudly (the
+ * desktop's v1.3.1 rule, kept; the D4 pins are how rgba composites are
+ * owned anyway).
  */
 function resolveToken(tokens, theme, name) {
   const themeTokens = tokens[theme];
   if (themeTokens == null || typeof themeTokens !== "object") {
     throw new Error(`unknown theme: ${theme}`);
   }
+  if (/^#[0-9a-fA-F]{3,8}$/.test(name)) return name; // the composite-pin literal
   const raw = themeTokens[name];
   if (raw == null) throw new Error(`unresolved: ${theme}.${name}`);
   if (typeof raw !== "string" || !/^#[0-9a-fA-F]{3,8}$/.test(raw)) {
@@ -137,6 +210,7 @@ function resolveToken(tokens, theme, name) {
 async function main() {
   const { tokens } = await import(TOKENS_URL);
   let failed = 0;
+  let decorative = 0;
   const rows = [];
   for (const p of PAIRS) {
     let fgRaw, bgRaw;
@@ -149,6 +223,27 @@ async function main() {
       continue;
     }
     const ratio = contrast(hexToRgb(fgRaw), hexToRgb(bgRaw));
+    if (p.hairline) {
+      /* DECORATIVE §192 row (the desktop's §189 stance): reported, never
+         AA-counted — but guarded by the rule so drift fails loudly. The
+         measured ratio must stay in the whisper band (≤1.25:1, the
+         ~1.1–1.2:1 relationship with rounding); AND when the raised tier
+         is a real elevation step over the same surface (≥1.05:1 — dark),
+         the hairline must sit strictly under it (the §192 clutter read's
+         root). Where the raised tier is itself a whisper (light's 1.03:1
+         by design), the band alone governs — the owner-approved light
+         read is the calibration reference. */
+      const raisedRaw = resolveToken(tokens, p.theme, "solidSurfaceRaised");
+      const raisedRatio = contrast(hexToRgb(raisedRaw), hexToRgb(bgRaw));
+      const raisedIsRealStep = raisedRatio >= 1.05;
+      const inBand = ratio >= 1.05 && ratio <= 1.25;
+      const underRaised = !raisedIsRealStep || ratio < raisedRatio;
+      const ok = inBand && underRaised;
+      if (!ok) failed++;
+      else decorative++;
+      rows.push({ ...p, fgRaw, bgRaw, ratio, ok, threshold: null, raisedRatio, hairline: true });
+      continue;
+    }
     const threshold = p.large ? 3.0 : 4.5;
     const ok = ratio >= threshold;
     if (!ok) failed++;
@@ -170,6 +265,20 @@ async function main() {
   console.log("-".repeat(94));
   for (const r of rows) {
     const ratioStr = r.ratio != null ? r.ratio.toFixed(2) + ":1" : "?";
+    if (r.hairline) {
+      console.log(
+        pad(r.theme, 6) +
+        pad(r.label, 38) +
+        pad(r.fgRaw ?? "-", 14) +
+        pad(r.bgRaw ?? "-", 14) +
+        pad(ratioStr, 8) +
+        pad("decor", 6) +
+        (r.ok
+          ? `OK (§192 whisper${r.raisedRatio >= 1.05 ? `, under raised ${r.raisedRatio.toFixed(2)}:1` : " band (light's raised is a whisper step)"})`
+          : `FAIL (§192: must be in [1.05, 1.25]:1${r.raisedRatio >= 1.05 ? ` and under the raised tier ${r.raisedRatio.toFixed(2)}:1` : ""})`),
+      );
+      continue;
+    }
     console.log(
       pad(r.theme, 6) +
       pad(r.label, 38) +
@@ -182,10 +291,10 @@ async function main() {
   }
 
   if (failed > 0) {
-    console.log(`\nFAIL: ${failed} pair${failed === 1 ? "" : "s"} below AA.`);
+    console.log(`\nFAIL: ${failed} pair${failed === 1 ? "" : "s"} below AA (or violating the §192 hairline rule).`);
     process.exit(1);
   }
-  console.log(`\nOK: all ${rows.length} pair${rows.length === 1 ? "" : "s"} meet WCAG AA.`);
+  console.log(`\nOK: all ${rows.length - decorative} AA pair${rows.length - decorative === 1 ? "" : "s"} meet WCAG AA; ${decorative} decorative §192 hairline row${decorative === 1 ? "" : "s"} whisper under their raised tiers.`);
 }
 
 main();

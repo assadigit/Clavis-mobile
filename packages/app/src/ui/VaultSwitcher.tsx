@@ -218,7 +218,7 @@ export function VaultSwitcher({
           {/* ── the LIST: vaults + New vault… + Manage vaults… ── */}
           {surface === "list" ? (
             <View className="w-full max-w-sm overflow-hidden rounded-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
-              <View className="border-b border-line px-4 py-3 dark:border-line-night">
+              <View className="border-b border-divider px-4 py-3 dark:border-divider-night">
                 <Text
                   accessibilityRole="header"
                   className="text-base font-semibold text-ink dark:text-ink-night"
@@ -242,7 +242,7 @@ export function VaultSwitcher({
                       }
                       onSwitch(entry.id);
                     }}
-                    className="min-h-12 flex-row items-center gap-3 border-b border-line px-4 active:opacity-80 dark:border-line-night"
+                    className="min-h-12 flex-row items-center gap-3 border-b border-divider px-4 active:opacity-80 dark:border-divider-night"
                   >
                     <Text
                       className="flex-1 text-base text-ink dark:text-ink-night"
@@ -271,7 +271,7 @@ export function VaultSwitcher({
                   setDraftName("");
                   go("create");
                 }}
-                className="min-h-12 flex-row items-center gap-3 border-b border-line px-4 active:opacity-80 dark:border-line-night"
+                className="min-h-12 flex-row items-center gap-3 border-b border-divider px-4 active:opacity-80 dark:border-divider-night"
               >
                 <Text className="flex-1 text-base font-medium text-brand dark:text-brandNight">
                   {t.vaults.new}
@@ -378,7 +378,7 @@ export function VaultSwitcher({
               {entries.map((entry) => {
                 const active = entry.id === activeId;
                 return (
-                  <View key={entry.id} className="gap-2 border-t border-line pt-2 dark:border-line-night">
+                  <View key={entry.id} className="gap-2 border-t border-divider pt-2 dark:border-divider-night">
                     <View className="flex-row items-center gap-2">
                       <Text
                         className="flex-1 text-base text-ink dark:text-ink-night"

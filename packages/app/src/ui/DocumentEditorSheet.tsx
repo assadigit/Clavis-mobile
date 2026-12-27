@@ -190,7 +190,7 @@ export function DocumentEditorSheet({
       <View className={dark ? "dark flex-1" : "flex-1"}>
         <View className="flex-1 bg-canvas dark:bg-canvas-night">
           {/* header: Cancel | title | Save */}
-          <View className="flex-row items-center justify-between gap-2 border-b border-line px-4 pb-3 pt-12 dark:border-line-night">
+          <View className="flex-row items-center justify-between gap-2 border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.strings.editor.cancel}
