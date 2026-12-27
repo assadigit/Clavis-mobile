@@ -420,6 +420,12 @@ export const recentView = {
   yesterday: "Yesterday",
   thisWeek: "This week",
   earlier: "Earlier",
+  /* UX Round 16 A3 (§171): the Clear affordance — confirm-first (the
+   * destructive pattern; the vault write nulls every lastUsedAt, the
+   * usage counts and favorites stay). */
+  clear: "Clear",
+  clearTitle: "Clear the list of recently used items?",
+  clearBody: "Favorites and usage counts are not touched — only the recency list is cleared.",
 } as const;
 
 /**

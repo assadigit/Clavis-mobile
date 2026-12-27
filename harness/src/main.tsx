@@ -233,6 +233,7 @@ function Harness() {
               <RecentView
                 model={model}
                 dispatch={dispatch}
+                dark={dark}
                 onOpenRow={() => undefined}
                 onOpenEditor={() => undefined}
                 onModelChanged={refresh}

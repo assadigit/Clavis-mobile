@@ -341,6 +341,12 @@ export const faRecentView: Widen<typeof recentView> = {
   yesterday: "دیروز",
   thisWeek: "این هفته",
   earlier: "قدیمی‌تر",
+  /* دورۀ UX شانزده A3 (§171): دکمهٔ پاک‌کردن — اول تأیید (الگوی مخرب؛
+   * نوشتن در خزینه همهٔ lastUsedAt را تهی می‌کند، شمارنده‌ها و
+   * علاقه‌مندی‌ها دست‌نخورده می‌مانند). */
+  clear: "پاک‌کردن",
+  clearTitle: "فهرست ورودی‌های اخیراً استفاده‌شده پاک شود؟",
+  clearBody: "علاقه‌مندی‌ها و شمارنده‌های استفاده دست‌نخورده می‌مانند — فقط فهرست تازگی پاک می‌شود.",
 };
 
 /* ── the tree's sort picker (the desktop's voice, mobile shape) ── */

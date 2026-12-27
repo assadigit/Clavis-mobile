@@ -13,10 +13,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { DispatchFn } from "./EntryDetail";
 import { copyToastText, runCopy } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
@@ -84,12 +85,17 @@ function bucketLabels(t: ReturnType<typeof useStrings>): Record<RecentBucket, st
 export function RecentView({
   model,
   dispatch,
+  dark,
   onOpenRow,
   onOpenEditor,
   onModelChanged,
 }: {
   model: LibraryModel;
   dispatch: DispatchFn;
+  /** §87 (the A3 dialog's carrier): the effective theme — the Clear
+   * confirm is an RN Modal, its own native root that needs the dark
+   * class carried in (the ItemDetail W5 A3 precedent). */
+  dark: boolean;
   /** Opens the entry's detail on Home (the shell's hand-off). */
   onOpenRow: (row: LibraryRow) => void;
   onOpenEditor: (target: EditorTarget) => void;
@@ -103,6 +109,10 @@ export function RecentView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   /** The long-press action card's row (null = closed). */
   const [actionRow, setActionRow] = useState<LibraryRow | null>(null);
+  /* UX Round 16 A3 (§171): the Clear confirm — the destructive pattern
+   * (a ConfirmDialog first, the vault write only on the confirm side;
+   * Cancel leaves everything). */
+  const [clearOpen, setClearOpen] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /* §89: the measured top-pin — every vertical scroller pins its content
    *  from the top by measurement (the topAlign gate's one rule). */
@@ -193,15 +203,53 @@ export function RecentView({
     [dispatch, onModelChanged, show, showUndoToast],
   );
 
+  /* UX Round 16 A3 (§171): the Clear verb — confirm-first, then the
+   * core's clearRecent (every live entry's lastUsedAt nulls in one vault
+   * write; useCount/pinned untouched by design), then the model re-read
+   * (the empty state renders after). A read-only vault never sees the
+   * button (the model's own readOnly gate — the same rule every write
+   * affordance follows). */
+  const handleClearRecent = useCallback(() => {
+    setClearOpen(false);
+    try {
+      const r = dispatch("clearRecent", {});
+      if (r["ok"] === true) {
+        onModelChanged();
+        return;
+      }
+      show(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
+    } catch {
+      show(t.editorToasts.deleteFailed);
+    }
+  }, [dispatch, onModelChanged, show, t]);
+
   return (
     <View className="flex-1">
       <View className="flex-1 gap-3 px-4 py-4">
-        <Text
-          accessibilityRole="header"
-          className="text-xl font-semibold text-ink dark:text-ink-night"
-        >
-          {t.recentView.title}
-        </Text>
+        {/* the header row — the title + the A3 Clear action (right-aligned,
+            confirm-first; hidden while the list is empty or the vault is
+            read-only — a Clear with nothing to clear is noise, and a
+            read-only vault never offers a write). */}
+        <View className="flex-row items-center justify-between gap-2">
+          <Text
+            accessibilityRole="header"
+            className="text-xl font-semibold text-ink dark:text-ink-night"
+          >
+            {t.recentView.title}
+          </Text>
+          {sections.length > 0 && !model.readOnly ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.recentView.clear}
+              onPress={() => setClearOpen(true)}
+              className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+            >
+              <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+                {t.recentView.clear}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         <FlatList
           data={sections}
           keyExtractor={(item) => item.key}
@@ -236,6 +284,23 @@ export function RecentView({
         />
       </View>
       <Toast toast={toast} onDismiss={dismiss} />
+      {/* UX Round 16 A3 (§171): the Clear confirm — the destructive
+          pattern's dialog (the pastel-danger confirm side, the scrim and
+          system back agree with Cancel). */}
+      {clearOpen ? (
+        <ConfirmDialog
+          dark={dark === true}
+          title={t.recentView.clearTitle}
+          cancelLabel={t.strings.editor.cancel}
+          confirmLabel={t.recentView.clear}
+          onCancel={() => setClearOpen(false)}
+          onConfirm={handleClearRecent}
+        >
+          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+            {t.recentView.clearBody}
+          </Text>
+        </ConfirmDialog>
+      ) : null}
       {/* The long-press action card — the Library's own card (§111.5). */}
       {actionRow !== null ? (
         <ActionCard closeLabel={t.quick.close} onClose={() => setActionRow(null)}>

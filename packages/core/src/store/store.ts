@@ -2577,6 +2577,34 @@ export class Store {
   }
 
   /**
+   * ClearRecent (UX Round 16 A3, §171): nulls `lastUsedAt` on EVERY live
+   * entry — the Recent tab's whole list — as one vault write. The
+   * destructive pattern's core half: useCount and pinned are NOT this
+   * verb's business (favorites and the "most used" ranking stay exactly
+   * as they are; the §5.1 contract's other arm is untouched), and the
+   * entries themselves are not deleted — only the recency stamps go.
+   * Read-only stores refuse through assertWritable like every write.
+   */
+  ClearRecent(): OkResult {
+    const werr = this.assertWritable();
+    if (werr !== null) {
+      return { ok: false, error: werr };
+    }
+    for (const it of this.data.items) {
+      if (it.deletedAt === null) {
+        it.lastUsedAt = null;
+      }
+    }
+    for (const g of this.data.groups) {
+      if (g.deletedAt === null) {
+        g.lastUsedAt = null;
+      }
+    }
+    const serr = this.saveLocked(kindDaily);
+    return serr === null ? { ok: true } : { ok: false, error: serr };
+  }
+
+  /**
    * MarkUsed records one successful use (useCount + lastUsedAt + daily save,
    * store.go:1944). It runs AFTER the clipboard write, so it is
    * best-effort by design: a stats-save failure must never fail a payload

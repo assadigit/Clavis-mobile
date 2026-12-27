@@ -1192,6 +1192,16 @@ export class Service {
         this.store.ClearRecoveredNotice();
         return this.done(null);
       }
+      case "clearRecent": {
+        /* UX Round 16 A3 (§171): the Recent tab's Clear verb — every live
+           entry's lastUsedAt nulls as one vault write (useCount/pinned
+           untouched; read-only refuses through the store's own gate). */
+        const r = this.store.ClearRecent();
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return this.done(null);
+      }
       default:
         return Fail("Unknown action: " + action, 400);
     }

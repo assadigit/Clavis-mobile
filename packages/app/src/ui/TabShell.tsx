@@ -314,6 +314,7 @@ export function TabShell({
           <RecentView
             model={model}
             dispatch={dispatch}
+            dark={dark}
             onOpenRow={openRowAtHome}
             onOpenEditor={setEditor}
             onModelChanged={refresh}
