@@ -38,7 +38,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  useColorScheme,
   View,
   type LayoutChangeEvent,
 } from "react-native";
@@ -66,7 +65,6 @@ import { rowMatchInfo, type RowMatchInfo } from "../core/searchMatch";
 import { HighlightText } from "./EntryRow";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
-import { actionShadowStyle } from "./shadow";
 
 /** The copied-row hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -658,15 +656,14 @@ function SheetRow({
       {row.kind === "group" ? (
         // §3.3: container rows keep an explicit copy affordance — §111.4:
         // the material copy mark replaces the COPY text (the label stays).
-        /* UX Round 14 A1 (§154): the glyph steps to the large size + the
-         * pale action shadow (the parsed token, ui/shadow.ts). */
+        /* UX Round 16 A1 (§171): shadow-free — the box keeps its border,
+         * the action-shadow recipe is retired with its module. */
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.quick.copyGroup}
           onPress={onCopyGroup}
           /* M3 (D28): the CompactCopyButton family's own floor — 44×44. */
           className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
-          style={actionShadowStyle(useColorScheme() === "dark")}
         >
           <CopyGlyph large />
         </Pressable>

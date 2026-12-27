@@ -13,9 +13,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Pressable, useColorScheme } from "react-native";
+import { Pressable } from "react-native";
 import { IcCheck, IcCopy } from "./icons";
-import { actionShadowStyle } from "./shadow";
 
 /** The ✓ beat's window (QuickSheet's COPIED_FEEDBACK_MS, desktop parity). */
 const COPIED_BEAT_MS = 1400;
@@ -60,14 +59,13 @@ export function CompactCopyButton({
       accessibilityLabel={copied ? copiedAriaLabel : ariaLabel}
       onPress={press}
       disabled={disabled}
-      className={`min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80 ${
+      /* UX Round 16 A1 (§171): the phone goes shadow-free — the ghost
+       * button speaks the flat bordered language the row copy tiles
+       * already speak (border-line, no elevation, no fill), and the
+       * action-shadow recipe is retired with its module. */
+      className={`min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night ${
         disabled ? "opacity-40" : ""
       }`}
-      /* UX Round 14 A1 (§154): the compact copy affordance joins the pale
-       * action-shadow family (the parsed token, ui/shadow.ts) — the ghost
-       * button reads elevated against the card, the same recipe every copy
-       * seat speaks. */
-      style={disabled ? undefined : actionShadowStyle(useColorScheme() === "dark")}
     >
       {copied ? (
         <IcCheck className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />

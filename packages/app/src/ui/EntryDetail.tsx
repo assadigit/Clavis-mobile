@@ -40,7 +40,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, useColorScheme, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
@@ -49,7 +49,6 @@ import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPencil, IcPlus,
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
 import { runCopyText } from "../core/copyTextRun";
-import { actionShadowStyle } from "./shadow";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
@@ -250,10 +249,10 @@ function HeaderIdentityTile({
       className="items-center justify-center rounded-lg border border-wellLine bg-well dark:border-wellLine-night dark:bg-well-night"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      /* A1's pale elevation carries the identity's prominence (the
-       * desktop's lg-tile "stronger border + the same pale --shadow-action"
-       * ladder — the tile reads raised off the header's canvas). */
-      style={actionShadowStyle(useColorScheme() === "dark")}
+      /* UX Round 16 A1 (§171): the phone goes shadow-free — the identity
+       * tile keeps its stronger wellLine border + well fill and drops the
+       * action-shadow recipe (the module retired with the round); the
+       * prominence rides the border + the lg size alone. */
     >
       <View className="h-10 w-10 items-center justify-center">
         <EntryTile
@@ -1275,9 +1274,8 @@ export function GroupDetail({
                 showToast(copyToastText(outcome), { check: outcome.ok });
               }}
               className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
-              /* UX Round 14 A1 (§154): the pale action shadow on the member
-               * row's copy box — the parsed token (ui/shadow.ts). */
-              style={actionShadowStyle(useColorScheme() === "dark")}
+              /* UX Round 16 A1 (§171): the member-row copy box drops the
+               * action-shadow recipe with the module — the border stays. */
             >
               <CopyGlyph large />
             </Pressable>

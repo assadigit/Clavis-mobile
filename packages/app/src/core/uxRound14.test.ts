@@ -1,80 +1,109 @@
 /**
  * UX Round 14's phone pins (§154, DECISIONS; the desktop's §175–§176 is
  * the contract). The node-pure + source-scan discipline (the elevenAsks
- * precedent): the React-state surfaces are pinned by source scan, the
- * pure helpers (shadow.ts's parse) by direct assertion against the
- * TOKEN's own text — never a hand-typed second value.
+ * precedent): the React-state surfaces are pinned by source scan.
  *
- * M1 (this block): A1 the copy affordance's prominence + the pale
- * action-shadow tokens; A2 the header identity tile.
+ * M1 (this block): A1 the copy affordance's prominence; A2 the header
+ * identity tile.
+ *
+ * UX Round 16 (§171) REWORKED A1 IN PLACE per §138: the phone went
+ * SHADOW-FREE (the owner's explicit ask) — ui/shadow.ts + its four
+ * consumers + the drag chip's elevation retired; the parse pins died with
+ * the module; the A1 describes below now pin the RETIREMENT (the census)
+ * instead of the recipe. The recorded supersession: the desktop keeps its
+ * own shadow language (different repo, different design — the §168
+ * platform differences grow by one).
  */
 
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { actionShadowStyle } from "../ui/shadow";
 import { tokens } from "@clavis/tokens";
 
 const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
 
-/* ── A1 — the pale action-shadow tokens + the parsed recipe ─────────────── */
+/* ── A1 — UX Round 16 (§171): the phone is SHADOW-FREE (the census) ────── */
 
-describe("UX14 A1 — the action-shadow tokens (the desktop's --shadow-action verbatim)", () => {
-  it("the light token carries the desktop's exact two-layer string (.06/.08)", () => {
-    expect(tokens.light.actionShadow).toBe("0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08)");
+/** Every .ts/.tsx source under packages/app/src (the UI-reachable tree);
+ * *.test.ts files are EXEMPT — they pin the retirement and must be able to
+ * name the dead identifiers (the token-lint's own test exemption, and the
+ * census is about what RENDERS, not what a pin quotes). */
+function uiSources(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) {
+        walk(join(dir, e.name));
+      } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.ts$/.test(e.name)) {
+        out.push(join(dir, e.name));
+      }
+    }
+  };
+  walk(join(__dirname, ".."));
+  return out;
+}
+
+describe("UX16 A1 — the shadow-free phone (the owner's ask; the module + its tokens retired)", () => {
+  it("ui/shadow.ts is gone (the recipe retired with the round)", () => {
+    expect(existsSync(join(__dirname, "..", "ui", "shadow.ts"))).toBe(false);
   });
 
-  it("the dark token carries the desktop's .28/.35 alphas", () => {
-    expect(tokens.dark.actionShadowDark).toBe("0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.35)");
+  it("the action-shadow tokens retired from BOTH themes (the §171 open-question default 5)", () => {
+    expect(Object.keys(tokens.light)).not.toContain("actionShadow");
+    expect(Object.keys(tokens.dark)).not.toContain("actionShadowDark");
+  });
+
+  it("the CENSUS: no RN shadow style prop, no elevation style, no Tailwind shadow class, no boxShadow, no actionShadowStyle — anywhere in packages/app/src", () => {
+    const shadowStyle = /shadow(?:Color|Offset|Opacity|Radius|Spread)/;
+    const elevationStyle = /elevation:\s*\d/;
+    const shadowClass = /\bshadow-(?:xs|sm|md|lg|xl|2xl|inner|none)\b/;
+    const boxShadow = /boxShadow/;
+    const recipe = /actionShadowStyle/;
+    const offenders: string[] = [];
+    for (const f of uiSources()) {
+      const text = readFileSync(f, "utf8");
+      const rel = f.slice(f.indexOf("packages"));
+      if (shadowStyle.test(text)) offenders.push(`${rel}: shadow style prop`);
+      if (elevationStyle.test(text)) offenders.push(`${rel}: elevation style`);
+      if (shadowClass.test(text)) offenders.push(`${rel}: shadow-* class`);
+      if (boxShadow.test(text)) offenders.push(`${rel}: boxShadow`);
+      if (recipe.test(text)) offenders.push(`${rel}: actionShadowStyle`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the drag chip keeps its z-order WITHOUT the elevation (zIndex + view order — the chip still floats over the tree)", () => {
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain("zIndex: 50");
+    expect(tree).not.toMatch(/elevation:\s*\d/);
   });
 });
 
-describe("UX14 A1 — actionShadowStyle parses the token (never a hand-typed second value)", () => {
-  it("the light recipe's numbers come from the LIGHT token's wide layer (4/12/.08)", () => {
-    const style = actionShadowStyle(false);
-    expect(style.shadowOffset).toEqual({ width: 0, height: 4 });
-    expect(style.shadowRadius).toBe(12);
-    expect(style.shadowOpacity).toBe(0.08);
-    expect(style.elevation).toBeGreaterThan(0); // Android paints the elevation
-  });
-
-  it("the dark recipe's numbers come from the DARK token's wide layer (4/12/.35)", () => {
-    const style = actionShadowStyle(true);
-    expect(style.shadowOffset).toEqual({ width: 0, height: 4 });
-    expect(style.shadowRadius).toBe(12);
-    expect(style.shadowOpacity).toBe(0.35);
-  });
-
-  it("the helper keeps NO hand-typed hex (the token-lint rule, source-scanned)", () => {
-    const helper = src("../ui/shadow.ts");
-    expect(helper).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-  });
-});
-
-describe("UX14 A1 — the three row-copy seats + the compact button (the source scans)", () => {
-  it("EntryRow: the glyph steps to the large form + the shadow rides + the 44dp box unchanged", () => {
+describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language (the source scans)", () => {
+  it("EntryRow: the glyph steps to the large form + the 44dp box unchanged (the border stays, the shadow died)", () => {
     const row = src("../ui/EntryRow.tsx");
     expect(row).toContain("<CopyGlyph large />");
-    expect(row).toContain("style={actionShadowStyle(useColorScheme() === \"dark\")}");
+    expect(row).not.toContain("actionShadowStyle");
     // The platform rule holds: the box keeps its 44dp minimums (never grows).
     expect(row).toContain("min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5");
   });
 
-  it("the group member row's copy box (EntryDetail): the large glyph + the shadow", () => {
+  it("the group member row's copy box (EntryDetail): the large glyph, the border, no shadow", () => {
     const detail = src("../ui/EntryDetail.tsx");
     expect(detail).toContain("<CopyGlyph large />");
-    expect(detail).toContain("style={actionShadowStyle(useColorScheme() === \"dark\")}");
+    expect(detail).not.toContain("actionShadowStyle");
   });
 
-  it("the QuickSheet's group-row copy box: the large glyph + the shadow", () => {
+  it("the QuickSheet's group-row copy box: the large glyph, the border, no shadow (the sheet itself retires with A2)", () => {
     const sheet = src("../ui/QuickSheet.tsx");
     expect(sheet).toContain("<CopyGlyph large />");
-    expect(sheet).toContain("style={actionShadowStyle(useColorScheme() === \"dark\")}");
+    expect(sheet).not.toContain("actionShadowStyle");
   });
 
-  it("CompactCopyButton joins the family (the disabled state drops the shadow)", () => {
+  it("CompactCopyButton speaks the flat bordered language (the disabled dim stays)", () => {
     const compact = src("../ui/CompactCopyButton.tsx");
-    expect(compact).toContain("style={disabled ? undefined : actionShadowStyle(useColorScheme() === \"dark\")}");
+    expect(compact).toContain("rounded-lg border border-line active:opacity-80 dark:border-line-night");
+    expect(compact).not.toContain("actionShadowStyle");
   });
 
   it("CopyGlyph grows the large prop (the family's 20dp form) without losing the default", () => {
@@ -87,13 +116,11 @@ describe("UX14 A1 — the three row-copy seats + the compact button (the source 
 /* ── A2 — the header identity tile ──────────────────────────────────────── */
 
 describe("UX14 A2 — the detail header's identity tile (the source scans)", () => {
-  it("the header identity renders inside the lg EntryTile well with the stronger line + the elevation", () => {
+  it("the header identity renders inside the lg EntryTile well with the stronger line (the well's own border + fill carry the prominence — the shadow died with A1)", () => {
     const detail = src("../ui/EntryDetail.tsx");
     expect(detail).toContain("function HeaderIdentityTile");
     expect(detail).toContain("h-10 w-10 items-center justify-center"); // the lg well carries the 40dp truth
     expect(detail).toContain("border-wellLine bg-well dark:border-wellLine-night dark:bg-well-night");
-    // the pale elevation carries the identity's prominence (A1's recipe).
-    expect(detail).toContain("style={actionShadowStyle(useColorScheme() === \"dark\")}");
     // the chain inside is the family's own — EntryTile large (brand → lucide → emoji → glyph).
     expect(detail).toContain("<EntryTile\n          kind={kind}\n          isSecret={isSecret}\n          isDocument={isDocument}\n          large");
   });

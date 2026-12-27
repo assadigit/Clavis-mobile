@@ -204,11 +204,14 @@ describe("UX15 M4 — the emoji tofu probe (the desktop's canvas rule, phone-sha
 /* ── the N/A set — re-verified, no silent skips ──────────────────────────── */
 
 describe("UX15 — the N/A records, pinned (the audit's own findings)", () => {
-  it("the phone's copy family keeps its one-family shadow (the recorded divergence — the desktop's sweep was its own correction)", () => {
-    // the phone's §154 A1 shape stands: the shadow rides the whole copy
-    // family (the tokens + the recipe pinned by uxRound14.test.ts).
+  it("the phone's copy family is SHADOW-FREE (UX16 A1 §171 supersedes this N/A record — the owner's explicit ask)", () => {
+    // §154's recorded divergence (the phone keeps the shadow family) is
+    // superseded: UX Round 16 retires ui/shadow.ts + the actionShadow
+    // tokens + every consumer seat — a NEW platform difference (the
+    // desktop keeps its own language in ITS repo). The census lives in
+    // uxRound14.test.ts; this pin keeps the supersession on the record.
     const tokens = readFileSync(join(__dirname, "../../../tokens/src/tokens.ts"), "utf8");
-    expect(tokens).toContain("actionShadow");
+    expect(tokens).not.toContain("actionShadow");
   });
 
   it("the detail's heading keeps its single copy affordance (no name-copy twin ever flew on the phone)", () => {

@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ASSETS = join(ROOT, "docs", "assets");
 
-const files = readdirSync(ASSETS).filter((f) => /^2026-12-28-ux16-[a-z-]+-(light|dark)\.png$/.test(f));
+const files = readdirSync(ASSETS).filter((f) => /^2026-12-28-ux16-[a-z0-9-]+-(light|dark)\.png$/.test(f));
 if (files.length === 0) {
   console.error("ux16-verify-captures: no captures matched");
   process.exit(1);

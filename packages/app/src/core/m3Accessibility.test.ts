@@ -134,10 +134,11 @@ describe("M3 — the disabled-dim floor (0.5 → 0.7 on the five text-bearing se
   it("the CompactCopy glyph keeps its 0.40 (the non-text knob-class stance, recorded)", () => {
     const btn = src("../ui/CompactCopyButton.tsx");
     expect(btn).toContain('disabled ? "opacity-40" : ""');
-    /* the state's other carriers: the shadow leaves when disabled (the
-       shape change) + aria-disabled rides the disabled prop itself */
+    /* the state's other carriers: the border stays when disabled (UX16 A1
+       retired the shadow — the shape no longer changes) + aria-disabled
+       rides the disabled prop itself */
     expect(btn).toContain("disabled={disabled}");
-    expect(btn).toContain("disabled ? undefined : actionShadowStyle");
+    expect(btn).not.toContain("actionShadowStyle");
   });
 
   it("the measurement vehicle exists (the numbers are reproducible)", () => {

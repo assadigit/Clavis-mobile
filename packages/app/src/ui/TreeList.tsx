@@ -1110,12 +1110,15 @@ export function TreeList(props: TreeListProps) {
             position: "absolute",
             left: 0,
             top: 0,
+            /* UX Round 16 A1 (§171): the drag chip goes shadow-free —
+             * the elevation dies; the z-order keeps riding zIndex + the
+             * view order (the chip still floats over the tree while
+             * dragging, on Android too). */
             zIndex: 50,
-            elevation: 50,
           }}
         >
           <Animated.View
-            className="flex-row items-center gap-1.5 rounded-lg border border-brand bg-surface px-3 py-1.5 shadow-lg dark:border-brand dark:bg-surface-night"
+            className="flex-row items-center gap-1.5 rounded-lg border border-brand bg-surface px-3 py-1.5 dark:border-brand dark:bg-surface-night"
             style={{
               transform: [
                 { translateX: Animated.multiply(chipDock, dockX) },
