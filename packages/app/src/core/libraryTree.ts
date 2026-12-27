@@ -90,6 +90,42 @@ export interface TreeEntryRow {
 
 export type TreeRow = TreeFolderRow | TreeEntryRow;
 
+/* ── the section-start rule (M2.3 — the desktop D2 §187's 12px
+ *  section-start margin, mobile-voiced) ─────────────────────────────────── */
+
+/** Whether a tree row BEGINS a new visual section — the only rows that
+ *  carry the 12dp section-start margin in the tree's FlatList:
+ *
+ *  - every FOLDER row (a folder always starts its own section);
+ *  - a top-level (depth 0) GROUP row (the root's group headers);
+ *  - the first MEMBER row after a group header run — no: members stay
+ *    flush under their group (their section began at the group's header,
+ *    the D2 rule exactly: "member rows NEVER carry it").
+ *
+ *  Everything else — member rows, plain items inside a section, nested
+ *  entries under a folder — stays flush (their section began at the row
+ *  above). The FIRST row of the list never carries it either (there is
+ *  nothing above to separate from). Pure on the TreeRow[]; pinned by
+ *  elevenAsksM1-style unit coverage in the M2 suite. */
+export function isSectionStartRow(prev: TreeRow | undefined, row: TreeRow): boolean {
+  if (prev === undefined) {
+    return false; // the first row of the list
+  }
+  if (row.rowKind === "folder") {
+    return true; // folders always begin their own section
+  }
+  if (row.rowKind === "group" && row.depth === 0) {
+    return true; // the root's group headers
+  }
+  // The first item after a MEMBER run (a group's members ended and the
+  // folder's own items resume): a section boundary in the D2 sense (the
+  // row above lived inside a group).
+  if (row.rowKind === "item" && prev.rowKind === "item" && prev.memberOf !== null && row.memberOf === null) {
+    return true;
+  }
+  return false;
+}
+
 /* ── the sort modes (the tree's picker — the desktop's five, mirrored) ──── */
 
 /** The tree's sort modes: "manual" keeps the vault's own order (folders by

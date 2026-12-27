@@ -386,7 +386,12 @@ export function QuickSheet({
                 top.onLayout(event);
                 perfMark("quick-first-frame");
               }}
-              contentContainerStyle={[{ gap: 2, paddingBottom: 8 }, top.contentContainerStyle]}
+              /* M2.2: the between-row gap rides the scale's own 4 (space1)
+               * — the raw {gap: 2} literal was the one off-scale value in
+               * the whole list family (the M2.a baseline finding #1). The
+               * sheet keeps its compact quick-access rhythm (4, not the
+               * library's 8) while every dimension now names a token. */
+              contentContainerStyle={[{ gap: 4, paddingBottom: 8 }, top.contentContainerStyle]}
               renderItem={({ item }) =>
                 item.type === "header" ? (
                   <Text className="px-4 pb-1 pt-3 text-xs font-medium uppercase text-ink-muted dark:text-ink-muted-night">

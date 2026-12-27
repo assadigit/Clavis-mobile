@@ -55,6 +55,7 @@ import {
   buildTreeRows,
   hitTestRow,
   hoveredTargetKey,
+  isSectionStartRow,
   landingHint,
   planDrop,
   type DragDescriptor,
@@ -310,6 +311,10 @@ function DragGrip({
  * collapses to a spacer (§126 W3 preview: the chip is the row). */
 interface RowRenderInputs {
   item: TreeRow;
+  /** M2.3: this row begins a visual section (a folder, a top-level group
+   *  header, the first plain item after a member run) — the row carries
+   *  the 12dp section-start margin; everything else stays flush. */
+  sectionStart: boolean;
   register: (el: unknown) => void;
   onLayoutRow: () => void;
   highlight: boolean;
@@ -338,6 +343,7 @@ interface RowRenderInputs {
 
 const TreeRowItem = memo(function TreeRowItem({
   item,
+  sectionStart,
   register,
   onLayoutRow,
   highlight,
@@ -361,7 +367,7 @@ const TreeRowItem = memo(function TreeRowItem({
   const showAfter = afterKey !== null && hoverKeys.afterHover === afterKey;
   if (item.rowKind === "folder") {
     return (
-      <View ref={register} collapsable={false} onLayout={onLayoutRow}>
+      <View ref={register} collapsable={false} onLayout={onLayoutRow} className={sectionStart ? "mt-3" : undefined}>
         {showInsert || showAfter ? <GapShade /> : null}
         <InsertLine active={showInsert} />
         <InsertLine active={showAfter} edge="bottom" />
@@ -461,7 +467,7 @@ const TreeRowItem = memo(function TreeRowItem({
     </>
   );
   return (
-    <View ref={register} collapsable={false} onLayout={onLayoutRow}>
+    <View ref={register} collapsable={false} onLayout={onLayoutRow} className={sectionStart ? "mt-3" : undefined}>
       {showInsert || showAfter ? <GapShade /> : null}
       <InsertLine active={showInsert} />
       <InsertLine active={showAfter} edge="bottom" />
@@ -1006,12 +1012,18 @@ export function TreeList(props: TreeListProps) {
    * highlight) instead of every mounted row. The discrete facts a row
    * reads — its own highlight/insert-line state, the collapse flag —
    * arrive as primitive props; the model-level callbacks are stable
-   * (useCallback/useMemo). */
+   * (useCallback/useMemo).
+   *
+   * M2.3: the renderItem also receives the row's INDEX — the section-start
+   * margin (the D2 rule, mobile-voiced) is derived from the previous row,
+   * a primitive boolean prop so the memoized row still re-renders on
+   * exactly its own facts. */
   const renderItem = useCallback(
-    ({ item }: { item: TreeRow }) => {
+    ({ item, index }: { item: TreeRow; index: number }) => {
       return (
         <MemoRow
           item={item}
+          sectionStart={isSectionStartRow(rows[index - 1], item)}
           register={registerRow(item.key)}
           onLayoutRow={remeasureOnLayout}
           highlight={highlightOf(item.key)}
@@ -1036,7 +1048,7 @@ export function TreeList(props: TreeListProps) {
         />
       );
     },
-    [t, dragState, readOnly, dark, copiedId, registerRow, remeasureOnLayout, highlightOf, rowHoverKeysOf, onOpenRow, onCopyRow, onLongPressRow, toggle, onDragStart, onDragMove, onDragEnd],
+    [rows, t, dragState, readOnly, dark, copiedId, registerRow, remeasureOnLayout, highlightOf, rowHoverKeysOf, onOpenRow, onCopyRow, onLongPressRow, toggle, onDragStart, onDragMove, onDragEnd],
   );
 
   /* The floating chip / the docked landing pill (v0.19.0): the dragged
