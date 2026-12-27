@@ -35,7 +35,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppText";
 import type { ExportOutcome } from "../core/backupExport";
 import type { ImportDraft, ImportSummary } from "../core/backupImport";
@@ -275,10 +275,23 @@ export function TabShell({
     return () => sub.remove();
   }, [activeTab, trashOpen]);
 
+  /* §174 (the report's ask 3: the bottom bar "moves and shifts, from the
+   * real edge of screen to its appropriate place, sometimes"): the shell
+   * applies the insets as JS PADDING off the root provider's synchronous
+   * initialWindowMetrics — the FIRST layout already seats the bar above
+   * the gesture area. The native inset-dispatching wrapper this replaced
+   * painted its first frame(s) without padding and jumped when the
+   * dispatch arrived late (device-dependent, hence "sometimes"). Same
+   * edges as ever: top + bottom only. */
+  const insets = useSafeAreaInsets();
+
   /* ── render ───────────────────────────────────────────────────────────── */
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas dark:bg-canvas-night" edges={["top", "bottom"]}>
+    <View
+      className="flex-1 bg-canvas dark:bg-canvas-night"
+      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+    >
       <View className="flex-1">
         {activeTab === "home" ? (
           <LibraryHome
@@ -415,7 +428,7 @@ export function TabShell({
           onDelete={onVaultDelete}
         />
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 

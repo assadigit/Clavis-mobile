@@ -48,6 +48,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, I18nManager, View, useColorScheme } from "react-native";
+import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme as useNativeWindColorScheme } from "nativewind";
 import type { Locale } from "@clavis/strings";
@@ -1018,6 +1019,17 @@ export default function App() {
    *  mounted, the mask overlays), never a swap to the standalone mask. */
   const root = rootRender(phase.kind, session !== null);
   return (
+    /* §174 (the v0.46.0 device report's ask 3: the bottom bar "moves and
+     * shifts, from the real edge of screen to its appropriate place,
+     * sometimes"): the ONE safe-area provider mounts at the root with the
+     * SYNCHRONOUS initial window metrics — the native module's own
+     * constant, read from the activity at module load. The tab shell (and
+     * every future insets consumer) therefore paints its first frame with
+     * the TRUE insets instead of waiting on the native inset dispatch
+     * that can land one or more frames late on the device — the source of
+     * the visible edge→place jump. The provider still listens for live
+     * changes (rotation, foldables) after mount. */
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <LocaleContext.Provider
       value={{
         locale,
@@ -1139,5 +1151,6 @@ export default function App() {
         </FilesImportContext.Provider>
       </StringsContext.Provider>
     </LocaleContext.Provider>
+    </SafeAreaProvider>
   );
 }

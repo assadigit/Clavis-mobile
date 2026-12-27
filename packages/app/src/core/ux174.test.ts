@@ -325,3 +325,18 @@ describe("§174.7 — the report's ask 8: custom fields can carry the item alone
     expect(Array.isArray(read["fields"])).toBe(true);
   });
 });
+
+describe("§174.8 — the report's ask 3: the bottom bar stops shifting (synchronous insets)", () => {
+  it("the root mounts ONE safe-area provider seeded with the native initialWindowMetrics", () => {
+    const app = src("../App.tsx");
+    expect(app).toContain("import { SafeAreaProvider, initialWindowMetrics } from \"react-native-safe-area-context\";");
+    expect(app).toContain("<SafeAreaProvider initialMetrics={initialWindowMetrics}>");
+  });
+
+  it("the tab shell seats its chrome on JS padding off the provider (no native SafeAreaView's late dispatch)", () => {
+    const shell = src("../ui/TabShell.tsx");
+    expect(shell).toContain("const insets = useSafeAreaInsets();");
+    expect(shell).toContain("style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}");
+    expect(shell).not.toContain("SafeAreaView");
+  });
+});
