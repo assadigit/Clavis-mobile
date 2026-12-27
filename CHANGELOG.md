@@ -1283,3 +1283,13 @@ environment loss (*(rc2)*, see DECISIONS.md header); Session 4's entry is primar
 - **A4 (M3, 2c6aaa3): the visibility default flips to FULL** — absent visibility reads full on the phone ("by default nothing is secret, so show all of it, only redact it when user turned on a toggle"); Masked is now an explicit choice (the spelled level, saved as such — the trap fixed); Partial unchanged; the vault format unchanged; the desktop keeps its own default (the cross-client read asymmetry is §139's flagged record).
 - **A8 (M4, 3bb7451): Vazirmatn on every Farsi content** — the rune-wise font rule: Farsi script in any content input renders Vazirmatn (the value, the env/doc paste boxes, the field values, the document editor, the shared-scan lines); Latin keeps the monospace secret voice.
 - **The flight:** the D52 five-place stamp + build-all.sh's guards (the stale :152 message fixed, the §130 class) + release-v0.34.0.yml armed + the v0.33.0 copy's push trigger retired the same push; run 51051333715 all green; Release 492776215; releases/latest → v0.34.0; the APK 30,561,413 bytes, sha256 c9020d931821c7d5d3cc62d0a8e0e23e28741bbb1a4f7b5ad745d7d1b373dc9f byte-verified. **Rides the next release (pre-declared in the notes + the tag message): A9 the Farsi-numerals preference, A7 the vault remove/Delete repair.**
+
+## v0.46.0 device report round (DECISIONS §174, 2026-12-27)
+
+- perf: the sealed write's base64 batch (104→38 ms/MB), the search join's Set (O(pool×rows)→O(n)), the stable model getter (no more double rebuilds per unrelated render), the memoized rows.
+- the favorited star is FULLY FILLED (the brand pair) and the star tap heals EVERY tab (the favorites-delay staleness fix — the shell model was the stale surface).
+- the bottom bar stops shifting: the root provider's synchronous initialWindowMetrics + insets-driven shell padding.
+- the rich-doc toolbar: two full-width rows of five, 48dp boxes, the floor in the box itself.
+- the emoji probe is self-validating (an empty picker is structurally impossible); both picker levels reachable from either avatar state.
+- the tree's section-start margin 6dp; drag-above-the-list = insert first.
+- fields-only items save (the desktop's §59 case); the per-field emoji icon (the optional CustomField.icon — old vaults re-save byte-exact).
