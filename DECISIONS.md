@@ -3316,3 +3316,21 @@ The §169 order flew at the arming push **8b6511d**: the D52 five-place stamp 0.
 **The programme closes.** The Clavis Design System & UX Implementation Pack is complete: the desktop D0–D5 flew as v1.51.0/v1.51.1 (its §191/§193), the phone M0–M4 closes with this flight — one design language, both apps. The pack's SESSION_TRACKER (the desktop repo) flips M0–M4 to COMPLETE with this push; the HANDOFF pointer flips to ordinary product work, owner-ordered. **The owner's deferred items (§169 Q5, non-blocking):** the device smoke test on vc51 (installed over vc50 — same signing key, data preserved; the checklist rides the release notes) + the §73/§123 keystore item. A genuine smoke-test defect opens a v0.45.1 patch channel (the desktop's v1.51.1 precedent); otherwise the spec is fully complete — no further agent sessions ordered.
 
 Revisit: the owner's device smoke test + the §73/§123 keystore (owner-side); the one-word secret-switch revert lever stays recorded for their call.
+
+### §171 — UX Round 16 OPENS: the owner's ten-ask phone round — the audit + the spec, no code by design (2026-12-27; decided by the agent under the round-opening mandate)
+
+The owner's message arrived after the §170 close, with the instruction that this session only gathers and plans — building starts in its own session. Ten numbered asks + six device screenshots (kept out of git; read by this session's VLM pass under the no-transcription preamble — the findings live in the audit). The audit (`docs/audits/2026-12-27-owner-round-ux16.md`) maps every ask to its seats; the spec (`docs/specs/2026-12-27-owner-round-ux16.md`) builds them. The round's decisions, each reversible:
+
+- **A1 — the phone goes shadow-free** (the owner's explicit ask): the UX Round 14 A1 action-shadow mirror retires (`ui/shadow.ts` + its four consumers + the drag chip's `shadow-lg`/elevation) — a recorded platform difference vs the desktop's shadow language (the §168 fourteen grow by one); the phone's shadow tokens + the uxRound14 parse pins rework per §138.
+- **A2 — both key summons die and the QuickSheet retires with them** ("visually and functionally", the owner's words): the tab bar's §99 fifth slot + the Library header's §103.8 button; the Recent tab + the Library search are the honest replacements. `KeyGlyph` stays (the D18 lock-screen/mask logo); `onTogglePin` relocates before the sheet dies.
+- **A3 — a Clear verb for the Recent page**: confirm-first (the destructive pattern), `lastUsedAt` nulls vault-side; `useCount`/`pinned` untouched.
+- **A4 — one paragraph in the open, the rest behind View full**: the item detail gains what the document's 300-cap lacks — the expand button; both content cards speak the one rule.
+- **A5 — the editor speaks the reading font + the item content field gains the Plain/Rich pair**: `contentFontStyle`'s mono voice dies in the editor seats (Vazirmatn always); the item value field adopts the document editor's machinery (the desktop's value-field parity; plain bytes untouched, rich writes the keeplist HTML the document editor already writes).
+- **A6 — the detail header gets a real boundary**: the measured hairline + spacing, one `DetailShell`, all three detail variants.
+- **A7 — the star dies in every list row; the detail star is FIXED by the discipline** (reproduce → diagnose → fix; the audit records the candidates).
+- **A8 — the picker gets a device reproduction before any fix** (the harness renders fine; the owner's report is device-side; no device verification, no "fixed" claim).
+- **A9 — Copy/Share always ABOVE the text container** (the item detail joins the group/document order).
+- **A10 — the toolbar gets real glyphs + a designed layout + control-by-control device verification** (the dot-cluster dies; no accidental wrap).
+- **No code this session** (the §94/§139 round-opening convention).
+
+The lane: v0.46.0/vc52/bn52 when the owner orders it (the D52 five-place stamp; never without the order). Revisit: at the round's build acceptance; the owner's answers to the spec's five open-question defaults (A5's depth, A4's threshold, A10's layout, A2's depth, A1's tokens).
