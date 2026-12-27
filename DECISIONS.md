@@ -14,6 +14,10 @@ appear, Session 3's reconstruction was itself the source being reconstructed. If
 original transcript ever resurfaces, contradictions are flagged in HANDOFF.md, not
 silently merged. The parity baseline is unchanged by both incidents: desktop repo,
 tag `v1.16.0`, commit `194648bec8eb023ba5c6aa613f63a72cd11bc99d`, read-only.
+*(rc3)* = §169 was reconstructed after a **third** environment loss — the original
+commit (`6ba2a92`) never reached GitHub before its sandbox was recycled; the
+reconstruction is grounded in the owner's verbatim session prompt (the five answers
+quoted there). The parity baseline is unchanged.
 
 ---
 
@@ -3288,3 +3292,17 @@ Four commits, all gates green at each: the full screenshot matrix (29c2940), the
 **Known boundaries (honest):** no device/emulator (the harness is the capture vehicle; the hitSlop seats ride the source pins; the native focus/keyboard presentations are device-side); the fa walk verifies the strings/numerals seam, not the native layout mirror; the kbeditor seat is the recorded keyboard approximation; the human device smoke test + the density trade-offs' human read are the owner's; the §73/§123 keystore standing item remains owner-side.
 
 Revisit: **the owner's review of the M4 report is the programme's gate** (the D5 §191 precedent): the pack's mobile half (M0–M4) is complete pending it. If they accept + order the lane, the stamp ritual is D52's five places at 0.45.0/51/51 — never without the order. The one-word revert lever (the secret switch's variant) is recorded for their call.
+
+### §169 — the owner's review of the M4 final report: the five answers — the programme accepted, the v0.45.0/vc51/bn51 lane ordered (2026-12-27; the owner's review — the D5 §191 precedent: the owner's review is the gate; recorded by the agent) *(rc3)*
+
+*(rc3)* — this entry is reconstructed: the original §169 commit (`6ba2a92`, made in the flight-ordering window) never reached GitHub before its sandbox was recycled; the reconstruction is grounded in the owner's verbatim session prompt, which quotes all five answers. The flight record (§170) notes the substitution.
+
+The owner reviewed the M4 final report (`docs/audits/2026-12-27-m4-final-report.md`) and answered its five questions:
+
+- **Q1 = B — the density trade-offs stand as logged, no pre-flight change.** The truncation family (the shared-row title lane 69px + the yielding chip; the detail-header title 93/153px at 390 / 63px at 360 — the M3-recorded squeeze; the meta-line mid-word cuts) ships exactly as the matrix measured it; the human read rides the owner's own device checklist (Q5's smoke test).
+- **Q2 = A — the secret-switch alignment stands.** The editor's Secret toggle stays green — the desktop's U50 voice ("every ON toggle is green"); the one-word revert lever (TokenSwitch's `variant="secret"` prop, the token, the pairs, the pins) stays in place untouched, recorded for the owner's call.
+- **Q3 = A — the 14 intentional platform differences accepted as documented** (`docs/audits/2026-12-27-m4-parity-matrix.md`).
+- **Q4 = A — the report's acceptance and the lane order in one: v0.45.0/versionCode 51/buildNumber 51 is ordered** (the §191 precedent). This entry is the channel instruction; the stamp ritual is D52's five places at 0.45.0/51/51 — never without the order.
+- **Q5 = "我稍后再做。" — the owner's items, deferred and non-blocking:** the device smoke test (vc51 installed over vc50 — same signing key, data preserved) + the §73/§123 keystore item stay the owner's. A genuine defect found there opens a v0.45.1 patch channel (the desktop's v1.51.1 precedent); otherwise the Implementation Pack is complete at this flight.
+
+Revisit: the owner's deferred items (the device smoke test on vc51; the §73/§123 keystore); the one-word secret-switch revert lever stays recorded for their call.
