@@ -1,0 +1,99 @@
+# release-v0.46.0.yml — the phone's UX Round 16 lane, the owner's ten-ask
+# round (DECISIONS §171/§172; the owner's lane order this flight): A1 the
+# shadow-free phone (ui/shadow.ts + its four consumers + the drag chip's
+# elevation retired — the chip floats on zIndex; the shadow tokens die with
+# the module; a source-scan census gate pins the retirement — the recorded
+# platform difference #15); A2 both key summons + the QuickSheet retire
+# (onTogglePin relocated first; KeyGlyph's D18 logo seats untouched; Recent
+# + the Library search the replacements); A3 Clear recent (the
+# confirm-first clearRecent verb — one vault write, lastUsedAt only);
+# A4 one paragraph + View full on BOTH content cards (the blank-line
+# boundary, surrogate-safe; the document's 300-char cap retires into the
+# rule); A5 the reading editor (contentFontStyle dies — Vazirmatn always)
+# + the item field's full Plain/Rich pair (the desktop's envelope parity:
+# plain text + valueRich in state, plain copy, plain search, verbatim
+# getValue; plain bytes untouched); A6 the DetailShell boundary (the
+# measured canvas-tier hairline + the 12dp gap, all three variants, both
+# viewports); A7 the list stars die + the detail star FIXED (the frozen-row
+# root cause — one shared reRead(); the toggle round-trips; FLAGGED
+# unverified-on-device per the spec's own rule); A9 Copy/Share above the
+# text (the item detail joins the group/document order); A10 the toolbar's
+# real lucide glyphs + ONE designed row (28dp boxes at the 4dp rhythm, the
+# D28 44 floor on hitSlop; every control exercised in the harness — the
+# device half rides the owner's checklist). A8's device fix (the probe's
+# one-glyph-per-line attribution) flies flagged honestly: verified in the
+# harness, the device checklist's FIRST row is its proof. The pre-flight
+# this flight: the seven gates re-run green on a cold frozen-lockfile
+# install + the harness checklist (the star, the picker, the toolbar)
+# re-verified live. The conductor, unchanged: checkout → bun → JDK 21 →
+# build-all.sh (seven gates + prebuild + APK, guards SAY 0.46.0/52) →
+# create-release.py (the annotated tag + Release + APK asset) →
+# report-status.py. The arming push: this file's landing IS the trigger;
+# the v0.45.0 copy's push trigger retires the same push
+# (workflow_dispatch-only) — the §125/§129/§137 house convention.
+
+name: release-v0.46.0
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.46.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.46.0 \
+            --title "Clavis Mobile v0.46.0 — the owner's ten asks: a flat phone, a working picker, an honest toolbar" \
+            --notes-file docs/releases/v0.46.0-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.46.0 — UX Round 16, the owner's ten asks (DECISIONS §171/§172, the owner's lane order): A1 the shadow-free phone (the module + four consumers + the drag chip's elevation retired, the chip floats on zIndex — platform difference #15); A2 both key summons + the QuickSheet retired (onTogglePin relocated first; Recent + the Library search the replacements); A3 Clear recent (confirm-first, one vault write, lastUsedAt only); A4 one paragraph + View full on both content cards (the blank-line boundary, surrogate-safe; the 300-char cap retires into the rule); A5 the reading editor (Vazirmatn always) + the item field's Plain/Rich pair (the envelope parity: plain text + valueRich in state, plain copy, plain search, verbatim getValue; plain bytes untouched); A6 the DetailShell boundary (the measured canvas hairline + the 12dp gap, all three variants); A7 the list stars die + the detail star FIXED (the frozen-row root cause — one shared reRead(); the toggle round-trips); A8 the picker's device fix FLAGGED unverified-on-device per the spec's own rule (one glyph per line + the hostile-run drop; the device checklist's first row is the proof); A9 Copy/Share above the text (the item detail joins the order); A10 the toolbar's real lucide glyphs + ONE designed row (28dp boxes, hitSlop 44 floors; every control exercised in the harness — the device half rides the checklist). Suite 886/886; the seven gates + the D52 five-place stamp 0.46.0/52 verified on the exact stamped tree; the pre-flight re-verified the checklist items live before the lane flew." \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
