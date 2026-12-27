@@ -18,7 +18,7 @@
  * action stays too — the write paths are untouched).
  */
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Pressable, View } from "react-native";
 import type { ReactNode } from "react";
 import { AppText as Text } from "./AppText";
@@ -86,7 +86,13 @@ export function HighlightText({
   );
 }
 
-export function EntryRow({
+/* §174 (the v0.46.0 device report's visual lag): the row is MEMOIZED —
+ * every parent render (a toast landing, the action card, the drag state,
+ * the copied-id beat) re-rendered ALL mounted rows before; with memo the
+ * re-render touches only the rows whose own props changed. The query
+ * list's rows re-render while typing (the match info changes) — that is
+ * the search's own honest cost, not a parent's. */
+export const EntryRow = memo(function EntryRow({
   row,
   copied,
   onOpen,
@@ -100,9 +106,12 @@ export function EntryRow({
 }: {
   row: LibraryRow;
   copied: boolean;
-  onOpen: () => void;
-  onCopy: () => void;
-  onLongPress: () => void;
+  /* §174: the row's own verbs take the ROW — consumers hand stable
+   * callbacks straight through (no per-row closures), so the memoized
+   * row re-renders only when its own facts change. */
+  onOpen: (row: LibraryRow) => void;
+  onCopy: (row: LibraryRow) => void;
+  onLongPress: (row: LibraryRow) => void;
   /** §118: the tree's leading cluster (grip + chevron), before the tile. */
   leading?: ReactNode;
   /** §118: the tree depth's indent (dp; 0 = the flat row). */
@@ -142,8 +151,8 @@ export function EntryRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={row.name}
-      onPress={onOpen}
-      onLongPress={onLongPress}
+      onPress={() => onOpen(row)}
+      onLongPress={() => onLongPress(row)}
       className={`min-h-14 flex-row items-center gap-3 rounded-lg border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
         highlight
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
@@ -237,7 +246,7 @@ export function EntryRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
-        onPress={onCopy}
+        onPress={() => onCopy(row)}
         className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
         /* UX Round 16 A1 (§171): the phone goes shadow-free — the copy
          * tile keeps its border and drops the action-shadow recipe (the
@@ -258,4 +267,4 @@ export function EntryRow({
       </Pressable>
     </Pressable>
   );
-}
+});

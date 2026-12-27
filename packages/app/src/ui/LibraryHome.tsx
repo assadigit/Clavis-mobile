@@ -111,6 +111,7 @@ export function LibraryHome({
   onOpenEditor,
   editorOpen,
   vaultVersion,
+  onVaultMutation,
   vaultName,
   onOpenVaultSwitcher,
   importNotice,
@@ -131,6 +132,16 @@ export function LibraryHome({
   /** §112: bumped by the shell after every shell-side vault mutation —
    *  the model re-reads and the detail stack heals (rows re-read by id). */
   vaultVersion: number;
+  /** §174 (the v0.46.0 device report's favorites delay): the SHELL's
+   *  refresh — a model re-read at the shell AND a vaultVersion bump (the
+   *  effect above then re-reads locally and heals the detail stack). The
+   *  Library's own mutations (the detail star, copies, deletes, the
+   *  tree's drags) speak THIS verb, not only the local re-read: before
+   *  §174 the star tap healed the Home stack alone, and the shell's
+   *  model — which the Favorites/Recent/Shared tabs render — stayed
+   *  stale until some unrelated event refreshed it (the owner's
+   *  "added to favorites after a refresh between pages, 1-2 minutes"). */
+  onVaultMutation: () => void;
   /** §124: the ACTIVE vault's name — the header chip (the one-tap
    *  switcher surface; App's state, refreshed on rename). */
   vaultName: string;
@@ -264,9 +275,15 @@ export function LibraryHome({
     reRead();
   }, [vaultVersion, reRead]);
 
-  const refresh = useCallback(() => {
-    reRead();
-  }, [reRead]);
+  /* §174 (the v0.46.0 device report's favorites delay): the local
+   * `refresh` RETIRES — every mutation site below (the detail star, the
+   * copies, the deletes, the tree's drags, the recovery banner) now
+   * speaks the SHELL's `onVaultMutation` prop: a model re-read at the
+   * shell AND a vaultVersion bump, and the effect above then re-reads
+   * locally and heals the detail stack. Before §174 the star tap healed
+   * only the Home stack — the shell's model (the Favorites/Recent/Shared
+   * tabs' own source) stayed stale until an unrelated refresh, which the
+   * owner read as "added to favorites after 1-2 minutes". */
 
   /** §122 — the Custom-order commit: a committed position/member drop IS
    *  a Custom-order statement (the owner's rule: drag once, the tree is
@@ -392,7 +409,7 @@ export function LibraryHome({
         onAction: () => {
           try {
             dispatch("undoDelete", { undoToken });
-            refresh();
+            onVaultMutation();
           } catch {
             // An expired/failed undo lands as a no-op; the toast is gone.
           }
@@ -400,7 +417,7 @@ export function LibraryHome({
         duration: UNDO_MS,
       });
     },
-    [dispatch, refresh, showToast],
+    [dispatch, onVaultMutation, showToast],
   );
 
   useEffect(() => {
@@ -485,9 +502,9 @@ export function LibraryHome({
         }
         copiedTimer.current = setTimeout(() => setCopiedId(null), COPIED_FEEDBACK_MS);
       }
-      refresh(); // copies bump useCount → the ranking may move
+      onVaultMutation(); // copies bump useCount → the ranking may move
     },
-    [dispatch, refresh, showToast],
+    [dispatch, onVaultMutation, showToast],
   );
 
   /* The library-UX round: the details' favorite star — the pinned flag
@@ -499,13 +516,13 @@ export function LibraryHome({
           id: row.id,
           patch: { pinned: next },
         });
-        refresh();
+        onVaultMutation();
       } catch {
         // A refused write leaves the star where it was; the vault's own
         // banners (read-only) already explain why.
       }
     },
-    [dispatch, refresh],
+    [dispatch, onVaultMutation],
   );
 
   /* ── §86: the editor lifecycle (§112: the sheet itself lives at the tab
@@ -521,12 +538,12 @@ export function LibraryHome({
       try {
         const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
         if (r["ok"] === true && typeof r["undoToken"] === "string") {
-          refresh();
+          onVaultMutation();
           showUndoToast(t.editorToasts.deleted(row.name), r["undoToken"] as string);
           return;
         }
         if (r["ok"] === true) {
-          refresh();
+          onVaultMutation();
           return;
         }
         showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
@@ -534,7 +551,7 @@ export function LibraryHome({
         showToast(t.editorToasts.deleteFailed);
       }
     },
-    [dispatch, refresh, showToast, showUndoToast],
+    [dispatch, onVaultMutation, showToast, showUndoToast],
   );
 
   /** A delete from a detail screen: dispatch, pop, Undo toast (§5.7). */
@@ -544,13 +561,13 @@ export function LibraryHome({
         const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
         if (r["ok"] === true && typeof r["undoToken"] === "string") {
           setDetailStack((stack) => stack.slice(0, -1));
-          refresh();
+          onVaultMutation();
           showUndoToast(t.editorToasts.deleted(row.name), r["undoToken"] as string);
           return;
         }
         if (r["ok"] === true) {
           setDetailStack((stack) => stack.slice(0, -1));
-          refresh();
+          onVaultMutation();
           return;
         }
         showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
@@ -558,7 +575,7 @@ export function LibraryHome({
         showToast(t.editorToasts.deleteFailed);
       }
     },
-    [dispatch, refresh, showToast, showUndoToast],
+    [dispatch, onVaultMutation, showToast, showUndoToast],
   );
 
   /* ── the detail stack renders instead of the list when non-empty ─────── */
@@ -603,7 +620,7 @@ export function LibraryHome({
             model={model}
             currentGroupId={top.groupId}
             currentGroupName={top.groupName}
-            onModelChanged={refresh}
+            onModelChanged={onVaultMutation}
           />
         )}
         <Toast toast={toast} onDismiss={dismiss} />
@@ -649,7 +666,7 @@ export function LibraryHome({
             <RecoveryBannerX
               onDismiss={() => {
                 dispatch("clearRecoveredNotice", {});
-                refresh();
+                onVaultMutation();
               }}
               ariaLabel={t.library.dismissNotice}
             />
@@ -815,8 +832,8 @@ export function LibraryHome({
             onToggleCollapsed={toggleCollapsed}
             onOpenRow={openDetail}
             onCopyRow={copyEntry}
-            onLongPressRow={(row) => setActionRow(row)}
-            onModelChanged={refresh}
+            onLongPressRow={setActionRow}
+            onModelChanged={onVaultMutation}
             onCustomOrderCommitted={commitCustomOrder}
             showToast={showToast}
             top={top}
@@ -851,9 +868,11 @@ export function LibraryHome({
               <EntryRow
                 row={item}
                 copied={copiedId === item.id}
-                onOpen={() => openDetail(item)}
-                onCopy={() => copyEntry(item)}
-                onLongPress={() => setActionRow(item)}
+                /* §174: the stable verbs ride straight through (the memo's
+                 * precondition — a per-row closure would defeat it). */
+                onOpen={openDetail}
+                onCopy={copyEntry}
+                onLongPress={setActionRow}
                 match={matchMap.get(item.id)}
               />
             )}
@@ -923,7 +942,7 @@ export function LibraryHome({
                   onPress={() => {
                     onTogglePin(dispatch, actionRow);
                     setActionRow(null);
-                    refresh();
+                    onVaultMutation();
                   }}
                 />
                 <ActionRow

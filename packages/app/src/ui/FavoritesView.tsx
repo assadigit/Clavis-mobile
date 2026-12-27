@@ -150,9 +150,9 @@ export function FavoritesView({
             <EntryRow
               row={item}
               copied={copiedId === item.id}
-              onOpen={() => onOpenRow(item)}
-              onCopy={() => copyEntry(item)}
-              onLongPress={() => setActionRow(item)}
+              onOpen={onOpenRow}
+              onCopy={copyEntry}
+              onLongPress={setActionRow}
             />
           )}
           ListEmptyComponent={

@@ -986,6 +986,25 @@ export default function App() {
     [locale],
   );
 
+  /** §174 (the v0.46.0 device report's performance round): the model
+   *  getter is IDENTITY-STABLE across unrelated App renders. The first
+   *  draft passed an inline `() => session.libraryView()` — a NEW closure
+   *  every App re-render (theme, locale, an import notice, the boot phases),
+   *  and BOTH the tab shell and the Library re-read the whole model on
+   *  every getModel identity change (`useEffect([getModel])` in each):
+   *  two full model rebuilds (rows + four indexes) per unrelated state
+   *  change, on the JS thread. The useCallback keys on the SESSION — the
+   *  one thing that actually changes the model's source. */
+  const getModel = useCallback(() => {
+    /* Unreachable in practice — the tab shell renders only under a live
+     * session (the render's own guard); the guard keeps the type honest
+     * without a lie (a dummy model) or a non-null assertion. */
+    if (session === null) {
+      throw new Error("getModel: no session");
+    }
+    return session.libraryView();
+  }, [session]);
+
   /* ── render ───────────────────────────────────────────────────────────── */
 
   /* §86/§87: the carrier wrapper holds the `dark` class — kept for the
@@ -1051,7 +1070,7 @@ export default function App() {
                *  switch in place (a remount would lose them); restoredUiState
                *  is the one-shot cold-boot restore's hand-off. */}
               <TabShell
-                getModel={() => session.libraryView()}
+                getModel={getModel}
                 dispatch={session.dispatch}
                 importNotice={importNotice}
                 onDismissImportNotice={() => setImportNotice(null)}

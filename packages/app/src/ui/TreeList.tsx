@@ -480,9 +480,9 @@ const TreeRowItem = memo(function TreeRowItem({
       <EntryRow
         row={row}
         copied={copiedId === row.id}
-        onOpen={() => onOpenRow(row)}
-        onCopy={() => onCopyRow(row)}
-        onLongPress={() => onLongPressRow(row)}
+        onOpen={onOpenRow}
+        onCopy={onCopyRow}
+        onLongPress={onLongPressRow}
         leading={leading}
         padLeft={12 + item.depth * INDENT_PER_LEVEL}
         highlight={highlight}

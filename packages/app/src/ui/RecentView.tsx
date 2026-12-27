@@ -265,9 +265,9 @@ export function RecentView({
               <EntryRow
                 row={item.row}
                 copied={copiedId === item.row.id}
-                onOpen={() => onOpenRow(item.row)}
-                onCopy={() => copyEntry(item.row)}
-                onLongPress={() => setActionRow(item.row)}
+                onOpen={onOpenRow}
+                onCopy={copyEntry}
+                onLongPress={setActionRow}
               />
             )
           }

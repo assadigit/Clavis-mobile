@@ -494,10 +494,12 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
 
   it("§111.5: long-press row actions in the Library — the sheet's card reused, all four actions wired", () => {
     // (v0.15.0 §118: the row's own long-press wiring lives in ui/EntryRow.tsx
-    // after the extraction; the card and its actions stay in the home.)
+    // after the extraction; the card and its actions stay in the home.
+    // §174 re-aim: the row's verbs now take the ROW — the stable-callback
+    // contract the memoized row needs — so the press site wraps the arg.)
     const home = src("../ui/LibraryHome.tsx");
     const row = src("../ui/EntryRow.tsx");
-    expect(row).toContain("onLongPress={onLongPress}");
+    expect(row).toContain("onLongPress={() => onLongPress(row)}");
     expect(home).toContain("<ActionCard ");
     expect(home).toContain("t.quick.actionCopy");
     expect(home).toContain("onTogglePin(dispatch, actionRow)");

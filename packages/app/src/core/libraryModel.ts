@@ -619,10 +619,9 @@ export function filterAndRank(
   // §126 W2: the content-bearing index when the scope allows it (the
   // toggle OFF — the default; the entry set is the same live world).
   // §174 (the v0.46.0 device report's input lag): the join is a SET
-  // membership test — the first draft's `pool.filter((e) =>
-  // filteredRows.some((r) => r.id === e.id))` walked the whole row list
-  // PER ENTRY (O(pool × rows) — 250k comparisons at 500 entries, 4M at
-  // 2000, on EVERY keystroke of the instant-search field). One Set build,
+  // membership test — the first draft walked the whole row list PER
+  // ENTRY (O(pool × rows) — 250k comparisons at 500 entries, 4M at 2000,
+  // on EVERY keystroke of the instant-search field). One Set build,
   // byte-identical output.
   const pool = model.contentEntries ?? model.entries;
   const keepIds = new Set(filteredRows.map((r) => r.id));

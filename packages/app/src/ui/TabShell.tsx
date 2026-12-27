@@ -288,6 +288,11 @@ export function TabShell({
             onOpenEditor={setEditor}
             editorOpen={editor !== null}
             vaultVersion={vaultVersion}
+            /* §174: the Library's own mutations ride the SHELL refresh —
+             * the model re-read lands here AND the version bump re-reads
+             * the home's local copy + heals its detail stack (the
+             * favorites-delay fix's one seam). */
+            onVaultMutation={refresh}
             vaultName={activeVaultName}
             onOpenVaultSwitcher={() => setVaultSwitcherOpen(true)}
             importNotice={importNotice}

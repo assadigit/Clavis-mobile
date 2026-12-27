@@ -568,21 +568,24 @@ describe("UX16 A6 — the detail header boundary (the measured hairline + spacin
 
 /* ── A7 — the list stars die; the detail star WORKS ─────────────────────── */
 
-describe("UX16 A7 — the detail star's stale-stack fix (reproduced → diagnosed → fixed)", () => {
-  it("the root cause: refresh() heals the detail stack now (the W5 A3 heal folded into EVERY re-read, not just vaultVersion bumps)", () => {
+describe("UX16 A7 — the detail star's stale-stack fix (reproduced → diagnosed → fixed; §174 re-aimed)", () => {
+  it("the root cause: the re-read heals the detail stack now (the W5 A3 heal folded into EVERY re-read, not just vaultVersion bumps)", () => {
     const home = src("../ui/LibraryHome.tsx");
     expect(home).toContain("const reRead = useCallback(() => {");
     expect(home).toContain("const fresh = getModel();");
     expect(home).toContain("setDetailStack((stack) =>");
     expect(home).toContain("fresh.rowById.get(frame.row.id) ?? frame.row");
-    // the fold: the vaultVersion effect AND refresh both speak reRead
+    // the fold: the vaultVersion effect speaks reRead (the shell's
+    // onVaultMutation bumps the version — §174 re-aimed the toggle's
+    // verb from a local-only refresh to the SHELL refresh, keeping the
+    // heal AND extending it to every tab; the intent is not weakened).
     expect(home).toContain("}, [vaultVersion, reRead]);");
-    expect(home).toContain("const refresh = useCallback(() => {\n    reRead();\n  }, [reRead]);");
-    // the toggle's own path: dispatch + the healing refresh
+    expect(home).toContain("onVaultMutation: () => void;");
+    // the toggle's own path: dispatch + the healing shell refresh
     expect(home).toContain("onTogglePin(dispatch, actionRow)"); // the long-press Favorite stays
     const toggle = home.slice(home.indexOf("const toggleFavorite"), home.indexOf("const toggleFavorite") + 700);
     expect(toggle).toContain('patch: { pinned: next }');
-    expect(toggle).toContain("refresh();");
+    expect(toggle).toContain("onVaultMutation();");
   });
 
   it("the pinned write round-trips vault-side (tap → filled, relaunch → still favorited; unstar → cleared)", () => {
