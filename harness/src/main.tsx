@@ -480,9 +480,15 @@ function Harness() {
               />
             ) : STAGE === "confirm" ? (
               /* M4: the matrix's DESTRUCTIVE-feedback seat — the REAL
-               * ConfirmDialog (the item-delete confirm, the pastel danger
-               * fill + the scrim) over the REAL library backdrop. The FAKE
-               * name rides the real deleteConfirmTitle/deleteBodyTail. */
+               * ConfirmDialog (the VaultSwitcher's vault-delete shape: the
+               * title + a real body sentence + Cancel + the pastel-danger
+               * Delete, the scrim) over the REAL library backdrop. The FAKE
+               * name rides the real deleteConfirmTitle; the body rides the
+               * real sharedSheets.deleteBodyTail (the M4.2 VLM finding — the
+               * stage's first draft passed detail.deleteBodyTail, an
+               * undefined key, and the dialog rendered bodyless; the real
+               * dialogs pass their own real bodies, so the fix mirrors the
+               * VaultSwitcher call's shape: a title, a body, two buttons). */
               <View className="flex-1">
                 <LibraryHome
                   getModel={() => model}
@@ -509,7 +515,7 @@ function Harness() {
                   onConfirm={() => undefined}
                 >
                   <AppText className="text-sm text-ink-muted dark:text-ink-muted-night">
-                    {appStringsFor(LOCALE).detail.deleteBodyTail}
+                    {appStringsFor(LOCALE).sharedSheets.deleteBodyTail}
                   </AppText>
                 </ConfirmDialog>
               </View>

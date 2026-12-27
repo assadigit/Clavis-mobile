@@ -1,0 +1,572 @@
+[
+ {
+  "f": "2026-12-27-m4-confirm-dark.png",
+  "chars": 381,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-confirm-light.png",
+  "chars": 42,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-detail-dark.png",
+  "chars": 123,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-detail-light.png",
+  "chars": 127,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-doceditor-dark.png",
+  "chars": 225,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-doceditor-light.png",
+  "chars": 220,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-editor-dark.png",
+  "chars": 168,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-editor-light.png",
+  "chars": 170,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-emptytab-dark.png",
+  "chars": 70,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-emptytab-light.png",
+  "chars": 70,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-favorites-dark.png",
+  "chars": 99,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-favorites-light.png",
+  "chars": 99,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-groupdetail-dark.png",
+  "chars": 205,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-groupdetail-light.png",
+  "chars": 220,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-kbeditor-dark.png",
+  "chars": 237,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-kbeditor-light.png",
+  "chars": 240,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-library-dark.png",
+  "chars": 430,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-library-light.png",
+  "chars": 425,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-newitem-dark.png",
+  "chars": 226,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-newitem-light.png",
+  "chars": 238,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-newsheet-dark.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-newsheet-light.png",
+  "chars": 21,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-notice-dark.png",
+  "chars": 401,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-notice-light.png",
+  "chars": 394,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-recent-dark.png",
+  "chars": 582,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-recent-light.png",
+  "chars": 553,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-confirm-dark.png",
+  "chars": 340,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-confirm-light.png",
+  "chars": 26,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-detail-dark.png",
+  "chars": 99,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-detail-light.png",
+  "chars": 68,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-doceditor-dark.png",
+  "chars": 183,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-doceditor-light.png",
+  "chars": 184,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-editor-dark.png",
+  "chars": 139,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-editor-light.png",
+  "chars": 122,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-emptytab-dark.png",
+  "chars": 40,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-emptytab-light.png",
+  "chars": 39,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-favorites-dark.png",
+  "chars": 79,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-favorites-light.png",
+  "chars": 81,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-groupdetail-dark.png",
+  "chars": 178,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-groupdetail-light.png",
+  "chars": 175,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-kbeditor-dark.png",
+  "chars": 178,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-kbeditor-light.png",
+  "chars": 160,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-library-dark.png",
+  "chars": 398,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-library-light.png",
+  "chars": 385,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-newitem-dark.png",
+  "chars": 175,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-newitem-light.png",
+  "chars": 168,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-newsheet-dark.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-newsheet-light.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-notice-dark.png",
+  "chars": 382,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-notice-light.png",
+  "chars": 375,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-recent-dark.png",
+  "chars": 556,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-recent-light.png",
+  "chars": 511,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-search-dark.png",
+  "chars": 620,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-search-light.png",
+  "chars": 548,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-settings-dark.png",
+  "chars": 411,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-settings-light.png",
+  "chars": 424,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-shared-dark.png",
+  "chars": 339,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-shared-light.png",
+  "chars": 345,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-tabbar-dark.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-tabbar-light.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-toastsuccess-dark.png",
+  "chars": 130,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-toastsuccess-light.png",
+  "chars": 121,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-vaults-dark.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-rtl-vaults-light.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-search-dark.png",
+  "chars": 675,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-search-light.png",
+  "chars": 615,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-settings-dark.png",
+  "chars": 388,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-settings-light.png",
+  "chars": 399,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-shared-dark.png",
+  "chars": 426,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-shared-light.png",
+  "chars": 424,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-confirm-dark.png",
+  "chars": 269,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-confirm-light.png",
+  "chars": 42,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-detail-dark.png",
+  "chars": 118,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-detail-light.png",
+  "chars": 127,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-doceditor-dark.png",
+  "chars": 225,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-doceditor-light.png",
+  "chars": 220,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-editor-dark.png",
+  "chars": 163,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-editor-light.png",
+  "chars": 158,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-emptytab-dark.png",
+  "chars": 70,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-emptytab-light.png",
+  "chars": 70,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-favorites-dark.png",
+  "chars": 99,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-favorites-light.png",
+  "chars": 99,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-groupdetail-dark.png",
+  "chars": 220,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-groupdetail-light.png",
+  "chars": 212,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-kbeditor-dark.png",
+  "chars": 200,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-kbeditor-light.png",
+  "chars": 202,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-library-dark.png",
+  "chars": 297,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-library-light.png",
+  "chars": 294,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-newitem-dark.png",
+  "chars": 192,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-newitem-light.png",
+  "chars": 199,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-newsheet-dark.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-newsheet-light.png",
+  "chars": 21,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-notice-dark.png",
+  "chars": 266,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-notice-light.png",
+  "chars": 270,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-recent-dark.png",
+  "chars": 483,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-recent-light.png",
+  "chars": 406,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-search-dark.png",
+  "chars": 583,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-search-light.png",
+  "chars": 472,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-settings-dark.png",
+  "chars": 332,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-settings-light.png",
+  "chars": 328,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-shared-dark.png",
+  "chars": 430,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-shared-light.png",
+  "chars": 430,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-tabbar-dark.png",
+  "chars": 52,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-tabbar-light.png",
+  "chars": 55,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-toastsuccess-dark.png",
+  "chars": 143,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-toastsuccess-light.png",
+  "chars": 163,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-vaults-dark.png",
+  "chars": 59,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-small-vaults-light.png",
+  "chars": 48,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-tabbar-dark.png",
+  "chars": 52,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-tabbar-light.png",
+  "chars": 53,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-toastsuccess-dark.png",
+  "chars": 157,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-toastsuccess-light.png",
+  "chars": 163,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-vaults-dark.png",
+  "chars": 0,
+  "hits": []
+ },
+ {
+  "f": "2026-12-27-m4-vaults-light.png",
+  "chars": 33,
+  "hits": []
+ }
+]

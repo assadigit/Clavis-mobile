@@ -123,6 +123,13 @@ const PAIRS = [
   // 8.5:1); the old white-on-#FF4E63 pairing was the retired BW hover
   // artifact (it measures 3.22:1 and was never the shipped construction).
   { theme: "dark", fg: "textOnPrimary",    bg: "colorDangerFillStrong", label: "danger button text, hover (dark)" },
+  // M4 (the VLM round's gate gap, closed): the pastel-danger fill seats —
+  // the ConfirmDialog's confirm side, the delete-action buttons, the
+  // EnvPastePreview note — ride dangerText on dangerSoftBg. Measured
+  // 6.90:1 light / 4.60:1 dark (AA both, the VLM's "~2.5–3.5:1 by eye"
+  // disproven), but the pair had NO gate row — the pair list only grows.
+  { theme: "light", fg: "colorDangerText", bg: "dangerSoftBg", label: "danger text on pastel-danger fill (light)" },
+  { theme: "dark",  fg: "colorDangerText", bg: "dangerSoftBg", label: "danger text on pastel-danger fill (dark)" },
   { theme: "dark", fg: "textOnPrimary",    bg: "colorPrimaryStrong", label: "button text on primary, hover (dark)" },
   // M2.c: the success-fill CTA family (the §164 deferral's seats — the
   // Save CTAs). White on green-600 4.63:1; pressed deepens to green-700

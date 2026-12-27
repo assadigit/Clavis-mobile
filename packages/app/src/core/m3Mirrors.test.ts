@@ -61,10 +61,15 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
     expect(tokens.dark.colorSuccessText).toBe("#4CC98D");
   });
 
-  it("the AA gate grew to 63 pairs (30 → 34 §137 M3 → 59 M1 → 63 M2, never weakened)", () => {
+  it("the AA gate grew to 65 pairs (30 → 34 §137 M3 → 59 M1 → 63 M2 → 65 M4, never weakened)", () => {
     const tool = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
     const pairCount = (tool.match(/\{ theme: "(light|dark)",/g) ?? []).length;
-    expect(pairCount, "pairs only grow — 34 → 59 → 63, never weakened").toBe(63);
+    expect(pairCount, "pairs only grow — 34 → 59 → 63 → 65, never weakened").toBe(65);
+    // M4 (the VLM round's gate gap): the pastel-danger fill seats gain
+    // their pair — dangerText on dangerSoftBg, measured 6.9:1 light /
+    // 4.6:1 dark (AA both; the §138 re-aim: 63 → 65 BY NAME, with the
+    // rationale in the test).
+    expect(tool).toContain('fg: "colorDangerText", bg: "dangerSoftBg"');
     expect(tool).toContain('fg: "switchKnob",        bg: "switchOn"');
     expect(tool).toContain('fg: "switchKnob",        bg: "switchSecret"');
     // The non-text pairs ride the 3:1 large-text threshold (WCAG 1.4.11).
