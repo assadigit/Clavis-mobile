@@ -645,3 +645,44 @@ describe("UX16 A7 — the detail star's stale-stack fix (reproduced → diagnose
     expect(favorites).not.toContain("IcStar");
   });
 });
+
+/* ── A8 — the picker's device fix (the probe's line attribution) ────────── */
+
+describe("UX16 A8 — the emoji probe measures ONE GLYPH PER LINE (the empty-picker fix)", () => {
+  /* HONEST BOUNDARY (the spec's own rule): no device was reachable in
+   * this session — the fix is code-proven (the line-attribution defect
+   * below) and shipped FLAGGED unverified-on-device; the release notes'
+   * device checklist carries the row (tap the avatar → the picker opens
+   * with its tabs and grid; an emoji pick lands on the entry). */
+
+  it("the probe's text puts the baseline on ITS OWN line and joins the candidates with \\n (one glyph per line — the width attribution the rule always wanted)", () => {
+    const probe = src("../ui/EmojiProbeText.tsx");
+    expect(probe).toContain('{TOFU_BASELINE + "\\n" + candidates.join("\\n")}');
+    // a hostile line that is not exactly one candidate is DROPPED —
+    // never mis-attributed (the A8 lesson: runs must not enter the map).
+    expect(probe).toContain("const single = candidates.find((c) => c === line.text);");
+    expect(probe).toContain("if (single !== undefined) {");
+  });
+
+  it("the pure rule unchanged (filterSupported's contract — the §157 tolerance + the failed-probe fallback)", async () => {
+    const { filterSupported, TOFU_BASELINE, TOFU_TOLERANCE } = await import("./emojiProbe");
+    expect(TOFU_TOLERANCE).toBe(0.5);
+    // the failed probe filters NOTHING
+    const failed = filterSupported(0, new Map([["a", 12]]));
+    expect(failed.has("a")).toBe(true);
+    // a measured baseline: equal widths are tofu, different widths render
+    const measured = filterSupported(12, new Map([["ok", 20.5], ["tofu", 12.2], ["edge", 12.4]]));
+    expect(measured.has("ok")).toBe(true);
+    expect(measured.has("tofu")).toBe(false);
+    expect(measured.has("edge")).toBe(false);
+    expect(TOFU_BASELINE).toBe("\uE000");
+  });
+
+  it("the picker levels' shape is unchanged (the A8 seats — the swap, the clear, the one-mark invariant)", () => {
+    const sheet = src("../ui/EditorSheet.tsx");
+    expect(sheet).toContain("setIconNamePickerOpen(true)");
+    expect(sheet).toContain("setIconPickerOpen(true)");
+    expect(sheet).toContain("setIcon(emoji);\n              setIconName(\"\");");
+    expect(sheet).toContain("setIconName(name);\n              setIcon(\"\");");
+  });
+});
