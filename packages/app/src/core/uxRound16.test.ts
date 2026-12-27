@@ -8,6 +8,8 @@
  * This suite grows ask by ask (the A-numbers mark the describes):
  *   A3 — the Clear verb (the store verb, the dispatch, the confirm-first
  *        wiring, the en+fa keys).
+ *   A10 — the toolbar's real glyphs + ONE designed row (the glyph set,
+ *        the hitSlop floor, the pressed states, the one-bridge rule).
  */
 
 import { describe, expect, it } from "vitest";
@@ -727,5 +729,78 @@ describe("UX16 A9 — the item detail joins the group/document order", () => {
     const ui = src("../ui/EntryDetail.tsx");
     expect(ui).toContain("runCopy(dispatch, \"item\", row.id)");
     expect(ui).toContain("itemShareBody(row,");
+  });
+});
+
+describe("UX16 A10 — the toolbar's real glyphs + ONE designed row", () => {
+  it("every control draws its OWN lucide mark (the text-glyph dots and the slash-italic die)", () => {
+    const rich = src("../ui/RichDocEditor.tsx");
+    const seats: Array<[string, string]> = [
+      ["bold", "IcBold"],
+      ["italic", "IcItalic"],
+      ["underline", "IcUnderline"],
+      ["strikethrough", "IcStrikethrough"],
+      ["bulleted list", "IcList"],
+      ["numbered list", "IcListOrdered"],
+      ["align left", "IcAlignLeft"],
+      ["align center", "IcAlignCenter"],
+      ["align right", "IcAlignRight"],
+      ["clear formatting", "IcX"],
+    ];
+    for (const [name, mark] of seats) {
+      expect(rich, `${name}'s glyph seat`).toContain(`Icon={${mark}}`);
+    }
+    /* the dead text-glyph shapes: no glyph= props, no align-dot boxes */
+    expect(rich).not.toContain("glyph=");
+    expect(rich).not.toContain('glyph="•"');
+    expect(rich).not.toContain('glyph="1."');
+    expect(rich).not.toContain("w-8 text-left");
+    expect(rich).not.toContain("w-8 text-center");
+  });
+
+  it("ONE designed row: flex-row without wrap, the compact 28dp boxes, the 4dp rhythm (10×28 + 9×4 = 316 ≤ the 328dp lane at 360)", () => {
+    const rich = src("../ui/RichDocEditor.tsx");
+    expect(rich).toContain('className="flex-row gap-1"');
+    /* the old accidental-wrap container's exact shape is dead */
+    expect(rich).not.toContain("flex-row flex-wrap");
+    expect(rich).toContain(
+      "className={`min-h-7 min-w-7 items-center justify-center rounded-lg border active:opacity-80",
+    );
+  });
+
+  it("the D28 floor rides hitSlop around the compact box (28 + 8 + 8 = 44 — the block-row precedent)", () => {
+    expect(src("../ui/RichDocEditor.tsx")).toContain("hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}");
+  });
+
+  it("the pressed states + the §81 labels stay (the richDoc vocabulary, the selected state)", () => {
+    const rich = src("../ui/RichDocEditor.tsx");
+    expect(rich).toContain("accessibilityRole=\"button\"");
+    expect(rich).toContain("accessibilityLabel={label}");
+    expect(rich).toContain(
+      "accessibilityState={pressedState === undefined ? undefined : { selected: pressedState }}",
+    );
+    expect(rich).toContain(
+      "pressedState\n          ? \"border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night\"",
+    );
+  });
+
+  it("the marks live in icons.tsx through the ONE withClasses bridge (deep imports, no second registration site)", () => {
+    const icons = src("../ui/icons.tsx");
+    const marks: Array<[string, string]> = [
+      ["align-center", "AlignCenter"],
+      ["align-right", "AlignRight"],
+      ["bold", "Bold"],
+      ["italic", "Italic"],
+      ["underline", "Underline"],
+      ["strikethrough", "Strikethrough"],
+      ["list", "List"],
+      ["list-ordered", "ListOrdered"],
+    ];
+    for (const [file, name] of marks) {
+      expect(icons, `${name}'s deep import`).toContain(`lucide-react-native/dist/esm/icons/${file}"`);
+      expect(icons, `${name}'s bridged export`).toContain(`withClasses(${name})`);
+    }
+    /* the bridge stays ONE: cssInterop appears once per module — the seam count is unchanged */
+    expect(icons.match(/cssInterop\(/g)?.length).toBe(1);
   });
 });

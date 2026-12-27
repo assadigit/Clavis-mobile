@@ -59,7 +59,8 @@ const BODY = `
       if (e.getAttribute('role') === 'switch') return false;
       const label = e.getAttribute('aria-label') || '';
       if (label.startsWith('Collapse ') || label.startsWith('Expand ')) return false;
-      /* the rich-doc composer's per-block rows (min-h-7 + hitSlop → 44) */
+      /* the rich-doc composer's per-block rows + its compact tool buttons
+         (UX16 A10: min-h-7 + hitSlop 8 → 44×44) */
       if ((e.className || '').toString().includes('min-h-7') && e.getAttribute('role') === 'button') return false;
       return true;
     });

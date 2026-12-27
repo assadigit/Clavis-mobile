@@ -30,7 +30,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
-import { IcX } from "./icons";
+import {
+  IcAlignCenter,
+  IcAlignLeft,
+  IcAlignRight,
+  IcBold,
+  IcItalic,
+  IcList,
+  IcListOrdered,
+  IcStrikethrough,
+  IcUnderline,
+  IcX,
+} from "./icons";
 import { useStrings } from "../strings";
 import { escapeHtml } from "@clavis/core/src/store/richtext-sanitize";
 
@@ -370,22 +381,22 @@ function runClasses(f: RunFlags): string {
 }
 
 /** One toolbar button — §81 button role, the richDoc label, the pressed
- *  state, a text glyph styled to demonstrate its own format (B bold, I
- *  italic…; the icon pack has no formatting marks and icons.tsx is not
- *  this round's file), or the IcX mark for clear formatting. */
+ *  state, and the control's REAL lucide mark (UX Round 16 A10, §171: the
+ *  text-glyph dots and the slash-italic die; every control draws its own
+ *  official stroke through the one withClasses bridge). The visual box is
+ *  compact so the TEN controls sit in ONE designed row at 360dp (10 × 28
+ * + 9 × 4 = 316 ≤ 328); the D28 44 floor rides hitSlop (the block-row
+ *  precedent — RNW cannot render hitSlop, so the harness measures the
+ *  visual row and the source pins own the touch guarantee). */
 function ToolButton({
   label,
-  glyph,
-  glyphClass,
+  Icon,
   pressedState,
-  icon,
   onPress,
 }: {
   label: string;
-  glyph: string;
-  glyphClass?: string;
+  Icon: React.ComponentType<React.ComponentProps<typeof IcX>>;
   pressedState?: boolean;
-  icon?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -394,18 +405,16 @@ function ToolButton({
       accessibilityLabel={label}
       accessibilityState={pressedState === undefined ? undefined : { selected: pressedState }}
       onPress={onPress}
-      /* M3 (D28): the tool buttons ride the 44 floor. */
-      className={`min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
+      /* M3 (D28) → UX16 A10: the visual box compacts to 28dp (one row at
+       * 360) and the 44×44 floor rides hitSlop — 28 + 8 + 8. */
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      className={`min-h-7 min-w-7 items-center justify-center rounded-lg border active:opacity-80 ${
         pressedState
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
       }`}
     >
-      {icon === true ? (
-        <IcX className="h-4 w-4 text-ink dark:text-ink-night" accessibilityElementsHidden />
-      ) : (
-        <Text className={`text-base text-ink dark:text-ink-night ${glyphClass ?? ""}`}>{glyph}</Text>
-      )}
+      <Icon className="h-4 w-4 text-ink dark:text-ink-night" accessibilityElementsHidden />
     </Pressable>
   );
 }
@@ -625,23 +634,27 @@ export function RichDocEditor({
        * Android's ReactAccessibilityDelegate whitelist (the crash class
        * the v0.3.0 device report diagnosed) — the container keeps its
        * accessibilityLabel and drops the role, the LibraryHome precedent:
-       * labels stay, illegal roles go. */}
+       * labels stay, illegal roles go.
+       * UX Round 16 A10 (§171): ONE designed row — the ten real-glyph
+       * controls sit 10 × 28 + 9 × 4 = 316dp wide, fitting the 328dp
+       * content lane at 360 (the flex-wrap that wrapped into two
+       * accidental rows at phone widths is gone; nothing wraps, ever). */}
       <View
         accessibilityLabel={t.richDoc.toolbarAria}
-        className="flex-row flex-wrap gap-2"
+        className="flex-row gap-1"
       >
-        <ToolButton label={t.richDoc.bold} glyph="B" glyphClass="font-bold" pressedState={pressed.b} onPress={() => toggleFlag("b")} />
-        <ToolButton label={t.richDoc.italic} glyph="I" glyphClass="italic" pressedState={pressed.i} onPress={() => toggleFlag("i")} />
-        <ToolButton label={t.richDoc.underline} glyph="U" glyphClass="underline" pressedState={pressed.u} onPress={() => toggleFlag("u")} />
-        <ToolButton label={t.richDoc.strikethrough} glyph="S" glyphClass="line-through" pressedState={pressed.s} onPress={() => toggleFlag("s")} />
-        <ToolButton label={t.richDoc.bulletedList} glyph="•" pressedState={focusBlock?.list === "ul"} onPress={() => setList("ul")} />
-        <ToolButton label={t.richDoc.numberedList} glyph="1." pressedState={focusBlock?.list === "ol"} onPress={() => setList("ol")} />
-        {/* The three aligns: the same dot, seated left/center/right in its
-            box — the glyph demonstrates its own alignment. */}
-        <ToolButton label={t.richDoc.alignLeft} glyph="•" glyphClass="w-8 text-left" pressedState={focusBlock === null ? undefined : focusBlock.align === "left"} onPress={() => setAlign("left")} />
-        <ToolButton label={t.richDoc.alignCenter} glyph="•" glyphClass="w-8 text-center" pressedState={focusBlock === null ? undefined : focusBlock.align === "center"} onPress={() => setAlign("center")} />
-        <ToolButton label={t.richDoc.alignRight} glyph="•" glyphClass="w-8 text-right" pressedState={focusBlock === null ? undefined : focusBlock.align === "right"} onPress={() => setAlign("right")} />
-        <ToolButton label={t.richDoc.clearFormatting} glyph="" icon onPress={clearFormatting} />
+        <ToolButton label={t.richDoc.bold} Icon={IcBold} pressedState={pressed.b} onPress={() => toggleFlag("b")} />
+        <ToolButton label={t.richDoc.italic} Icon={IcItalic} pressedState={pressed.i} onPress={() => toggleFlag("i")} />
+        <ToolButton label={t.richDoc.underline} Icon={IcUnderline} pressedState={pressed.u} onPress={() => toggleFlag("u")} />
+        <ToolButton label={t.richDoc.strikethrough} Icon={IcStrikethrough} pressedState={pressed.s} onPress={() => toggleFlag("s")} />
+        <ToolButton label={t.richDoc.bulletedList} Icon={IcList} pressedState={focusBlock?.list === "ul"} onPress={() => setList("ul")} />
+        <ToolButton label={t.richDoc.numberedList} Icon={IcListOrdered} pressedState={focusBlock?.list === "ol"} onPress={() => setList("ol")} />
+        {/* The three aligns: their own marks now — the three lines seated
+            left/center/right, the glyphs the dots always gestured at. */}
+        <ToolButton label={t.richDoc.alignLeft} Icon={IcAlignLeft} pressedState={focusBlock === null ? undefined : focusBlock.align === "left"} onPress={() => setAlign("left")} />
+        <ToolButton label={t.richDoc.alignCenter} Icon={IcAlignCenter} pressedState={focusBlock === null ? undefined : focusBlock.align === "center"} onPress={() => setAlign("center")} />
+        <ToolButton label={t.richDoc.alignRight} Icon={IcAlignRight} pressedState={focusBlock === null ? undefined : focusBlock.align === "right"} onPress={() => setAlign("right")} />
+        <ToolButton label={t.richDoc.clearFormatting} Icon={IcX} onPress={clearFormatting} />
       </View>
 
       {/* the document: one row per block — a styled View when idle, the

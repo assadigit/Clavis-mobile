@@ -38,8 +38,16 @@ import { cssInterop } from "nativewind";
 import { I18nManager } from "react-native";
 import type { ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react-native";
+import AlignCenter from "lucide-react-native/dist/esm/icons/align-center";
 import AlignLeft from "lucide-react-native/dist/esm/icons/align-left";
+import AlignRight from "lucide-react-native/dist/esm/icons/align-right";
 import ArrowDownUp from "lucide-react-native/dist/esm/icons/arrow-down-up";
+import Bold from "lucide-react-native/dist/esm/icons/bold";
+import Italic from "lucide-react-native/dist/esm/icons/italic";
+import List from "lucide-react-native/dist/esm/icons/list";
+import ListOrdered from "lucide-react-native/dist/esm/icons/list-ordered";
+import Strikethrough from "lucide-react-native/dist/esm/icons/strikethrough";
+import Underline from "lucide-react-native/dist/esm/icons/underline";
 import Check from "lucide-react-native/dist/esm/icons/check";
 import ChevronDown from "lucide-react-native/dist/esm/icons/chevron-down";
 import ChevronLeft from "lucide-react-native/dist/esm/icons/chevron-left";
@@ -96,6 +104,18 @@ export function withClasses(Icon: LucideIcon) {
 export const IcKey = withClasses(Key);
 /** The plain single item: the three strokes (the desktop's AlignLeft). */
 export const IcAlignLeft = withClasses(AlignLeft);
+
+/* UX Round 16 A10 (§171): the rich-doc toolbar's REAL glyphs — the ten
+ * controls' own lucide marks through the one withClasses bridge (the
+ * text-glyph dots and the slash-italic die with the round). */
+export const IcAlignCenter = withClasses(AlignCenter);
+export const IcAlignRight = withClasses(AlignRight);
+export const IcBold = withClasses(Bold);
+export const IcItalic = withClasses(Italic);
+export const IcUnderline = withClasses(Underline);
+export const IcStrikethrough = withClasses(Strikethrough);
+export const IcList = withClasses(List);
+export const IcListOrdered = withClasses(ListOrdered);
 /** The classic group: the stacked cards (the desktop's Layers). */
 export const IcLayers = withClasses(Layers);
 /** The §40 document group: the page (mobile's own distinction, §111.3's). */
