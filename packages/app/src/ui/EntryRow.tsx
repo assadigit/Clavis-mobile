@@ -177,8 +177,16 @@ export function EntryRow({
             />
           )}
           {row.shared ? (
-            <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
-              <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+            /* M3 (the D5 §190 lesson, ported — the VLM round's genuine
+             * find on the phone too): the chip YIELDS before the name
+             * dies. At the fa/360 lanes the chip's never-yield box (71px)
+             * + the name's shrink starved the title to a 51px sliver
+             * (measured: name w=51 wanting 135, present since the shared
+             * rows shipped). The chip now shrinks gracefully — its label
+             * truncates inside a min-w-0 + hidden box — and the name
+             * keeps its identity (the desktop's own fix, class-only). */
+            <View className="min-w-0 shrink flex-row items-center overflow-hidden rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
+              <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
                 {t.strings.shared.tab}
               </Text>
             </View>

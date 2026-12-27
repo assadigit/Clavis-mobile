@@ -609,8 +609,9 @@ function SheetRow({
                 className="flex-shrink text-sm font-medium text-ink dark:text-ink-night"
               />
               {row.shared ? (
-                <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
-                  <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
+                /* M3 (the D5 §190 chip-yield, the same fix as EntryRow). */
+                <View className="min-w-0 shrink flex-row items-center overflow-hidden rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
+                  <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
                 </View>
               ) : null}
             </View>
@@ -641,8 +642,9 @@ function SheetRow({
               </Text>
             ) : null}
             {row.shared ? (
-              <View className="rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
-                <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
+              /* M3 (the D5 §190 chip-yield, the same fix as EntryRow). */
+              <View className="min-w-0 shrink flex-row items-center overflow-hidden rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
+                <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">{t.strings.shared.tab}</Text>
               </View>
             ) : null}
           </>

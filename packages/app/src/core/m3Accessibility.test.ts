@@ -177,6 +177,16 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     expect(src("../ui/TokenSwitch.tsx")).toContain('hitSlop={{ top: 12, bottom: 12, left: 2, right: 2 }}');
   });
 
+  it("the shared chip YIELDS before the name dies (the D5 §190 lesson, ported — the VLM round's genuine find)", () => {
+    const row = src("../ui/EntryRow.tsx");
+    /* the chip shrinks gracefully: min-w-0 + shrink + hidden, its label
+       truncates (numberOfLines) — the name keeps its identity */
+    expect(row).toContain('className="min-w-0 shrink flex-row items-center overflow-hidden rounded-full border border-line px-1.5 py-0.5');
+    const chip = row.slice(row.indexOf("min-w-0 shrink flex-row"));
+    const chipText = chip.slice(0, chip.indexOf("</Text>"));
+    expect(chipText).toContain("numberOfLines={1}");
+  });
+
   it("the rich-doc composer's block rows carry the hitSlop that reaches 44 (28 + 16)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
     expect(rich).toContain('hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}');
