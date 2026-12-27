@@ -8,9 +8,17 @@
  * the switch family's OWN color, not the brand blue — the conventional
  * green everywhere, and a LIGHT red for the SECRET variant (the editor's
  * secret row; the desktop's one language across both clients, the values
- * copied verbatim). The off-track stays the neutral controlTrack (bounded
- * by the switch's border, never a gated pair). The knob follows the theme
- * (white in light, the dark ink in dark — the desktop's knob pair).
+ * copied verbatim). M4 (the parity matrix's headline alignment, DECISIONS
+ * §168): the desktop RETIRED the secret light-red at its UX Round 5 U50
+ * (the owner's explicit ask — "every ON toggle is green", the desktop's
+ * §158/§159; its §159 record prescribes the phone's mirror: the GREEN-only
+ * family). The phone's one secret seat stops passing the variant — the
+ * LEVER stays (the prop, the switchSecret token, the knob-vs-secret pairs,
+ * the pins: a one-word revert if the owner ever wants the red back — the
+ * phone keeps the machinery where the desktop died its token). The
+ * off-track stays the neutral controlTrack (bounded by the switch's
+ * border, never a gated pair). The knob follows the theme (white in
+ * light, the dark ink in dark — the desktop's knob pair).
  */
 
 import { Switch } from "react-native";

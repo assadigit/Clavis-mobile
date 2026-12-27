@@ -1107,9 +1107,14 @@ export function EditorSheet({
                   onValueChange={setIsSecret}
                   dark={dark}
                   label={t.editorFields.secret}
-                  /* §137 M3 (ask 12): the SECRET toggle speaks the light
-                   * red when on — the desktop's U45 one-language mirror. */
-                  variant="secret"
+                  /* §137 M3 (ask 12) mirrored the desktop's U45 light-red
+                   * secret track; M4's parity matrix found the desktop's
+                   * U50 retirement (its §158 — the owner's explicit
+                   * "every ON toggle is green") and aligned this seat: the
+                   * secret toggle speaks the conventional GREEN now, one
+                   * switch voice across BOTH clients (the class-only change;
+                   * the variant lever stays on TokenSwitch for a one-word
+                   * revert if the owner asks for the red back). */
                 />
               </View>
             ) : null}

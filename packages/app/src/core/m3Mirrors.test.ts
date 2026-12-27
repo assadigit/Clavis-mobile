@@ -94,10 +94,17 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
     expect(sw.includes("theme.colorPrimary"), "the switch's on-track must not be the brand blue").toBe(false);
   });
 
-  it("the editor's SECRET toggle rides the secret variant; every other switch stays default (green)", () => {
+  it("every switch speaks the default green — the M4 parity alignment (§138 re-aim of the M3 secret pin)", () => {
     const sheet = readFileSync(join(__dirname, "../ui/EditorSheet.tsx"), "utf8");
     const secretRow = sheet.slice(sheet.indexOf("value={isSecret}"), sheet.indexOf("value={pinned}"));
-    expect(secretRow).toContain('variant="secret"');
+    /* M3 pinned variant="secret" here (the desktop's U45 mirror). M4's
+       parity matrix found the desktop's U50 retirement (its §158 — the
+       owner's explicit "every ON toggle is green", its §159 prescribing
+       the phone's green-only mirror): the secret toggle drops the variant,
+       one switch voice across both clients. The lever (TokenSwitch's prop
+       + the switchSecret token + the knob-vs-secret pairs + the token
+       pins above) stays — a one-word revert if the owner wants the red. */
+    expect(secretRow.includes('variant="secret"'), "M4: the secret toggle speaks the DEFAULT green (the desktop's U50 stance — no variant prop in the call)").toBe(false);
     const pinnedRow = sheet.slice(sheet.indexOf("value={pinned}"), sheet.indexOf("target.mode === \"newMember\""));
     expect(pinnedRow.includes("variant"), "the pinned toggle takes the DEFAULT green (no variant prop)").toBe(false);
     const settings = readFileSync(join(__dirname, "../ui/SettingsScreen.tsx"), "utf8");
