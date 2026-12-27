@@ -383,11 +383,14 @@ function runClasses(f: RunFlags): string {
 /** One toolbar button — §81 button role, the richDoc label, the pressed
  *  state, and the control's REAL lucide mark (UX Round 16 A10, §171: the
  *  text-glyph dots and the slash-italic die; every control draws its own
- *  official stroke through the one withClasses bridge). The visual box is
- *  compact so the TEN controls sit in ONE designed row at 360dp (10 × 28
- * + 9 × 4 = 316 ≤ 328); the D28 44 floor rides hitSlop (the block-row
- *  precedent — RNW cannot render hitSlop, so the harness measures the
- *  visual row and the source pins own the touch guarantee). */
+ *  official stroke through the one withClasses bridge).
+ *  §174 (the report's ask 4: "the rich text editor tools are too small
+ *  (they should fill the full-width row, also designed bigger for better
+ *  tap/finger selecting them)"): the box grows to the finger — 48dp tall,
+ *  flex-1 so each row of five FILLS the full content lane (≈62dp wide at
+ *  360 — the §172 "designed two-row split" lever, taken), the glyph to
+ *  the family's large size. The D28 floor is met by the box itself now —
+ *  48 ≥ 44 — no hitSlop needed. */
 function ToolButton({
   label,
   Icon,
@@ -405,16 +408,13 @@ function ToolButton({
       accessibilityLabel={label}
       accessibilityState={pressedState === undefined ? undefined : { selected: pressedState }}
       onPress={onPress}
-      /* M3 (D28) → UX16 A10: the visual box compacts to 28dp (one row at
-       * 360) and the 44×44 floor rides hitSlop — 28 + 8 + 8. */
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      className={`min-h-7 min-w-7 items-center justify-center rounded-lg border active:opacity-80 ${
+      className={`min-h-12 flex-1 items-center justify-center rounded-lg border active:opacity-80 ${
         pressedState
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
       }`}
     >
-      <Icon className="h-4 w-4 text-ink dark:text-ink-night" accessibilityElementsHidden />
+      <Icon className="h-5 w-5 text-ink dark:text-ink-night" accessibilityElementsHidden />
     </Pressable>
   );
 }
@@ -633,28 +633,33 @@ export function RichDocEditor({
       {/* the toolbar — §81 (the M3 fix): the toolbar role is NOT in
        * Android's ReactAccessibilityDelegate whitelist (the crash class
        * the v0.3.0 device report diagnosed) — the container keeps its
-       * accessibilityLabel and drops the role, the LibraryHome precedent:
-       * labels stay, illegal roles go.
-       * UX Round 16 A10 (§171): ONE designed row — the ten real-glyph
-       * controls sit 10 × 28 + 9 × 4 = 316dp wide, fitting the 328dp
-       * content lane at 360 (the flex-wrap that wrapped into two
-       * accidental rows at phone widths is gone; nothing wraps, ever). */}
-      <View
-        accessibilityLabel={t.richDoc.toolbarAria}
-        className="flex-row gap-1"
-      >
-        <ToolButton label={t.richDoc.bold} Icon={IcBold} pressedState={pressed.b} onPress={() => toggleFlag("b")} />
-        <ToolButton label={t.richDoc.italic} Icon={IcItalic} pressedState={pressed.i} onPress={() => toggleFlag("i")} />
-        <ToolButton label={t.richDoc.underline} Icon={IcUnderline} pressedState={pressed.u} onPress={() => toggleFlag("u")} />
-        <ToolButton label={t.richDoc.strikethrough} Icon={IcStrikethrough} pressedState={pressed.s} onPress={() => toggleFlag("s")} />
-        <ToolButton label={t.richDoc.bulletedList} Icon={IcList} pressedState={focusBlock?.list === "ul"} onPress={() => setList("ul")} />
-        <ToolButton label={t.richDoc.numberedList} Icon={IcListOrdered} pressedState={focusBlock?.list === "ol"} onPress={() => setList("ol")} />
-        {/* The three aligns: their own marks now — the three lines seated
-            left/center/right, the glyphs the dots always gestured at. */}
-        <ToolButton label={t.richDoc.alignLeft} Icon={IcAlignLeft} pressedState={focusBlock === null ? undefined : focusBlock.align === "left"} onPress={() => setAlign("left")} />
-        <ToolButton label={t.richDoc.alignCenter} Icon={IcAlignCenter} pressedState={focusBlock === null ? undefined : focusBlock.align === "center"} onPress={() => setAlign("center")} />
-        <ToolButton label={t.richDoc.alignRight} Icon={IcAlignRight} pressedState={focusBlock === null ? undefined : focusBlock.align === "right"} onPress={() => setAlign("right")} />
-        <ToolButton label={t.richDoc.clearFormatting} Icon={IcX} onPress={clearFormatting} />
+       * accessibilityLabel and drops the role, the LibraryHome precedent.
+       * UX Round 16 A10: the ten real-glyph controls.
+       * §174 (the report's ask 4): TWO designed rows of five — the inline
+       * styles (bold/italic/underline/strikethrough/clear), then the
+       * block structures (the lists and the three aligns) — each row
+       * FILLS the full content lane (flex-1 boxes, 48dp tall, the h-5
+       * glyphs; nothing wraps, every control a finger-sized target). */}
+      <View className="gap-2">
+        <View
+          accessibilityLabel={t.richDoc.toolbarAria}
+          className="flex-row gap-1"
+        >
+          <ToolButton label={t.richDoc.bold} Icon={IcBold} pressedState={pressed.b} onPress={() => toggleFlag("b")} />
+          <ToolButton label={t.richDoc.italic} Icon={IcItalic} pressedState={pressed.i} onPress={() => toggleFlag("i")} />
+          <ToolButton label={t.richDoc.underline} Icon={IcUnderline} pressedState={pressed.u} onPress={() => toggleFlag("u")} />
+          <ToolButton label={t.richDoc.strikethrough} Icon={IcStrikethrough} pressedState={pressed.s} onPress={() => toggleFlag("s")} />
+          <ToolButton label={t.richDoc.clearFormatting} Icon={IcX} onPress={clearFormatting} />
+        </View>
+        <View className="flex-row gap-1">
+          <ToolButton label={t.richDoc.bulletedList} Icon={IcList} pressedState={focusBlock?.list === "ul"} onPress={() => setList("ul")} />
+          <ToolButton label={t.richDoc.numberedList} Icon={IcListOrdered} pressedState={focusBlock?.list === "ol"} onPress={() => setList("ol")} />
+          {/* The three aligns: their own marks — the three lines seated
+              left/center/right, the glyphs the dots always gestured at. */}
+          <ToolButton label={t.richDoc.alignLeft} Icon={IcAlignLeft} pressedState={focusBlock === null ? undefined : focusBlock.align === "left"} onPress={() => setAlign("left")} />
+          <ToolButton label={t.richDoc.alignCenter} Icon={IcAlignCenter} pressedState={focusBlock === null ? undefined : focusBlock.align === "center"} onPress={() => setAlign("center")} />
+          <ToolButton label={t.richDoc.alignRight} Icon={IcAlignRight} pressedState={focusBlock === null ? undefined : focusBlock.align === "right"} onPress={() => setAlign("right")} />
+        </View>
       </View>
 
       {/* the document: one row per block — a styled View when idle, the

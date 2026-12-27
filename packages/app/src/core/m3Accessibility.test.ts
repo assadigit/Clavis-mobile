@@ -166,10 +166,11 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
   });
 
-  it("the rich-doc ToolButtons carry the 44 floor via hitSlop (UX16 A10's compact one-row form, §171 — superseded the min-h-11 box, which superseded 40×40)", () => {
+  it("the rich-doc ToolButtons carry the 44 floor in the BOX itself (§174 — the owner's ask 4: 48dp flex-1 boxes filling full-width rows; superseded UX16 A10's hitSlop-around-28dp form, which superseded the min-h-11 box)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
-    expect(rich).toContain("hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}");
-    expect(rich).toContain("className={`min-h-7 min-w-7 items-center justify-center rounded-lg border active:opacity-80");
+    expect(rich).toContain("className={`min-h-12 flex-1 items-center justify-center rounded-lg border active:opacity-80");
+    /* 48 ≥ 44: the floor is the visual box — the hitSlop seat retired. */
+    expect(rich).not.toContain("hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}");
   });
 
   it("the tree's chevron carries the hitSlop that reaches 44 wide around the 24dp column", () => {

@@ -738,7 +738,7 @@ describe("UX16 A9 — the item detail joins the group/document order", () => {
   });
 });
 
-describe("UX16 A10 — the toolbar's real glyphs + ONE designed row", () => {
+describe("UX16 A10 — the toolbar's real glyphs + the designed rows (§174 re-aim: the owner's ask 4 — bigger, full-width, finger-first)", () => {
   it("every control draws its OWN lucide mark (the text-glyph dots and the slash-italic die)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
     const seats: Array<[string, string]> = [
@@ -764,18 +764,19 @@ describe("UX16 A10 — the toolbar's real glyphs + ONE designed row", () => {
     expect(rich).not.toContain("w-8 text-center");
   });
 
-  it("ONE designed row: flex-row without wrap, the compact 28dp boxes, the 4dp rhythm (10×28 + 9×4 = 316 ≤ the 328dp lane at 360)", () => {
+  it("§174 re-aim: TWO designed rows of five, each FILLING the full lane (flex-1 boxes, 48dp tall, no hitSlop — the box itself is the floor)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
+    /* two full-width rows: the inline styles, then the block structures */
     expect(rich).toContain('className="flex-row gap-1"');
-    /* the old accidental-wrap container's exact shape is dead */
-    expect(rich).not.toContain("flex-row flex-wrap");
+    expect(rich.match(/className="flex-row gap-1"/g)?.length).toBe(2);
     expect(rich).toContain(
-      "className={`min-h-7 min-w-7 items-center justify-center rounded-lg border active:opacity-80",
+      "className={`min-h-12 flex-1 items-center justify-center rounded-lg border active:opacity-80",
     );
-  });
-
-  it("the D28 floor rides hitSlop around the compact box (28 + 8 + 8 = 44 — the block-row precedent)", () => {
-    expect(src("../ui/RichDocEditor.tsx")).toContain("hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}");
+    /* the D28 floor is the box itself now (48 ≥ 44) — the hitSlop seat
+     * retired with the compact 28dp box. */
+    expect(rich).not.toContain("hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}");
+    /* the old accidental-wrap container's exact shape is still dead */
+    expect(rich).not.toContain("flex-row flex-wrap");
   });
 
   it("the pressed states + the §81 labels stay (the richDoc vocabulary, the selected state)", () => {
