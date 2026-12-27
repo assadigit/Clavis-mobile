@@ -1,5 +1,17 @@
 # Build Log — Clavis Mobile
 
+## Session 2026-12-27 — M3 the mobile accessibility/gates round (DECISIONS §167)
+
+**Tree:** main @ dc73d71 → 0f6857a (M3.a) → 512ad26 (M3.b) → 6939427 (M3.c) → this close. All gates green at every commit: typecheck ×4 · vitest 825→848→**849** · ESLint · lint:tokens · **lint:jsx (new)** · check:contrast 63 · check:version 0.44.0/50 (unstamped by design).
+
+**The work:** the command + a11y censuses (the RNW mapping verified live; the harness a11y seam patched — ElementsHidden/no-hide-descendants now reach the DOM as aria-hidden) → the fixes (the §81 toolbar role, the 0.5→0.7 disabled dim on five seats, five touch-floor classes + three hitSlop seats) → lint:jsx ported + the 24-pin m3Accessibility suite → the battery (56 captures; the dynamic-type walk 1.3×/1.5× both locales; the invariants by diff; the VLM pass with every finding adjudicated by measurement — the chip-yield defect found + fixed) → the ledger close.
+
+**The CI (honest, M3.6):** the flown v0.44.0 lane's §133 paths trigger (scripts/**) fired on every scripts/-touching push — 4 runs across M2.a/M3.a/b/c; the idempotence held every firing (the tag at 97755eb, the release + APK bytes untouched); the M3.b run completed ALL GREEN (a runner-side full-build verification of the M3 tree); the M3.c run (52107724930) also completed ALL GREEN (11/11 steps — a second runner-side full-build verification of the final M3 tree).
+
+**The A/B:** newitem exactly the 2506-px Save fill + border; doceditor the same + the ToolButton growth + its 4-px shift; library 0.30% (the shared-row chip rebalance); recent 1.91/2.04% (the copy-group widening + the chip yield); groupdetail 10.15% (the add-member reflow + the Delete button's shift); everything else 0.00%.
+
+**Boundaries:** no device/emulator (the harness is the vehicle; the hitSlop seats ride the source pins); the fa walk verifies the strings/numerals seam but not the native layout mirror (I18nManager.forceRTL is device-side); the VLM covered M3's 8 seats (the full matrix rides M4); the APK steps need the SDK (absent — the runner owns them).
+
 ## Session 2026-12-27 — M2 the mobile spacing/component round (DECISIONS §166)
 
 **Tree:** main @ 9a8ec90 → 990b6f0 (M2.a) → c05af25 (M2.b) → 320ab95 (M2.c) → this close. All six gates green at every commit: typecheck ×4 · vitest 811→820→825 · ESLint · lint:tokens · check:contrast 59→63 · check:version 0.44.0/50 (unstamped by design).
