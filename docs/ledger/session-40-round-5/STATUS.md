@@ -1,6 +1,6 @@
 # STATUS — Session 40 round 5 (the runner war): a failed flight
 
-- The run: https://github.com/assadigit/Clavis-mobile/actions/runs/52143190881
+- The run: https://github.com/assadigit/Clavis-mobile/actions/runs/52144065141
 - The failed phases: ritual (not reached: deploy)
 - Phases: ritual=build-all.sh, deploy=create-release.py, graft=graft-ledgers.py
 
@@ -23,7 +23,7 @@ bun install v1.5.0 (9749a871a)
 + typescript-eslint@8.74.0
 + vitest@5.1.2
 
-634 packages installed [2.53s]
+634 packages installed [2.15s]
 == gate: typecheck ×4 ==
 $ tsc --noEmit -p packages/core && tsc --noEmit -p packages/strings && tsc --noEmit -p packages/tokens && tsc --noEmit -p packages/app
 packages/app/src/core/uxRound16.test.ts(365,81): error TS2345: Argument of type 'Uint8Array<ArrayBufferLike> | undefined' is not assignable to parameter of type 'Uint8Array<ArrayBufferLike>'.
