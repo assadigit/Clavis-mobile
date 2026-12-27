@@ -69,6 +69,8 @@ import { VaultSwitcher } from "../../packages/app/src/ui/VaultSwitcher";
 import { RecentView } from "../../packages/app/src/ui/RecentView";
 import { FavoritesView } from "../../packages/app/src/ui/FavoritesView";
 import { TrashView } from "../../packages/app/src/ui/TrashView";
+import { NewSheet } from "../../packages/app/src/ui/NewSheet";
+import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
 import type { VaultEntry } from "../../packages/app/src/core/vaults";
 import type { QuickRow } from "../../packages/app/src/core/quickSheetModel";
 
@@ -338,10 +340,45 @@ function Harness() {
               />
             ) : STAGE === "trashview" ? (
               <TrashView model={model} dispatch={dispatch} onChanged={refresh} />
+            ) : STAGE === "newsheet" ? (
+              /* M2 (the spacing/component round): the + menu's choice rows
+               * — the NewSheet itself, visible (the M1 "newitem" stage
+               * renders the editor's NEW-ITEM form instead; the sheet's
+               * own rows are M2.5's seats). */
+              <NewSheet visible={true} dark={dark} onClose={() => undefined} onPick={() => undefined} />
+            ) : STAGE === "groupdetail" ? (
+              /* M2: the group detail (the member rows + the well-bound
+               * seats — fake-group-1 is the FAKE Deploy set). */
+              <GroupDetail
+                row={rowById("fake-group-1")}
+                model={model}
+                dispatch={dispatch}
+                onBack={() => undefined}
+                onOpenItem={() => undefined}
+                showToast={(text) => {
+                  console.info(`[harness toast] ${text}`);
+                }}
+                onEdit={() => undefined}
+                onDelete={() => undefined}
+                onAddMember={() => undefined}
+                favorite={false}
+                onToggleFavorite={() => undefined}
+                onEditDocument={() => undefined}
+              />
+            ) : STAGE === "doceditor" ? (
+              /* M2: the document editor sheet (the doc groups' own editor
+               * — fake-doc-group-2 is the FAKE Launch brief rich doc). */
+              <DocumentEditorSheet
+                row={rowById("fake-doc-group-2")}
+                dispatch={dispatch}
+                dark={dark}
+                onClose={() => undefined}
+                onSaved={() => refresh()}
+              />
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|recentview|favoritesview|trashview
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|recentview|favoritesview|trashview|newsheet|groupdetail|doceditor
                 </p>
               </View>
             )}

@@ -70,6 +70,11 @@ export default defineConfig({
       { find: "expo-status-bar", replacement: path.resolve(here, "src/stubs/expo-status-bar.tsx") },
       { find: "expo-crypto", replacement: path.resolve(here, "src/stubs/expo-crypto.ts") },
       { find: /^expo$/, replacement: path.resolve(here, "src/stubs/expo.ts") },
+      // M2: the doc-editor's graph deep-imports the sanitizer module
+      // directly — the SPECIFIC alias must precede the bare package one
+      // (vite matches string aliases in order, and the bare @clavis/core
+      // alias would otherwise prefix-map the deep path onto index.ts).
+      { find: "@clavis/core/src/store/richtext-sanitize", replacement: path.resolve(here, "../packages/core/src/store/richtext-sanitize.ts") },
       { find: "@clavis/core", replacement: path.resolve(here, "../packages/core/src/index.ts") },
       { find: "@clavis/strings", replacement: path.resolve(here, "../packages/strings/src/index.ts") },
       { find: "@clavis/tokens", replacement: path.resolve(here, "../packages/tokens/src/index.ts") },
