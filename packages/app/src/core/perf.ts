@@ -21,9 +21,10 @@
  *                    reactivates (recorded in §100, not a silent edit).
  *   list-interactive the Library entry list's first layout commit (the
  *                    budget's "first row rendered & tappable" proxy).
- *   quick-sheet-open / quick-first-frame — wired with the Quick sheet
- *                    (Roadmap Phase 1); the names exist now so the surface
- *                    and the report need no later vocabulary change.
+ *
+ * UX Round 16 A2 (§171): quick-sheet-open / quick-first-frame retired with
+ * the Quick sheet (the marks' only emitter); the Diagnostics card lost the
+ * two rows the same round.
  *
  * Semantics — first occurrence wins: the §11.2 protocol measures COLD START
  * (kill, relaunch — not resume), so each lifecycle mark records once per
@@ -42,12 +43,7 @@
  */
 
 /** The §11.2 lifecycle mark names (see the header for semantics). */
-export type PerfMarkName =
-  | "app-entry"
-  | "boot-visible"
-  | "list-interactive"
-  | "quick-sheet-open"
-  | "quick-first-frame";
+export type PerfMarkName = "app-entry" | "boot-visible" | "list-interactive";
 
 /** One recorded lifecycle mark: the name and the epoch-ms timestamp. */
 export interface PerfMark {
@@ -55,14 +51,8 @@ export interface PerfMark {
   readonly at: number;
 }
 
-/** The canonical report order (boot lifecycle first, sheet marks after). */
-export const PERF_LIFECYCLE: readonly PerfMarkName[] = [
-  "app-entry",
-  "boot-visible",
-  "list-interactive",
-  "quick-sheet-open",
-  "quick-first-frame",
-];
+/** The canonical report order (the boot lifecycle). */
+export const PERF_LIFECYCLE: readonly PerfMarkName[] = ["app-entry", "boot-visible", "list-interactive"];
 
 /* The RN/Hermes `process` global is shaped like Node's (initializeCore
  * installs it with env.NODE_ENV); babel-preset-expo additionally replaces

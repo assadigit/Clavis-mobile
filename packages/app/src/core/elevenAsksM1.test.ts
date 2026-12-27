@@ -20,7 +20,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   nameRangesOf,
@@ -337,11 +337,19 @@ describe("A6 — the render wiring (both surfaces)", () => {
     expect(ui).toContain("font-semibold text-brand dark:text-brandNight");
   });
 
-  it("SheetRow (the QuickSheet) renders the same two-line anatomy", () => {
-    const ui = src("../ui/QuickSheet.tsx");
-    expect(ui).toContain("match={matchMap.get(item.row.id)}");
+  /* UX16 A2 (§171): the QuickSheet retired with its summons — the two-line
+   * anatomy's SURVIVING seat is EntryRow (the A6 pin above covers it); this
+   * pin now records the retirement instead of the dead sheet's anatomy. */
+  it("SheetRow (the QuickSheet) retired — the module is gone; the two-line anatomy's survivors are EntryRow + the model's own match map", () => {
+    expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
+    const ui = src("../ui/EntryRow.tsx");
     expect(ui).toContain("t.quick.matchedInSecret");
-    expect(ui).toContain("rowMatchInfo");
+    // rowMatchInfo lives in the model (libraryModel feeds every surface);
+    // LibraryHome threads the map through matchInfoForRows.
+    const model = src("libraryModel.ts");
+    expect(model).toContain("rowMatchInfo(query, { entry, visibility: row.visibility, isSecret: row.isSecret })");
+    const home = src("../ui/LibraryHome.tsx");
+    expect(home).toContain("matchInfoForRows(model, query, rows)");
   });
 
   it("LibraryHome threads the map into the ranked rows", () => {
@@ -404,11 +412,10 @@ describe("A1 — the collapse-all trigger (the desktop's U3)", () => {
 /* ── A2 — the scope retirement (the paired removal) ──────────────────────── */
 
 describe("A2 — the scope sentence retires from both surfaces (paired)", () => {
-  it("neither LibraryHome nor QuickSheet renders the scope sentence", () => {
+  it("neither LibraryHome nor any surviving surface renders the scope sentence (the QuickSheet died with A2 — UX16 §171)", () => {
     expect(src("../ui/LibraryHome.tsx").includes("scopeFull")).toBe(false);
     expect(src("../ui/LibraryHome.tsx").includes("scopeMetadata")).toBe(false);
-    expect(src("../ui/QuickSheet.tsx").includes("scopeFull")).toBe(false);
-    expect(src("../ui/QuickSheet.tsx").includes("scopeMetadata")).toBe(false);
+    expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
   });
 
   it("the keys are gone from BOTH locales of the shared package", () => {

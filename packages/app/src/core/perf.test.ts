@@ -123,8 +123,9 @@ describe("perf — the D53 unit contract (§100)", () => {
     expect(report).toContain(line("app-entry", "+0 ms"));
     expect(report).toContain(line("boot-visible", "+612 ms"));
     expect(report).toContain(line("list-interactive", "—"));
-    expect(report).toContain(line("quick-sheet-open", "—"));
-    expect(report).toContain(line("quick-first-frame", "—"));
+    /* UX16 A2 (§171): quick-sheet-open / quick-first-frame died with the
+     * Quick sheet (the marks' only emitter) — the table's rows follow the
+     * perf module's shrunken PERF_LIFECYCLE (reworked per §138). */
     // One line per lifecycle mark, in canonical order.
     expect(report.split("\n").length).toBe(PERF_LIFECYCLE.length);
     expect(report.indexOf("boot-visible")).toBeLessThan(report.indexOf("list-interactive"));

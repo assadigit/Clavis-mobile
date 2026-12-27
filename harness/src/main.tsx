@@ -2,16 +2,18 @@
  * harness/src/main.tsx — the dev capture harness entry (dev-only, UNSHIPPED).
  *
  * The desktop's dev-harness-entry.tsx pattern, mobile-shaped: the REAL app
- * components (QuickSheet, ItemDetail, GroupDetail, EditorSheet) rendered in a
+ * components (ItemDetail, GroupDetail, EditorSheet) rendered in a
  * browser through react-native-web, against a FAKE-only vault loaded through
- * the REAL core Store + Service over an in-memory persist port. The search the
- * QuickSheet runs is the real engine over the real model — the M2 fix's
- * captures are the real behavior.
+ * the REAL core Store + Service over an in-memory persist port. LibraryHome's search box runs the real
+ * engine over the real model.
  *
  * Stages (the ?stage= param — the desktop's ?mode= convention):
- *   recent    QuickSheet, empty query (the Recent-first browse state)
- *   search    QuickSheet — type the query into its autofocused input from
- *             the browser (the §136 lesson: keystrokes, not empty fills)
+ *   recent    RecentView (UX16 A2: the QuickSheet retired — the Recent
+ *             tab is the honest replacement; the old sheet stage's
+ *             supersession, recorded per §138)
+ *   search    LibraryHome (UX16 A2: the sheet's search's replacement —
+ *             type the query into its autofocused input from the browser,
+ *             the §136 lesson: keystrokes, not empty fills)
  *   library   LibraryHome, the real tree (the §139 M1 capture vehicle —
  *             the collapse-all verb, the freed search field, the snippet
  *             rows; the missing stub was `Animated`/`BackHandler` on the
@@ -87,7 +89,6 @@ import { setMirrorFaNumerals, setMirrorLocale } from "../../packages/app/src/cor
 import { appStringsFor, LocaleContext, StringsContext } from "../../packages/app/src/strings";
 
 // The real components.
-import { QuickSheet } from "../../packages/app/src/ui/QuickSheet";
 import { LibraryHome } from "../../packages/app/src/ui/LibraryHome";
 import { ItemDetail, GroupDetail } from "../../packages/app/src/ui/EntryDetail";
 import { EditorSheet } from "../../packages/app/src/ui/EditorSheet";
@@ -104,7 +105,6 @@ import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
 import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
 import { AppText } from "../../packages/app/src/ui/AppText";
 import type { VaultEntry } from "../../packages/app/src/core/vaults";
-import type { QuickRow } from "../../packages/app/src/core/quickSheetModel";
 
 // The RN/Hermes `process` global (the app's perf module reads its env) —
 // the browser has none, so the harness installs the RN-shaped minimal one.
@@ -223,16 +223,35 @@ function Harness() {
       <StringsContext.Provider value={appStringsFor(LOCALE)}>
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <View className="flex-1 bg-canvas dark:bg-canvas-night" style={{ minHeight: "100vh" }}>
-            {STAGE === "recent" || STAGE === "search" ? (
-              <QuickSheet
-                visible={true}
+            {/* UX Round 16 A2 (§171): the QuickSheet RETIRES — the harness's
+             * old `recent`/`search` stages (the sheet's capture vehicle)
+             * rework to the honest replacements: `recent` renders the
+             * RecentView tab, `search` renders LibraryHome (whose own
+             * search box is the sheet's surviving replacement). The
+             * supersession is recorded here for the capture drivers. */}
+            {STAGE === "recent" ? (
+              <RecentView
                 model={model}
                 dispatch={dispatch}
-                refresh={refresh}
+                onOpenRow={() => undefined}
+                onOpenEditor={() => undefined}
+                onModelChanged={refresh}
+              />
+            ) : STAGE === "search" ? (
+              <LibraryHome
+                getModel={() => model}
+                dispatch={dispatch}
                 dark={dark}
-                onClose={() => undefined}
-                onEditRow={(_row: QuickRow) => undefined}
-                onDeleteRow={(_row: QuickRow) => undefined}
+                onOpenEditor={() => undefined}
+                editorOpen={false}
+                vaultVersion={version}
+                vaultName="harness"
+                onOpenVaultSwitcher={() => undefined}
+                importNotice={null}
+                onDismissImportNotice={() => undefined}
+                pendingOpen={null}
+                onPendingOpenHandled={() => undefined}
+                onOpenDocEditor={() => undefined}
               />
             ) : STAGE === "detail" ? (
               <ItemDetail
@@ -364,7 +383,7 @@ function Harness() {
               /* M3.1: the real tab bar alone (the D28 census seat — the bar
                * the shell wires; active=home, the summon key stubbed). */
               <View className="flex-1 justify-end">
-                <TabBar active={"home"} onTab={() => undefined} onSummonQuick={() => undefined} />
+                <TabBar active={"home"} onTab={() => undefined} />
               </View>
             ) : STAGE === "recentview" ? (
               /* The 2026-12-26 illustration commission's capture seats —

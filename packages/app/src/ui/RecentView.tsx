@@ -22,7 +22,7 @@ import { copyToastText, runCopy } from "./EntryDetail";
 import type { EditorTarget } from "./EditorSheet";
 import { EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
-import { onTogglePin } from "./QuickSheet";
+import { onTogglePin } from "../core/pinToggle";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";

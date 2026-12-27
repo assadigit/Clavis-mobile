@@ -475,7 +475,9 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     // §118: the Library's row anatomy lives in ui/EntryRow.tsx now — the
     // extraction the tree demanded; the scan follows the wiring.)
     expect(src("../ui/EntryRow.tsx")).toContain("isDocument={row.isDocument}");
-    expect(src("../ui/QuickSheet.tsx")).toContain("isDocument={actionRow.isDocument}");
+    /* UX16 A2 (§171): the QuickSheet's clause died with the sheet — the
+     * document distinction rides the surviving rows + the action cards. */
+    expect(src("../ui/LibraryHome.tsx")).toContain("isDocument={actionRow.isDocument}");
     expect(src("../ui/TrashView.tsx")).toContain("isDocument={row.isDocument}");
   });
 
@@ -485,7 +487,6 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
      * the §138 discipline (the superseded source pin follows the truth). */
     expect(src("../ui/EntryRow.tsx")).toContain("<CopyGlyph large />");
     expect(src("../ui/EntryDetail.tsx")).toContain("<CopyGlyph large />");
-    expect(src("../ui/QuickSheet.tsx")).toContain("<CopyGlyph large />");
     // The glyph itself is the two-page mark, in the brand pair.
     const glyphs = src("../ui/TypeGlyph.tsx");
     expect(glyphs).toContain("export function CopyGlyph({ large }: { large?: boolean })");
@@ -504,8 +505,10 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     expect(home).toContain("handleRowDelete(actionRow)");
     // Back closes the card first.
     expect(home).toContain("if (actionRow !== null) {");
-    // The card is shared with the sheet (one component, two surfaces).
-    expect(src("../ui/QuickSheet.tsx")).toContain('<ActionCard closeLabel={t.quick.close}');
+    /* UX16 A2 (§171): the sheet's card died with the sheet — the SAME
+     * ActionCard carries the Library's + Favorites' + Recent's cards. */
+    expect(src("../ui/FavoritesView.tsx")).toContain('<ActionCard closeLabel={t.quick.close}');
+    expect(src("../ui/RecentView.tsx")).toContain('<ActionCard closeLabel={t.quick.close}');
   });
 
   it("§119 (Session 26 part 2): the consumers' text pseudo-glyphs are retired — every drawn-character stand-in (‹ › × ✓ + ▾ ▸ ≡) renders the pack's marks, imported by name from ui/icons.tsx", () => {
@@ -513,7 +516,6 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     // longer render text characters as icons — each consumer imports
     // the pack's components through the one seam (D36: the wiring is
     // pinned where it lives).
-    expect(src("../ui/QuickSheet.tsx")).toContain('from "./icons"');
     expect(src("../ui/EditorSheet.tsx")).toContain('from "./icons"');
     expect(src("../ui/EntryDetail.tsx")).toContain('from "./icons"');
     expect(src("../ui/EntryRow.tsx")).toContain('from "./icons"');
@@ -523,7 +525,6 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     // And no rendered pseudo-glyph remains in any consumer: a JSX text
     // child (‹ › × ✓ + ▾ ▸ ≡ between tags), not a comment's prose.
     for (const view of [
-      "../ui/QuickSheet.tsx",
       "../ui/EditorSheet.tsx",
       "../ui/EntryDetail.tsx",
       "../ui/EntryRow.tsx",

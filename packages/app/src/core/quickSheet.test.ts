@@ -16,16 +16,16 @@
  *        (AutoKey + DedupeKeys — desktop groupMemberKeys' rule);
  *      - the section headers, the path label, and T3/§0.5 (no value ever
  *        crosses into a sheet row; previews are the masked hint only).
- * 2. WIRING (source scan, the §89/§100 pattern) — the marks exist at the
- *    right seams (quick-sheet-open on the open reset, quick-first-frame
- *    layered on the list's §89 onLayout), the success haptic is called in
- *    the copy-success path (the roadmap's "haptic call verified"), the
- *    summon button renders in the Library header, the Diagnostics card
- *    carries the sheet rows, and the sheet never calls getValue (full
- *    values appear only in editors — 5.4-D1's letter).
+ * 2. WIRING — UX Round 16 A2 (§171) reworked this half in place per
+ *    §138: the Quick sheet RETIRES with its two summons (the owner's
+ *    "totally redundant" ask) — ui/QuickSheet.tsx is deleted, its marks
+ *    (quick-sheet-open/quick-first-frame) died with the only emitter, and
+ *    the Diagnostics card lost the two rows. The wiring describe now
+ *    pins the RETIREMENT itself; the model half above is untouched (the
+ *    derivation still serves the surviving consumers).
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -284,83 +284,96 @@ describe("§16 sections, path, masking, redaction", () => {
   });
 });
 
-describe("§16 the wiring scan (D36 source discipline)", () => {
+describe("§16 the wiring scan — UX16 A2: the RETIREMENT (the component's pins, reworked in place per §138)", () => {
   const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
 
-  it("QuickSheet marks quick-sheet-open on the open reset", () => {
-    const sheet = src("../ui/QuickSheet.tsx");
-    expect(sheet).toContain('perfMark("quick-sheet-open")');
+  it("ui/QuickSheet.tsx is deleted (unreachable by design — both summons died the same round)", () => {
+    expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
   });
 
-  it("QuickSheet marks quick-first-frame on the list's onLayout (the §100 layering)", () => {
-    const sheet = src("../ui/QuickSheet.tsx");
-    expect(sheet).toContain('perfMark("quick-first-frame")');
-    // The mark rides the §89 top-pin's own onLayout (the LibraryHome
-    // list-interactive pattern — the §89 guard pins the wiring itself).
-    const seam = sheet.indexOf("perfMark(\"quick-first-frame\")");
-    const onLayout = sheet.indexOf("top.onLayout(event);");
-    expect(onLayout).toBeGreaterThan(-1);
-    expect(seam).toBeGreaterThan(onLayout);
-    expect(sheet.indexOf("top.contentContainerStyle")).toBeGreaterThan(-1);
-  });
-
-  it("the success haptic fires in the copy-success path (the roadmap's 'haptic call verified')", () => {
-    const sheet = src("../ui/QuickSheet.tsx");
-    const guard = sheet.indexOf("if (!outcome.ok)");
-    const haptic = sheet.indexOf("hapticSuccess();");
-    expect(guard).toBeGreaterThan(-1);
-    expect(haptic).toBeGreaterThan(guard);
-  });
-
-  it("the sheet never fetches a full value (5.4-D1: full values appear only in editors)", () => {
-    const sheet = src("../ui/QuickSheet.tsx");
-    // The three on-demand reads are DISPATCHES — the redacted model is the
-    // sheet's only source (T3); a value read from here would break 5.4-D1's
-    // letter and §0.5's envelope.
-    expect(sheet).not.toContain('dispatch("getValue"');
-    expect(sheet).not.toContain('dispatch("getGroupDocument"');
-    expect(sheet).not.toContain('dispatch("getGroupCopyText"');
-  });
-
-  it("the summon buttons render — the Library header's (§103.8) and the tab bar's (§99/§112); the sheet mounts at the tab shell", () => {
-    const home = src("../ui/LibraryHome.tsx");
-    expect(home).toContain("accessibilityLabel={t.quick.summon}");
-    expect(home).toContain("setQuickOpen(true)");
-    // §112: the sheet + its state hoisted to the tab shell (any tab can
-    // summon); the header button stays and sets the shell's state.
+  it("no summon seat survives: the tab bar carries its five tabs and NO key affordance; the Library header carries no key", () => {
+    /* the prose-proof shapes: the retirement NOTE may name the sheet —
+     * the CODE must not mount or summon it. */
     const shell = src("../ui/TabShell.tsx");
-    expect(shell).toContain("<QuickSheet");
-    expect(shell).toContain("accessibilityLabel={t.quick.summon}");
-    expect(shell).toContain("setQuickOpen(true)");
+    expect(shell).not.toContain("<QuickSheet");
+    expect(shell).not.toContain('from "./QuickSheet"');
+    expect(shell).not.toContain("onSummonQuick");
+    expect(shell).not.toContain("t.quick.summon");
+    expect(shell).toContain('icon={IcHome}');
+    const home = src("../ui/LibraryHome.tsx");
+    expect(home).not.toContain("setQuickOpen");
+    expect(home).not.toContain("KeyGlyph");
+    expect(home).not.toContain("t.quick.summon");
   });
 
-  it("the Diagnostics card carries the sheet rows (§100 — the owner reads the budget)", () => {
+  it("the sheet's marks died with the only emitter (the perf table lost the two rows)", () => {
+    /* the prose-proof shapes: the names may appear in the retirement
+     * NOTE; the MARKS (quoted names + the PERF_LIFECYCLE rows) are gone. */
+    const perf = src("perf.ts");
+    expect(perf).not.toContain('"quick-sheet-open"');
+    expect(perf).not.toContain('"quick-first-frame"');
+    expect(perf).toContain('export type PerfMarkName = "app-entry" | "boot-visible" | "list-interactive";');
     const settings = src("../ui/SettingsScreen.tsx");
-    expect(settings).toContain('name: "quick-sheet-open"');
-    expect(settings).toContain('name: "quick-first-frame"');
+    expect(settings).not.toContain('name: "quick-sheet-open"');
+    expect(settings).not.toContain('name: "quick-first-frame"');
+  });
+
+  it("onTogglePin SURVIVES relocated (core/pinToggle.ts — the Library/Favorites/Recent cards' verb, byte-same)", () => {
+    const helper = src("pinToggle.ts");
+    expect(helper).toContain('dispatch("setCategoryPinned", { id: row.id, pinned: next })');
+    expect(helper).toContain('const action = row.kind === "group" ? "updateGroup" : "updateItem";');
+    for (const f of ["LibraryHome", "FavoritesView", "RecentView"]) {
+      const ui = src(`../ui/${f}.tsx`);
+      expect(ui).toContain('from "../core/pinToggle"');
+    }
+  });
+
+  it("the sheet-only strings retired from BOTH dictionaries (the seam walk — scoped to the quick tables; iconPicker keeps its OWN searchPlaceholder)", () => {
+    const quickTable = (text: string): string => {
+      const a = text.indexOf("export const quick = {");
+      const b = text.indexOf("} as const;", a);
+      return text.slice(a, b);
+    };
+    const faQuickTable = (text: string): string => {
+      const a = text.indexOf("export const faQuick: Widen<typeof quick> = {");
+      const b = text.indexOf("};", a);
+      return text.slice(a, b);
+    };
+    const en = quickTable(src("../strings.ts"));
+    const fa = faQuickTable(src("../strings-fa.ts"));
+    for (const key of [
+      "summon:",
+      "searchLabel:",
+      "searchPlaceholder:",
+      "recent:",
+      "pinnedFrequent:",
+      "openLibrary:",
+      "hintTap:",
+      "hintDrill:",
+      "hintLongPress:",
+      "actionsTitle:",
+      "emptyNothingYet:",
+      "emptyHint:",
+      "emptyNotFound:",
+      "back:",
+    ]) {
+      expect(en.includes(`  ${key}`), `en quick.${key}`).toBe(false);
+      expect(fa.includes(`  ${key}`), `fa quick.${key}`).toBe(false);
+    }
+    // the SURVIVING quick.* keys still serve their consumers.
+    expect(en).toContain('actionCopy: "Copy"');
+    expect(en).toContain('close: "Close"');
+    expect(fa).toContain('actionCopy: "کپی"');
+    expect(fa).toContain('close: "بستن"');
   });
 });
-
-/* ── §114: the ledger decisions (the read-only action card; the dead §88 strings) ── */
 
 describe("§114 the read-only action card + the dead-strings tidy (the ledger decisions)", () => {
   const scan = (file: string): string => readFileSync(join(__dirname, "..", file), "utf8");
 
-  it("the sheet's card: Pin/Edit/Delete hide in read-only vaults; Copy (a read) stays", () => {
-    const sheet = scan("ui/QuickSheet.tsx");
-    // The card's opening: a read-only FOLDER never opens it (its only
-    // action is the pin write — the card would be empty).
-    expect(sheet).toContain("!(model.readOnly && actionRow.kind === \"category\")");
-    // The write rows ride inside the read-only guard, after Copy.
-    const copyAt = sheet.indexOf("t.quick.actionCopy");
-    const guardAt = sheet.indexOf("model.readOnly ? null : (");
-    const deleteAt = sheet.indexOf("t.quick.actionDelete");
-    expect(copyAt).toBeGreaterThan(-1);
-    expect(guardAt).toBeGreaterThan(copyAt);
-    expect(deleteAt).toBeGreaterThan(guardAt);
-  });
-
-  it("the Library's card mirrors the sheet's: the write actions inside the guard, Copy outside", () => {
+  /* UX16 A2: the sheet's card pin died with the sheet; the Library's own
+   * card (§111.5) carries the family's shape alone now. */
+  it("the Library's action card: the write actions inside the read-only guard, Copy outside", () => {
     const home = scan("ui/LibraryHome.tsx");
     const copyAt = home.indexOf("t.quick.actionCopy");
     // The LAST read-only guard in the file is the action card's own (the

@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ImportBackup, New, Service, type PersistPort } from "@clavis/core";
 import { tokens } from "@clavis/tokens";
@@ -186,10 +186,15 @@ describe("M2.3 — the section-start rule (the D2 §187 rule, mobile-voiced)", (
 describe("M2 — the spacing seats (source scans)", () => {
   const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
 
-  it("the QuickSheet's between-row gap rides the scale's 4 (the off-scale {gap: 2} is dead)", () => {
-    const quick = src("../ui/QuickSheet.tsx");
-    expect(quick).toContain("{ gap: 4, paddingBottom: 8 }");
-    expect(quick).not.toContain("{ gap: 2,");
+  /* UX16 A2 (§171): the QuickSheet retired with its summons — the
+   * off-scale {gap: 2} it once carried died with the component (fixed at
+   * M2 before the retirement); the pin now guards the retirement. */
+  it("the QuickSheet's off-scale gap died with the sheet (the module is gone; no UI source carries {gap: 2})", () => {
+    expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
+    const uiDir = join(__dirname, "../ui");
+    for (const f of readdirSync(uiDir).filter((f) => f.endsWith(".tsx"))) {
+      expect(src(`../ui/${f}`), f).not.toContain("{ gap: 2,");
+    }
   });
 
   it("the tree's rows carry the section-start margin (mt-3, the scale's own 12) — both the folder and the entry arms", () => {

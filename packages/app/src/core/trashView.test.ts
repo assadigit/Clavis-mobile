@@ -258,14 +258,20 @@ describe("§112 the wiring scan (D36 source discipline)", () => {
     expect(view).toContain("top.contentContainerStyle");
   });
 
-  it("the tab shell carries the bar (four tabs), the §99 key affordance, and the hoisted sheets", () => {
+  /* UX16 A2 (§171) rework: the §99 key affordance + the QuickSheet
+   * retired (the owner's "totally redundant"); the bar carries its FIVE
+   * tabs (Home / Favorites / Shared / Settings / Recent) — the reworked
+   * pin keeps the bar's shape honest. */
+  it("the tab shell carries the bar (five tabs, NO key affordance) and the hoisted surfaces", () => {
     const shell = src("../ui/TabShell.tsx");
-    expect(shell).toContain("<QuickSheet");
+    expect(shell).not.toContain("<QuickSheet");
+    expect(shell).not.toContain("t.quick.summon");
+    expect(shell).not.toContain("onSummonQuick");
     expect(shell).toContain("<EditorSheet");
     expect(shell).toContain("<TrashView");
-    expect(shell).toContain("accessibilityLabel={t.quick.summon}");
     expect(shell).toContain("t.tabs.home");
     expect(shell).toContain("t.tabs.favorites");
+    expect(shell).toContain("t.sharedTabs.shared");
     expect(shell).toContain("t.tabs.settings");
     expect(shell).toContain("t.tabs.recent");
   });

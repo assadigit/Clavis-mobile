@@ -451,31 +451,19 @@ export const faEditorDirty: Widen<typeof editorDirty> = {
 /* ── the Quick sheet (the desktop popup's headers where the mobile kept
  *    them; the touch hints and action card mobile-fresh) ── */
 export const faQuick: Widen<typeof quick> = {
-  summon: "برگهٔ سریع",
+  /* دورۀ UX شانزده A2 (§171): برگهٔ سریع با دو دعوت‌کننده‌اش بازنشسته
+   * شد (کلید نوار پایین + کلید سرصفحهٔ کتابخانه)؛ کلیدهای فقط-برگه‌ای
+   * با خودش مُردند. این جدول اکنون به کارت‌های کنش (فشار طولانی)،
+   * برچسب تطبیق راز، و واژهٔ «بستن» که توست‌ها می‌خوانند خدمت می‌کند. */
   /* درخواست‌های یازده‌گانه A6: برچسب خنثای تطبیق در مقدار راز —
    * واژه‌های خودِ دسکتاپ (fa.ts:100). */
   matchedInSecret: "در مقدار راز تطبیق شد",
-  searchLabel: "جستجوی Clavis",
-  searchPlaceholder: "جستجوی Clavis…",
-  recent: "اخیر",
-  /* §126 W1: مفهوم ستاره اینجا هم «علاقه‌مندی» می‌گوید — آخرین جای‌مانده
-   * «سنجاق‌شده» در برگهٔ سریع. */
-  pinnedFrequent: "علاقه‌مندی‌ها و پرکاربرد",
-  openLibrary: "باز کردن Clavis",
-  hintTap: "بزنید تا کپی شود",
-  hintDrill: "پوشه یا گروه را بزنید تا باز شود",
-  hintLongPress: "برای کنش‌ها طولانی فشار دهید",
   copyGroup: "کپی گروه",
-  actionsTitle: (name: string) => `${name}`,
   actionCopy: "کپی",
   actionPin: "علاقه‌مندی",
   actionUnpin: "حذف علاقه‌مندی",
   actionEdit: "ویرایش",
   actionDelete: "حذف",
-  emptyNothingYet: "هنوز چیزی اینجا نیست.",
-  emptyHint: "در Clavis آیتم‌ها را بیفزایید، سپس از همین‌جا کپی‌شان کنید.",
-  emptyNotFound: "چیزی پیدا نشد — واژهٔ دیگری را امتحان کنید.",
-  back: "بازگشت",
   close: "بستن",
 };
 
@@ -544,8 +532,6 @@ export const faPerf: Widen<typeof perf> = {
   appEntry: "ورود به برنامه",
   bootVisible: "نمایش صفحه",
   listInteractive: "فهرست آمادهٔ کنش",
-  quickSheetOpen: "برگهٔ سریع باز شد",
-  quickFirstFrame: "نخستین فریم برگهٔ سریع",
   protocolHint:
     "زمان‌های سردِ راه‌اندازی برای همین اجرا. Clavis را به‌اجبار ببندید، دوباره بازش کنید و عددها را اینجا بخوانید — پنج بار؛ میانه و بدترین مقدار را گزارش کنید.",
 };

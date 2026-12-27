@@ -1,17 +1,16 @@
 /**
  * The tab shell (§112, Roadmap Phase 2 session 1 — SPEC §3.1's bottom bar;
  * the library-UX round reshapes it per the owner's 2026-12-06 answers):
- * **Home / Favorites / Settings / Recent** — one bar, four icon-above-label
- * tabs, and the §99 key affordance kept as the fifth slot (the Quick sheet
- * opens from ANY tab — the touch analog of the desktop's
- * summon-from-anywhere hotkey). The Trash tab is RETIRED: recovery lives
+ * **Home / Favorites / Settings / Recent** — one bar, icon-above-label
+ * tabs. UX Round 16 A2 (§171): the §99 key affordance RETIRES with the
+ * Quick sheet (the owner's "totally redundant" ask). The Trash tab is
+ * RETIRED: recovery lives
  * inside Settings now (the "Trash & recovery" row, count badge and all),
  * keeping the bar for the four everyday surfaces.
  *
  * The shell owns what must transcend tabs:
- * - the Quick sheet and the editor — both RN Modals mounted HERE, so a
- *   sheet summoned from any tab and an edit started from its action
- *   card overlay whatever tab is active (a modal must never depend on a
+ * - the editor — an RN Modal mounted HERE, so an edit started from any
+ *   tab overlays whatever tab is active (a modal must never depend on a
  *   hidden or unmounted parent); the same for the whole-document editor
  *   (the library-UX round's §40 promise, kept);
  * - the model re-reads after every shell-side mutation (the sheet's pool
@@ -41,7 +40,6 @@ import { AppText as Text } from "./AppText";
 import type { ExportOutcome } from "../core/backupExport";
 import type { ImportDraft, ImportSummary } from "../core/backupImport";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
-import type { QuickRow } from "../core/quickSheetModel";
 import type { DispatchFn } from "./EntryDetail";
 import type { VaultEntry } from "../core/vaults";
 import type { VerbOutcome } from "./VaultSwitcher";
@@ -57,9 +55,7 @@ import { DocumentEditorSheet } from "./DocumentEditorSheet";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
 import { FavoritesView } from "./FavoritesView";
 import { ImportSheet } from "./ImportSheet";
-import { KeyGlyph } from "./KeyGlyph";
 import { LibraryHome } from "./LibraryHome";
-import { QuickSheet } from "./QuickSheet";
 import { RecentView } from "./RecentView";
 import { SettingsScreen } from "./SettingsScreen";
 import { SharedView } from "./SharedView";
@@ -69,9 +65,6 @@ import { VaultSwitcher } from "./VaultSwitcher";
 import { IcHistory, IcHome, IcLayers, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
 import { useStrings } from "../strings";
-
-/** §5.7 → UX Round 15 (§157, the desktop j.png delete rule): the Undo window is 5 s (was 8 s — the desktop shortened its own the same round: the shorter beat is the undo-snackbar convention, and the toast now carries a close ✕). */
-const UNDO_MS = 5000;
 
 /** The tabs (the library-UX round's Home / Favorites / Settings / Recent +
  *  the W5 Shared tab, §127 row 1 — the desktop sidebar's fifth surface,
@@ -169,8 +162,6 @@ export function TabShell({
   /** §112: bumped after every shell-side vault mutation — the Library (and
    *  anything holding a derived copy) re-reads and heals on the change. */
   const [vaultVersion, setVaultVersion] = useState(0);
-  /** §99: the sheet summons from ANY tab (the header button stays, §103.8). */
-  const [quickOpen, setQuickOpen] = useState(false);
   /** The editor (§103.5's one-full-screen-modal rule, hoisted: an edit from
    *  the sheet must open over whatever tab is active). §137 M2: a restored
    *  snapshot's editor reopens at mount (resolveRestoredEditorTarget — the
@@ -248,79 +239,6 @@ export function TabShell({
     setVaultVersion((v) => v + 1);
   }, [getModel]);
 
-  /** §5.7's delete toast — 8 s, with Undo wired to the core's undoToken. */
-  const showUndoToast = useCallback(
-    (text: string, undoToken: string) => {
-      show(text, {
-        actionLabel: t.strings.undo.toast("").action,
-        onAction: () => {
-          try {
-            dispatch("undoDelete", { undoToken });
-            refresh();
-          } catch {
-            // An expired/failed undo lands as a no-op; the toast is gone.
-          }
-        },
-        duration: UNDO_MS,
-      });
-    },
-    [dispatch, refresh, show],
-  );
-
-  /* ── the Quick sheet's action-card seams (§103.5, relocated here) ────── */
-
-  /**
-   * The sheet's Edit action: close the sheet, open the editor — the sheet's
-   * QuickRow maps back to the model row the editor targets (ids are stable).
-   */
-  const handleQuickEdit = useCallback(
-    (row: QuickRow) => {
-      setQuickOpen(false);
-      if (row.kind === "category") {
-        return; // folders never offer Edit in the sheet (§103.5)
-      }
-      const libRow = model.rowById.get(row.id);
-      if (libRow === undefined) {
-        return;
-      }
-      setEditor(
-        libRow.kind === "group"
-          ? { mode: "editGroup", row: libRow }
-          : { mode: "editItem", row: libRow },
-      );
-    },
-    [model],
-  );
-
-  /**
-   * The sheet's Delete action: close the sheet, dispatch, and the §5.7
-   * Undo toast shows beneath (over whatever tab asked, §112).
-   */
-  const handleQuickDelete = useCallback(
-    (row: QuickRow) => {
-      setQuickOpen(false);
-      if (row.kind === "category") {
-        return;
-      }
-      try {
-        const r = dispatch("deleteEntry", { kind: row.kind, id: row.id });
-        if (r["ok"] === true && typeof r["undoToken"] === "string") {
-          refresh();
-          showUndoToast(t.editorToasts.deleted(row.name), r["undoToken"] as string);
-          return;
-        }
-        if (r["ok"] === true) {
-          refresh();
-          return;
-        }
-        show(typeof r["error"] === "string" ? (r["error"] as string) : t.editorToasts.deleteFailed);
-      } catch {
-        show(t.editorToasts.deleteFailed);
-      }
-    },
-    [dispatch, refresh, show, showUndoToast],
-  );
-
   /* ── the editor's save (§86's lifecycle, relocated) ──────────────────── */
 
   /** A completed save: close, refresh (the model + the version — the
@@ -369,7 +287,6 @@ export function TabShell({
             dark={dark}
             onOpenEditor={setEditor}
             editorOpen={editor !== null}
-            setQuickOpen={setQuickOpen}
             vaultVersion={vaultVersion}
             vaultName={activeVaultName}
             onOpenVaultSwitcher={() => setVaultSwitcherOpen(true)}
@@ -422,23 +339,11 @@ export function TabShell({
         )}
         <Toast toast={toast} onDismiss={dismiss} />
       </View>
-      <TabBar active={activeTab} onTab={setActiveTab} onSummonQuick={() => setQuickOpen(true)} />
-      {/* §99: the sheet summons from ANY tab; the footer's "Open Clavis"
-       *  lands on the Home (whatever tab asked). */}
-      <QuickSheet
-        visible={quickOpen}
-        model={model}
-        dispatch={dispatch}
-        refresh={refresh}
-        dark={dark}
-        onClose={() => setQuickOpen(false)}
-        onOpenLibrary={() => {
-          setQuickOpen(false);
-          setActiveTab("home");
-        }}
-        onEditRow={handleQuickEdit}
-        onDeleteRow={handleQuickDelete}
-      />
+      <TabBar active={activeTab} onTab={setActiveTab} />
+      {/* UX Round 16 A2 (§171): the QuickSheet and its two summons RETIRE
+       *  (the owner's "totally redundant" — the Recent tab and the
+       *  Library's own search are the honest replacements; the sheet is
+       *  unreachable by design, the component deleted with this round). */}
       {editor !== null ? (
         <EditorSheet
           target={editor}
@@ -528,15 +433,7 @@ type TabIcon = React.ComponentType<{
 /* M3.1: exported for the harness's tabbar stage (the D28 touch-target
  * census at 360×740 needs the REAL bar in the DOM — the shell itself is
  * too heavy to stage; the export changes no behavior). */
-export function TabBar({
-  active,
-  onTab,
-  onSummonQuick,
-}: {
-  active: TabKind;
-  onTab: (tab: TabKind) => void;
-  onSummonQuick: () => void;
-}) {
+export function TabBar({ active, onTab }: { active: TabKind; onTab: (tab: TabKind) => void }) {
   const t = useStrings();
 
   return (
@@ -566,16 +463,6 @@ export function TabBar({
         active={active === "recent"}
         onPress={() => onTab("recent")}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.quick.summon}
-        onPress={onSummonQuick}
-        className="min-h-14 min-w-14 items-center justify-center active:opacity-80"
-      >
-        <View className="scale-75">
-          <KeyGlyph />
-        </View>
-      </Pressable>
     </View>
   );
 }

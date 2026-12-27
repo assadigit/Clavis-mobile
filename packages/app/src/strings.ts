@@ -596,47 +596,28 @@ export const editorDirty = {
  * states' no-keyboard voice).
  */
 export const quick = {
-  /** The header summon button's label (a11y — the glyph is decorative). */
-  summon: "Quick sheet",
-  /** The search field's label + placeholder (desktop: "Search Clavis…"). */
-  searchLabel: "Search Clavis",
-  searchPlaceholder: "Search Clavis…",
+  /** UX Round 16 A2 (§171): the Quick sheet RETIRES with its two summons
+   *  (the tab-bar key + the Library header key — the owner's "totally
+   *  redundant"); its sheet-only keys died with it (summon, the search
+   *  labels, the section headers, the footer words, the empty states,
+   *  back). The table now serves its SURVIVING consumers: the long-press
+   *  action cards (LibraryHome / Favorites / Recent), the row's
+   *  secret-hit label, and the shared Close word the toasts read. */
   /** The eleven asks A6: the NEUTRAL label for a secret/redacted content
    *  hit — the desktop's own words (matchedIn.content, en.ts:128). The
    *  row shows name + this label, never a snippet (the W2 amendment's
    *  ceiling, DECISIONS §139). */
   matchedInSecret: "Matched in secret value",
-  /** The section headers (desktop popup.tsx topHeaders, verbatim). */
-  recent: "Recent",
-  /* §126 W1: the star concept speaks Favorites here too (§122's one
-   * star, one concept — the header was the last "Pinned" survivor on
-   * the mobile; both apps say the same words now). */
-  pinnedFrequent: "Favorites & frequent",
-  /** The footer's primary affordance — on mobile the Library is beneath
-   *  the sheet, so the desktop's "Open Clavis" is voiced as returning. */
-  openLibrary: "Open Clavis",
-  /** The footer's touch hints (the desktop's keycap bar, touch-voiced). */
-  hintTap: "Tap to copy",
-  hintDrill: "Tap folder or group to open",
-  hintLongPress: "Long-press for actions",
   /** The copy affordance on group rows (SPEC §3.3: "Copy group"). */
   copyGroup: "Copy group",
   /** The long-press action card (§3.3's row actions). The pin actions
    *  speak Favorites now — one star, one concept, both apps. */
-  actionsTitle: (name: string) => `${name}`,
   actionCopy: "Copy",
   actionPin: "Favorite",
   actionUnpin: "Unfavorite",
   actionEdit: "Edit",
   actionDelete: "Delete",
-  /** M-71's empty states — the desktop popup's three voices, mobile-voiced
-   *  (no Ctrl+N: the Library's + button is the create surface). */
-  emptyNothingYet: "Nothing here yet.",
-  emptyHint: "Add items in Clavis, then copy them from here.",
-  emptyNotFound: "Nothing found — try another word.",
-  /** The sheet's back affordance (the path header). */
-  back: "Back",
-  /** The sheet's close affordance. */
+  /** UX Round 15 (§157): the shared Close word — the toasts' own ✕. */
   close: "Close",
 } as const;
 
@@ -740,8 +721,6 @@ export const perf = {
   listInteractive: "List interactive",
   /** §16/§100: the Quick sheet's marks, wired with Phase 1 — the owner
    *  reads the sheet budget (§3.5: first frame ≤ 350 ms) at the gate. */
-  quickSheetOpen: "Quick sheet opened",
-  quickFirstFrame: "Quick sheet first frame",
   protocolHint:
     "Cold-start timings for this launch. Force-stop Clavis, reopen it, and read the numbers here — five times; report the middle and the worst value.",
 } as const;

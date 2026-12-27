@@ -94,12 +94,6 @@ describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language 
     expect(detail).not.toContain("actionShadowStyle");
   });
 
-  it("the QuickSheet's group-row copy box: the large glyph, the border, no shadow (the sheet itself retires with A2)", () => {
-    const sheet = src("../ui/QuickSheet.tsx");
-    expect(sheet).toContain("<CopyGlyph large />");
-    expect(sheet).not.toContain("actionShadowStyle");
-  });
-
   it("CompactCopyButton speaks the flat bordered language (the disabled dim stays)", () => {
     const compact = src("../ui/CompactCopyButton.tsx");
     expect(compact).toContain("rounded-lg border border-line active:opacity-80 dark:border-line-night");
@@ -240,9 +234,11 @@ describe("UX14 A11 — the chevron honesty (the source scans + the pure truth)",
     expect(tree).toContain('<View className="min-w-6 items-center justify-center">\n            {item.expandable ? (');
   });
 
-  it("the QuickSheet's drills chevron gates on the model's truth", () => {
-    const sheet = src("../ui/QuickSheet.tsx");
-    expect(sheet).toContain("{drills && row.drillsHasContent ? (");
+  /* UX16 A2 (§171): the QuickSheet's drills chevron died with the sheet —
+   * the model's derived truth (the pin below) stays quickSheetModel's
+   * contract for its SURVIVING consumers (SharedView's drills). */
+  it("the QuickSheet's drills chevron died with the sheet (the model's truth outlives it)", () => {
+    expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
   });
 
   it("the model derives the truth: documents always drill; classic groups on members; folders on entries; items never", () => {

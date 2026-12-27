@@ -30,9 +30,9 @@
  * §81 discipline: NO accessibilityRole beyond the Android whitelist
  * (button/header/alert). Virtualized list (D29): FlatList. Tokens only.
  *
- * §112 (Roadmap Phase 2): the tab shell owns the editor and the Quick
- * sheet now — this component opens them through `onOpenEditor` and
- * `setQuickOpen`, follows shell-side mutations through `vaultVersion`
+ * §112 (Roadmap Phase 2): the tab shell owns the editor — this
+ * component opens it through `onOpenEditor`, follows shell-side mutations
+ * through `vaultVersion`
  * (model re-read + detail-stack heal), and renders inside the shell's
  * safe area (its roots are plain Views). Settings is a tab — the header's
  * Settings button is retired with the swap-over screen.
@@ -70,10 +70,9 @@ import type { EditorTarget } from "./EditorSheet";
 import { EmptyHeroIllustration, EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
 import { RecoveryBannerX } from "./EntryRowsW5";
-import { KeyGlyph } from "./KeyGlyph";
 import { IcArrowDownUp, IcCheck, IcChevronsDownUp, IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
-import { onTogglePin } from "./QuickSheet";
+import { onTogglePin } from "../core/pinToggle";
 import { TreeList } from "./TreeList";
 import { VaultChip } from "./VaultSwitcher";
 import { SearchGlyph } from "./TypeGlyph";
@@ -111,7 +110,6 @@ export function LibraryHome({
   dark,
   onOpenEditor,
   editorOpen,
-  setQuickOpen,
   vaultVersion,
   vaultName,
   onOpenVaultSwitcher,
@@ -130,8 +128,6 @@ export function LibraryHome({
   onOpenEditor: (target: EditorTarget) => void;
   /** §112: true while the shell's editor Modal is open (back defers to it). */
   editorOpen: boolean;
-  /** §112: the header key summon (§103.8) — the state lives at the shell. */
-  setQuickOpen: (open: boolean) => void;
   /** §112: bumped by the shell after every shell-side vault mutation —
    *  the model re-reads and the detail stack heals (rows re-read by id). */
   vaultVersion: number;
@@ -610,20 +606,11 @@ export function LibraryHome({
          *  screen and Settings). */}
         <View className="flex-row items-center justify-between">
           <VaultChip name={vaultName} onOpen={onOpenVaultSwitcher} />
-          <View className="flex-row items-center gap-1">
-            {/* §16 (Roadmap Phase 1, §103.8): the Quick sheet's header
-             *  summon — one summon point here; §112 adds the tab-bar key
-             *  affordance (§99: the sheet from ANY tab — both buttons set
-             *  the shell's state). */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.quick.summon}
-              onPress={() => setQuickOpen(true)}
-              className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
-            >
-              <KeyGlyph />
-            </Pressable>
-          </View>
+          {/* UX Round 16 A2 (§171): the header key summon RETIRES (the
+           *  owner's "totally redundant" — the Recent tab and the
+           *  Library's own search are the honest replacements); the
+           *  tab-bar twin dies the same round, and the QuickSheet goes
+           *  with them (unreachable by design). */}
         </View>
 
         {/* the banners (core constants, passed through unwrapped — §8.2) */}

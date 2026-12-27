@@ -166,13 +166,15 @@ describe("M1 — the slot map + the migrated seats (source scans)", () => {
   });
 
   it("the between-item seats ride the divider slot (the §4.4 map + the two the file-level sweep found)", () => {
+    /* UX16 A2 (§171): the QuickSheet's two seats died with the sheet (the
+     * file is deleted) — the migrated-seat map shrinks honestly; the §138
+     * rework, never a weakened pin (the retirement is pinned by
+     * quickSheet.test.ts). */
     // every migrated seat: border-divider + dark:border-divider-night
     const seats = [
       ["../ui/ActionCard.tsx", "border-b border-divider px-4 py-3 dark:border-divider-night"],
       ["../ui/EditorSheet.tsx", "border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night"],
       ["../ui/DocumentEditorSheet.tsx", "border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night"],
-      ["../ui/QuickSheet.tsx", "border-b border-divider px-4 py-2 dark:border-divider-night"],
-      ["../ui/QuickSheet.tsx", "border-t border-divider px-4 pt-2 dark:border-divider-night"],
       ["../ui/SettingsScreen.tsx", "border-t border-divider px-4 active:opacity-80 dark:border-divider-night"],
       ["../ui/SettingsScreen.tsx", "border-b border-divider px-4 dark:border-divider-night"],
       ["../ui/SettingsScreen.tsx", "border-b border-divider px-4 dark:border-divider-night"],

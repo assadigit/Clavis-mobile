@@ -224,10 +224,9 @@ describe("§139 A9 — the wiring scans (every seat)", () => {
     expect(ui).toContain('shapeDigits(revealedFields?.[i]?.value ?? "")');
     expect(ui).toContain('shapeDigits(capped ? [...plain].slice(0, 300).join("") + "…" : plain)');
   });
-  it("EntryRow + QuickSheet + SharedView: the snippet lines and the value preview shape", () => {
+  it("EntryRow + SharedView: the snippet lines and the value preview shape (the QuickSheet's seat died with A2 — UX16 §171)", () => {
     expect(src("../ui/EntryRow.tsx")).toContain("shapeDigits(row.value)");
     expect(src("../ui/EntryRow.tsx")).toContain("shapeDigits(match.snippet)");
-    expect(src("../ui/QuickSheet.tsx")).toContain('shapeDigits(match.snippet ?? "")');
     expect(src("../ui/SharedView.tsx")).toContain("shapeDigits(maskFromLast4(cluster.valueLast4))");
   });
   it("SettingsScreen: the row is fa-locale-only, a TokenSwitch, label + note", () => {

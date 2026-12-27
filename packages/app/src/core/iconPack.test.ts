@@ -105,9 +105,11 @@ describe("§135 the render chain (EntryTile: iconName → emoji → type glyph)"
   });
 
   it("every EntryTile consumer that passes an icon passes iconName (the wiring scan)", () => {
+    /* UX16 A2 (§171): QuickSheet.tsx left the list with its retirement
+     * (the sheet's rows died with the component — the surviving consumers
+     * carry the chain). */
     const consumers = [
       "packages/app/src/ui/EntryRow.tsx",
-      "packages/app/src/ui/QuickSheet.tsx",
       "packages/app/src/ui/TrashView.tsx",
       "packages/app/src/ui/EntryDetail.tsx",
       "packages/app/src/ui/ActionCard.tsx",

@@ -30,7 +30,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -159,8 +159,11 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     expect(src("../ui/EntryDetail.tsx")).toContain('className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-brand px-3');
   });
 
-  it("the QuickSheet's copy-group rides the family's 44×44 (was 42-wide)", () => {
-    expect(src("../ui/QuickSheet.tsx")).toContain('className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5');
+  /* UX16 A2 (§171): the QuickSheet retired — its copy-group's 44×44 died
+   * with the component; the family's surviving 44×44 copy boxes are the
+   * member-row copy box (below) and EntryRow's tile (the M3 census rows). */
+  it("the QuickSheet's copy-group died with the sheet (the module is gone)", () => {
+    expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
   });
 
   it("the rich-doc ToolButtons ride 44×44 (were 40×40)", () => {

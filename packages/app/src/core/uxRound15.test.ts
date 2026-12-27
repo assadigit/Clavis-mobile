@@ -87,7 +87,10 @@ describe("UX15 M3 — every deletion toast carries UNDO + close at 5s; the folde
   });
 
   it("the undo window is 5 s at every delete seat (the desktop's shorter beat)", () => {
-    for (const f of ["LibraryHome.tsx", "FavoritesView.tsx", "RecentView.tsx", "TabShell.tsx"]) {
+    /* UX16 A2 (§171): TabShell left the list — its UNDO_MS served the
+     * QuickSheet's delete, which died with the sheet; the Library's,
+     * Favorites', Recent's and the tree's own seats keep theirs. */
+    for (const f of ["LibraryHome.tsx", "FavoritesView.tsx", "RecentView.tsx"]) {
       expect(src(`../ui/${f}`)).toContain("const UNDO_MS = 5000;");
     }
     expect(src("../ui/TreeList.tsx")).toContain("const UNDO_MS = 5000;");

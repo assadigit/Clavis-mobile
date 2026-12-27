@@ -668,8 +668,6 @@ export function SettingsScreen({
                     /* §16/§100: the Quick sheet's marks (wired with Phase 1)
                      * — the owner reads the sheet budget (§3.5: first frame
                      *  ≤ 350 ms) at the v0.12.0 gate. */
-                    { label: t.perf.quickSheetOpen, name: "quick-sheet-open" },
-                    { label: t.perf.quickFirstFrame, name: "quick-first-frame" },
                   ] as const
                 ).map((row) => {
                   const delta = perfDelta(row.name);
