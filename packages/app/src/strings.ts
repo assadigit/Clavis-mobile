@@ -111,6 +111,11 @@ export const detail = {
    * §114 (the ledger tidy): detail.shareItem / detail.shareGroup — dead
    * §88 leftovers, unreferenced since §113 — RETIRED. */
   share: "Share",
+  /* UX Round 16 A4 (§171): the one-paragraph rule's two buttons — the rest
+   * of a multi-paragraph body sits behind View full; Show less collapses
+   * it back (expand IN PLACE, the card never transforms). */
+  viewFull: "View full",
+  showLess: "Show less",
   note: "Note",
   key: "Key",
   members: "Members",

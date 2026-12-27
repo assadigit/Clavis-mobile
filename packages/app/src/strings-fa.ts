@@ -118,6 +118,11 @@ export const faDetail: Widen<typeof detail> = {
   copyDocument: "کپی سند",
   copyAllMarkdown: "کپی همه به‌صورت markdown",
   share: "هم‌رسانی",
+  /* دورۀ UX شانزده A4 (§171): دو دکمهٔ قاعدهٔ یک-پاراگراف — بقیهٔ متن
+   * چندپاراگرافی پشت «نمایش کامل» می‌نشیند؛ «نمایش کمتر» آن را جمع
+   * می‌کند (باز شدن در جای خودش). */
+  viewFull: "نمایش کامل",
+  showLess: "نمایش کمتر",
   note: "یادداشت",
   key: "کلید",
   members: "اعضا",

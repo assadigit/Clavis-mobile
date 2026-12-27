@@ -216,13 +216,16 @@ describe("§139 A9 — the wiring scans (every seat)", () => {
     expect(src("../ui/EditorSheet.tsx")).not.toContain("shapeDigits");
     expect(src("../ui/DocumentEditorSheet.tsx")).not.toContain("shapeDigits");
   });
-  it("EntryDetail: the display shape rides the value/note/field/document renders", () => {
+  it("EntryDetail: the display shape rides the value/note/field renders (the document's 300-cap died into UX16 A4's paragraph rule)", () => {
     const ui = src("../ui/EntryDetail.tsx");
-    expect(ui).toContain("shapeDigits(row.value)");
-    expect(ui).toContain("shapeDigits(revealed)");
+    /* UX16 A4 (§171): the one-paragraph rule replaced the 300-character
+     * cap — the shown text (first paragraph OR the expanded original)
+     * rides the display shape inside ClampedPlain; the rich blocks speak
+     * the composer's runs. */
+    expect(ui).toContain("shapeDigits(expanded ? text : split.head)");
     expect(ui).toContain("shapeDigits(row.note)");
     expect(ui).toContain('shapeDigits(revealedFields?.[i]?.value ?? "")');
-    expect(ui).toContain('shapeDigits(capped ? [...plain].slice(0, 300).join("") + "…" : plain)');
+    expect(ui).not.toContain("slice(0, 300)");
   });
   it("EntryRow + SharedView: the snippet lines and the value preview shape (the QuickSheet's seat died with A2 — UX16 §171)", () => {
     expect(src("../ui/EntryRow.tsx")).toContain("shapeDigits(row.value)");

@@ -42,12 +42,16 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { AppText as Text } from "./AppText";
-import { DocumentPlainText, IsRichDocument } from "@clavis/core";
+import { IsRichDocument } from "@clavis/core";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
+import { RichBlocksView } from "./RichBlocksView";
+import { firstBlockOf, splitFirstParagraph } from "../core/paragraph";
+import { parseRichBlocks, type RichBlock } from "./RichDocEditor";
+import { htmlFromRichDoc } from "@clavis/core/src/store/richtext-sanitize";
 import { runCopyText } from "../core/copyTextRun";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
@@ -547,6 +551,67 @@ function DuplicateRow({ onPress }: { onPress: () => void }) {
   );
 }
 
+/* ── UX Round 16 A4 (§171): the one-paragraph rule's bodies ─────────────── */
+
+/** The A4 buttons' shared shape (the Reveal action's own quiet voice). */
+function ClampButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="min-h-11 self-start items-center justify-center rounded-lg px-3 active:opacity-80"
+    >
+      <Text className="text-sm font-medium text-brand dark:text-brandNight">{label}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * A plain body under the one-paragraph rule: one paragraph renders as
+ * today (no button); a multi-paragraph body renders its FIRST paragraph +
+ * View full (expand in place, Show less to collapse; the expanded body
+ * renders the ORIGINAL string — head + tail is byte-exact by construction).
+ */
+function ClampedPlain({ text, viewFull, showLess }: { text: string; viewFull: string; showLess: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const split = splitFirstParagraph(text);
+  if (split === null) {
+    return (
+      <Text selectable className="text-base text-ink dark:text-ink-night">
+        {shapeDigits(text)}
+      </Text>
+    );
+  }
+  return (
+    <View className="gap-1">
+      <Text selectable className="text-base text-ink dark:text-ink-night">
+        {shapeDigits(expanded ? text : split.head)}
+      </Text>
+      <ClampButton label={expanded ? showLess : viewFull} onPress={() => setExpanded((v) => !v)} />
+    </View>
+  );
+}
+
+/**
+ * A rich body under the one-paragraph rule: one BLOCK renders as today;
+ * a multi-block body renders its FIRST block + View full (the blocks
+ * render in the composer's own idle voice — RichBlocksView).
+ */
+function ClampedBlocks({ blocks, viewFull, showLess }: { blocks: RichBlock[]; viewFull: string; showLess: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const split = firstBlockOf(blocks);
+  if (split === null) {
+    return <RichBlocksView blocks={blocks} />;
+  }
+  return (
+    <View className="gap-1">
+      <RichBlocksView blocks={expanded ? blocks : [split.first]} />
+      <ClampButton label={expanded ? showLess : viewFull} onPress={() => setExpanded((v) => !v)} />
+    </View>
+  );
+}
+
 /* ── the item detail ────────────────────────────────────────────────────── */
 
 export function ItemDetail({
@@ -885,22 +950,21 @@ export function ItemDetail({
             ) : null}
           </View>
         </View>
-        <Text
-          selectable={isFull || revealed !== null}
-          className="text-base text-ink dark:text-ink-night"
-        >
-          {/* A9: the DISPLAY shape — stored Latin digits render as ۰-۹ in
-           * Farsi content (the fa numeral preference, never a byte change;
-           * the masked last4 fragment carries no script and passes the
-           * rune gate untouched). */}
-          {isFull
-            ? shapeDigits(row.value)
-            : revealed !== null
-              ? shapeDigits(revealed)
-              : row.valueLast4 !== ""
-                ? `••••• ${row.valueLast4}`
-                : "••••••••"}
-        </Text>
+        {/* UX Round 16 A4 (§171): the one-paragraph rule — a
+         * multi-paragraph value renders its first paragraph + View full
+         * (expand in place, Show less back); one paragraph renders as
+         * today. A9: the DISPLAY shape rides the shown text (the fa
+         * numeral preference, never a byte change; the masked last4
+         * fragment carries no script and passes the rune gate). */}
+        {isFull ? (
+          <ClampedPlain text={row.value} viewFull={t.detail.viewFull} showLess={t.detail.showLess} />
+        ) : revealed !== null ? (
+          <ClampedPlain text={revealed} viewFull={t.detail.viewFull} showLess={t.detail.showLess} />
+        ) : (
+          <Text selectable={false} className="text-base text-ink dark:text-ink-night">
+            {row.valueLast4 !== "" ? `••••• ${row.valueLast4}` : "••••••••"}
+          </Text>
+        )}
       </View>
 
       {/* copy — the primary action (the app's success metric, §1). §139 A3:
@@ -1428,23 +1492,30 @@ function DocumentGroupDetail({
       <View className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         {document === null ? (
           <Text className="text-sm text-ink-muted dark:text-ink-muted-night">…</Text>
-        ) : (
-          /* UX Round 6 (A8 mirror): a document over 300 plain-text
-             characters renders a CAPPED read-only preview (first 300 +
-             ellipsis) — the Edit document affordance above carries the
-             whole document; ≤300 keeps the full selectable body. The
-             stats line above (§40) reports the true size either way. */
+        ) : IsRichDocument(document) ? (
+          /* UX Round 16 A4 (§171): the one-paragraph rule, rich half — the
+           * FIRST BLOCK renders (in the composer's own idle voice) + View
+           * full; the 300-character read-only cap retires into this rule.
+           * A9: the blocks' runs carry the display shape where digits ride
+           * (the words are the composer's own). */
           (() => {
-            const plain = IsRichDocument(document) ? DocumentPlainText(document) : document;
-            const capped = [...plain].length > 300;
+            const blocks = parseRichBlocks(htmlFromRichDoc(document));
             return (
-              <Text selectable className="text-base text-ink dark:text-ink-night">
-                {/* A9: the display shape rides the document body (content-
-                 * bearing — stored Latin digits shape in Farsi documents). */}
-                {shapeDigits(capped ? [...plain].slice(0, 300).join("") + "…" : plain)}
-              </Text>
+              <ClampedBlocks
+                blocks={blocks}
+                viewFull={t.detail.viewFull}
+                showLess={t.detail.showLess}
+              />
             );
           })()
+        ) : (
+          /* the plain half: the blank-line boundary (the owner's
+           * paragraph, never a character count). */
+          <ClampedPlain
+            text={document}
+            viewFull={t.detail.viewFull}
+            showLess={t.detail.showLess}
+          />
         )}
       </View>
 

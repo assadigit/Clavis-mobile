@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImportBackup, New, Service, type PersistPort } from "@clavis/core";
+import { firstBlockOf, splitFirstParagraph } from "./paragraph";
 
 const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
 
@@ -212,5 +213,67 @@ describe("UX16 A3 — the wiring (the source scans)", () => {
     expect(src("../strings-fa.ts")).toContain('clear: "پاک‌کردن"');
     expect(src("../strings-fa.ts")).toContain("clearTitle:");
     expect(src("../strings-fa.ts")).toContain("clearBody:");
+  });
+});
+
+/* ── A4 — the one-paragraph rule ───────────────────────────────────────── */
+
+describe("UX16 A4 — the paragraph boundary (the pure rule, pinned both sides)", () => {
+  it("plain: ONE paragraph (no blank line) is null — renders as today, no button", () => {
+    expect(splitFirstParagraph("one paragraph only")).toBeNull();
+    expect(splitFirstParagraph("one line\nanother line — a line break is INSIDE a paragraph")).toBeNull();
+    expect(splitFirstParagraph("")).toBeNull();
+  });
+
+  it("plain: the first blank line splits; head + tail is byte-exact (the expand renders the ORIGINAL string)", () => {
+    const text = "first paragraph.\n\nsecond paragraph.\n\nthird.";
+    const split = splitFirstParagraph(text);
+    expect(split).not.toBeNull();
+    expect(split!.head).toBe("first paragraph.");
+    expect(split!.tail).toBe("\n\nsecond paragraph.\n\nthird.");
+    expect(split!.head + split!.tail).toBe(text);
+  });
+
+  it("plain: a surrogate pair straddling the head's end survives the boundary (the rune-wise discipline)", () => {
+    const text = "rocket \U0001F680 launch\n\nsecond paragraph";
+    const split = splitFirstParagraph(text);
+    expect(split!.head.endsWith("\U0001F680 launch")).toBe(true);
+    // the tail begins at the separator — never inside a pair.
+    expect(split!.tail.startsWith("\n")).toBe(true);
+  });
+
+  it("plain: whitespace-only lines between newlines are blank lines (the markdown convention)", () => {
+    const split = splitFirstParagraph("a\n \t\nb");
+    expect(split).not.toBeNull();
+    expect(split!.head).toBe("a");
+  });
+
+  it("rich: ONE block is null; the first block splits and the rest follows", () => {
+    expect(firstBlockOf([])).toBeNull();
+    expect(firstBlockOf([{ id: 1 }])).toBeNull();
+    const split = firstBlockOf([{ id: 1 }, { id: 2 }, { id: 3 }]);
+    expect(split!.first).toEqual({ id: 1 });
+    expect(split!.rest).toEqual([{ id: 2 }, { id: 3 }]);
+  });
+
+  it("the wiring: both content cards speak the rule (the item's plain value + the document's plain AND rich bodies)", () => {
+    const ui = src("../ui/EntryDetail.tsx");
+    expect(ui).toContain('<ClampedPlain text={row.value}');
+    expect(ui).toContain('<ClampedPlain text={revealed}');
+    expect(ui).toContain('IsRichDocument(document) ? (');
+    expect(ui).toContain("parseRichBlocks(htmlFromRichDoc(document))");
+    expect(ui).toContain("<ClampedBlocks");
+    // the buttons ride the pair's own labels
+    expect(ui).toContain('viewFull={t.detail.viewFull}');
+    expect(ui).toContain('showLess={t.detail.showLess}');
+    // the 300-character cap is GONE (the retirement, on the record)
+    expect(ui).not.toContain("slice(0, 300)");
+  });
+
+  it("the strings exist en+fa", () => {
+    expect(src("../strings.ts")).toContain('viewFull: "View full"');
+    expect(src("../strings.ts")).toContain('showLess: "Show less"');
+    expect(src("../strings-fa.ts")).toContain('viewFull: "نمایش کامل"');
+    expect(src("../strings-fa.ts")).toContain('showLess: "نمایش کمتر"');
   });
 });

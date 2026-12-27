@@ -160,9 +160,17 @@ describe("UX14 A3 — the value card's Edit pencil (the source scans)", () => {
 
   it("the reveal stays IN-PLACE unmasking (one card, the content swaps — no container transform)", () => {
     const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("copy — the primary action"));
-    // ONE card wrapper renders both states (the content ternary inside a single <Text>).
+    // ONE card wrapper renders both states (the content ternary swaps in place).
     expect(valueCard).toContain('rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
-    expect(valueCard).toContain("{isFull\n            ? shapeDigits(row.value)\n            : revealed !== null\n              ? shapeDigits(revealed)");
+    /* UX16 A4 (§171) re-voiced the content arm in place: the ONE card
+     * wrapper still renders every state (the content ternary swaps
+     * ClampedPlain for the dots — no container transform); the shape
+     * digits ride the shown text inside ClampedPlain (pinned by
+     * uxRound16.test.ts's A4 describe). */
+    expect(valueCard).toContain('rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
+    expect(valueCard).toContain("{isFull ? (");
+    expect(valueCard).toContain("<ClampedPlain text={row.value}");
+    expect(valueCard).toContain("<ClampedPlain text={revealed}");
   });
 });
 
