@@ -1,3 +1,15 @@
+## Session 2026-12-28 — THE V0.46.1 FLIGHT: the device-report round's nine fixes ship on the owner's release order (DECISIONS §175; run 52167067257 ALL GREEN first firing; the APK byte-verified 38,193,097 bytes sha256 bdd56518…0c26f; releases/latest → v0.46.1; the owner's verdict is the round's next event)
+
+**Goal (the owner's order, verbatim):** "Release the new version, Then I decide how fixed the problems are." — fly the v0.46.1/vc53/bn53 lane with the §174 round's nine fixes; the verdict belongs to the owner's device.
+
+**Status: FLOWN AND VERIFIED — v0.46.1/vc53/bn53 is released.** The arming push 2843da6 (NO code — only the stamp + the arming): the D52 five-place stamp 0.46.1/53/53 + build-all.sh's guards SAYING the pair + the APK copy name + `release-v0.46.1.yml` ARMED (the v0.46.0 trigger retired the same push) + the paste-ready notes carrying the checklist (the bottom bar and the picker FIRST — the round's two device-half flags). The seven gates green on the exact stamped tree BEFORE the push (typecheck ×4 · vitest 906/906 · ESLint · lint:tokens · lint:jsx 43 files · contrast 62 AA + 5 · check:version 0.46.1/53, the pre-tag mode). Run 52167067257 ALL GREEN first firing (20:29:20Z → 20:39:44Z): the annotated tag v0.46.1 (tag object 7819eaa) at 2843da6, Release 499984137 with the notes + the byte-verified APK, releases/latest → v0.46.1; the retired lane untouched (v0.46.0's tag at f297235, its Release 499889043 + original APK bytes).
+
+**Next session: the owner's device acceptance — the round's verdict is theirs.** The checklist rides the v0.46.1 Release notes, in order: (1) the bottom bar — first frame correct, no drift; (2) the picker — the avatar tap → tabs + a FULL grid, the Emoji|Icon switcher, a pick lands; (3) the star — fills in place, the Favorites tab shows it IMMEDIATELY; (4) the speed walk — search keystrokes, the seal on a large vault; (5) the toolbar's two full rows; (6) the tree's spacing + drag-above-the-list = first; (7) the fields pair — fields-only save + the per-field emoji. Clean device → the round closes; anything still off → the v0.46.2 patch channel (the v0.30.x patch precedent). The §73/§123 keystore standing item stays owner-side.
+
+**Hard constraints (carried for any future lane):** the four fixed invariants (D3/D6/D7/D12); no clipboard/vault/encryption/import-export behavior changes; no analytics/remote fonts/network images; the §81 Android accessibilityRole whitelist; consumer changes class-only where styling (lint:tokens); structural borders never lowered; NO stamp, NO release without the owner's order; the §174 interop caveat stands (a desktop re-save drops CustomField.icon — decoration only, never data).
+
+---
+
 ## Session 2026-12-28 — THE V0.46.0 DEVICE REPORT ROUND: the owner's nine asks investigated + fixed (DECISIONS §174; nine commits a6ca524..429a06b, pushed; NO stamp, NO release — the v0.46.1 lane flies only on the owner's order)
 
 **Goal:** the owner's v0.46.0 device report — nine bugs + the TLDR worry ("did we choose a bad language for android?"), with the performance question as the round's center of gravity.
