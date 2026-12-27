@@ -1142,7 +1142,13 @@ export function ItemDetail({
              * refuses: disabled, the label stays honest. */
             <View key={`${name}-${i}`} className="flex-row items-center gap-2">
               <View className="flex-1 gap-1">
-                <Text className="text-sm font-medium text-ink dark:text-ink-night">{name}</Text>
+                <Text className="text-sm font-medium text-ink dark:text-ink-night">
+                  {/* §174 (ask 9): the field's own emoji rides beside the
+                   *  name when one is set ("" renders nothing — the
+                   *  pre-§174 rows are unchanged). */}
+                  {row.fieldIcons[i] !== "" ? `${row.fieldIcons[i]} ` : ""}
+                  {name}
+                </Text>
                 <Text
                   selectable={revealedFields !== null}
                   className="text-base text-ink dark:text-ink-night"

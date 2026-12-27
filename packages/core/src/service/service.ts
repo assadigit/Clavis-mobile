@@ -167,9 +167,12 @@ export interface StateEnvelope {
  * UIField is the redacted state view of one custom field (desktop v1.17.0
  * §59): the NAME only. Names are metadata — same class as the item's own
  * name/key/note — so they cross unredacted; VALUES never do. (Go uiField.)
+ * §174: the optional per-field `icon` emoji — metadata of the same class
+ * as the name (display-only decoration), omitempty like its store twin.
  */
 export interface UIField {
   name: string;
+  icon?: string;
 }
 
 /**
@@ -318,7 +321,7 @@ function redactState(st: State, transparencyOn: boolean): StateEnvelope {
          (Go's uiItem declaration order: value, valueLast4, fields,
          fieldsCount). */
       ...(fields !== undefined && fields.length > 0
-        ? { fields: fields.map((f) => ({ name: f.name })), fieldsCount: fields.length }
+        ? { fields: fields.map((f) => (f.icon !== undefined && f.icon !== "" ? { name: f.name, icon: f.icon } : { name: f.name })), fieldsCount: fields.length }
         : {}),
     };
     /* §59 + §139 A4 (the mobile-only flip): a visibility-FULL item carries
@@ -1455,7 +1458,10 @@ function customFieldsOf(p: Record<string, unknown>, key: string): CustomField[] 
       continue; // Go's map-assert: junk entries are skipped
     }
     const m = x as Record<string, unknown>;
-    out.push({ name: getStr(m, "name"), value: getStr(m, "value") });
+    /* §174: the optional per-field icon emoji — "" or absent stays absent
+     * (the omitempty shape); any non-empty string rides verbatim. */
+    const icon = getStr(m, "icon");
+    out.push(icon !== "" ? { name: getStr(m, "name"), value: getStr(m, "value"), icon } : { name: getStr(m, "name"), value: getStr(m, "value") });
   }
   return out.length > 0 ? out : undefined;
 }

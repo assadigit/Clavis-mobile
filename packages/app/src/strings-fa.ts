@@ -197,6 +197,8 @@ export const faEditorFields: Widen<typeof editorFields> = {
   iconKindIcon: "نماد",
   iconKindEmoji: "ایموجی",
   iconTriggerEmoji: "انتخاب ایموجی",
+  /** §174 (ask 9): the per-field icon seat's a11y name (the fa mirror). */
+  fieldIconAria: (name: string): string => `نماد فیلد: ${name}`,
   /* §122: the Key field is retired from the item form (the owner's
    * simplification; a stored key still rides the save verbatim). */
   value: "محتوای آیتم",

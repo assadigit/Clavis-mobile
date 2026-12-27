@@ -33,6 +33,8 @@ export type VisibilityLevel = "masked" | "partial" | "full";
 export interface DraftField {
   readonly name: string;
   readonly value: string;
+  /** §174 (ask 9): the optional per-field EMOJI icon ("" or absent = none). */
+  readonly icon?: string;
 }
 
 /** The editor's draft fields — one flat shape for all six targets. */

@@ -255,13 +255,15 @@ describe("§174.6 — the report's ask 5, the emoji probe's self-validation (an 
     expect(picker).toContain("filterSupported(tofuWidth, widths, probeCandidates.length)");
   });
 
-  it("both picker levels carry the side switcher (the two existing words, selected state, both directions)", () => {
+  it("both picker levels carry the side switcher (the two existing words, selected state, both directions; the FIELD seat may hide it)", () => {
     const emoji = src("../ui/EmojiPicker.tsx");
     const icon = src("../ui/IconPickerLevel.tsx");
     const sheet = src("../ui/EditorSheet.tsx");
-    expect(emoji).toContain("onSwitchToIcons: () => void;");
+    /* §174.10: the prop became OPTIONAL — the entry's own levels pass it
+     * (the switch renders), the field seat omits it (emoji-only). */
+    expect(emoji).toContain("onSwitchToIcons?: () => void;");
     expect(icon).toContain("onSwitchToEmoji: () => void;");
-    expect(emoji).toContain("onPress={onSwitchToIcons}");
+    expect(emoji).toContain("onSwitchToIcons !== undefined ?");
     expect(icon).toContain("onPress={onSwitchToEmoji}");
     expect(sheet).toContain("onSwitchToEmoji={() => {");
     expect(sheet).toContain("onSwitchToIcons={() => {");
@@ -346,5 +348,61 @@ describe("§174.9 — the report's ask 4: the toolbar fills full-width rows, fin
     const rich = src("../ui/RichDocEditor.tsx");
     expect(rich).toContain("min-h-12 flex-1 items-center justify-center rounded-lg border");
     expect(rich).toContain('<Icon className="h-5 w-5 text-ink dark:text-ink-night" accessibilityElementsHidden />');
+  });
+});
+
+describe("§174.10 — the report's ask 9: the per-field emoji icon", () => {
+  it("the core carries the optional icon end-to-end (normalize + clean + the envelope's UIField)", async () => {
+    const { New, Service } = await import("@clavis/core");
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const opened = New("vault", "0.46.0", {
+      read: (p: string) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
+      write: (p: string, b: Uint8Array) => void files.set(p, b.slice()),
+      rename: (f: string, t: string) => { files.set(t, files.get(f)!); files.delete(f); },
+      remove: (p: string) => void files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b: string) => b + ".tmp" + seq++,
+    });
+    if (!opened.ok) throw new Error("open failed");
+    const service = new Service(opened.store, { clipboard: { write: () => true, clear: () => undefined } });
+    const r = service.Dispatch("createItem", JSON.stringify({
+      input: {
+        name: "Person", value: "", key: "", note: "", tags: [], isSecret: false,
+        fields: [{ name: "Telephone", value: "+1 555 0100", icon: "📞" }, { name: "City", value: "LA" }],
+        visibility: "full",
+      },
+    }));
+    expect(r["ok"]).toBe(true);
+    /* the envelope: names + the decoration (the icons are metadata, the
+     * values still never cross). */
+    const env = service.GetState();
+    const fields = (env.data.items as Array<{ fields?: Array<{ name: string; icon?: string }> }>)[0]!.fields!;
+    expect(fields[0]).toEqual({ name: "Telephone", icon: "📞" });
+    expect(fields[1]).toEqual({ name: "City" });
+    /* an icon-only row survives the clean (the owner picked it). */
+    const r2 = service.Dispatch("updateItem", JSON.stringify({
+      id: r["id"],
+      patch: { fields: [{ name: "", value: "", icon: "📞" }] },
+    }));
+    expect(r2["ok"]).toBe(true);
+    const after = service.GetState();
+    expect((after.data.items as Array<{ fields?: Array<{ icon?: string }> }>)[0]!.fields![0]!.icon).toBe("📞");
+    /* the model: fieldIcons 1:1 with fieldNames. */
+    const { buildLibraryModel } = await import("./libraryModel");
+    const model = buildLibraryModel(service.GetState(), opened.store.data, false);
+    const row = model.rows.find((x) => x.kind === "item")!;
+    expect(row.fieldNames).toEqual([""]);
+    expect(row.fieldIcons).toEqual(["📞"]);
+  });
+
+  it("the editor + the detail render the seat (the field row's icon button; the detail's name line)", () => {
+    const sheet = src("../ui/EditorSheet.tsx");
+    expect(sheet).toContain("setFieldIconTarget(i)");
+    expect(sheet).toContain("fieldIconAria(f.name || `#${i + 1}`)");
+    const detail = src("../ui/EntryDetail.tsx");
+    expect(detail).toContain("row.fieldIcons[i] !== \"\"");
+    const model = src("./libraryModel.ts");
+    expect(model).toContain("fieldIcons: (it.fields ?? []).map((f) => f.icon ?? \"\")");
   });
 });

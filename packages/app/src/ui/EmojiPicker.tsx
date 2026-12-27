@@ -74,7 +74,7 @@ export function EmojiPickerLevel({
    *  reachable from either avatar state now (the retired §139 switcher's
    *  one-mark invariant untouched: a pick commits through the same
    *  seams as ever). */
-  onSwitchToIcons: () => void;
+  onSwitchToIcons?: () => void;
 }) {
   const t = useStrings();
 
@@ -127,27 +127,29 @@ export function EmojiPickerLevel({
        * side, the two existing pickTitle words; both levels reachable from
        * either avatar state (the report's "neither loads" answered on the
        * reachability axis too). §81: buttons with selected state. */}
-      <View className="flex-row gap-2 py-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.editorFields.iconTriggerEmoji}
-          accessibilityState={{ selected: true }}
-          className="min-h-9 flex-1 items-center justify-center rounded-full border border-brand bg-brandSoft px-3 dark:border-brand dark:bg-brandSoft-night"
-        >
-          <Text className="text-sm font-medium text-brand dark:text-brandNight">
-            {t.editorFields.iconTriggerEmoji}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.iconPicker.pickTitle}
-          accessibilityState={{ selected: false }}
-          onPress={onSwitchToIcons}
-          className="min-h-9 flex-1 items-center justify-center rounded-full border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-        >
-          <Text className="text-sm text-ink dark:text-ink-night">{t.iconPicker.pickTitle}</Text>
-        </Pressable>
-      </View>
+      {onSwitchToIcons !== undefined ? (
+        <View className="flex-row gap-2 py-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.editorFields.iconTriggerEmoji}
+            accessibilityState={{ selected: true }}
+            className="min-h-9 flex-1 items-center justify-center rounded-full border border-brand bg-brandSoft px-3 dark:border-brand dark:bg-brandSoft-night"
+          >
+            <Text className="text-sm font-medium text-brand dark:text-brandNight">
+              {t.editorFields.iconTriggerEmoji}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.iconPicker.pickTitle}
+            accessibilityState={{ selected: false }}
+            onPress={onSwitchToIcons}
+            className="min-h-9 flex-1 items-center justify-center rounded-full border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          >
+            <Text className="text-sm text-ink dark:text-ink-night">{t.iconPicker.pickTitle}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View className="flex-row items-center gap-1">
         <Pressable

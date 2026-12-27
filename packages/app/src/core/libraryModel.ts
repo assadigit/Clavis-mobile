@@ -88,6 +88,9 @@ export interface LibraryRow {
    * on groups.
    */
   readonly fieldNames: ReadonlyArray<string>;
+  /** §174 (ask 9): the per-field EMOJI icons, 1:1 with fieldNames ("" =
+   *  none — the pre-§174 rows read as empty everywhere). */
+  readonly fieldIcons: ReadonlyArray<string>;
   /** §59: the custom-field count (absent on groups → 0). */
   readonly fieldsCount: number;
   /** The item's note ("" for groups — groups have none). */
@@ -369,6 +372,7 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         visibility: it.visibility ?? "",
         // §59: the names-only view + the count (values never cross).
         fieldNames: (it.fields ?? []).map((f) => f.name),
+        fieldIcons: (it.fields ?? []).map((f) => f.icon ?? ""),
         fieldsCount: it.fieldsCount ?? (it.fields ?? []).length,
         note: it.note,
         useCount: it.useCount,
@@ -402,6 +406,7 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         valueRich: false,
         visibility: "",
         fieldNames: [],
+        fieldIcons: [],
         fieldsCount: 0,
         note: "",
         useCount: g.useCount,

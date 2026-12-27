@@ -185,9 +185,10 @@ export function EditorSheet({
         if (r["ok"] === true && typeof r["value"] === "string") {
           fetched = r["value"] as string;
           if (Array.isArray(r["fields"])) {
-            fetchedFields = (r["fields"] as Array<{ name?: unknown; value?: unknown }>).map((f) => ({
+            fetchedFields = (r["fields"] as Array<{ name?: unknown; value?: unknown; icon?: unknown }>).map((f) => ({
               name: typeof f.name === "string" ? f.name : "",
               value: typeof f.value === "string" ? f.value : "",
+              icon: typeof f.icon === "string" ? f.icon : "",
             }));
           }
         }
@@ -288,6 +289,10 @@ export function EditorSheet({
    * radios, never a toggle; the draft write + the save patch's visibility
    * path untouched. */
   const [visibilityOpen, setVisibilityOpen] = useState(false);
+  /* §174 (ask 9): the per-field icon picker's target row (null = closed —
+   * an in-sheet LEVEL exactly like the entry's own pickers; the commit
+   * writes fields[i].icon). */
+  const [fieldIconTarget, setFieldIconTarget] = useState<number | null>(null);
 
   /* A4 (W5 §127): the newGroup create-mode toggle — the desktop's two
    * storage modes (§40), chosen at creation. "items" is the classic group
@@ -519,8 +524,8 @@ export function EditorSheet({
     const iconPatch = { icon }; // §88: "" clears (the key drops from the file)
     const iconNamePatch = { iconName }; // §135: the icon twin — "" clears
     const fieldsPayload = fields
-      .map((f) => ({ name: f.name.trim(), value: f.value }))
-      .filter((f) => f.name !== "" || f.value !== "");
+      .map((f) => ({ name: f.name.trim(), value: f.value, ...(f.icon !== undefined && f.icon !== "" ? { icon: f.icon } : {}) }))
+      .filter((f) => f.name !== "" || f.value !== "" || (f.icon ?? "") !== "");
     /* §139 A4 (THE TRAP FIX): the save SPELLS the level — visibility
      * "masked" writes "masked" (VisibilityMasked), never "" — under the
      * A4 flip an absent key reads FULL, so the pre-flip "" write would
@@ -707,7 +712,24 @@ export function EditorSheet({
           </Pressable>
         </View>
 
-        {pickerOpen ? (
+        {fieldIconTarget !== null ? (
+          /* §174 (ask 9): the FIELD's own emoji level — the same
+           * EmojiPickerLevel, its commits writing fields[target].icon (the
+           * switcher stays hidden: the field slot is the §88 emoji alone,
+           * exactly the owner's telephone-emoji ask). */
+          <EmojiPickerLevel
+            selected={fields[fieldIconTarget]?.icon ?? ""}
+            onPick={(emoji) => {
+              setFields((rows) => rows.map((row, j) => (j === fieldIconTarget ? { ...row, icon: emoji } : row)));
+              setFieldIconTarget(null);
+            }}
+            onClear={() => {
+              setFields((rows) => rows.map((row, j) => (j === fieldIconTarget ? { ...row, icon: "" } : row)));
+              setFieldIconTarget(null);
+            }}
+            onBack={() => setFieldIconTarget(null)}
+          />
+        ) : pickerOpen ? (
           <CategoryPicker
             categories={allCategories}
             selected={categoryId}
@@ -1138,6 +1160,19 @@ export function EditorSheet({
                       className="gap-2 rounded-lg border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
                     >
                       <View className="flex-row items-center gap-2">
+                        {/* §174 (ask 9): the field's own emoji seat — the
+                         *  current icon or the faint none-dot; opens the
+                         *  field's picker level. */}
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t.editorFields.fieldIconAria(f.name || `#${i + 1}`)}`}
+                          onPress={() => setFieldIconTarget(i)}
+                          className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
+                        >
+                          <Text className="text-base text-ink dark:text-ink-night">
+                            {(f.icon ?? "") !== "" ? f.icon : "·"}
+                          </Text>
+                        </Pressable>
                         <TextInput
                           accessibilityLabel={`${t.editorFields.fieldName} ${i + 1}`}
                           placeholder={t.editorFields.fieldNamePlaceholder}

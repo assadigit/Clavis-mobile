@@ -54,6 +54,9 @@ function normStrArr(v: unknown): string[] {
  * preserved, duplicates are allowed. A missing or non-array value yields
  * undefined — the omitempty key stays absent, so old vaults re-save
  * byte-exact. (Go normCustomFields, normalize.go.)
+ * §174: the optional per-field `icon` emoji survives the coercion (a
+ * non-empty string verbatim; anything else → the key stays absent, the
+ * pre-§174 byte-exact shape).
  */
 function normCustomFields(v: unknown): CustomField[] | undefined {
   if (!Array.isArray(v)) {
@@ -64,7 +67,8 @@ function normCustomFields(v: unknown): CustomField[] | undefined {
     if (!isRecord(x)) {
       continue; // a junk entry is skipped, not coerced (Go's map-assert)
     }
-    out.push({ name: normStr(x["name"]), value: normStr(x["value"]) });
+    const icon = normStr(x["icon"]);
+    out.push(icon !== "" ? { name: normStr(x["name"]), value: normStr(x["value"]), icon } : { name: normStr(x["name"]), value: normStr(x["value"]) });
   }
   return out.length > 0 ? out : undefined;
 }

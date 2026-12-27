@@ -226,6 +226,9 @@ export const editorFields = {
   iconKindIcon: "Icon",
   iconKindEmoji: "Emoji",
   iconTriggerEmoji: "Pick an emoji",
+  /** §174 (ask 9): the per-field icon seat's a11y name — the field's own
+   *  name when it has one, else its row number. */
+  fieldIconAria: (name: string): string => `Field icon: ${name}`,
   /* §122: the Key field is retired from the item form (the owner's
    * simplification — the NAME=value group-copy is a group-side concept;
    * a stored key still rides the save verbatim, there is just no field

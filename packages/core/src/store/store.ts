@@ -2918,10 +2918,15 @@ function cleanFields(fields: CustomField[] | undefined): CustomField[] | undefin
   const out: CustomField[] = [];
   for (const f of fields) {
     const name = trimSpace(f.name);
-    if (name === "" && f.value === "") {
+    /* §174: the per-field icon emoji survives the clean verbatim, and a
+     * row carrying ONLY the decoration stays too (the owner picked it —
+     * dropping it silently would be hostile; the desktop's own name/value
+     * drop rule is unchanged for icon-less rows). */
+    const icon = f.icon !== undefined && f.icon !== "" ? f.icon : undefined;
+    if (name === "" && f.value === "" && icon === undefined) {
       continue;
     }
-    out.push({ name, value: f.value });
+    out.push(icon === undefined ? { name, value: f.value } : { name, value: f.value, icon });
   }
   return out.length > 0 ? out : undefined;
 }

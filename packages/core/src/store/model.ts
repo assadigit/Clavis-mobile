@@ -97,10 +97,20 @@ export function NormalizeVisibility(v: string): string | undefined {
  * allowed (the dotenv dedupe applies at copy time, not storage time — the
  * `key` philosophy). Field VALUES are secret-class in the state envelope
  * (names + count only — see the service's UIItem).
+ *
+ * §174 (the v0.46.0 device report's ask 9): the optional `icon` — the
+ * owner-picked EMOJI that labels the field (a telephone emoji on the
+ * phone-number field), the §88 entry-emoji's field twin. Display-only
+ * metadata: never copied, never exported, never searched. omitempty —
+ * absent on every pre-§174 vault (old files re-save byte-exact); dropped
+ * by the desktop's Go loader on a desktop-side re-save (its struct has no
+ * such key — Go ignores unknown fields on load; the desktop re-save loses
+ * the decoration, a recorded interop caveat, never data).
  */
 export interface CustomField {
   name: string;
   value: string;
+  icon?: string;
 }
 
 /** Encryption is the hook for a future master password (always off in v1). */
