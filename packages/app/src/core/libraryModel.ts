@@ -298,6 +298,26 @@ function buildTrashRows(
   return rows;
 }
 
+/** §174: one category's subtree total over a categoryId→count map (the
+ *  counting pass's fold of the §41 subtree rule — the old shape summed
+ *  `live.filter(...)` per category; this is the byte-identical O(subtree)
+ *  form the counting pass feeds). */
+function subtreeIdsOf(
+  c: { id: string },
+  subtreeByCategory: ReadonlyMap<string, ReadonlySet<string>>,
+  counts: ReadonlyMap<string, number>,
+): number {
+  const ids = subtreeByCategory.get(c.id);
+  if (ids === undefined) {
+    return 0;
+  }
+  let n = 0;
+  for (const id of ids) {
+    n += counts.get(id) ?? 0;
+  }
+  return n;
+}
+
 /**
  * buildLibraryModel: the whole redacted snapshot → rows + chips + counts.
  * Every live entry becomes a row — nothing is invisible by construction.
@@ -431,22 +451,45 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
     subtreeByCategory.set(c.id, ids);
   }
 
-  const categories: LibraryCategory[] = data.categories.map((c) => {
-    const ids = subtreeByCategory.get(c.id)!;
-    const items = liveItems.filter((it) => it.categoryId != null && ids.has(it.categoryId)).length;
-    const groups = liveGroups.filter((g) => g.categoryId != null && ids.has(g.categoryId)).length;
-    return { id: c.id, name: c.name, entryCount: items + groups };
-  });
+  const categories: LibraryCategory[] = (() => {
+    /* §174 (the v0.46.0 device report's performance round): one counting
+     * pass per live kind over a category→count map, not a `filter` walk per
+     * category over all live items (O(items × categories) per model
+     * re-read — every mutation re-reads, so the cost rode every tap). The
+     * output is byte-identical: same ids, same order, same counts. */
+    const itemCount = new Map<string, number>();
+    for (const it of liveItems) {
+      if (it.categoryId != null) {
+        itemCount.set(it.categoryId, (itemCount.get(it.categoryId) ?? 0) + 1);
+      }
+    }
+    const groupCount = new Map<string, number>();
+    for (const g of liveGroups) {
+      if (g.categoryId != null) {
+        groupCount.set(g.categoryId, (groupCount.get(g.categoryId) ?? 0) + 1);
+      }
+    }
+    return data.categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      /* The subtree rule (§41) folds descendants into the parent: an entry
+       * counts toward EVERY ancestor in its chain, so each category's map
+       * entry accumulates its whole subtree's entries below. */
+      entryCount: subtreeIdsOf(c, subtreeByCategory, itemCount) + subtreeIdsOf(c, subtreeByCategory, groupCount),
+    }));
+  })();
 
   /* §118 (v0.15.0): the flat category nodes — the tree's nesting input
    * (the envelope's categories carry parentId/sortOrder verbatim; the
-   * counts are the §41 subtree ones above). */
+   * counts are the §41 subtree ones above). §174: the count lookup is the
+   * map above, not a `find` per category (O(categories²) per re-read). */
+  const entryCountById = new Map(categories.map((c) => [c.id, c.entryCount] as const));
   const categoryNodes: LibraryCategoryNode[] = data.categories.map((c) => ({
     id: c.id,
     name: c.name,
     parentId: c.parentId ?? null,
     sortOrder: c.sortOrder ?? 0,
-    entryCount: categories.find((k) => k.id === c.id)?.entryCount ?? 0,
+    entryCount: entryCountById.get(c.id) ?? 0,
   }));
 
   /* Uncategorized: null OR dangling categoryId (a hand-edited file can
@@ -575,8 +618,15 @@ export function filterAndRank(
   // are 1:1 by id — BuildEntries skipped exactly the deleted entries).
   // §126 W2: the content-bearing index when the scope allows it (the
   // toggle OFF — the default; the entry set is the same live world).
+  // §174 (the v0.46.0 device report's input lag): the join is a SET
+  // membership test — the first draft's `pool.filter((e) =>
+  // filteredRows.some((r) => r.id === e.id))` walked the whole row list
+  // PER ENTRY (O(pool × rows) — 250k comparisons at 500 entries, 4M at
+  // 2000, on EVERY keystroke of the instant-search field). One Set build,
+  // byte-identical output.
   const pool = model.contentEntries ?? model.entries;
-  const entries = pool.filter((e) => filteredRows.some((r) => r.id === e.id));
+  const keepIds = new Set(filteredRows.map((r) => r.id));
+  const entries = pool.filter((e) => keepIds.has(e.id));
   const rowOf = new Map(filteredRows.map((r) => [r.id, r]));
 
   const ranked = Search(query, entries);

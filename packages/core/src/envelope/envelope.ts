@@ -246,19 +246,63 @@ const BASE64_REVERSE = (() => {
   return reverse;
 })();
 
-/** RFC 4648 §4 base64 encode (standard alphabet, `=` padding). */
+/** RFC 4648 §4 base64 encode (standard alphabet, `=` padding).
+ *
+ * §174 (the v0.46.0 device report's performance round): the first draft
+ * appended one character per 6 bits to a growing string (`out +=` per
+ * triple) — measured at 81 of the 104 ms a 1 MB seal spent on a
+ * desktop-class CPU, several times that on the phone's Hermes (EVERY vault
+ * mutation seals the whole vault — the report's global delay). The
+ * rewrite packs 6-bit groups into UTF-16 code units and flushes one native
+ * `String.fromCharCode.apply` batch per chunk, joined ONCE — no
+ * intermediate strings, byte-identical output (the envelope's pinned tests
+ * seal→open round-trip; the wire format is D32-frozen). */
+const B64_CHUNK_TRIPLES = 2048; /* 2048 triples → 8192 chars per batch */
 function base64Encode(bytes: Uint8Array): string {
-  let out = "";
-  for (let i = 0; i < bytes.length; i += 3) {
-    const byte0 = bytes[i];
-    const byte1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
-    const byte2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
-    out += BASE64_ALPHABET[byte0 >> 2];
-    out += BASE64_ALPHABET[((byte0 & 0x03) << 4) | (byte1 >> 4)];
-    out += i + 1 < bytes.length ? BASE64_ALPHABET[((byte1 & 0x0f) << 2) | (byte2 >> 6)] : "=";
-    out += i + 2 < bytes.length ? BASE64_ALPHABET[byte2 & 0x3f] : "=";
+  const totalTriples = (bytes.length / 3) | 0;
+  const parts: string[] = [];
+  /* The scratch window: char codes for the current batch (the alphabet is
+   * all ASCII, so one code unit is one base64 character). */
+  const scratch = new Uint16Array(B64_CHUNK_TRIPLES * 4);
+  let at = 0;
+  const flush = () => {
+    if (at > 0) {
+      /* apply accepts any array-like at runtime (the ES spec's arg-list
+       * conversion); TS's fromCharCode overload only knows number[]. */
+      parts.push(
+        String.fromCharCode.apply(null, scratch.subarray(0, at) as unknown as number[]),
+      );
+      at = 0;
+    }
+  };
+  for (let i = 0; i < totalTriples; i++) {
+    const j = i * 3;
+    const n = ((bytes[j]! << 16) | (bytes[j + 1]! << 8)) | bytes[j + 2]!;
+    scratch[at++] = BASE64_ALPHABET.charCodeAt(n >>> 18);
+    scratch[at++] = BASE64_ALPHABET.charCodeAt((n >>> 12) & 63);
+    scratch[at++] = BASE64_ALPHABET.charCodeAt((n >>> 6) & 63);
+    scratch[at++] = BASE64_ALPHABET.charCodeAt(n & 63);
+    if (at === scratch.length) {
+      flush();
+    }
   }
-  return out;
+  const rem = bytes.length - totalTriples * 3;
+  flush(); /* the pending batch, whatever the tail (the rem=0 path owns no
+            * tail push — its chars live in the scratch alone). */
+  if (rem === 1) {
+    const b0 = bytes[bytes.length - 1]!;
+    parts.push(BASE64_ALPHABET[b0 >>> 2]! + BASE64_ALPHABET[(b0 << 4) & 63]! + "==");
+  } else if (rem === 2) {
+    const b0 = bytes[bytes.length - 2]!;
+    const b1 = bytes[bytes.length - 1]!;
+    parts.push(
+      BASE64_ALPHABET[b0 >>> 2]! +
+        BASE64_ALPHABET[((b0 << 4) | (b1 >>> 4)) & 63]! +
+        BASE64_ALPHABET[(b1 << 2) & 63]! +
+        "=",
+    );
+  }
+  return parts.join("");
 }
 
 /**
