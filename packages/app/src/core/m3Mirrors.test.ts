@@ -61,10 +61,16 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
     expect(tokens.dark.colorSuccessText).toBe("#4CC98D");
   });
 
-  it("the AA gate grew to 65 pairs (30 → 34 §137 M3 → 59 M1 → 63 M2 → 65 M4, never weakened)", () => {
+  it("the AA gate grew to 67 rows (30 → 34 §137 M3 → 59 M1 → 63 M2 → 65 M4 → 67 UX16 A6, never weakened)", () => {
     const tool = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
     const pairCount = (tool.match(/\{ theme: "(light|dark)",/g) ?? []).length;
-    expect(pairCount, "pairs only grow — 34 → 59 → 63 → 65, never weakened").toBe(65);
+    /* UX16 A6 (§171, the §138 re-aim BY NAME): the DetailShell header
+     * boundary gains its two DECORATIVE §192 rows — the measured
+     * canvas-tier hairline pair (dividerCanvas on backdropBase, 1.10:1
+     * light / 1.13:1 dark — the whisper band, under the raised tier).
+     * The AA count itself is UNCHANGED at 62: the two new rows are
+     * hairline:true (reported, never AA-counted). */
+    expect(pairCount, "rows only grow — 34 → 59 → 63 → 65 → 67, never weakened").toBe(67);
     // M4 (the VLM round's gate gap): the pastel-danger fill seats gain
     // their pair — dangerText on dangerSoftBg, measured 6.9:1 light /
     // 4.6:1 dark (AA both; the §138 re-aim: 63 → 65 BY NAME, with the
@@ -80,9 +86,11 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
     expect(tool).toContain('fg: "#6282BB",  bg: "glassBg"');
     expect(tool).toContain('fg: "divider",   bg: "glassBg"');
     expect(tool).toContain('fg: "wellBorder", bg: "wellBg"');
-    // the three §192 rows are PAIR entries (the runner's own rows.push line
+    // the §192 rows are PAIR entries (the runner's own rows.push line
     // also carries the flag — match the entry shape, not the bare literal).
-    expect((tool.match(/,\s*hairline:\s*true\s*},/g) ?? []).length).toBe(3);
+    // UX16 A6: 3 → 5 — the DetailShell boundary's canvas-tier pair joins
+    // the decorative family (measured, in band, under the raised tier).
+    expect((tool.match(/,\s*hairline:\s*true\s*},/g) ?? []).length).toBe(5);
   });
 
   it("TokenSwitch: the variant picks the on-track; the knob follows the theme; the off-track is untouched", () => {

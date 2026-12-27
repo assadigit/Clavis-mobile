@@ -163,7 +163,7 @@ function DetailShell({
   const top = useTopAlignedScroll();
   return (
     <View className="flex-1">
-      <View className="flex-row items-center gap-2 px-4 pt-4">
+      <View className="flex-row items-center gap-2 px-4 pb-3 pt-4">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.detail.back}
@@ -200,6 +200,12 @@ function DetailShell({
         {favoriteAction}
         {action}
       </View>
+      {/* UX Round 16 A6 (§171): a REAL boundary closes the header region —
+       * the §192-measured between-item hairline (the divider token pair)
+       * across the full width, with the D2 §187 section rhythm around it
+       * (12dp below the header row, 12dp before the first content line —
+       * the gap measured at 390 and 360 so nothing ever crowds the line). */}
+      <View className="border-t border-dividerCanvas dark:border-dividerCanvas-night" />
       {/* §89: onLayout measures the frame; the minHeight keeps the
        * container frame-tall so short details (one-member groups, sparse
        * items) stack from the top instead of floating mid-screen. */}
@@ -207,7 +213,7 @@ function DetailShell({
         className="flex-1"
         onLayout={top.onLayout}
         contentContainerStyle={[
-          { gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 8 },
+          { gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 12 },
           top.contentContainerStyle,
         ]}
       >

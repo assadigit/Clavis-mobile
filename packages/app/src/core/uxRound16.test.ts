@@ -512,3 +512,54 @@ describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", ()
     expect(ui).toContain("lines.push(IsRichDocument(value) ? DocumentPlainText(value) : value);");
   });
 });
+
+/* ── A6 — the DetailShell boundary ──────────────────────────────────────── */
+
+describe("UX16 A6 — the detail header boundary (the measured hairline + spacing)", () => {
+  it("DetailShell closes the header region: the canvas-tier hairline across the full width + the 12/12 rhythm (§187)", () => {
+    const ui = src("../ui/EntryDetail.tsx");
+    expect(ui).toContain('className="flex-row items-center gap-2 px-4 pb-3 pt-4"');
+    expect(ui).toContain('className="border-t border-dividerCanvas dark:border-dividerCanvas-night"');
+    // the content column's own top gap: 12 (the ScrollView's paddingTop)
+    expect(ui).toContain("{ gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 12 }");
+  });
+
+  it("the canvas-tier hairline is MEASURED (the M1 discipline, canvas edition) — in the whisper band, under the raised tier", async () => {
+    const { tokens } = await import("@clavis/tokens");
+    const lum = (hex: string): number => {
+      const h = hex.replace("#", "");
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+      const f = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (a: string, b: string): number => {
+      const [la, lb] = [lum(a), lum(b)];
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    };
+    expect(tokens.light.dividerCanvas).toBe("#E6ECF2");
+    expect(tokens.dark.dividerCanvas).toBe("#1A202B");
+    const lightR = ratio(tokens.light.dividerCanvas, tokens.light.backdropBase);
+    const darkR = ratio(tokens.dark.dividerCanvas, tokens.dark.backdropBase);
+    expect(lightR).toBeGreaterThanOrEqual(1.05);
+    expect(lightR).toBeLessThanOrEqual(1.25);
+    expect(darkR).toBeGreaterThanOrEqual(1.05);
+    expect(darkR).toBeLessThanOrEqual(1.25);
+    // under the raised tier (the §192 ordering: canvas < hairline < raised)
+    const raised = ratio(tokens.dark.solidSurfaceRaised, tokens.dark.backdropBase);
+    expect(darkR).toBeLessThan(raised);
+  });
+
+  it("the between-item divider tokens are UNTOUCHED (the canvas tier is additive)", async () => {
+    const { tokens } = await import("@clavis/tokens");
+    expect(tokens.light.divider).toBe("#E6ECF2");
+    expect(tokens.dark.divider).toBe("#242C3A");
+  });
+
+  it("the mirror carries the slots; the contrast tool carries the two decorative rows (the AA count unchanged at 62)", () => {
+    expect(src("../../../app/tailwind.config.ts")).toContain('"divider-night": "dark.divider"');
+    const tool = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
+    expect(tool).toContain('fg: "dividerCanvas", bg: "backdropBase"');
+    const hairlineRows = (tool.match(/,\s*hairline:\s*true\s*},/g) ?? []).length;
+    expect(hairlineRows).toBe(5);
+  });
+});

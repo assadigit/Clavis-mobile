@@ -47,6 +47,10 @@ module.exports = {
         /* M1 (the §192 role split): the between-item hairline slots */
         divider: "#E6ECF2",
         "divider-night": "#242C3A",
+        /* UX Round 16 A6: the canvas-tier hairline (the detail header
+           boundary — the measured canvas edition). */
+        dividerCanvas: "#E6ECF2",
+        "dividerCanvas-night": "#1A202B",
         brandSoft: "#DBE5F6",
         "brandSoft-night": "#1E3A65",
         well: "#F3F6F9",

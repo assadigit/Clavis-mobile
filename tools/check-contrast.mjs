@@ -198,6 +198,11 @@ const PAIRS = [
   { theme: "light", fg: "divider",   bg: "glassBg", label: "between-item hairline on panel (light) — decorative §192", hairline: true },
   { theme: "dark",  fg: "divider",   bg: "glassBg", label: "between-item hairline on panel (dark) — decorative §192", hairline: true },
   { theme: "dark",  fg: "wellBorder", bg: "wellBg", label: "member well bound, rides the divider (dark) — decorative §192", hairline: true },
+  /* UX Round 16 A6: the DetailShell header boundary (the divider on the
+     canvas — the same decorative family, the full-width hairline under
+     the header row). */
+  { theme: "light", fg: "dividerCanvas", bg: "backdropBase", label: "detail header boundary on canvas (light) — decorative §192 (UX16 A6)", hairline: true },
+  { theme: "dark",  fg: "dividerCanvas", bg: "backdropBase", label: "detail header boundary on canvas (dark) — decorative §192 (UX16 A6)", hairline: true },
 ];
 
 /**

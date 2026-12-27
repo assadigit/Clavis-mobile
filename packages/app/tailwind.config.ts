@@ -55,6 +55,10 @@ const TOKEN_SLOTS = {
    * the tab bar bound) keep `line` — the rule never lowers those. */
   divider: "light.divider",
   "divider-night": "dark.divider",
+  /* UX Round 16 A6: the canvas-tier hairline slots (the detail header
+   * boundary — the measured canvas edition, see tokens.ts). */
+  dividerCanvas: "light.dividerCanvas",
+  "dividerCanvas-night": "dark.dividerCanvas",
   /* §86: the desktop's selected surface (BW primary-100 / the dark navy
    * tint) — selected chips and tinted rows, with brand borders + brand
    * text (the desktop sidebar's selected category recipe). */

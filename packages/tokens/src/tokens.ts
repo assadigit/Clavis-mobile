@@ -161,6 +161,15 @@ export const tokens = {
     /* Controls */
     controlTrack: "#D5DDE8", // var(--gray-200) — unchecked toggle track
     divider: "#E6ECF2", // var(--gray-100) — hairline between list rows
+    /* UX Round 16 A6 (§171) — the canvas-tier hairline: the detail header
+       boundary rides the CANVAS (not the panel), where the between-item
+       divider whispers out of band (dark #242C3A on #0F141C = 1.32:1).
+       Measured per the M1 discipline (m1-divider-measure's rule, canvas
+       edition): light #E6ECF2 on #F3F6F9 = 1.10:1 (in band); dark #1A202B
+       on #0F141C = 1.13:1 — the panel divider's own ratio, on the canvas,
+       under the raised tier (1.37:1). The between-item divider tokens
+       stay untouched. */
+    dividerCanvas: "#E6ECF2",
     /* M1 (the desktop's D1 status contract): the subtle status surfaces —
        quiet tinted backgrounds for status seats that are not filled CTAs
        (the danger family already had its pastel above). No consumer yet;
@@ -306,6 +315,10 @@ export const tokens = {
        #222C3A on the same ramp measures 1.121:1 — convergence on the
        neighborhood is the rule agreeing, not a paste. */
     divider: "#242C3A",
+    /* UX Round 16 A6: the dark canvas-tier hairline — measured #1A202B
+       (1.13:1 on the canvas, under the raised 1.37:1); see the light
+       entry's note for the measurement rule. */
+    dividerCanvas: "#1A202B",
     overlayScrim: "rgba(0, 0, 0, 0.55)",
     /* The D4 focus bar, dark side — the alpha 0.35→0.75 (the brand-300
        family ring: change-of-appearance ≥3.05:1 against every real
