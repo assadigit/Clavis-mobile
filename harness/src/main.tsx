@@ -31,6 +31,15 @@
  *   vaults    the REAL VaultSwitcher over a FAKE two-entry registry (the
  *             A7 reproduction vehicle — the ACTIVE vault booted; the
  *             verbs ride the real registry verbs' contract at the seam)
+ *   shared    the REAL SharedView (the Shared tab — the scan/merge home
+ *             over detectSharedDuplicates). M3 note: this stage was
+ *             MISSING until M3 — the M2 capture driver's "shared" shots
+ *             rendered the Unknown-stage placeholder (non-blank, so the
+ *             naive check passed, but never the Shared tab; found by the
+ *             M3.1 harness-stage census, fixed here — harness-only).
+ *   tabbar    the REAL TabBar alone (M3.1: the D28 touch-target census's
+ *             own seat — the bar the full TabShell wires; the shell is
+ *             too heavy to stage, the bar is the measurable half).
  *
  * ?empty=1 skips the FAKE seed on any stage (the clean-slate vault).
  * ?locale=fa renders any stage in Farsi (strings + mirrors + RTL value).
@@ -69,6 +78,8 @@ import { VaultSwitcher } from "../../packages/app/src/ui/VaultSwitcher";
 import { RecentView } from "../../packages/app/src/ui/RecentView";
 import { FavoritesView } from "../../packages/app/src/ui/FavoritesView";
 import { TrashView } from "../../packages/app/src/ui/TrashView";
+import { SharedView } from "../../packages/app/src/ui/SharedView";
+import { TabBar } from "../../packages/app/src/ui/TabShell";
 import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
 import type { VaultEntry } from "../../packages/app/src/core/vaults";
@@ -318,6 +329,22 @@ function Harness() {
                   id === FAKE_ACTIVE ? { ok: false, error: "active" } : { ok: true }
                 }
               />
+            ) : STAGE === "shared" ? (
+              /* M3.1: the real Shared tab (the M2 capture set's "shared"
+               * stage rendered the Unknown-stage placeholder — the stage
+               * census finding; the same fake model serves it). */
+              <SharedView
+                model={model}
+                dispatch={dispatch}
+                dark={dark}
+                onModelChanged={refresh}
+              />
+            ) : STAGE === "tabbar" ? (
+              /* M3.1: the real tab bar alone (the D28 census seat — the bar
+               * the shell wires; active=home, the summon key stubbed). */
+              <View className="flex-1 justify-end">
+                <TabBar active={"home"} onTab={() => undefined} onSummonQuick={() => undefined} />
+              </View>
             ) : STAGE === "recentview" ? (
               /* The 2026-12-26 illustration commission's capture seats —
                * the app's three tab views over the same fake model (with
@@ -378,7 +405,7 @@ function Harness() {
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|recentview|favoritesview|trashview|newsheet|groupdetail|doceditor
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|doceditor
                 </p>
               </View>
             )}

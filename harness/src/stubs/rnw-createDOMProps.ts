@@ -10,6 +10,17 @@
  *
  * This wrapper adds the incoming className back onto the DOM element's
  * class attribute — one seam, every RN-web component.
+ *
+ * M3.1 (the a11y census seam): RN-web 0.21 maps `accessibilityHidden` (a
+ * prop the app never uses) but NOT the RN props the app's decorative
+ * contract rides — `accessibilityElementsHidden` and
+ * `importantForAccessibility="no"|"no-hide-descendants"` (both hide the
+ * element + descendants from the accessibility tree on the device, which
+ * is exactly what aria-hidden="true" does on the web). Without this patch
+ * the 83+ decorative seats (icon glyphs, empty-state art, the mask
+ * overlay, the tofu probe) reach the harness DOM UN-hidden and the
+ * decorative census has nothing to walk. The mapping is semantically
+ * faithful, harness-only, never shipped.
  */
 import createDOMProps from "react-native-web/dist/modules/createDOMProps/index.js";
 
@@ -19,6 +30,15 @@ export default function createDOMPropsWithClassName(elementType: unknown, props:
   if (typeof cn === "string" && cn !== "") {
     const existing = typeof domProps.className === "string" ? domProps.className : "";
     domProps.className = existing !== "" ? `${existing} ${cn}` : cn;
+  }
+  /* M3.1: the RN decorative props → aria-hidden (see the block comment). */
+  const p = props as Record<string, unknown> | null;
+  const hidden =
+    p?.accessibilityElementsHidden === true ||
+    p?.importantForAccessibility === "no" ||
+    p?.importantForAccessibility === "no-hide-descendants";
+  if (hidden === true && domProps["aria-hidden"] !== true) {
+    domProps["aria-hidden"] = true;
   }
   return domProps;
 }

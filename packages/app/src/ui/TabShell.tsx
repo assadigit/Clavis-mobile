@@ -525,7 +525,10 @@ type TabIcon = React.ComponentType<{
  * Shared tab rides IcLayers (the closest mark in the pack to the desktop's
  * Link2 — layers read as "one credential, many groups").
  */
-function TabBar({
+/* M3.1: exported for the harness's tabbar stage (the D28 touch-target
+ * census at 360×740 needs the REAL bar in the DOM — the shell itself is
+ * too heavy to stage; the export changes no behavior). */
+export function TabBar({
   active,
   onTab,
   onSummonQuick,
