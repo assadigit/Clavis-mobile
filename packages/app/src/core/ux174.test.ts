@@ -267,3 +267,61 @@ describe("§174.6 — the report's ask 5, the emoji probe's self-validation (an 
     expect(sheet).toContain("onSwitchToIcons={() => {");
   });
 });
+
+describe("§174.7 — the report's ask 8: custom fields can carry the item alone", () => {
+  it("the gate: the item's value OR a kept field row passes the save (the payload's own trim+filter, verbatim)", () => {
+    const sheet = src("../ui/EditorSheet.tsx");
+    expect(sheet).toContain("const fieldsCarryContent = fields.some((f) => f.name.trim() !== \"\" || f.value !== \"\");");
+    expect(sheet).toContain("const valueOk = !isItem || valueHasText || fieldsCarryContent;");
+  });
+
+  it("behavior: the core stores and reads back an empty-value, fields-carried item (the desktop's §59 postal-code case)", async () => {
+    const { New, Service } = await import("@clavis/core");
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const opened = New("vault", "0.46.0", {
+      read: (p: string) => {
+        const b = files.get(p);
+        if (!b) throw new Error("no file " + p);
+        return b;
+      },
+      write: (p: string, b: Uint8Array) => void files.set(p, b.slice()),
+      rename: (f: string, t: string) => {
+        files.set(t, files.get(f)!);
+        files.delete(f);
+      },
+      remove: (p: string) => void files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b: string) => b + ".tmp" + seq++,
+    });
+    if (!opened.ok) throw new Error("open failed");
+    const service = new Service(opened.store, {
+      clipboard: { write: () => true, clear: () => undefined },
+    });
+    const r = service.Dispatch(
+      "createItem",
+      JSON.stringify({
+        input: {
+          name: "Home line",
+          value: "",
+          key: "",
+          note: "",
+          tags: [],
+          isSecret: false,
+          fields: [{ name: "Telephone", value: "+1 555 0100" }],
+          visibility: "full",
+        },
+      }),
+    );
+    expect(r["ok"]).toBe(true);
+    const state = service.GetState();
+    const item = (state.data.items as Array<{ name: string; value: string; fieldsCount?: number }>)[0]!;
+    expect(item.name).toBe("Home line");
+    expect(item.fieldsCount).toBe(1);
+    /* the editor's on-demand read carries the fields (the sheet's own gate
+     * now trusts them to carry the item). */
+    const read = service.Dispatch("getValue", JSON.stringify({ id: (r as Record<string, unknown>)["id"] }));
+    expect(read["ok"]).toBe(true);
+    expect(Array.isArray(read["fields"])).toBe(true);
+  });
+});

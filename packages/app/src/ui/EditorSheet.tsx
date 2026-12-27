@@ -422,7 +422,16 @@ export function EditorSheet({
   const nameOk = name.trim() !== "";
   /* UX Round 16 A5: in rich mode the value's emptiness rides its PLAIN
    * text (the words, never the markup — a sentinel-only draft is empty). */
-  const valueOk = !isItem || (valueIsRich ? DocumentPlainText(value).trim() !== "" : value.trim() !== "");
+  const valueHasText = valueIsRich ? DocumentPlainText(value).trim() !== "" : value.trim() !== "";
+  /* §174 (the report's ask 8): custom fields CAN carry the item alone —
+   * "user's don't have to always fill the main text area, they might
+   * prefer custom fields". The desktop's own v1.17.0 §59 postal-code case
+   * already stores such items (Name + Key left empty, the fields carrying
+   * the rest); the phone's own gate was the only blocker. A field row
+   * counts when the SAVE would keep it (the payload's own trim+filter,
+   * verbatim: a name OR a value). */
+  const fieldsCarryContent = fields.some((f) => f.name.trim() !== "" || f.value !== "");
+  const valueOk = !isItem || valueHasText || fieldsCarryContent;
   const canSave = nameOk && valueOk && !saving;
 
   /* A4: the header Save label — the desktop's create footer switches by

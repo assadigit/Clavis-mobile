@@ -321,8 +321,11 @@ describe("UX16 A5 — the item content Plain/Rich pair (the editor's machinery)"
 
   it("a rich draft's emptiness rides its PLAIN text (a sentinel-only draft is empty)", () => {
     const ui = src("../ui/EditorSheet.tsx");
+    /* §174 re-aim: the emptiness test moved into `valueHasText` (the
+     * gate now also passes when custom fields carry the item — ask 8);
+     * the rich-mode rule itself is unchanged, verbatim. */
     expect(ui).toContain(
-      'valueOk = !isItem || (valueIsRich ? DocumentPlainText(value).trim() !== "" : value.trim() !== "")',
+      'const valueHasText = valueIsRich ? DocumentPlainText(value).trim() !== "" : value.trim() !== "";',
     );
   });
 });
