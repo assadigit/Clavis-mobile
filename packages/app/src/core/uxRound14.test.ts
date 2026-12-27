@@ -152,14 +152,15 @@ describe("UX14 A3 — the value card's Edit pencil (the source scans)", () => {
   it("the pencil rides the value card's header row in the REVEALED state only (the desktop's rule)", () => {
     expect(detail).toContain("{isFull || revealed !== null ? (");
     expect(detail).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
-    // the masked state shows Reveal alone — the pencil is INSIDE the revealed branch.
-    const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("copy — the primary action"));
+    /* UX16 A9 (§171): the card moved BELOW Copy/Share/Export — the slice
+     * now ends at the key label's comment (the re-aimed boundary). */
+    const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
     expect(valueCard).toContain("readOnly ? null : (");
     expect(valueCard).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
   });
 
   it("the reveal stays IN-PLACE unmasking (one card, the content swaps — no container transform)", () => {
-    const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("copy — the primary action"));
+    const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
     // ONE card wrapper renders both states (the content ternary swaps in place).
     expect(valueCard).toContain('rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
     /* UX16 A4 (§171) re-voiced the content arm in place: the ONE card

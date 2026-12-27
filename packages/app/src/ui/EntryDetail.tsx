@@ -933,6 +933,74 @@ export function ItemDetail({
         ) : null}
       </View>
 
+
+      {/* copy — the primary action (the app's success metric, §1). §139 A3:
+       * the label is just "Copy"; §139 A5: the IcCopy glyph rides beside
+       * the label (the owner's "add icon, not just pure text"). */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.detail.copyValue}
+        onPress={copy}
+        className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+      >
+        <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
+        <Text className="text-base font-medium text-onBrand">{t.detail.copyValue}</Text>
+      </Pressable>
+
+      {/* §111.1: the share row — ONE affordance, Android's own sheet. The
+       * value is fetched on demand at share time (T3) and never stored. */}
+      <ShareRow
+        sheetTitle={t.detail.shareSheetTitleItem}
+        buildBody={() =>
+          itemShareBody(row, () => {
+            try {
+              const r = dispatch("getValue", { id: row.id });
+              if (r["ok"] === true && typeof r["value"] === "string") {
+                return r["value"] as string;
+              }
+            } catch {
+              // A failed fetch shares everything but the value.
+            }
+            return null;
+          })
+        }
+        showToast={showToast}
+      />
+
+      {/* §139 A3: the export disclosure — the browser row, the export rows
+       * and the duplicate row ride behind the "Export…" chevron (the
+       * always-on set is Copy/Share/Delete; the exports are read-only, so
+       * a read-only vault still sees them, §86). */}
+      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+      {exportOpen ? (
+        <>
+          {/* W5 A7: the open-in-browser row — only when the revealed value is a
+           * link (the component gates http/https itself, service.go:597). */}
+          <OpenInBrowserRow
+            value={revealed ?? ""}
+            onOpen={(url) => {
+              dispatch("openUrl", { url });
+            }}
+          />
+
+          {/* W5 A5: the per-entry export rows — the read-only exportEntry verb
+           * (md/txt/json), the body handed to Android's share sheet; no
+           * clipboard, no MarkUsed (the verb never touches either). */}
+          <EntryExportRows
+            kind="item"
+            id={row.id}
+            name={row.name}
+            dispatch={dispatch}
+            onToast={showToast}
+            isGroup={false}
+          />
+
+          {/* W5 A3: the Duplicate row (duplicateItem — the copy is born as
+           *  "name (copy)"); a read-only vault never sees it (§114). */}
+          {readOnly ? null : <DuplicateRow onPress={duplicate} />}
+        </>
+      ) : null}
+
       {/* the value block: masked by default, reveal on demand — §59: a
        * visibility-FULL item shows its value in the open (the one envelope
        * exception — the state carries it; no reveal button), partial and
@@ -1015,73 +1083,6 @@ export function ItemDetail({
           </Text>
         )}
       </View>
-
-      {/* copy — the primary action (the app's success metric, §1). §139 A3:
-       * the label is just "Copy"; §139 A5: the IcCopy glyph rides beside
-       * the label (the owner's "add icon, not just pure text"). */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.detail.copyValue}
-        onPress={copy}
-        className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
-      >
-        <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
-        <Text className="text-base font-medium text-onBrand">{t.detail.copyValue}</Text>
-      </Pressable>
-
-      {/* §111.1: the share row — ONE affordance, Android's own sheet. The
-       * value is fetched on demand at share time (T3) and never stored. */}
-      <ShareRow
-        sheetTitle={t.detail.shareSheetTitleItem}
-        buildBody={() =>
-          itemShareBody(row, () => {
-            try {
-              const r = dispatch("getValue", { id: row.id });
-              if (r["ok"] === true && typeof r["value"] === "string") {
-                return r["value"] as string;
-              }
-            } catch {
-              // A failed fetch shares everything but the value.
-            }
-            return null;
-          })
-        }
-        showToast={showToast}
-      />
-
-      {/* §139 A3: the export disclosure — the browser row, the export rows
-       * and the duplicate row ride behind the "Export…" chevron (the
-       * always-on set is Copy/Share/Delete; the exports are read-only, so
-       * a read-only vault still sees them, §86). */}
-      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
-      {exportOpen ? (
-        <>
-          {/* W5 A7: the open-in-browser row — only when the revealed value is a
-           * link (the component gates http/https itself, service.go:597). */}
-          <OpenInBrowserRow
-            value={revealed ?? ""}
-            onOpen={(url) => {
-              dispatch("openUrl", { url });
-            }}
-          />
-
-          {/* W5 A5: the per-entry export rows — the read-only exportEntry verb
-           * (md/txt/json), the body handed to Android's share sheet; no
-           * clipboard, no MarkUsed (the verb never touches either). */}
-          <EntryExportRows
-            kind="item"
-            id={row.id}
-            name={row.name}
-            dispatch={dispatch}
-            onToast={showToast}
-            isGroup={false}
-          />
-
-          {/* W5 A3: the Duplicate row (duplicateItem — the copy is born as
-           *  "name (copy)"); a read-only vault never sees it (§114). */}
-          {readOnly ? null : <DuplicateRow onPress={duplicate} />}
-        </>
-      ) : null}
 
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (

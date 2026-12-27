@@ -686,3 +686,46 @@ describe("UX16 A8 — the emoji probe measures ONE GLYPH PER LINE (the empty-pic
     expect(sheet).toContain("setIconName(name);\n              setIcon(\"\");");
   });
 });
+
+/* ── A9 — Copy/Share always above the text container ───────────────────── */
+
+describe("UX16 A9 — the item detail joins the group/document order", () => {
+  it("the order: meta chips → Copy → Share → Export… → the Content card → key/note/fields → stats → delete", () => {
+    const ui = src("../ui/EntryDetail.tsx");
+    const itemBody = ui.slice(ui.indexOf("meta chips: category · shared · tags"), ui.indexOf("the key label"));
+    const metaAt = itemBody.indexOf("meta chips:");
+    const copyAt = itemBody.indexOf("{/* copy — the primary action");
+    const shareAt = itemBody.indexOf("<ShareRow");
+    const exportAt = itemBody.indexOf("<ExportDisclosure");
+    const cardAt = itemBody.indexOf("the value block: masked by default");
+    for (const [name, at] of [["copy", copyAt], ["share", shareAt], ["export", exportAt], ["card", cardAt]]) {
+      expect(at, `${name} seat`).toBeGreaterThan(metaAt);
+    }
+    expect(copyAt).toBeLessThan(shareAt);
+    expect(shareAt).toBeLessThan(exportAt);
+    expect(exportAt).toBeLessThan(cardAt);
+  });
+
+  it("the group + document variants already speak the order (the three-way consistency the owner asked for)", () => {
+    const ui = src("../ui/EntryDetail.tsx");
+    for (const [name, open, close, textMarker] of [
+      ["group", "export function GroupDetail", "StatsLine row={row}", "members: LIVE only"],
+      ["document", "function DocumentGroupDetail", "StatsLine row={row}", "<ClampedPlain"],
+    ] as const) {
+      const a = ui.indexOf(open);
+      const body = ui.slice(a, ui.indexOf(close, a));
+      const copyAt = body.indexOf("onPress={copy}");
+      const shareAt = body.indexOf("<ShareRow");
+      const textAt = body.indexOf(textMarker);
+      expect(copyAt, `${name} copy`).toBeGreaterThan(-1);
+      expect(shareAt, `${name} share`).toBeGreaterThan(copyAt);
+      expect(textAt, `${name} text`).toBeGreaterThan(shareAt);
+    }
+  });
+
+  it("the buttons' payloads are untouched (the same verbs — only the order moved)", () => {
+    const ui = src("../ui/EntryDetail.tsx");
+    expect(ui).toContain("runCopy(dispatch, \"item\", row.id)");
+    expect(ui).toContain("itemShareBody(row,");
+  });
+});
