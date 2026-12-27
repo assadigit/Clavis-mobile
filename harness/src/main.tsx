@@ -41,6 +41,24 @@
  *             own seat — the bar the full TabShell wires; the shell is
  *             too heavy to stage, the bar is the measurable half).
  *
+ *   doceditor DocumentEditorSheet (fake-doc-group-2 — the FAKE Launch brief
+ *           rich doc; M2's seat)
+ *   toastsuccess M4's SUCCESS-feedback seat: the REAL Toast (✓ copy
+ *           confirmation) over the REAL ItemDetail backdrop — the brief's
+ *           "success feedback" matrix row (FAKE name, real string)
+ *   notice    M4's WARNING/notice seat: the REAL LibraryHome with the REAL
+ *           §85 import notice banner (alert role) at its own seat — the
+ *           "warning feedback" row (FAKE count, real string)
+ *   confirm   M4's DESTRUCTIVE-feedback seat: the REAL ConfirmDialog (the
+ *           item-delete confirm, pastel danger fill + scrim) over the REAL
+ *           library — the "destructive feedback" row (FAKE name, real
+ *           strings)
+ *   kbeditor  no stage of its own: the M4 driver opens stage=newitem,
+ *           focuses the name input and types FAKE text — the harness's
+ *           keyboard approximation (§166's recorded boundary: the soft
+ *           keyboard is device-side; RN default avoidance owns it; the
+ *           capture records the input-engaged state)
+ *
  * ?empty=1 skips the FAKE seed on any stage (the clean-slate vault).
  * ?locale=fa renders any stage in Farsi (strings + mirrors + RTL value).
  *
@@ -82,6 +100,9 @@ import { SharedView } from "../../packages/app/src/ui/SharedView";
 import { TabBar } from "../../packages/app/src/ui/TabShell";
 import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
+import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
+import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
+import { AppText } from "../../packages/app/src/ui/AppText";
 import type { VaultEntry } from "../../packages/app/src/core/vaults";
 import type { QuickRow } from "../../packages/app/src/core/quickSheetModel";
 
@@ -402,10 +423,100 @@ function Harness() {
                 onClose={() => undefined}
                 onSaved={() => refresh()}
               />
+            ) : STAGE === "toastsuccess" ? (
+              /* M4 (the finish round): the matrix's SUCCESS-feedback seat —
+               * the REAL Toast (the ✓ copy confirmation + the §157 close ✕)
+               * over the REAL ItemDetail backdrop (the copy action's own
+               * home). The FAKE name rides the real copiedEntry string. */
+              <View className="flex-1">
+                <ItemDetail
+                  row={rowById("fake-item-0")}
+                  dispatch={dispatch}
+                  onBack={() => undefined}
+                  showToast={(text) => {
+                    console.info(`[harness toast] ${text}`);
+                  }}
+                  onEdit={() => undefined}
+                  onDelete={() => undefined}
+                  favorite={false}
+                  onToggleFavorite={() => undefined}
+                  dark={dark}
+                  model={model}
+                  currentGroupId={null}
+                  currentGroupName={null}
+                  onModelChanged={refresh}
+                />
+                <Toast
+                  toast={{
+                    text: appStringsFor(LOCALE).strings.copy.copiedEntry("FAKE GitHub token"),
+                    check: true,
+                    actionLabel: null,
+                    onAction: null,
+                    duration: 2500,
+                  } satisfies ToastState}
+                  onDismiss={() => undefined}
+                />
+              </View>
+            ) : STAGE === "notice" ? (
+              /* M4: the matrix's WARNING/notice seat — the REAL LibraryHome
+               * with the REAL §85 import notice (the counted import banner,
+               * alert role) at its own seat under the header. The FAKE
+               * count rides the real library.imported string. */
+              <LibraryHome
+                getModel={() => model}
+                dispatch={dispatch}
+                dark={dark}
+                onOpenEditor={() => undefined}
+                editorOpen={false}
+                setQuickOpen={() => undefined}
+                vaultVersion={version}
+                vaultName="harness"
+                onOpenVaultSwitcher={() => undefined}
+                importNotice={appStringsFor(LOCALE).library.imported(4)}
+                onDismissImportNotice={() => undefined}
+                pendingOpen={null}
+                onPendingOpenHandled={() => undefined}
+                onOpenDocEditor={() => undefined}
+              />
+            ) : STAGE === "confirm" ? (
+              /* M4: the matrix's DESTRUCTIVE-feedback seat — the REAL
+               * ConfirmDialog (the item-delete confirm, the pastel danger
+               * fill + the scrim) over the REAL library backdrop. The FAKE
+               * name rides the real deleteConfirmTitle/deleteBodyTail. */
+              <View className="flex-1">
+                <LibraryHome
+                  getModel={() => model}
+                  dispatch={dispatch}
+                  dark={dark}
+                  onOpenEditor={() => undefined}
+                  editorOpen={false}
+                  setQuickOpen={() => undefined}
+                  vaultVersion={version}
+                  vaultName="harness"
+                  onOpenVaultSwitcher={() => undefined}
+                  importNotice={null}
+                  onDismissImportNotice={() => undefined}
+                  pendingOpen={null}
+                  onPendingOpenHandled={() => undefined}
+                  onOpenDocEditor={() => undefined}
+                />
+                <ConfirmDialog
+                  dark={dark}
+                  title={appStringsFor(LOCALE).detail.deleteConfirmTitle("FAKE GitHub token")}
+                  cancelLabel={appStringsFor(LOCALE).strings.editor.cancel}
+                  confirmLabel={appStringsFor(LOCALE).detail.deleteAction}
+                  onCancel={() => undefined}
+                  onConfirm={() => undefined}
+                >
+                  <AppText className="text-sm text-ink-muted dark:text-ink-muted-night">
+                    {appStringsFor(LOCALE).detail.deleteBodyTail}
+                  </AppText>
+                </ConfirmDialog>
+              </View>
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|doceditor
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|doceditor|toastsuccess|notice|confirm
                 </p>
               </View>
             )}
