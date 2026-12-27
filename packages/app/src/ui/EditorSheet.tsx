@@ -643,11 +643,16 @@ export function EditorSheet({
             accessibilityLabel={t.strings.editor.save}
             onPress={save}
             disabled={!canSave}
-            className={`min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
+            /* M2.c (the §164 deferral's seat): the Save CTA rides the
+             * success-fill family — the desktop's §161 Save idiom (green-600
+             * fill + white on-text, one Save voice across both clients).
+             * Create AND edit modes: the desktop's own editors ride the
+             * success variant in both. */
+            className={`min-h-11 items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
               canSave ? "" : "opacity-50"
             }`}
           >
-            <Text className="text-base font-medium text-onBrand">
+            <Text className="text-base font-medium text-onSuccess dark:text-onSuccess-night">
               {saveLabel}
             </Text>
           </Pressable>

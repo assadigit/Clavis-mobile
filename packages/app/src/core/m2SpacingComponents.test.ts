@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImportBackup, New, Service, type PersistPort } from "@clavis/core";
+import { tokens } from "@clavis/tokens";
 import { buildLibraryModel } from "./libraryModel";
 import { buildTreeRows, isSectionStartRow } from "./libraryTree";
 
@@ -225,5 +226,58 @@ describe("M2 — the spacing seats (source scans)", () => {
       const text = src(file);
       expect(text, file).toContain("{ gap: 8, paddingBottom: 16 }");
     }
+  });
+});
+
+/* ── 3. the success-fill CTA family (M2.c — the §164 deferral's seats) ─── */
+
+describe("M2.c — the success-fill CTA family (the desktop's §161 Save idiom)", () => {
+  const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
+
+  it("the tokens: green-600 fill + green-700 pressed + white on-text, BOTH themes (the fills never lighten for dark)", () => {
+    expect(tokens.light.colorSuccessFill).toBe("#00873C");
+    expect(tokens.light.colorSuccessFillStrong).toBe("#00732F");
+    expect(tokens.light.textOnSuccess).toBe("#FFFFFF");
+    expect(tokens.dark.colorSuccessFill).toBe("#00873C");
+    expect(tokens.dark.colorSuccessFillStrong).toBe("#00732F");
+    expect(tokens.dark.textOnSuccess).toBe("#FFFFFF");
+  });
+
+  it("the slots: successFill/successFillStrong/onSuccess + their -night twins ride TOKEN_SLOTS", () => {
+    const cfg = src("../../tailwind.config.ts");
+    expect(cfg).toContain('successFill: "light.colorSuccessFill"');
+    expect(cfg).toContain('"successFill-night": "dark.colorSuccessFill"');
+    expect(cfg).toContain('successFillStrong: "light.colorSuccessFillStrong"');
+    expect(cfg).toContain('"successFillStrong-night": "dark.colorSuccessFillStrong"');
+    expect(cfg).toContain('onSuccess: "light.textOnSuccess"');
+    expect(cfg).toContain('"onSuccess-night": "dark.textOnSuccess"');
+  });
+
+  it("the Save seats: the editors' Save CTAs ride the success fill (create AND edit); New/import/copy CTAs stay brand", () => {
+    const editor = src("../ui/EditorSheet.tsx");
+    expect(editor).toContain("bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night");
+    expect(editor).toContain("text-onSuccess dark:text-onSuccess-night");
+    // the editor's own New-folder CTA and the library's New buttons stay brand
+    expect(editor).toContain("border border-line bg-brand px-4");
+    const doc = src("../ui/DocumentEditorSheet.tsx");
+    expect(doc).toContain("bg-successFill px-4 active:bg-successFillStrong");
+    // the detail's Copy CTAs stay brand (a copy is not a save)
+    const detail = src("../ui/EntryDetail.tsx");
+    expect(detail).toContain("bg-brand");
+    expect(detail).not.toContain("bg-successFill");
+  });
+
+  it("the contrast pairs: white on both fills, both themes (the pair list only grows)", () => {
+    const gate = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
+    expect(gate).toContain('bg: "colorSuccessFill"');
+    expect(gate).toContain('bg: "colorSuccessFillStrong"');
+    expect(gate.match(/textOnSuccess/g)?.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("the harness mirror carries the family (the regeneration rule)", () => {
+    const mirror = readFileSync(join(__dirname, "../../../../harness/tailwind.config.cjs"), "utf8");
+    expect(mirror).toContain('successFill: "#00873C"');
+    expect(mirror).toContain('"successFill-night": "#00873C"');
+    expect(mirror).toContain('onSuccess: "#FFFFFF"');
   });
 });

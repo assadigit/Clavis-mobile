@@ -68,6 +68,16 @@ const TOKEN_SLOTS = {
   /* §86: status colors (the copied ✓, destructive buttons/links). */
   success: "light.colorSuccessText",
   "success-night": "dark.colorSuccessText",
+  /* M2.c (the §164 deferral's seats): the success-fill CTA family — the
+   * Save/submit-draft CTAs' green fills (the desktop's §161 Save idiom,
+   * --status-success-fill/-strong/-on). Only Save-family seats ride these;
+   * New/import/copy CTAs stay brand (role-matched, never blanket). */
+  successFill: "light.colorSuccessFill",
+  "successFill-night": "dark.colorSuccessFill",
+  successFillStrong: "light.colorSuccessFillStrong",
+  "successFillStrong-night": "dark.colorSuccessFillStrong",
+  onSuccess: "light.textOnSuccess",
+  "onSuccess-night": "dark.textOnSuccess",
   danger: "light.colorDangerFill",
   "danger-night": "dark.colorDangerFill",
   dangerText: "light.colorDangerText",

@@ -96,6 +96,15 @@ export const tokens = {
 
     /* Status colors (never rely on color alone: pair with icon + label) */
     colorSuccessText: "#00732F", // var(--green-700) — the "Copied" check (§161: #00873C is a touch too light on the grey canvas)
+    /* M2.c (the §164 deferral, its seats found): the success-fill CTA
+       family — the Save/submit-draft CTAs (the editors' Save, create AND
+       edit modes) ride the desktop's §161 idiom: green-600's fill with
+       white on-text (4.63:1), green-700 the hover/pressed deepening (the
+       desktop's --status-success-fill/-strong/-on verbatim; one Save
+       voice across both clients). */
+    colorSuccessFill: "#00873C", // var(--green-600) — the Save CTA fill
+    colorSuccessFillStrong: "#00732F", // var(--green-700) — pressed/hover
+    textOnSuccess: "#FFFFFF", // white on green-600 = 4.63:1
     colorDangerFill: "#CB263A", // var(--red-600) — delete buttons; white text = 5.4:1
     /* M1 (the desktop's D1 unified danger pair): the solid family's hover
        deepens to red-700 (white on it 8.5:1) — the same construction the
@@ -218,6 +227,13 @@ export const tokens = {
        fluorescent #6BF178 at 10.4:1; the margin traded for calm, AA kept
        wide — the pack's E.4 ask, measured not assumed). */
     colorSuccessText: "#4CC98D",
+    /* M2.c: the success-fill CTA family, dark side — the desktop's own D1
+       construction: the SAME deep fills both themes (green-600 + white
+       on-text 4.63:1, the §161 pairing; the fill never lightens for dark —
+       a filled CTA reads by its fill, not its theme). */
+    colorSuccessFill: "#00873C",
+    colorSuccessFillStrong: "#00732F",
+    textOnSuccess: "#FFFFFF",
     /* The D1 unified deep-red pair: the filled danger CTAs carry the same
        deep red as light (white 5.4:1), hover deepens to red-700 (white
        8.5:1); the lightened #E05468 + dark on-text construction is

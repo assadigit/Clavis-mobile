@@ -124,6 +124,14 @@ const PAIRS = [
   // artifact (it measures 3.22:1 and was never the shipped construction).
   { theme: "dark", fg: "textOnPrimary",    bg: "colorDangerFillStrong", label: "danger button text, hover (dark)" },
   { theme: "dark", fg: "textOnPrimary",    bg: "colorPrimaryStrong", label: "button text on primary, hover (dark)" },
+  // M2.c: the success-fill CTA family (the §164 deferral's seats — the
+  // Save CTAs). White on green-600 4.63:1; pressed deepens to green-700
+  // (white 6.0:1) — the desktop's §161 pairing, both themes (the fills
+  // never lighten for dark — a filled CTA reads by its fill).
+  { theme: "light", fg: "textOnSuccess",  bg: "colorSuccessFill",       label: "save CTA text on success fill (light)" },
+  { theme: "light", fg: "textOnSuccess",  bg: "colorSuccessFillStrong", label: "save CTA text on success fill, pressed (light)" },
+  { theme: "dark",  fg: "textOnSuccess",  bg: "colorSuccessFill",       label: "save CTA text on success fill (dark)" },
+  { theme: "dark",  fg: "textOnSuccess",  bg: "colorSuccessFillStrong", label: "save CTA text on success fill, pressed (dark)" },
   // §137 M3: the switch family's ON tracks, dark theme — same four-pair
   // growth the desktop landed (51 → 55 there, 30 → 34 here).
   { theme: "dark", fg: "switchKnob",        bg: "switchOn",          label: "toggle knob on green track (dark) — non-text", large: true },
