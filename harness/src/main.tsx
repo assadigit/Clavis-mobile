@@ -196,6 +196,11 @@ function Harness() {
 
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
+  /* UX Round 16 A7: getModel reads LIVE (the real app's shape — a fresh
+   * buildLibraryModel per call). The old memo returned one frozen model
+   * until the version bumped — a harness-only deviation that masked the
+   * stale-detail-stack bug this round reproduces. */
+  const getModel = (): LibraryModel => buildLibraryModel(service.GetState(), store.State().data, false);
   const model: LibraryModel = useMemo(
     () => buildLibraryModel(service.GetState(), store.State().data, false), // searchRedact=false: the content scope (the default)
     [service, store, version],
@@ -240,7 +245,7 @@ function Harness() {
               />
             ) : STAGE === "search" ? (
               <LibraryHome
-                getModel={() => model}
+                getModel={getModel}
                 dispatch={dispatch}
                 dark={dark}
                 onOpenEditor={() => undefined}
@@ -291,7 +296,7 @@ function Harness() {
               />
             ) : STAGE === "library" ? (
               <LibraryHome
-                getModel={() => model}
+                getModel={getModel}
                 dispatch={dispatch}
                 dark={dark}
                 onOpenEditor={() => undefined}
@@ -329,7 +334,7 @@ function Harness() {
                * ?locale=fa carries the fa provider (the numeral row's own
                * capture fixture; the toggle drives the real mirror). */
               <SettingsScreen
-                getModel={() => model}
+                getModel={getModel}
                 dispatch={dispatch}
                 themePref="system"
                 onThemeChange={() => undefined}
@@ -506,7 +511,7 @@ function Harness() {
                * alert role) at its own seat under the header. The FAKE
                * count rides the real library.imported string. */
               <LibraryHome
-                getModel={() => model}
+                getModel={getModel}
                 dispatch={dispatch}
                 dark={dark}
                 onOpenEditor={() => undefined}
@@ -534,7 +539,7 @@ function Harness() {
                * VaultSwitcher call's shape: a title, a body, two buttons). */
               <View className="flex-1">
                 <LibraryHome
-                  getModel={() => model}
+                  getModel={getModel}
                   dispatch={dispatch}
                   dark={dark}
                   onOpenEditor={() => undefined}

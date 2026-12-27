@@ -226,10 +226,19 @@ export function LibraryHome({
    * saves, copies, and deletes mutate the vault out there. The shell's
    * version counter follows: re-read the model and heal the detail stack
    * (each row re-read by id — §86's rebuild, relocated). */
-  useEffect(() => {
-    if (vaultVersion === 0) {
-      return;
-    }
+
+
+  /* UX Round 16 A7 (§171) — THE STALE-STACK FIX: one shared re-read that
+   * re-resolves the detail stack's rows from the fresh model (the W5 A3
+   * heal, folded out of the vaultVersion effect). The owner's report —
+   * the item page's star "does not work" — was this stack holding frozen
+   * row objects across a refresh: toggleFavorite dispatched the patch
+   * and called refresh(), which re-readed ONLY the model state, so
+   * `favorite={top.row.pinned}` kept rendering the pre-tap row and the
+   * star never flipped (reproduced live in the harness before the fix:
+   * the tap left the label at "Favorite"). Every refresh now heals —
+   * the star, the pins, the stats, all of it follow the live model. */
+  const reRead = useCallback(() => {
     const fresh = getModel();
     setModel(fresh);
     /* W5 A3: the heal re-reads each frame's ROW by id; the opening
@@ -246,11 +255,18 @@ export function LibraryHome({
         };
       }),
     );
-  }, [vaultVersion, getModel]);
+  }, [getModel]);
+
+  useEffect(() => {
+    if (vaultVersion === 0) {
+      return;
+    }
+    reRead();
+  }, [vaultVersion, reRead]);
 
   const refresh = useCallback(() => {
-    setModel(getModel());
-  }, [getModel]);
+    reRead();
+  }, [reRead]);
 
   /** §122 — the Custom-order commit: a committed position/member drop IS
    *  a Custom-order statement (the owner's rule: drag once, the tree is

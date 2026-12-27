@@ -11,10 +11,11 @@
  * dims the row being dragged. Absent everywhere → the flat list row,
  * byte-identical to v0.14.0's rendering.
  *
- * The library-UX round re-voices the pinned mark: the star (IcStar, brand
- * strokes — one star, one concept, both apps), replacing the drawn pin
- * glyph; a favorited entry wears it beside its name everywhere the row
- * renders.
+ * UX Round 16 A7 (§171): the list-row star RETIRES (the owner's ask —
+ * the rows show title/meta/tile/copy only; the Favorites tab itself keeps
+ * working: it IS the pinned filter, its rows just carry no star glyph).
+ * The detail page's star is the one toggle (§111.5's long-press Favorite
+ * action stays too — the write paths are untouched).
  */
 
 import { useMemo } from "react";
@@ -24,7 +25,7 @@ import { AppText as Text } from "./AppText";
 import type { LibraryRow } from "../core/libraryModel";
 import type { MatchRange, RowMatchInfo } from "../core/searchMatch";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
-import { IcCheck, IcStar } from "./icons";
+import { IcCheck } from "./icons";
 import { useStrings } from "../strings";
 import { shapeDigits } from "../core/farsiDigits";
 
@@ -156,12 +157,6 @@ export function EntryRow({
       <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} iconName={row.iconName} />
       <View className="min-w-0 flex-1 gap-1" style={dimmed ? { opacity: 0.6 } : undefined}>
         <View className="flex-row items-center gap-1.5">
-          {row.pinned ? (
-            <IcStar
-              className="h-4 w-4 text-brand dark:text-brandNight"
-              accessibilityElementsHidden
-            />
-          ) : null}
           {match === undefined ? (
             <Text numberOfLines={1} className="flex-shrink text-base font-medium text-ink dark:text-ink-night">
               {row.name}

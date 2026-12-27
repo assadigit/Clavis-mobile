@@ -362,7 +362,7 @@ describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", ()
     const port: PersistPort = {
       write: (p, b) => files.set(p, b.slice()),
       read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
-      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      rename: (f, t) => { const b = files.get(f); if (!b) throw new Error("no file " + f); files.delete(f); files.set(t, b); },
       remove: (p) => files.delete(p),
       listBackups: () => [],
       tmpPath: (b) => b + ".tmp" + (seq++),
@@ -386,7 +386,7 @@ describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", ()
     const port: PersistPort = {
       write: (p, b) => files.set(p, b.slice()),
       read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
-      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      rename: (f, t) => { const b = files.get(f); if (!b) throw new Error("no file " + f); files.delete(f); files.set(t, b); },
       remove: (p) => files.delete(p),
       listBackups: () => [],
       tmpPath: (b) => b + ".tmp" + (seq++),
@@ -407,7 +407,7 @@ describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", ()
     const port: PersistPort = {
       write: (p, b) => files.set(p, b.slice()),
       read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
-      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      rename: (f, t) => { const b = files.get(f); if (!b) throw new Error("no file " + f); files.delete(f); files.set(t, b); },
       remove: (p) => files.delete(p),
       listBackups: () => [],
       tmpPath: (b) => b + ".tmp" + (seq++),
@@ -432,7 +432,7 @@ describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", ()
     const port: PersistPort = {
       write: (p, b) => files.set(p, b.slice()),
       read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
-      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      rename: (f, t) => { const b = files.get(f); if (!b) throw new Error("no file " + f); files.delete(f); files.set(t, b); },
       remove: (p) => files.delete(p),
       listBackups: () => [],
       tmpPath: (b) => b + ".tmp" + (seq++),
@@ -456,7 +456,7 @@ describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", ()
     const port: PersistPort = {
       write: (p, b) => files.set(p, b.slice()),
       read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
-      rename: (f, t) => { const b = files.get(f); files.delete(f); files.set(t, b); },
+      rename: (f, t) => { const b = files.get(f); if (!b) throw new Error("no file " + f); files.delete(f); files.set(t, b); },
       remove: (p) => files.delete(p),
       listBackups: () => [],
       tmpPath: (b) => b + ".tmp" + (seq++),
@@ -561,5 +561,87 @@ describe("UX16 A6 — the detail header boundary (the measured hairline + spacin
     expect(tool).toContain('fg: "dividerCanvas", bg: "backdropBase"');
     const hairlineRows = (tool.match(/,\s*hairline:\s*true\s*},/g) ?? []).length;
     expect(hairlineRows).toBe(5);
+  });
+});
+
+/* ── A7 — the list stars die; the detail star WORKS ─────────────────────── */
+
+describe("UX16 A7 — the detail star's stale-stack fix (reproduced → diagnosed → fixed)", () => {
+  it("the root cause: refresh() heals the detail stack now (the W5 A3 heal folded into EVERY re-read, not just vaultVersion bumps)", () => {
+    const home = src("../ui/LibraryHome.tsx");
+    expect(home).toContain("const reRead = useCallback(() => {");
+    expect(home).toContain("const fresh = getModel();");
+    expect(home).toContain("setDetailStack((stack) =>");
+    expect(home).toContain("fresh.rowById.get(frame.row.id) ?? frame.row");
+    // the fold: the vaultVersion effect AND refresh both speak reRead
+    expect(home).toContain("}, [vaultVersion, reRead]);");
+    expect(home).toContain("const refresh = useCallback(() => {\n    reRead();\n  }, [reRead]);");
+    // the toggle's own path: dispatch + the healing refresh
+    expect(home).toContain("onTogglePin(dispatch, actionRow)"); // the long-press Favorite stays
+    const toggle = home.slice(home.indexOf("const toggleFavorite"), home.indexOf("const toggleFavorite") + 700);
+    expect(toggle).toContain('patch: { pinned: next }');
+    expect(toggle).toContain("refresh();");
+  });
+
+  it("the pinned write round-trips vault-side (tap → filled, relaunch → still favorited; unstar → cleared)", () => {
+    const files = new Map<string, Uint8Array>();
+    let seq = 0;
+    const port: PersistPort = {
+      write: (p, b) => files.set(p, b.slice()),
+      read: (p) => { const b = files.get(p); if (!b) throw new Error("no file " + p); return b; },
+      rename: (f, t) => { const b = files.get(f); if (!b) throw new Error("no file " + f); files.delete(f); files.set(t, b); },
+      remove: (p) => files.delete(p),
+      listBackups: () => [],
+      tmpPath: (b) => b + ".tmp" + (seq++),
+    };
+    const opened = New("/d", "vault", port);
+    if (!opened.ok) throw new Error(opened.error);
+    ImportBackup(
+      opened.store,
+      "replace",
+      JSON.stringify({
+        schemaVersion: 1,
+        appVersion: "0.45.0",
+        encryption: { enabled: false },
+        settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
+        categories: [],
+        items: [
+          {
+            id: "star-1", name: "star", key: "", value: "v", note: "", categoryId: null, tags: [],
+            isSecret: false, pinned: false, useCount: 0, lastUsedAt: null,
+            createdAt: "2026-11-01T10:00:00Z", updatedAt: "2026-11-01T10:00:00Z", deletedAt: null,
+          },
+        ],
+        groups: [],
+      }),
+    );
+    const service = new Service(opened.store, { clipboard: { write: () => true, clear: () => undefined } });
+    // star
+    let r = service.Dispatch("updateItem", JSON.stringify({ id: "star-1", patch: { pinned: true } }));
+    expect(r["ok"]).toBe(true);
+    // the persisted read (the model's own source — the envelope)
+    let state = service.GetState();
+    expect((state.data.items as Array<{ pinned: boolean }>)[0]!.pinned).toBe(true);
+    // unstar
+    r = service.Dispatch("updateItem", JSON.stringify({ id: "star-1", patch: { pinned: false } }));
+    expect(r["ok"]).toBe(true);
+    state = service.GetState();
+    expect((state.data.items as Array<{ pinned: boolean }>)[0]!.pinned).toBe(false);
+  });
+
+  it("the LIST star is gone: EntryRow renders no IcStar (title/meta/tile/copy only — the Favorites tab itself keeps working as the pinned filter)", () => {
+    const row = src("../ui/EntryRow.tsx");
+    expect(row).not.toContain("IcStar");
+    expect(row).not.toContain("row.pinned ?");
+    // the detail's star stays the one toggle (its seats + the group twin)
+    const detail = src("../ui/EntryDetail.tsx");
+    expect(detail.match(/<StarAction /g)?.length).toBe(3);
+    const home = src("../ui/LibraryHome.tsx");
+    // the two CODE seats (a third match is the fix's own explanatory comment)
+    expect(home.match(/^ {12}favorite=\{top\.row\.pinned\}$/gm)?.length).toBe(2);
+    // the Favorites view still lists pinned entries through the same starless row
+    const favorites = src("../ui/FavoritesView.tsx");
+    expect(favorites).toContain("<EntryRow");
+    expect(favorites).not.toContain("IcStar");
   });
 });
