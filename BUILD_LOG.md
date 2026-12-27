@@ -1,5 +1,15 @@
 # Build Log — Clavis Mobile
 
+## Session 2026-12-27 — M2 the mobile spacing/component round (DECISIONS §166)
+
+**Tree:** main @ 9a8ec90 → 990b6f0 (M2.a) → c05af25 (M2.b) → 320ab95 (M2.c) → this close. All six gates green at every commit: typecheck ×4 · vitest 811→820→825 · ESLint · lint:tokens · check:contrast 59→63 · check:version 0.44.0/50 (unstamped by design).
+
+**The work:** M2.1 the measured baseline (the DOM probe + the 12-stage driver + 3 harness stages + the vite deep-import alias fix the doc-editor needed) → M2.2 the on-scale gap (QuickSheet 2→4) → M2.3 the section-start margin (isSectionStartRow + mt-3, both tree arms; the floors pinned) → M2.4/M2.5 the success-fill Save family (tokens+slots+mirror+seats, role-matched; the settings/nav seats measured already-comfortable, 0.0% captures) → M2.6 the interaction pass (the RTL walk, the 360×740 walk, both themes; the empty-state contract untouched; the invariants verified by diff).
+
+**The A/B:** library 22.7/23.1% below y~453 only; recent 13.8/14.8% rows-only; editor/newitem/doceditor exactly 2506px → #00873C; settings/newsheet/vaults 0.0%. The re-measured geometry confirms the intent: rowGaps 20 at the section boundaries (8+12), 8 elsewhere; rows 56; quick gaps 4.
+
+**Boundaries:** no VLM (no image input this window — M4 owns it); no device/emulator; the keyboard check rides the harness's recorded approximation (no keyboard surface changed).
+
 Running record per SPEC §11: what was built, what was verified where, what could
 not be tested and why. The honesty rule (desktop AGENTS.md §1) applies: never
 claim verification that did not happen.
