@@ -647,9 +647,13 @@ export function EditorSheet({
              * success-fill family — the desktop's §161 Save idiom (green-600
              * fill + white on-text, one Save voice across both clients).
              * Create AND edit modes: the desktop's own editors ride the
-             * success variant in both. */
+             * success variant in both.
+             * M3 (the D4 §189 floor, ported): the disabled dim 0.5→0.7 —
+             * the composited label measured 2.07:1 at 0.5 (under even the
+             * filled-shape line); 0.7 holds 2.86:1 light / 3.66:1 dark
+             * (scripts/m3-disabled-dim.mjs). */
             className={`min-h-11 items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
-              canSave ? "" : "opacity-50"
+              canSave ? "" : "opacity-70"
             }`}
           >
             <Text className="text-base font-medium text-onSuccess dark:text-onSuccess-night">

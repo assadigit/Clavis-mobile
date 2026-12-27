@@ -394,7 +394,8 @@ function ToolButton({
       accessibilityLabel={label}
       accessibilityState={pressedState === undefined ? undefined : { selected: pressedState }}
       onPress={onPress}
-      className={`min-h-10 min-w-10 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
+      /* M3 (D28): the tool buttons ride the 44 floor. */
+      className={`min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
         pressedState
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -620,9 +621,12 @@ export function RichDocEditor({
 
   return (
     <View className="gap-2">
-      {/* the toolbar — §81: the toolbar role + toolbarAria */}
+      {/* the toolbar — §81 (the M3 fix): the toolbar role is NOT in
+       * Android's ReactAccessibilityDelegate whitelist (the crash class
+       * the v0.3.0 device report diagnosed) — the container keeps its
+       * accessibilityLabel and drops the role, the LibraryHome precedent:
+       * labels stay, illegal roles go. */}
       <View
-        accessibilityRole="toolbar"
         accessibilityLabel={t.richDoc.toolbarAria}
         className="flex-row flex-wrap gap-2"
       >
@@ -701,6 +705,14 @@ export function RichDocEditor({
                     setSpawnSel({ id: b.id, caret: text.length });
                     setCaret({ block: i, start: text.length, end: text.length });
                   }}
+                  /* M3 (D28): the block row's own height is the text's
+                   * line rhythm (28 — the focused TextInput renders the
+                   * same, so focus never jumps the layout); hitSlop grows
+                   * the touch area to the 44 floor around it. RNW cannot
+                   * render hitSlop — the census carries the min-h-7 block
+                   * rows as the recorded boundary, the source pin owns the
+                   * guarantee. */
+                  hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}
                   className="min-h-7 flex-1"
                 >
                   {text === "" && docEmpty && i === 0 ? (

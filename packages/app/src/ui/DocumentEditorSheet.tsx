@@ -213,9 +213,12 @@ export function DocumentEditorSheet({
               disabled={!canSave}
               /* M2.c (the §164 deferral's seat): the doc editor's Save rides
                * the success-fill family — the desktop's document-panel /
-               * full-editor Save twins (§161's one Save voice). */
+               * full-editor Save twins (§161's one Save voice).
+               * M3 (the D4 §189 floor, ported): 0.5→0.7 — the composited
+               * label measured 2.07:1 at 0.5; 0.7 holds 2.86:1/3.66:1
+               * (scripts/m3-disabled-dim.mjs). */
               className={`min-h-11 items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
-                canSave ? "" : "opacity-50"
+                canSave ? "" : "opacity-70"
               }`}
             >
               <Text className="text-base font-medium text-onSuccess dark:text-onSuccess-night">{t.strings.editor.save}</Text>

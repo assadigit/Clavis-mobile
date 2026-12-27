@@ -330,7 +330,7 @@ function ClusterCard({
           onPress={() => onMerge(cluster)}
           disabled={disabled}
           className={`min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
-            disabled ? "opacity-50" : ""
+            disabled ? "opacity-70" : ""
           }`}
         >
           <Text className="text-base font-medium text-onBrand">{t.sharedHome.mergeInto}</Text>

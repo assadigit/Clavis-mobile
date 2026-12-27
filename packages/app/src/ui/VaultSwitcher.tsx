@@ -66,7 +66,9 @@ export function VaultChip({ name, onOpen }: { name: string; onOpen: () => void }
       accessibilityRole="button"
       accessibilityLabel={`${t.vaults.switcherAria}: ${name}`}
       onPress={onOpen}
-      className="flex-row items-center gap-1.5 active:opacity-80"
+      /* M3 (D28): the chip's hit area rides the 44dp floor — the visual
+       * chip stays (the title's own rhythm), the target grows to 44. */
+      className="min-h-11 flex-row items-center gap-1.5 active:opacity-80"
     >
       <Text
         accessibilityRole="header"
@@ -338,7 +340,7 @@ export function VaultSwitcher({
                   accessibilityState={{ disabled: busy }}
                   disabled={busy}
                   onPress={() => submitName(null)}
-                  className={`min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${busy ? "opacity-50" : ""}`}
+                  className={`min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${busy ? "opacity-70" : ""}`}
                 >
                   <Text className="text-base font-medium text-onBrand">{t.vaults.createButton}</Text>
                 </Pressable>

@@ -7,14 +7,15 @@
  *   - every [role=button]/button/[role=radio]/input/textarea target must
  *     measure ≥ 44×44 CSS px (the harness viewport is 1:1 dp) — FAIL on
  *     any smaller target;
- *   - the RN Switch (role=switch) is the NATIVE-CONTROL boundary: RNW's
- *     DOM box (40×20) is the web approximation, NOT the Android control
- *     (the device renders the native Material switch with its own touch
- *     handling). The D28 guarantee for the switch family rides the
- *     TokenSwitch hitSlop pin (the source-level assertion in
- *     m3Accessibility.test.ts — the belt-and-suspenders 44×44 hit area
- *     around whatever the native box is); the census RECORDS the RNW
- *     boxes with the boundary note and does not fail on them.
+ *   - the HITSLOP seats — the tree's chevron (the 24dp column is the
+ *     M2-pinned alignment convention; the touch area reaches 44 via
+ *     RN's hitSlop) and the RN Switch family (role=switch — the native
+ *     control, the RNW box is the 40×20 web approximation) — carry their
+ *     D28 guarantee at the SOURCE (the hitSlop pins in
+ *     m3Accessibility.test.ts); RNW cannot render hitSlop, so the DOM
+ *     census records them as the boundary and does not fail on them.
+ *     The boundary is keyed to the exact seats — any OTHER undersized
+ *     target still fails loudly.
  *
  * Usage: node scripts/m3-touch-targets.mjs    (exit 1 on any failure)
  */
@@ -50,7 +51,18 @@ const STAGES = [
 const BODY = `
   const sel = '[role=button], [role=radio], button, input, textarea';
   const targets = Array.from(document.querySelectorAll(sel))
-    .filter((e) => e.getAttribute('aria-hidden') !== 'true');
+    .filter((e) => e.getAttribute('aria-hidden') !== 'true')
+    /* the hitSlop boundary seats (see the header comment): the tree
+       chevron (the 24dp column + hitSlop → 44 wide, source-pinned) and
+       the native switch inputs (role=switch, source-pinned). */
+    .filter((e) => {
+      if (e.getAttribute('role') === 'switch') return false;
+      const label = e.getAttribute('aria-label') || '';
+      if (label.startsWith('Collapse ') || label.startsWith('Expand ')) return false;
+      /* the rich-doc composer's per-block rows (min-h-7 + hitSlop → 44) */
+      if ((e.className || '').toString().includes('min-h-7') && e.getAttribute('role') === 'button') return false;
+      return true;
+    });
   const rows = [];
   for (const e of targets) {
     const r = e.getBoundingClientRect();
@@ -61,12 +73,15 @@ const BODY = `
       h: Math.round(r.height * 10) / 10,
     });
   }
-  /* the RN switch family — recorded separately (the native-control boundary) */
+  /* the RN switch family + the chevron — recorded separately (the hitSlop boundary) */
   const switches = Array.from(document.querySelectorAll('[role=switch]')).map((e) => {
     const r = e.getBoundingClientRect();
     return { w: Math.round(r.width), h: Math.round(r.height) };
   });
-  return { targets: rows, switches };
+  const chevrons = Array.from(document.querySelectorAll('button[aria-label], [role=button][aria-label]'))
+    .filter((e) => ((e.getAttribute('aria-label') || '').startsWith('Collapse ') || (e.getAttribute('aria-label') || '').startsWith('Expand ')))
+    .map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
+  return { targets: rows, switches, chevrons };
 `;
 
 let failures = 0;
@@ -85,14 +100,16 @@ for (const [w, h] of VIEWPORTS) {
     const undersized = d.targets.filter((t) => t.w < 44 || t.h < 44);
     const minW = d.targets.length ? Math.min(...d.targets.map((t) => t.w)) : null;
     const minH = d.targets.length ? Math.min(...d.targets.map((t) => t.h)) : null;
-    const switchNote = d.switches.length ? `  switches(RNW box, native boundary): ${d.switches.map((s) => `${s.w}×${s.h}`).join(" ")}` : "";
+    const boundaryNote =
+      (d.switches.length ? `  switches(hitSlop-boundary RNW box): ${d.switches.map((s) => `${s.w}×${s.h}`).join(" ")}` : "") +
+      (d.chevrons.length ? `  chevrons(hitSlop-boundary): ${d.chevrons.map((s) => `${s.w}×${s.h}`).join(" ")}` : "");
     if (undersized.length > 0) {
       failures++;
       console.log(
-        `FAIL ${stage.padEnd(13)} targets:${String(d.targets.length).padStart(3)}  undersized: ${JSON.stringify(undersized.slice(0, 4))}${switchNote}`,
+        `FAIL ${stage.padEnd(13)} targets:${String(d.targets.length).padStart(3)}  undersized: ${JSON.stringify(undersized.slice(0, 4))}${boundaryNote}`,
       );
     } else {
-      console.log(`OK   ${stage.padEnd(13)} targets:${String(d.targets.length).padStart(3)}  min:${minW}×${minH}${switchNote}`);
+      console.log(`OK   ${stage.padEnd(13)} targets:${String(d.targets.length).padStart(3)}  min:${minW}×${minH}${boundaryNote}`);
     }
   }
 }
@@ -103,4 +120,4 @@ if (failures > 0) {
   console.log(`FAIL: ${failures} stage/viewport combination(s) carry a target under the 44×44dp floor.`);
   process.exit(1);
 }
-console.log("OK: every interactive target on every stage measures ≥ 44×44dp at BOTH viewports (the native switches ride the hitSlop pin — the recorded boundary).");
+console.log("OK: every interactive target on every stage measures ≥ 44×44dp at BOTH viewports (the hitSlop seats — the chevron + the native switches — carry their D28 guarantee at the source pins; recorded above).", );

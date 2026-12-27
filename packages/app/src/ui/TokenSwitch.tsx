@@ -37,6 +37,13 @@ export function TokenSwitch({
       accessibilityLabel={label}
       value={value}
       onValueChange={onValueChange}
+      /* M3 (D28): the native switch's own box (the RNW approximation
+       * renders 40×20) never reaches the 44×44 floor — hitSlop guarantees
+       * the touch area around whatever the native control measures
+       * (belt-and-suspenders on Android, where the Material switch has
+       * its own touch handling; the M3 source pin owns the guarantee —
+       * RNW cannot render hitSlop, the census boundary records it). */
+      hitSlop={{ top: 12, bottom: 12, left: 2, right: 2 }}
       trackColor={{
         false: theme.controlTrack,
         true: variant === "secret" ? theme.switchSecret : theme.switchOn,

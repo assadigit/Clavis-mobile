@@ -438,6 +438,12 @@ const TreeRowItem = memo(function TreeRowItem({
           accessibilityRole="button"
           accessibilityLabel={item.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
           onPress={() => onToggle(row.id)}
+          /* M3 (D28): the reserved 24dp column is the tree's pinned
+           * alignment convention — hitSlop grows the touch area to the
+           * 44×44 floor without moving the visual (RNW cannot render
+           * hitSlop — the census carries this seat as the recorded
+           * boundary, the source pin owns the guarantee). */
+          hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}
           className="min-h-11 min-w-6 items-center justify-center"
         >
           {item.expanded ? (

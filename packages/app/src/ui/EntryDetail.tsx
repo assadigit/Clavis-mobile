@@ -1227,7 +1227,8 @@ export function GroupDetail({
               accessibilityRole="button"
               accessibilityLabel={t.detail.addMember}
               onPress={onAddMember}
-              className="min-h-9 items-center justify-center rounded-lg border border-line bg-brand px-3 active:opacity-80 dark:border-line-night"
+              /* M3 (D28): the 36dp circle grows to the 44 floor. */
+              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-brand px-3 active:opacity-80 dark:border-line-night"
             >
               <IcPlus className="h-4 w-4 text-onBrand" accessibilityElementsHidden />
             </Pressable>

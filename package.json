@@ -15,7 +15,8 @@
     "app:prebuild": "cd packages/app && bunx expo prebuild -p android --no-install",
     "lint:tokens": "node tools/check-tokens.mjs",
     "check:contrast": "node tools/check-contrast.mjs",
-    "check:version": "node tools/check-version.mjs"
+    "check:version": "node tools/check-version.mjs",
+    "lint:jsx": "node scripts/find-bare-jsx-comments.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

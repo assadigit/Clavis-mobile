@@ -90,7 +90,7 @@ export function ConfirmDialog({
                 onPress={onConfirm}
                 disabled={disabled}
                 className={`min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night ${
-                  disabled ? "opacity-50" : ""
+                  disabled ? "opacity-70" : ""
                 }`}
               >
                 <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">

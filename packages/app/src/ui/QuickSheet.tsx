@@ -662,7 +662,8 @@ function SheetRow({
           accessibilityRole="button"
           accessibilityLabel={t.quick.copyGroup}
           onPress={onCopyGroup}
-          className="min-h-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
+          /* M3 (D28): the CompactCopyButton family's own floor — 44×44. */
+          className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
           style={actionShadowStyle(useColorScheme() === "dark")}
         >
           <CopyGlyph large />
