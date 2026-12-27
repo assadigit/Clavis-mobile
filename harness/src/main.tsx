@@ -413,6 +413,29 @@ function Harness() {
                 onToggleFavorite={() => undefined}
                 onEditDocument={() => undefined}
               />
+            ) : STAGE === "docdetail" ? (
+              /* UX Round 16 (A4/A6): the DOCUMENT detail variant — the third
+               * DetailShell seat, previously unstageable (the M2 census had
+               * the item + group details only). ?doc= picks the fixture:
+               * fake-doc-group-1 (the plain multi-paragraph FAKE file, the
+               * blank-line boundary case) defaults; fake-doc-group-2 rides
+               * the rich FAKE Launch brief (the block case). */
+              <GroupDetail
+                row={rowById(params.get("doc") ?? "fake-doc-group-1")}
+                model={model}
+                dispatch={dispatch}
+                onBack={() => undefined}
+                onOpenItem={() => undefined}
+                showToast={(text) => {
+                  console.info(`[harness toast] ${text}`);
+                }}
+                onEdit={() => undefined}
+                onDelete={() => undefined}
+                onAddMember={() => undefined}
+                favorite={false}
+                onToggleFavorite={() => undefined}
+                onEditDocument={() => undefined}
+              />
             ) : STAGE === "doceditor" ? (
               /* M2: the document editor sheet (the doc groups' own editor
                * — fake-doc-group-2 is the FAKE Launch brief rich doc). */
@@ -522,7 +545,7 @@ function Harness() {
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|doceditor|toastsuccess|notice|confirm
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm
                 </p>
               </View>
             )}

@@ -25,8 +25,10 @@ Stages (the `?stage=` param — the desktop's `?mode=` convention):
 from the browser) · `library` (LibraryHome — the real tree, the §139 M1
 capture vehicle) · `detail` (FAKE GitHub token) · `group` (FAKE Deploy set)
 · `editor` (FAKE Postal code — the custom-fields + visibility surfaces).
-`&theme=dark` for the dark carrier. The bottom-anchored toggle is harness
-chrome (the §137 lesson): hide it via eval before captures.
+· `docdetail` (UX Round 16: the DOCUMENT detail variant — `?doc=`
+fake-doc-group-1 plain / fake-doc-group-2 rich). `&theme=dark` for the dark
+carrier. The bottom-anchored toggle is harness chrome (the §137 lesson):
+hide it via eval before captures.
 
 ## How it works (the seams)
 
