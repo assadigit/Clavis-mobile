@@ -251,6 +251,7 @@ function Harness() {
                 onOpenEditor={() => undefined}
                 editorOpen={false}
                 vaultVersion={version}
+                onVaultMutation={refresh}
                 vaultName="harness"
                 onOpenVaultSwitcher={() => undefined}
                 importNotice={null}
@@ -269,8 +270,14 @@ function Harness() {
                 }}
                 onEdit={() => undefined}
                 onDelete={() => undefined}
-                favorite={false}
-                onToggleFavorite={() => undefined}
+                /* §174: the standalone stages speak the REAL pinned state
+                 * (the flip + persistence verify here too, not only
+                 * through the library stage's detail stack). */
+                favorite={rowById(EDIT_ITEM).pinned}
+                onToggleFavorite={(next) => {
+                  dispatch("updateItem", { id: EDIT_ITEM, patch: { pinned: next } });
+                  refresh();
+                }}
                 dark={dark}
                 model={model}
                 currentGroupId={null}
@@ -290,8 +297,13 @@ function Harness() {
                 onEdit={() => undefined}
                 onDelete={() => undefined}
                 onAddMember={() => undefined}
-                favorite={false}
-                onToggleFavorite={() => undefined}
+                /* §174: the real pinned state + the real toggle (every
+                 * standalone group stage — same rule as the detail one). */
+                favorite={rowById("fake-group-1").pinned}
+                onToggleFavorite={(next) => {
+                  dispatch("updateGroup", { id: "fake-group-1", patch: { pinned: next } });
+                  refresh();
+                }}
                 onEditDocument={() => undefined}
               />
             ) : STAGE === "library" ? (
@@ -301,8 +313,12 @@ function Harness() {
                 dark={dark}
                 onOpenEditor={() => undefined}
                 editorOpen={false}
-                setQuickOpen={() => undefined}
                 vaultVersion={version}
+                /* §174: the shell's own seam — this stage's star/copy/delete
+                 * verbs must heal every surface, exactly as the real
+                 * TabShell's refresh does (the setQuickOpen legacy prop
+                 * died with the Quick sheet's retirement, UX16 A2). */
+                onVaultMutation={refresh}
                 vaultName="harness"
                 onOpenVaultSwitcher={() => undefined}
                 importNotice={null}
@@ -434,8 +450,13 @@ function Harness() {
                 onEdit={() => undefined}
                 onDelete={() => undefined}
                 onAddMember={() => undefined}
-                favorite={false}
-                onToggleFavorite={() => undefined}
+                /* §174: the real pinned state + the real toggle (every
+                 * standalone group stage — same rule as the detail one). */
+                favorite={rowById("fake-group-1").pinned}
+                onToggleFavorite={(next) => {
+                  dispatch("updateGroup", { id: "fake-group-1", patch: { pinned: next } });
+                  refresh();
+                }}
                 onEditDocument={() => undefined}
               />
             ) : STAGE === "docdetail" ? (
@@ -457,8 +478,13 @@ function Harness() {
                 onEdit={() => undefined}
                 onDelete={() => undefined}
                 onAddMember={() => undefined}
-                favorite={false}
-                onToggleFavorite={() => undefined}
+                /* §174: the real pinned state + the real toggle (every
+                 * standalone group stage — same rule as the detail one). */
+                favorite={rowById("fake-group-1").pinned}
+                onToggleFavorite={(next) => {
+                  dispatch("updateGroup", { id: "fake-group-1", patch: { pinned: next } });
+                  refresh();
+                }}
                 onEditDocument={() => undefined}
               />
             ) : STAGE === "doceditor" ? (
@@ -516,8 +542,12 @@ function Harness() {
                 dark={dark}
                 onOpenEditor={() => undefined}
                 editorOpen={false}
-                setQuickOpen={() => undefined}
                 vaultVersion={version}
+                /* §174: the shell's own seam — this stage's star/copy/delete
+                 * verbs must heal every surface, exactly as the real
+                 * TabShell's refresh does (the setQuickOpen legacy prop
+                 * died with the Quick sheet's retirement, UX16 A2). */
+                onVaultMutation={refresh}
                 vaultName="harness"
                 onOpenVaultSwitcher={() => undefined}
                 importNotice={appStringsFor(LOCALE).library.imported(4)}

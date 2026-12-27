@@ -205,3 +205,14 @@ describe("§174.4 — the row memo", () => {
     expect(home).toContain("onLongPress={setActionRow}");
   });
 });
+
+describe("§174.5 — the report's ask 1: a favorited star is FULLY FILLED", () => {
+  it("the detail star carries the fill prop (the brand pair the stroke classes resolve to; the hollow default when un-favorited)", () => {
+    const detail = src("../ui/EntryDetail.tsx");
+    expect(detail).toContain(
+      'fill={favorite ? (dark ? tokens.dark.colorAccentText : tokens.light.colorPrimary) : "none"}',
+    );
+    /* the tokens seam, never a hex literal (the lint's own rule) */
+    expect(detail).toContain('import { tokens } from "@clavis/tokens";');
+  });
+});

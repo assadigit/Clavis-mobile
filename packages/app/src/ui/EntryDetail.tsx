@@ -40,9 +40,10 @@
  */
 
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { Pressable, ScrollView, Share, useColorScheme, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { DocumentPlainText, IsRichDocument } from "@clavis/core";
+import { tokens } from "@clavis/tokens";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
@@ -306,7 +307,12 @@ function EditAction({ onPress }: { onPress: () => void }) {
 }
 
 /** The favorite toggle (the pinned flag — one star, one concept, both
- *  apps): the header's quiet action, brand-filled when favorited. */
+ *  apps): the header's quiet action, brand-filled when favorited.
+ *  §174 (the v0.46.0 device report's ask 1): a FAVORITED star is FULLY
+ *  FILLED, not just outlined — the fill rides the SAME brand pair the
+ *  stroke classes resolve to (the token slots via the tokens package —
+ *  the BrandGlyph precedent for a non-class color seat; lucide's own
+ *  customAttrs spread carries the fill to every path). */
 function StarAction({
   name,
   favorite,
@@ -317,6 +323,7 @@ function StarAction({
   onToggle: () => void;
 }) {
   const t = useStrings();
+  const dark = useColorScheme() === "dark";
 
   return (
     <Pressable
@@ -331,6 +338,9 @@ function StarAction({
             ? "h-5 w-5 text-brand dark:text-brandNight"
             : "h-5 w-5 text-ink-muted dark:text-ink-muted-night"
         }
+        /* The filled state's fill == its stroke color (the brand pair);
+         * the un-favorited star keeps the pack's hollow default. */
+        fill={favorite ? (dark ? tokens.dark.colorAccentText : tokens.light.colorPrimary) : "none"}
         accessibilityElementsHidden
       />
     </Pressable>
