@@ -52,7 +52,8 @@ import { tokens } from "@clavis/tokens";
 
 export type GlyphKind = "secret" | "text" | "group" | "document" | "folder";
 
-/* §135 (the desktop's catch-up round): the pack's 142 marks, bridged
+/* §135 (the desktop's catch-up round): the pack's 176 marks (§178 U4's
+ * grown pack), bridged
  * through the ONE cssInterop seam at module scope — exactly like every
  * Ic* mark above (className → size + the stroke color pair). */
 type BridgedIcon = ReturnType<typeof withClasses>;

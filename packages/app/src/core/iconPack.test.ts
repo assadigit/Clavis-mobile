@@ -45,8 +45,8 @@ const row = (over: Partial<EditSource> = {}): EditSource => ({
   ...over,
 });
 
-describe("§135 the pack (the desktop's 142, verbatim)", () => {
-  it("ten categories, 142 names, every name in exactly one home", () => {
+describe("§135 the pack (the desktop's 142 grown §178 U4 to 176 — every category a full 8-across multiple)", () => {
+  it("ten categories, 176 names, every name in exactly one home", () => {
     expect(ICON_CATEGORIES.length).toBe(10);
     const seen = new Map<string, string>();
     for (const c of ICON_CATEGORIES) {
@@ -55,24 +55,37 @@ describe("§135 the pack (the desktop's 142, verbatim)", () => {
         seen.set(n, c.id);
       }
     }
-    expect(seen.size).toBe(142);
-    expect(ICON_NAME_SET.size).toBe(142);
+    expect(seen.size).toBe(176);
+    expect(ICON_NAME_SET.size).toBe(176);
   });
 
-  it("the category sizes are the desktop's own (curation parity, not a second opinion)", () => {
+  it("the category sizes: every category a full 8-across multiple (§178 U4 re-aim BY NAME — the §138 discipline)", () => {
+    /* §178 U4 (superseding §135's parity pin, recorded): the owner called
+     * the pack "incomplete" and the six-across rows ragged (16 food icons
+     * → 6/6/4); the picker went 8-across (the emoji picker's own density)
+     * and every category grew to a multiple of 8 — food and tech 24 (three
+     * full rows), the rest 16 (two full rows). The desktop's own table is
+     * the base (142, its order and seats kept); the 34 added names are
+     * the phone's own everyday picks, validated by the generator against
+     * the installed dist — a name the desktop's pack lacks renders there
+     * through the stray-name fallback chain (the mark interop-caveat
+     * class). */
     const sizes = Object.fromEntries(ICON_CATEGORIES.map((c) => [c.id, c.icons.length]));
     expect(sizes).toEqual({
-      food: 16,
-      tech: 17,
-      work: 15,
-      home: 14,
-      travel: 14,
-      money: 12,
-      people: 14,
-      nature: 14,
-      health: 12,
-      symbols: 14,
+      food: 24,
+      tech: 24,
+      work: 16,
+      home: 16,
+      travel: 16,
+      money: 16,
+      people: 16,
+      nature: 16,
+      health: 16,
+      symbols: 16,
     });
+    for (const c of ICON_CATEGORIES) {
+      expect(c.icons.length % 8, `${c.id} a full 8-across multiple`).toBe(0);
+    }
   });
 
   it("the gate: pack names resolve, stray/empty/absent names never do", () => {

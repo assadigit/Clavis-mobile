@@ -28,9 +28,11 @@ import { ICON_CATEGORIES } from "./icon-pack";
 import { BRAND_CATEGORIES, BRAND_LOOKUP, brandSearch, resolveBrandIcon } from "./brand-pack";
 import { BrandGlyph, resolveIconGlyph } from "./TypeGlyph";
 
-/** The cell grid: the emoji picker's own density shape, six across (the
- *  marks are 20px strokes — the tiles keep the 44dp floor between them). */
-const COLUMNS = 6;
+/** The cell grid: the emoji picker's own density shape, eight across
+ *  (§178 U4: the emoji picker's own COLUMNS=8 — the six-across rows were
+ *  ragged 6/6/4; the marks are 20px strokes — the tiles keep the 44dp
+ *  floor between them). */
+const COLUMNS = 8;
 
 export function IconPickerLevel({
   selected,

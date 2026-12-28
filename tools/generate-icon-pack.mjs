@@ -5,10 +5,14 @@
  * frontend/scripts/generate-icon-pack.mjs, its UX Round 2 §3.16/U21,
  * v1.32.0).
  *
- * The curated category table below is the DESKTOP'S OWN, copied verbatim
- * (142 names, ten categories, same order — curation parity, not a second
- * opinion; a future curation re-runs BOTH generators, desktop first).
- * This script VALIDATES every name against THIS repo's import truth —
+ * The curated category table below began as the DESKTOP'S OWN, copied
+ * verbatim (§135's 142 names, ten categories — curation parity, not a
+ * second opinion). §178 U4 grew it phone-side (+34 everyday names, every
+ * category a full 8-across multiple — the owner called the pack
+ * "incomplete" and the rows ragged): the growth is the PHONE'S OWN
+ * curation layer on top of the desktop's table; a future shared
+ * re-curation still re-runs BOTH generators, desktop first. This script
+ * VALIDATES every name against THIS repo's import truth —
  * the installed lucide-react-native's dist/esm file list (deep imports
  * are the app's discipline: Metro does not tree-shake the barrel, and
  * the pinned-EXACT 0.525.0's deep paths are a dist-layout contract) —
@@ -17,25 +21,29 @@
  * Run from the repo root:   node tools/generate-icon-pack.mjs
  * (or: bun tools/generate-icon-pack.mjs)
  * The output is checked in (offline builds, no codegen in CI); rerun only
- * when re-curating from the desktop or bumping lucide-react-native.
+ * when re-curating (the desktop's table or the phone's own growth, §178
+ * U4) or bumping lucide-react-native.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/* The curation — the desktop's own table, verbatim (10 categories, 142
-   icons). Duplicates across categories are refused below ("one icon, one
-   home"). */
+/* The curation — the desktop's own table (§135, 142 names) grown §178 U4
+   phone-side to 176 (+34): every category a full 8-across multiple (food
+   and tech 24 = three full rows, the rest 16 = two full rows — the
+   balanced-rows ask; the 34 names are the phone's own everyday picks,
+   validated below against the installed dist like every other name).
+   Duplicates across categories are refused below ("one icon, one home"). */
 const CATEGORIES = [
-  { id: "food", labelKey: "catFood", icons: ["Utensils", "Coffee", "ChefHat", "CookingPot", "Pizza", "Sandwich", "Apple", "Carrot", "Fish", "Egg", "Milk", "Cake", "IceCream", "Popcorn", "Wine", "Beer"] },
-  { id: "tech", labelKey: "catTech", icons: ["Laptop", "Monitor", "Smartphone", "Tablet", "Keyboard", "Mouse", "Headphones", "Wifi", "Bluetooth", "BatteryCharging", "Plug", "Cpu", "HardDrive", "Camera", "Gamepad2", "Printer", "Github"] },
-  { id: "work", labelKey: "catWork", icons: ["Briefcase", "Building2", "Factory", "ClipboardList", "FileText", "PenLine", "Pencil", "Notebook", "Calendar", "CalendarCheck", "Presentation", "Lightbulb", "Target", "Megaphone", "Rocket"] },
-  { id: "home", labelKey: "catHome", icons: ["Home", "DoorOpen", "Bed", "Sofa", "Armchair", "Lamp", "LampDesk", "Refrigerator", "Microwave", "WashingMachine", "Bath", "Blinds", "Hammer", "Paintbrush"] },
-  { id: "travel", labelKey: "catTravel", icons: ["Plane", "Car", "Bus", "TrainFront", "Ship", "Bike", "Map", "MapPin", "Compass", "Luggage", "Tent", "Globe", "Navigation", "Fuel"] },
-  { id: "money", labelKey: "catMoney", icons: ["Wallet", "CreditCard", "Banknote", "Coins", "PiggyBank", "Receipt", "Percent", "Landmark", "Vault", "HandCoins", "TrendingUp", "BadgeDollarSign"] },
-  { id: "people", labelKey: "catPeople", icons: ["User", "Users", "Baby", "Smile", "Heart", "HeartHandshake", "Handshake", "UserPlus", "GraduationCap", "Crown", "ShieldCheck", "Sparkles", "Star", "Music"] },
-  { id: "nature", labelKey: "catNature", icons: ["Leaf", "TreePine", "Flower2", "Sun", "Moon", "Cloud", "CloudRain", "Snowflake", "Droplet", "Waves", "Bird", "Dog", "Cat", "Mountain"] },
-  { id: "health", labelKey: "catHealth", icons: ["HeartPulse", "Activity", "Stethoscope", "Pill", "Syringe", "Bandage", "Cross", "Dumbbell", "Brain", "Eye", "Thermometer", "Accessibility"] },
-  { id: "symbols", labelKey: "catSymbols", icons: ["Tag", "Bookmark", "Link", "Lock", "Key", "Bell", "Flag", "Award", "Gift", "Puzzle", "Zap", "Flame", "Clock", "Search"] },
+  { id: "food", labelKey: "catFood", icons: ["Utensils", "Coffee", "ChefHat", "CookingPot", "Pizza", "Sandwich", "Salad", "Apple", "Banana", "Cherry", "Citrus", "Grape", "Carrot", "Fish", "Egg", "Milk", "Cake", "Donut", "Cookie", "CupSoda", "IceCream", "Popcorn", "Wine", "Beer"] },
+  { id: "tech", labelKey: "catTech", icons: ["Laptop", "Monitor", "Smartphone", "Tablet", "Watch", "Keyboard", "Mouse", "Headphones", "Speaker", "Tv", "Video", "Camera", "Wifi", "Bluetooth", "Usb", "Cable", "Plug", "BatteryCharging", "Cpu", "HardDrive", "Scan", "Gamepad2", "Printer", "Github"] },
+  { id: "work", labelKey: "catWork", icons: ["Briefcase", "Building2", "Factory", "ClipboardList", "FileText", "Paperclip", "PenLine", "Pencil", "Notebook", "Calendar", "CalendarCheck", "Presentation", "Lightbulb", "Target", "Megaphone", "Rocket"] },
+  { id: "home", labelKey: "catHome", icons: ["Home", "DoorOpen", "Bed", "Sofa", "Armchair", "Lamp", "LampDesk", "Fan", "Refrigerator", "Microwave", "WashingMachine", "Bath", "Blinds", "Box", "Hammer", "Paintbrush"] },
+  { id: "travel", labelKey: "catTravel", icons: ["Plane", "Car", "Bus", "TrainFront", "Ship", "Sailboat", "Bike", "Backpack", "Map", "MapPin", "Compass", "Luggage", "Tent", "Globe", "Navigation", "Fuel"] },
+  { id: "money", labelKey: "catMoney", icons: ["Wallet", "CreditCard", "Banknote", "Coins", "PiggyBank", "Receipt", "Percent", "Landmark", "Vault", "HandCoins", "TrendingUp", "BadgeDollarSign", "CircleDollarSign", "Bitcoin", "Calculator", "Scale"] },
+  { id: "people", labelKey: "catPeople", icons: ["User", "Users", "UserPlus", "UserSearch", "Baby", "Smile", "Heart", "HeartHandshake", "Handshake", "ThumbsUp", "GraduationCap", "Crown", "ShieldCheck", "Sparkles", "Star", "Music"] },
+  { id: "nature", labelKey: "catNature", icons: ["Leaf", "TreePine", "Flower2", "Flower", "Sun", "Moon", "Cloud", "CloudRain", "Snowflake", "Droplet", "Waves", "Bird", "Rabbit", "Dog", "Cat", "Mountain"] },
+  { id: "health", labelKey: "catHealth", icons: ["HeartPulse", "Activity", "Stethoscope", "Microscope", "Pill", "Syringe", "Bandage", "Cross", "Hospital", "Dumbbell", "Weight", "Brain", "Eye", "Thermometer", "Dna", "Accessibility"] },
+  { id: "symbols", labelKey: "catSymbols", icons: ["Tag", "Bookmark", "Link", "Lock", "Key", "Bell", "Hash", "Flag", "Award", "Gift", "Infinity", "Puzzle", "Zap", "Flame", "Clock", "Search"] },
 ];
 
 const OUT = new URL("../packages/app/src/ui/icon-pack.ts", import.meta.url);
@@ -104,8 +112,11 @@ if (badShape.length > 0) {
 }
 
 const total = seen.size;
-if (total < 120 || total > 150) {
-  console.error(`pack size ${total} outside the 120–150 window`);
+if (total < 120 || total > 180) {
+  /* §178 U4 re-aim (the §138 discipline — re-aimed by name, never
+   * silently weakened): the ceiling rides the growth round 150 → 180 so
+   * the balanced-8 curation (176) fits; the floor never moved. */
+  console.error(`pack size ${total} outside the 120-180 window`);
   process.exit(1);
 }
 
@@ -130,8 +141,11 @@ const labelKeys = CATEGORIES.map((c) => `"${c.labelKey}"`).join(" | ");
 
 const head = `/**
  * CLAVIS — the curated lucide icon pack (the mobile catch-up round,
- * DECISIONS §135; the desktop's own UX Round 2 §3.16/U21, v1.32.0 — curation
- * parity: 142 names in ten categories, verbatim). GENERATED by
+ * DECISIONS §135; the desktop's own UX Round 2 §3.16/U21, v1.32.0 —
+ * curation parity: the desktop's 142 names in ten categories, grown
+ * §178 U4 phone-side to 176 (+34 everyday names; every category a full
+ * 8-across multiple — the pack the owner called "incomplete", the rows
+ * the report called ragged). GENERATED by
  * tools/generate-icon-pack.mjs from the curated category table, every name
  * validated against the INSTALLED lucide-react-native's dist/esm file list
  * — do not edit by hand; rerun the script instead.
@@ -163,7 +177,8 @@ export interface IconCategory {
   icons: string[];
 }
 
-/** The ten everyday categories, in display order (the desktop's own). */
+/** The ten everyday categories, in display order (the desktop's own, the
+ * §178 U4 growth keeping the desktop's order and seats). */
 export const ICON_CATEGORIES: readonly IconCategory[] = [
 ${catBlocks}
 ];
