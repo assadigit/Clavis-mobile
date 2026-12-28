@@ -450,6 +450,14 @@ export function RichDocEditor({
    * onSelectionChange releases control back to the keyboard. */
   const [spawnSel, setSpawnSel] = useState<{ id: number; caret: number } | null>(null);
   const lastEmitted = useRef<string | null>(null);
+  /* §178 U1: the LAST non-collapsed selection, remembered for the toolbar
+   * taps Android blurs away — a Pressable press takes focus off the
+   * TextInput and the selection reports COLLAPSED (or lost), so a flag
+   * toggle would land in the typing-flags branch and nothing visible
+   * changes (the exact reported asymmetry: lists/aligns act on the whole
+   * block and always worked). Bounds-checked against the live block text
+   * at use time; cleared when an external value re-parses the blocks. */
+  const lastRange = useRef<Caret | null>(null);
 
   /* External value → blocks. Only when it is not our own echo — the
    * typing caret stays put (the desktop's discipline, verbatim). */
@@ -458,6 +466,7 @@ export function RichDocEditor({
       const parsed = parseRichBlocks(value);
       setBlocks(parsed.length > 0 ? parsed : [makeEmptyBlock()]);
       setCaret(null);
+      lastRange.current = null;
     }
   }, [value]);
 
@@ -470,6 +479,24 @@ export function RichDocEditor({
 
   /* The focused block's model entry (null before the first focus). */
   const focusBlock: RichBlock | null = caret !== null ? (blocks[caret.block] ?? null) : null;
+
+  /** The last non-collapsed selection, still valid inside its block's
+   *  live text — the Android blur's fallback range (§178 U1). */
+  const usableLastRange = (): Caret | null => {
+    const r = lastRange.current;
+    if (r === null) return null;
+    const b = blocks[r.block] ?? null;
+    if (b === null) return null;
+    if (r.start < 0 || r.end <= r.start || r.end > blockText(b).length) return null;
+    return r;
+  };
+
+  /* The range the toolbar's flag toggles act on: the LIVE selection when
+   * one exists, else the remembered one when the caret is collapsed or
+   * null (the Android toolbar tap's blur signature — U1's fix). A stale
+   * range outside its block's live text falls back to the typing flags. */
+  const effectiveRange: Caret | null =
+    caret !== null && caret.end > caret.start ? caret : usableLastRange();
 
   /** The uniform flags over [from, to): true only when EVERY touched run
    *  carries the flag (queryCommandState's "the whole selection is"). */
@@ -555,19 +582,26 @@ export function RichDocEditor({
   /* ── the toolbar (the richText.* vocabulary, labels from the table) ── */
 
   /** A selection spanning text applies the flag over the range; an empty
-   *  caret toggles the typing flags (the desktop's two-mode toggle). */
+   *  caret toggles the typing flags (the desktop's two-mode toggle).
+   *  §178 U1: when the caret is collapsed or null — the Android toolbar
+   *  tap's blur — the toggle falls back to the LAST non-collapsed
+   *  selection, bounds-checked against the live block text, so the tap
+   *  the owner reported as "does nothing" now lands on the selected
+   *  words. */
   const toggleFlag = (flag: FlagKey): void => {
-    if (focusBlock !== null && caret !== null && caret.end > caret.start) {
-      const inRange = flagsAt(focusBlock, caret.start, caret.end);
+    const range = effectiveRange;
+    const b = range !== null ? blocks[range.block] ?? null : null;
+    if (range !== null && b !== null) {
+      const inRange = flagsAt(b, range.start, range.end);
       const on = !(inRange[flag] === true);
-      const head = sliceRuns(focusBlock.runs, 0, caret.start);
-      const mid = sliceRuns(focusBlock.runs, caret.start, caret.end).map((r) => ({
+      const head = sliceRuns(b.runs, 0, range.start);
+      const mid = sliceRuns(b.runs, range.start, range.end).map((r) => ({
         text: r.text,
         flags: { ...r.flags, [flag]: on },
       }));
-      const tail = sliceRuns(focusBlock.runs, caret.end, blockText(focusBlock).length);
+      const tail = sliceRuns(b.runs, range.end, blockText(b).length);
       const next = [...blocks];
-      next[caret.block] = { ...focusBlock, runs: mergeRuns([...head, ...mid, ...tail]) };
+      next[range.block] = { ...b, runs: mergeRuns([...head, ...mid, ...tail]) };
       emit(next);
       return;
     }
@@ -603,12 +637,16 @@ export function RichDocEditor({
     emit(next);
   };
 
-  /* The pressed states: the selection's uniform state, else the typing
+  /* The pressed states: the state of what a tap will act on — the
+   * selection's (or the remembered range's) uniform state, else the typing
    * flags (which onSelectionChange keeps tracking the caret's context —
-   * the mobile stand-in for queryCommandState). */
+   * the mobile stand-in for queryCommandState). §178 U1: the display
+   * follows the toggle's own effective range, so the button previews
+   * exactly what a tap does. */
+  const pressedBlock = effectiveRange !== null ? blocks[effectiveRange.block] ?? null : null;
   const pressed: RunFlags =
-    focusBlock !== null && caret !== null && caret.end > caret.start
-      ? flagsAt(focusBlock, caret.start, caret.end)
+    effectiveRange !== null && pressedBlock !== null
+      ? flagsAt(pressedBlock, effectiveRange.start, effectiveRange.end)
       : activeFlags;
 
   const docEmpty = blocks.every((b) => blockText(b) === "");
@@ -690,6 +728,12 @@ export function RichDocEditor({
                   onSelectionChange={(e) => {
                     const sel = e.nativeEvent.selection;
                     setCaret({ block: i, start: sel.start, end: sel.end });
+                    /* §178 U1: remember every non-collapsed selection — the
+                     * toolbar tap that blurs the TextInput will fall back
+                     * to it. */
+                    if (sel.start !== sel.end) {
+                      lastRange.current = { block: i, start: sel.start, end: sel.end };
+                    }
                     if (spawnTarget) setSpawnSel(null);
                     if (sel.start === sel.end) {
                       /* Keep the typing flags tracking the caret's context
