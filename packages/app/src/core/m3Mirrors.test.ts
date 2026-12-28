@@ -124,7 +124,7 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
   });
 });
 
-/* ── 2. runCopyText — the app half of the copyText verb ───────────────── */
+/* ── 2. runCopyText — the app half of the copyText verb ─────────────────── */
 
 describe("§137 M3 — runCopyText (the app half)", () => {
   const okDispatch: DispatchFn = (_action: string, payload: Record<string, unknown>) =>
@@ -154,7 +154,7 @@ describe("§137 M3 — runCopyText (the app half)", () => {
   });
 });
 
-/* ── 3. the per-field + heading copy wiring (§114 source scans) ───────── */
+/* ── 3. the per-field + heading copy wiring (§114 source scans) ─────────── */
 
 describe("§137 M3 — the copy affordances' wiring scans", () => {
   const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
@@ -179,16 +179,16 @@ describe("§137 M3 — the copy affordances' wiring scans", () => {
     expect(detail).toContain("t.detail.copyNameAria(row.name)");
     expect(detail).toContain("runCopyText(dispatch, row.name, false)");
     // nameAction renders AFTER the title, before the star.
-    const header = detail.slice(detail.indexOf('accessibilityRole="header"'), detail.indexOf("{favoriteAction}"));
+    const header = detail.slice(detail.indexOf("accessibilityRole=\"header\""), detail.indexOf("{favoriteAction}"));
     expect(header).toContain("{title}");
     expect(header.endsWith("{nameAction}\n        ") || header.includes("nameAction")).toBe(true);
   });
 
   it("the editor rows: the DRAFT value copies, empty refuses (disabled), the beat is the CompactCopyButton", () => {
     const sheet = src("../ui/EditorSheet.tsx");
-    expect(sheet).toContain('runCopyText(dispatch, fields[i]?.value ?? "", isSecret)');
+    expect(sheet).toContain("runCopyText(dispatch, fields[i]?.value ?? \"\", isSecret)");
     expect(sheet).toContain('disabled={f.value === ""}');
-    expect(sheet).toContain('t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)');
+    expect(sheet).toContain("t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)");
   });
 
   it("the CompactCopyButton: the ✓ beat, the a11y label flip, the empty-payload honesty", () => {
@@ -201,7 +201,7 @@ describe("§137 M3 — the copy affordances' wiring scans", () => {
 
   it("the copyText verb rides the service dispatch (the twin's call shape)", () => {
     const service = readFileSync(join(__dirname, "../../../../packages/core/src/service/service.ts"), "utf8");
-    expect(service).toContain('case "copyText":');
+    expect(service).toContain('case "copyText"');
     expect(service).toContain('return Fail("There is nothing to copy.", 400);');
     expect(service).toContain("this.writeToClipboard(text, secret)");
   });
