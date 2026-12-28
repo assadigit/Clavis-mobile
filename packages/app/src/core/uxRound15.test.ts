@@ -186,15 +186,17 @@ describe("UX15 M4 — the emoji tofu probe (the desktop's canvas rule, phone-sha
     expect(supported.has("😀")).toBe(true);
   });
 
-  it("the picker mounts the probe + filters its cells + sweeps emptied tabs", () => {
+  it("§178 supersession: the picker's runtime filter RETIRES — the full dataset always renders", () => {
+    /* The v0.46.2 device report: the grid "flashes for a blink of an eye,
+     * then vanishes" — the probe's verdict was empirically wrong on the
+     * owner's machine even through the §174 gates. The filter wiring
+     * retires (the probe MODULE + its pure-rule pins above stay, for the
+     * desktop's parity); the picker renders the full dataset by
+     * construction. */
     const picker = src("../ui/EmojiPicker.tsx");
-    expect(picker).toContain("<EmojiProbeText");
-    /* §174 re-aim: the call now carries the handed count (the truncation
-     * gate) — the intent (the probe's result drives the filter) is
-     * unchanged, the seat is the same. */
-    expect(picker).toContain("filterSupported(tofuWidth, widths, probeCandidates.length)");
-    expect(picker).toContain("const emojis = base.emojis.filter((e) => supported.has(e.emoji));");
-    expect(picker).toContain("const emptied = supported !== null && !c.emojis.some((e) => supported.has(e.emoji));");
+    expect(picker).not.toContain("<EmojiProbeText");
+    expect(picker).not.toContain("filterSupported");
+    expect(picker).toContain("const category = useMemo(() => CATEGORIES[tab] ?? CATEGORIES[0]!, [tab]);");
   });
 
   it("both pickers carry the close ✕ (the shared Close word as its a11y label)", () => {
