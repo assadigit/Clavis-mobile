@@ -402,7 +402,7 @@ export function TabShell({
         {visitedTabs.has("settings") ? (
           <TabPanel active={activeTab === "settings"}>
             {trashOpen ? (
-              <TrashView model={model} dispatch={dispatch} onChanged={refresh} />
+              <TrashView model={model} dispatch={dispatch} onChanged={refresh} dark={dark === true} />
             ) : (
               <SettingsScreen
                 getModel={getModel}

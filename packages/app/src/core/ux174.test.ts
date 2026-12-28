@@ -249,10 +249,19 @@ describe("§174.6 — the report's ask 5, the emoji probe's self-validation (an 
     expect(filterSupported(0, new Map([["a", 0]])).size).toBe(1);
   });
 
-  it("the picker carries the controls into the probe and hands the count to the truncation gate", () => {
+  it("§178 supersession: the probe wiring RETIRES — no filter the picker runs can ever empty it", () => {
+    /* The v0.46.2 device report: the grid "flashes for a blink of an eye,
+     * then vanishes" — the probe's verdict was empirically wrong on the
+     * owner's machine even through the four §174 gates. The §174 rule
+     * itself decides: "a rare tofu box is a minor cosmetic defect; an
+     * empty picker is the whole feature gone." The picker now renders the
+     * FULL dataset by construction — no probe state, no filter call, no
+     * tab sweep (the pure module + its pins above stay, for the desktop's
+     * parity). */
     const picker = src("../ui/EmojiPicker.tsx");
-    expect(picker).toContain("const probeCandidates = useMemo(() => [...EMOJI_PROBE_CONTROLS, ...allEmojis], [allEmojis]);");
-    expect(picker).toContain("filterSupported(tofuWidth, widths, probeCandidates.length)");
+    expect(picker).not.toContain("filterSupported");
+    expect(picker).not.toContain("EmojiProbeText");
+    expect(picker).toContain("const category = useMemo(() => CATEGORIES[tab] ?? CATEGORIES[0]!, [tab]);");
   });
 
   it("both picker levels carry the side switcher (the two existing words, selected state, both directions; the FIELD seat may hide it)", () => {

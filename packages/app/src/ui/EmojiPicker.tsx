@@ -13,27 +13,26 @@
  *
  * UX Round 15 (§157, the desktop's j.png tofu find, mirrored): the
  * dataset's Unicode 15.1 codepoints the device's emoji font cannot
- * render draw as tofu boxes — a glyph probe filters them per machine
- * (EmojiProbeText measures each candidate against the PUA baseline
- * through RN's own text layout; the pure rule lives in
- * core/emojiProbe.ts). The filter runs ONCE per mount over the whole
- * dataset (one layout pass, not per cell); until the answer lands the
- * dataset stands unfiltered — a probe that cannot measure filters
- * nothing (the honest fallback, the desktop's own discipline). The same
- * round adds the header's trailing close ✕ (the owner's ask — the Back
- * row keeps its own verb; the ✕ is the visible icon affordance).
+ * render draw as tofu boxes — a glyph probe filtered them per machine.
+ * §178 (the v0.46.2 device report: the grid "flashes for a blink of an
+ * eye, then vanishes"): the probe's verdict was empirically wrong on
+ * the owner's own machine — the four §174 gates still let a misjudged
+ * measurement empty the picker. The §174 rule itself decides the fix:
+ * "a rare tofu box is a minor cosmetic defect; an empty picker is the
+ * whole feature gone." THE RUNTIME FILTER RETIRES: the picker renders
+ * the full dataset, always (the probe module + its pins stay, pure, for
+ * the desktop's parity; only the wiring here retires). The 1,915-line
+ * mount-time measuring pass dies with it — the level opens faster too.
  *
  * §81 discipline: accessibilityRole button only; every cell is labeled
  * with its emoji's dataset name. Tokens only.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
-import { EmojiProbeText } from "./EmojiProbeText";
 import { IcX } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import { EMOJI_PROBE_CONTROLS, filterSupported } from "../core/emojiProbe";
 import dataByGroup from "unicode-emoji-json/data-by-group.json";
 import { useStrings } from "../strings";
 
@@ -79,50 +78,19 @@ export function EmojiPickerLevel({
   const t = useStrings();
 
   const [tab, setTab] = useState(0);
-  /* UX Round 15 (§157): the tofu probe's answer — the set of dataset
-   * emoji THIS device renders (null = the probe has not answered; the
-   * dataset stands unfiltered until it does, and an empty probe answer
-   * that means "measured, none missing" filters nothing either way —
-   * the honest per-machine answer). */
-  const [supported, setSupported] = useState<ReadonlySet<string> | null>(null);
-  const allEmojis = useMemo(() => CATEGORIES.flatMap((c) => c.emojis.map((e) => e.emoji)), []);
-  /* §174: the probe's candidate list carries the CONTROL glyphs beside the
-   * dataset (the pre-Unicode-6 set every font carries — a control that
-   * reads tofu-equal disqualifies the machine's whole measurement, and
-   * the filter falls back to the unfiltered dataset rather than emptying
-   * the picker). */
-  const probeCandidates = useMemo(() => [...EMOJI_PROBE_CONTROLS, ...allEmojis], [allEmojis]);
+  /* §178: the probe state DIES with the filter — the dataset always
+   * stands (the flash-then-vanish the owner's device saw was the probe's
+   * late, misjudged answer emptying the grid). */
   /* §89: the measured top-pin — a sparse category (few emojis) must pin
    * to the top of the picker body, same rule as every scroller. */
   const top = useTopAlignedScroll();
 
-  /* The probe runs ONCE per mount over the whole dataset (one layout
-   * pass, never per cell / per tab switch). */
-  useEffect(() => {
-    setSupported(null);
-  }, []);
-
-  const category = useMemo(() => {
-    const base = CATEGORIES[tab] ?? CATEGORIES[0]!;
-    if (supported === null) {
-      return base;
-    }
-    const emojis = base.emojis.filter((e) => supported.has(e.emoji));
-    return { name: base.name, emojis };
-  }, [tab, supported]);
+  const category = useMemo(() => CATEGORIES[tab] ?? CATEGORIES[0]!, [tab]);
 
   const cells = useMemo(() => category.emojis, [category]);
 
   return (
     <View className="flex-1">
-      {/* UX Round 15 (§157): the probe's measuring row — hidden, one
-       * layout pass, the PUA baseline + every dataset emoji (§174: the
-       * controls ride first; the handed count feeds the truncation gate). */}
-      <EmojiProbeText
-        candidates={probeCandidates}
-        onResult={(tofuWidth, widths) => setSupported(filterSupported(tofuWidth, widths, probeCandidates.length))}
-      />
-
       {/* §174: the level switcher — the emoji side (active) beside the icon
        * side, the two existing pickTitle words; both levels reachable from
        * either avatar state (the report's "neither loads" answered on the
@@ -205,9 +173,10 @@ export function EmojiPickerLevel({
 
       {/* the category tabs — Android's own categories, fixed-height pills
        *  (§86's chip rules: a set height beats any cross-axis stretch).
-       *  UX Round 15 (§157): a probe-emptied category drops its tab too
-       *  (the desktop's empty-group sweep — no tab whose grid is all
-       *  tofu); unprobed, every tab stands. */}
+       * §178: the probe-emptied tab sweep retires with the filter — every
+       * tab stands (a tofu box, if a machine ever draws one, is the
+       * recorded cosmetic trade for a picker that can never come back
+       * empty). */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -216,10 +185,6 @@ export function EmojiPickerLevel({
       >
         {CATEGORIES.map((c, index) => {
           const active = index === tab;
-          const emptied = supported !== null && !c.emojis.some((e) => supported.has(e.emoji));
-          if (emptied) {
-            return null;
-          }
           return (
             <Pressable
               key={c.name}

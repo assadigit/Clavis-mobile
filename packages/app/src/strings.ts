@@ -664,6 +664,9 @@ export const trashView = {
   restore: "Restore",
   deleteForever: "Delete forever",
   emptyTrash: "Empty trash",
+  /* §178 U7: the confirm pair (the Clear-recent shape). */
+  emptyTrashTitle: "Empty the trash?",
+  emptyTrashBody: "Everything in the trash is deleted forever. This cannot be undone.",
   deletedOn: (date: string) => `Deleted ${date}`,
   kindItem: "Item",
   kindGroup: "Group",

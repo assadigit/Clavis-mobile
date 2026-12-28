@@ -20,9 +20,10 @@
  * (t.trashView.title) — the retired nav tab no longer carries it.
  */
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { DispatchFn } from "./EntryDetail";
 import { EmptyIllustration } from "./EmptyIllustration";
 import { EntryTile } from "./TypeGlyph";
@@ -39,12 +40,15 @@ export const TrashView = memo(function TrashView({
   model,
   dispatch,
   onChanged,
+  dark,
 }: {
   /** The redacted snapshot (trashRows derives from it). */
   model: LibraryModel;
   dispatch: DispatchFn;
   /** The shell's refresh — every mutation re-reads the model everywhere. */
   onChanged: () => void;
+  /** §178 U7: the confirm dialog's carrier carries the dark class. */
+  dark?: boolean;
 }) {
   const t = useStrings();
 
@@ -102,10 +106,19 @@ export const TrashView = memo(function TrashView({
     [run],
   );
 
+  /* §178 U7 (the v0.46.2 report: “clear trash button (full list) need a
+   * confirmation modal, like what you did for clear in recents”): the
+   * Clear-recent pattern rides here now — Empty trash opens the house
+   * ConfirmDialog; the verb runs only on the confirm side. The §5.7
+   * “no confirmation” letter retires on the owner's own ask (the same
+   * ask that once added it — the honest supersession). */
+  const [emptyConfirmOpen, setEmptyConfirmOpen] = useState(false);
+
   return (
     <View className="flex-1 gap-3 px-4 py-4">
-      {/* header: the title + Empty trash (destructive voice; §5.7's letter —
-       *  no confirmation: everything here is already in the trash). */}
+      {/* header: the title + Empty trash (§178 U7: the confirm-first
+       *  destructive pattern — the Clear-recent precedent; the verb runs
+       *  on the confirm side only). */}
       <View className="flex-row items-center justify-between">
         <Text
           accessibilityRole="header"
@@ -117,7 +130,7 @@ export const TrashView = memo(function TrashView({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.trashView.emptyTrash}
-            onPress={empty}
+            onPress={() => setEmptyConfirmOpen(true)}
             className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
@@ -155,6 +168,26 @@ export const TrashView = memo(function TrashView({
         }
       />
       <Toast toast={toast} onDismiss={dismiss} />
+      {/* §178 U7: the Empty-trash confirm — the house dialog (the
+          Clear-recent shape; the scrim and system back agree with
+          Cancel; the confirm side carries the pastel danger fill). */}
+      {emptyConfirmOpen ? (
+        <ConfirmDialog
+          dark={dark === true}
+          title={t.trashView.emptyTrashTitle}
+          cancelLabel={t.strings.editor.cancel}
+          confirmLabel={t.trashView.emptyTrash}
+          onCancel={() => setEmptyConfirmOpen(false)}
+          onConfirm={() => {
+            setEmptyConfirmOpen(false);
+            empty();
+          }}
+        >
+          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+            {t.trashView.emptyTrashBody}
+          </Text>
+        </ConfirmDialog>
+      ) : null}
     </View>
   );
 });
@@ -202,11 +235,18 @@ function TrashRowCard({
           >
             <Text className="text-sm font-medium text-brand">{t.trashView.restore}</Text>
           </Pressable>
+          {/* §178 U6 (the report: "delete forever button needs a red
+           *  button, currently it lacks it. only says delete forever"):
+           *  the pastel-danger fill the house's destructive family speaks
+           *  (the DeleteZone confirm's own surface), a bordered box with
+           *  a full min-h-11 target beside Restore's — the bare floating
+           *  text dies. The verb path is unchanged (the core PurgeEntry
+           *  is sound + pinned; the device half rides the checklist). */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.trashView.deleteForever}
             onPress={onPurge}
-            className="min-h-11 items-center justify-center rounded-lg px-2 active:opacity-80"
+            className="min-h-11 items-center justify-center rounded-lg border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
           >
             <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
               {t.trashView.deleteForever}

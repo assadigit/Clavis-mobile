@@ -496,6 +496,9 @@ export const faTrashView: Widen<typeof trashView> = {
   restore: "بازگردانی",
   deleteForever: "حذف برای همیشه",
   emptyTrash: "خالی‌کردن سطل زباله",
+  /* §178 U7: the confirm pair (the Clear-recent shape). */
+  emptyTrashTitle: "سطل زباله خالی شود؟",
+  emptyTrashBody: "هر چه در سطل زباله است برای همیشه حذف می‌شود. این کار بازگشت‌پذیر نیست.",
   deletedOn: (date: string) => `حذف‌شده ${date}`,
   kindItem: "آیتم",
   kindGroup: "گروه",
