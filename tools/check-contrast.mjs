@@ -166,6 +166,11 @@ const PAIRS = [
   { theme: "dark", fg: "textMuted",       bg: "warningSubtleBg",  label: "muted text on warning subtle surface (dark)" },
   { theme: "dark", fg: "text",            bg: "infoSubtleBg",     label: "text on info subtle surface (dark)" },
   { theme: "dark", fg: "textMuted",       bg: "infoSubtleBg",     label: "muted text on info subtle surface (dark)" },
+  // §178 U2: the highlighter's amber well (the rich-doc run flag h) — the
+  // run's normal ink over the soft amber, both themes; muted text never
+  // rides the well (runs are content ink), so the pair is text-only.
+  { theme: "light", fg: "text",            bg: "highlightBg",  label: "text on the highlighter's amber well (light)" },
+  { theme: "dark",  fg: "text",            bg: "highlightBg",  label: "text on the highlighter's amber well (dark)" },
   /* M1 — the D4 composite-alpha pins (the desktop's §189 lesson, ported):
      the rgba() focus ring composites to FIXED hexes against its real
      surfaces at the .75 alpha (both themes). The fg values below are the
@@ -294,7 +299,7 @@ async function main() {
         pad(ratioStr, 8) +
         pad("decor", 6) +
         (r.ok
-          ? `OK (§192 whisper${r.raisedRatio >= 1.05 ? `, under raised ${r.raisedRatio.toFixed(2)}:1` : " band (light's raised is a whisper step)"})`
+          ? `OK (§192 whisper${r.raisedRatio >= 1.05 ? `, under raised ${r.raisedRatio.toFixed(2)}:1` : " band (light's raised is a whisper step)"}`)
           : `FAIL (§192: must be in [1.05, 1.25]:1${r.raisedRatio >= 1.05 ? ` and under the raised tier ${r.raisedRatio.toFixed(2)}:1` : ""})`),
       );
       continue;
