@@ -55,7 +55,7 @@ export const tokens = {
   /* ---- scales — Bitwarden brand + neutral + status (:root) ---- */
   palette: {
     brand50: "#EEF6FF",
-    brand100: "##DBE5F6", // BW primary-100 — selected rows, tinted fills
+    brand100: "#DBE5F6", // BW primary-100 — selected rows, tinted fills
     brand300: "#79A1E9",
     brand600: "#175DDC", // BW brand blue — the signature color
     brand700: "#1A41AC", // BW primary-700 — hover / pressed
