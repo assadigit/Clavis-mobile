@@ -1,3 +1,15 @@
+## Session 2026-12-28 (the wrap window) — THE STATE RE-VERIFIED LIVE + THE OWNER'S STANDING SESSION CONVENTION RECORDED (no code this window)
+
+**Goal (the owner's order, verbatim):** "Wrap up this session, give me prompt for the next session to start fixing, it cas last multiple sessions if needed. at the end of each session you give me prompt for the next."
+
+**Status: DONE — the wrap is clean, the queue untouched and ready.** Verified live this window: releases/latest → v0.46.2/vc54 (Release 500227352, the APK 38,196,441 bytes, sha256 6a4146da…f440a); main sits five commits past the release tag — e5ce677 the §177 ledger close + the §178 round's four (f25e891 the audit, 8c1f8b2 the P0 package, f61111b U5/U6/U7, 5277528 the ledger close) — NO stamp, NO release; the lane flies only on the owner's order. **The standing convention recorded (the owner's words, this window): the fixing work runs across as many sessions as needed; AT THE END OF EACH SESSION the agent hands the owner a paste-ready prompt for the next session** (context, where we stand, the remaining queue at file:line, the house discipline) — this entry's commit is the first under that convention. The §176/§178 recorded follow-ups (F7 the editor keystroke scoping, F5 the expandableIds second walk, the stateMap per-dispatch JSON round-trip, the per-row identity across model rebuilds) stay queued on their own rounds. The PAT crossed the chat again — rotation remains the standing fix.
+
+**Next session: START THE FIXES — the remaining §178 UI/UX queue in the audit's order (the file:line plans ride the late-II entry below): U1 the rich-text B/I/U selection-collapse fix → U2 the Eraser glyph + the highlighter run flag → U3 the align stack → U4 the icon grid balance + growth → U8 the edit-affordance unification; then the lane decision (the v0.46.3/vc55/bn55 stamp ritual by the house pattern) ONLY on the owner's order.**
+
+**Hard constraints (carried):** the four fixed invariants (D3/D6/D7/D12); no clipboard/vault/encryption/import-export behavior changes; no analytics/remote fonts/network images; the §81 whitelist; consumer changes class-only where styling (lint:tokens); structural borders never lowered; NO stamp, NO release without the owner's order; the §73/§123 keystore standing item stays owner-side.
+
+---
+
 ## Session 2026-12-28 (late II) — THE §178 PERFORMANCE ROUND II + THE v0.46.2 DEVICE REPORT'S FIRST UI/UX FIXES (BUILT + PUSHED; NO stamp, NO release — the lane flies only on the owner's order)
 
 **Goal (the owner's order, verbatim):** "It's much better now, but not perfect snappy performance either, it needs more work and optimization. for example Favorite/Unfavorite is still delayed and lagging... a very sophisticated performance auditing and investigation to further push the perfrmance of mobile app to ensure highest speed and lowest latency and no delay. after this, go for the Ui/ux fixes. if the context of this session is full we can continue by planning and auditing on this one, and actually do the fixes in the next session (s)."
