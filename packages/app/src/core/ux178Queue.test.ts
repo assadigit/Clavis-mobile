@@ -217,3 +217,51 @@ describe("§178 U4 — the icon grid's 8-across + the grown pack (balanced rows)
     }
   });
 });
+
+describe("§178 U8 — the uniform edit affordance (the ONE rule: header Edit + the full-width labeled button)", () => {
+  it("the pencil is retired from the detail surface (the glyph stays in the bridged library)", () => {
+    const detail = src("packages/app/src/ui/EntryDetail.tsx");
+    expect(detail).not.toContain("IcPencil");
+  });
+
+  it("items: the SAME full-width labeled button UNDER the content card, routing the header's own edit seam", () => {
+    const detail = src("packages/app/src/ui/EntryDetail.tsx");
+    const itemSeat = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
+    expect(itemSeat).toContain("accessibilityLabel={t.detail.edit}");
+    expect(itemSeat).toContain('onPress={isShared ? () => setSharedSheet("edit") : onEdit}');
+    expect(itemSeat).toContain('className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(itemSeat).toContain("readOnly ? null : (");
+    expect(itemSeat).toContain("text-base font-medium text-brand");
+  });
+
+  it("documents: the same full-width labeled button under the content card — the two edit buttons speak the ONE shape", () => {
+    const detail = src("packages/app/src/ui/EntryDetail.tsx");
+    const docStart = detail.indexOf("The library-UX round: the whole-document editor");
+    const docSeat = detail.slice(docStart, detail.indexOf("§111.1: the share row", docStart));
+    expect(docSeat).toContain("accessibilityLabel={t.detail.editDocument}");
+    expect(docSeat).toContain('className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    /* the quiet full-width bordered-button family in the file: the item's
+     * Edit, the document's Edit document, and DuplicateRow's own seat. */
+    const shape = 'className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"';
+    expect((detail.match(new RegExp(shape.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length).toBe(3);
+  });
+
+  it("groups keep the header Edit only — no full-width edit button in the plain-group branch", () => {
+    const detail = src("packages/app/src/ui/EntryDetail.tsx");
+    const groupSeat = detail.slice(
+      detail.indexOf("const members = membersOf"),
+      detail.indexOf("</DetailShell>", detail.indexOf("const members = membersOf")),
+    );
+    expect(groupSeat).toContain("action={readOnly ? undefined : <EditAction onPress={onEdit} />");
+    expect(groupSeat).not.toContain("t.detail.edit}");
+    expect(groupSeat).not.toContain("t.detail.editDocument}");
+  });
+
+  it("the header Edit stays uniform: every shell speaks EditAction, read-only hides it (no behavior changes)", () => {
+    const detail = src("packages/app/src/ui/EntryDetail.tsx");
+    expect((detail.match(/action=\{readOnly \? undefined : <EditAction onPress=/g) ?? []).length).toBe(3);
+    /* the item's button routes the same seam the header speaks (shared
+     * items keep their sheet flow — the isShared ternary, verbatim). */
+    expect(detail).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
+  });
+});

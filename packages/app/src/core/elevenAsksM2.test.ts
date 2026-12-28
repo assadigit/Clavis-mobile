@@ -94,8 +94,9 @@ describe("§139 M2 — A5 the copy/share glyphs", () => {
     expect(detail).toContain('<IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />');
     /* UX Round 14 (§154): the import line re-aimed in place — A3 adds
      * IcPencil, A5 adds IcStickyNote (the §138 discipline for superseded
-     * source pins; the SEAT assertions below are untouched). */
-    expect(detail).toContain("import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote }");
+     * source pins; the SEAT assertions below are untouched).
+     * §178 U8: the pencil retired — the line re-aimed again without it. */
+    expect(detail).toContain("import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar, IcStickyNote }");
   });
 
   it("the ShareRow carries IcShare2 beside its label (one component, every surface)", () => {

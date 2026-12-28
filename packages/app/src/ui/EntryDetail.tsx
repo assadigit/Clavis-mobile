@@ -46,7 +46,7 @@ import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { tokens } from "@clavis/tokens";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
-import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
+import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
 import { RichBlocksView } from "./RichBlocksView";
@@ -1017,12 +1017,12 @@ export function ItemDetail({
        * masked keep today's masked presentation + reveal.
        * UX Round 14 A3 (§154): the reveal is IN-PLACE unmasking (the phone's
        * existing shape — one card, the content swaps, the container never
-       * transforms; the audit's verified finding) + the explicit EDIT
-       * pencil rides the card's header row in the REVEALED state only
-       * (the masked state shows Reveal alone — the desktop's rule: never
-       * an Edit that would first reveal anyway), routing to the same onEdit
-       * the header's EditAction speaks; read-only vaults never see it (the
-       * §86 rule — the header's Edit already hides there). */}
+       * transforms; the audit's verified finding).
+       * §178 U8: A3's revealed-state pencil RETIRED — the edit affordance
+       * is the ONE rule everywhere now: the header's Edit + the SAME
+       * full-width labeled button the document side speaks, riding UNDER
+       * this content card (immediately below); read-only vaults never see
+       * either (the §86 rule — the header's Edit already hides there). */}
       <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="text-sm font-medium text-ink dark:text-ink-night">
@@ -1041,20 +1041,6 @@ export function ItemDetail({
                 </Text>
               </Pressable>
             )}
-            {/* A3: the explicit Edit affordance — revealed-state-only, the
-             * same onEdit the header's Edit speaks. */}
-            {isFull || revealed !== null ? (
-              readOnly ? null : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.detail.edit}
-                  onPress={isShared ? () => setSharedSheet("edit") : onEdit}
-                  className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
-                >
-                  <IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
-                </Pressable>
-              )
-            ) : null}
           </View>
         </View>
         {/* UX Round 16 A4 (§171): the one-paragraph rule — a
@@ -1093,6 +1079,25 @@ export function ItemDetail({
           </Text>
         )}
       </View>
+
+      {/* §178 U8: the uniform edit affordance — the item side joins the
+       *  document side's ONE rule: the header Edit + the SAME full-width
+       *  labeled button UNDER the content card (the document's own shape
+       *  verbatim); the pencil retired above. No behavior change: the
+       *  same onEdit the header's EditAction speaks (a shared item keeps
+       *  its own sheet flow); read-only vaults never see it (§86). */}
+      {readOnly ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.detail.edit}
+          onPress={isShared ? () => setSharedSheet("edit") : onEdit}
+          className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <Text className="text-base font-medium text-brand dark:text-brandNight">
+            {t.detail.edit}
+          </Text>
+        </Pressable>
+      )}
 
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (

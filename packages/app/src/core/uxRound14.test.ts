@@ -138,25 +138,33 @@ describe("UX14 A2 — the detail header's identity tile (the source scans)", () 
   });
 });
 
-/* ── A3 — the value seat's explicit Edit pencil ─────────────────────────── */
+/* ── A3 — the value seat's edit affordance → §178 U8: the pencil retired, the uniform full-width button rides ── */
 
-describe("UX14 A3 — the value card's Edit pencil (the source scans)", () => {
+describe("UX14 A3 → §178 U8 — the value card's edit affordance (the source scans)", () => {
   const detail = src("../ui/EntryDetail.tsx");
 
-  it("the pencil icon exists in the bridged set (the IcStickyNote precedent)", () => {
+  it("the pencil icon exists in the bridged set (the IcStickyNote precedent — the glyph library stays complete)", () => {
     const icons = src("../ui/icons.tsx");
     expect(icons).toContain('import Pencil from "lucide-react-native/dist/esm/icons/pencil"');
     expect(icons).toContain("export const IcPencil = withClasses(Pencil);");
   });
 
-  it("the pencil rides the value card's header row in the REVEALED state only (the desktop's rule)", () => {
-    expect(detail).toContain("{isFull || revealed !== null ? (");
-    expect(detail).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
-    /* UX16 A9 (§171): the card moved BELOW Copy/Share/Export — the slice
-     * now ends at the key label's comment (the re-aimed boundary). */
-    const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
-    expect(valueCard).toContain("readOnly ? null : (");
-    expect(valueCard).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
+  it("§178 U8 supersession (re-aimed BY NAME): the pencil RETIRED — the uniform full-width labeled Edit button rides under the content card", () => {
+    /* §178 U8 (the §138 discipline for superseded source pins): items
+     * edited via header Edit + a pencil beside the value; documents via
+     * header Edit + a full-width "Edit document" button. The ONE rule
+     * now: header Edit everywhere + the SAME full-width labeled button
+     * under the content card on items AND documents; the pencil dies,
+     * groups keep the header Edit. No behavior change (the same onEdit
+     * routing, read-only still hides both). */
+    expect(detail).not.toContain("IcPencil");
+    const valueSeat = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
+    expect(valueSeat).toContain("readOnly ? null : (");
+    expect(valueSeat).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
+    /* the button is the document side's own shape verbatim (one rule). */
+    expect(valueSeat).toContain('className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(valueSeat).toContain("accessibilityLabel={t.detail.edit}");
+    expect(valueSeat).toContain("text-base font-medium text-brand");
   });
 
   it("the reveal stays IN-PLACE unmasking (one card, the content swaps — no container transform)", () => {
