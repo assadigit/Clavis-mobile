@@ -44,7 +44,7 @@
  * an entry's detail HERE — the shell switches the tab and hands the row).
  */
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from "react";
 import {
   BackHandler,
   FlatList,
@@ -356,15 +356,22 @@ export const LibraryHome = memo(function LibraryHome({
 
   /* §118 (v0.15.0): with an empty query the list IS the tree — the chips
    * are retired (folders render as disclosure rows); a query keeps today's
-   * flat ranked list exactly. The query is the toggle (desktop parity). */
-  const rows = useMemo(() => filterAndRank(model, { view: "all" }, query), [model, query]);
+   * flat ranked list exactly. The query is the toggle (desktop parity).
+   *
+   * §178 P1-F: the query is DEFERRED — the input echoes in the keystroke's
+   * own frame; the filterAndRank + matchInfo walks render at transition
+   * priority (useDeferredValue — React 18's own answer to exactly this
+   * pattern). At 2,000 entries each keystroke's synchronous walk was the
+   * typing lag the §176 round left behind. */
+  const dq = useDeferredValue(query);
+  const rows = useMemo(() => filterAndRank(model, { view: "all" }, dq), [model, dq]);
 
   /* The eleven asks A6: the query rows' match info (the name accents +
    * the snippet lines / the neutral secret labels) — derived beside the
    * ranked rows over the SAME pool (the content-bearing index when the
    * scope allows it). The empty query keeps an empty map: the tree and
    * the ranked list render exactly as before. */
-  const matchMap = useMemo(() => matchInfoForRows(model, query, rows), [model, query, rows]);
+  const matchMap = useMemo(() => matchInfoForRows(model, dq, rows), [model, dq, rows]);
 
   /* The eleven asks A1: the set of ids that CAN expand (the desktop's
    * expandableIds) — derived from the same tree rows TreeList renders
@@ -512,13 +519,28 @@ export const LibraryHome = memo(function LibraryHome({
   );
 
   /* The library-UX round: the details' favorite star — the pinned flag
-   * through the same updateItem/updateGroup patches the editor uses. */
+   * through the same updateItem/updateGroup patches the editor uses.
+   *
+   * §178 P0-D (the v0.46.2 report: "Favorite/Unfavorite is still delayed
+   * and lagging"): the OPTIMISTIC FLIP. The verb is synchronous and cannot
+   * half-apply (a refusal throws), so the moment it returns OK the top
+   * detail row is patched LOCALLY — the star paints in the tap's own
+   * frame, before the model rebuild's refresh lands. The reRead heal that
+   * follows reconciles to the same value (idempotent); a refused write
+   * never patches, so the star stays honest. */
   const toggleFavorite = useCallback(
     (row: LibraryRow, next: boolean) => {
       try {
         dispatch(row.kind === "group" ? "updateGroup" : "updateItem", {
           id: row.id,
           patch: { pinned: next },
+        });
+        setDetailStack((stack) => {
+          if (stack.length === 0 || stack[stack.length - 1]!.row.id !== row.id) {
+            return stack;
+          }
+          const top = stack[stack.length - 1]!;
+          return [...stack.slice(0, -1), { ...top, row: { ...top.row, pinned: next } }];
         });
         onVaultMutation();
       } catch {
@@ -723,7 +745,7 @@ export const LibraryHome = memo(function LibraryHome({
               {/* The library-UX round: the tree's sort picker — visible
                *  while the tree is (an empty query), the same five modes
                *  the desktop's list header gained. */}
-              {query === "" ? (
+              {dq === "" ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.sortMenu.title}
@@ -742,7 +764,7 @@ export const LibraryHome = memo(function LibraryHome({
                *  pair flips with the tree; hidden when a query is live
                *  (the flat ranked list has no folders to collapse) or
                *  when nothing can expand (the desktop's gate). */}
-              {query === "" && expandableIds.size > 0 ? (
+              {dq === "" && expandableIds.size > 0 ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={allCollapsed ? t.collapseMenu.expandAll : t.collapseMenu.collapseAll}
@@ -819,7 +841,7 @@ export const LibraryHome = memo(function LibraryHome({
               </View>
             )}
           </View>
-        ) : query === "" ? (
+        ) : dq === "" ? (
           /* §118 (v0.15.0): the empty-query Library renders the TREE — the
            * folders, groups with their members, drag-and-drop moves, and
            * the nested-folder sheet; the §89 top-align + §100 list-interactive
@@ -885,13 +907,13 @@ export const LibraryHome = memo(function LibraryHome({
               />
             )}
             ListEmptyComponent={
-              query !== "" ? (
+              dq !== "" ? (
                 <View className="flex-1 items-center justify-center gap-1 py-12">
                   {/* The 2026-12-26 artist commission (IL-07): the searched
                       no-results gains the honest magnifier above the line. */}
                   <EmptyIllustration name="search" />
                   <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
-                    {t.strings.search.noResults(query)}
+                    {t.strings.search.noResults(dq)}
                   </Text>
                 </View>
               ) : (

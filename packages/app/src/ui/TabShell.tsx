@@ -33,7 +33,7 @@
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { startTransition, useCallback, useEffect, useState, type ReactNode } from "react";
 import { BackHandler, Keyboard, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppText";
@@ -273,10 +273,20 @@ export function TabShell({
   }, [editor]);
 
   /** The one refresh: re-read the model AND bump the version — the Library
-   *  follows shell-side mutations (its own refresh covers its own). */
+   *  follows shell-side mutations (its own refresh covers its own).
+   *
+   *  §178 P0-E (the v0.46.2 report: the tap still "lagged"): the refresh is
+   *  a TRANSITION. The model read moves into the setState updater, so the
+   *  build (a full toLibraryView walk) runs in the deferred render — the
+   *  tap's own frame paints the press feedback + the §178 optimistic flip
+   *  first, and the fresh model lands a frame later, imperceptibly. The
+   *  Library's vaultVersion effect (the reRead heal) rides the same
+   *  transition and reconciles to the same truth. */
   const refresh = useCallback(() => {
-    setModel(getModel());
-    setVaultVersion((v) => v + 1);
+    startTransition(() => {
+      setModel(() => getModel());
+      setVaultVersion((v) => v + 1);
+    });
   }, [getModel]);
 
   /* ── the editor's save (§86's lifecycle, relocated) ──────────────────── */

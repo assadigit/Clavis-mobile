@@ -504,6 +504,16 @@ export class Store {
    * its serialized state map on it.
    */
   version = 0;
+  /** §178 P0-A: the backups-listing cache. listBackups() size-probes
+   *  EVERY backup file through the port — and on the sealed port a read
+   *  is a full AES-GCM envelope open of a whole-vault copy, so an
+   *  uncached listing made every State() read (every dispatch response,
+   *  every model build) cost N full decrypts — the v0.46.2 device's
+   *  "still delayed and lagging" core, invisible on the mem port.
+   *  The store is the ONLY writer of backups/ (the vault folder is
+   *  app-private); every write/removal funnels through the four locked
+   *  sites that null this cache, so a cached entry can never be stale. */
+  private backupsListCache: BackupInfo[] | null = null;
 
   constructor(dir: string, appVersion: string, port: PersistPort) {
     this.dir = dir;
@@ -912,6 +922,10 @@ export class Store {
     // order (Go sorts map keys when marshaling); marshalIndentHTML below is
     // that behavior, unlike the vault's SetEscapeHTML(false) marshalJSON.
     const jsonBytes = encodeBytes(marshalIndentHTML(sortRecordKeys(index)));
+    /* §178 P0-A (conservative): an index write always rides a listing
+     * change (a backup write or a retention removal beside it) — null
+     * the cache from this side too, so no path can serve a stale list. */
+    this.backupsListCache = null;
     try {
       this.port.write(this.backupIndex(), jsonBytes);
     } catch (e) {
@@ -966,6 +980,8 @@ export class Store {
     } catch {
       return null; // backing up is best-effort
     }
+    /* §178 P0-A: a backup file landed — the listing cache is stale. */
+    this.backupsListCache = null;
     index[name] = kind;
     return this.applyRetentionLocked(index);
   }
@@ -1063,6 +1079,13 @@ export class Store {
    *  read — an acceptable cost that keeps the port at ARCH §4's six
    *  methods). */
   private listBackups(): BackupInfo[] {
+    /* §178 P0-A: serve the cached listing between backups-dir changes
+     * (the invalidation sites null the cache; the store is the only
+     * writer). The per-file size probe below is where the sealed port
+     * decrypts — it must run once per CHANGE, not once per read. */
+    if (this.backupsListCache !== null) {
+      return this.backupsListCache;
+    }
     let entries: string[];
     try {
       entries = this.port.listBackups(this.backupsDir());
@@ -1097,6 +1120,9 @@ export class Store {
       }
       out.push({ name, takenAt, sizeBytes: size });
     }
+    /* §178 P0-A: the computed listing caches — the next State() read
+     * (and the dispatch response's stateMap) serves from memory. */
+    this.backupsListCache = out;
     return out;
   }
 
@@ -2905,6 +2931,8 @@ export class Store {
         return `cannot erase the backup ${n}: ${errMsg(e)}`;
       }
     }
+    /* §178 P0-A: every backup file died — the cached listing with them. */
+    this.backupsListCache = null;
     return null;
   }
 
@@ -2914,6 +2942,10 @@ export class Store {
    */
   Reopen(): OkResult {
     this.version++; // the re-read can replace the whole snapshot
+    /* §178 P0-A: Reopen follows an EXTERNAL change to the vault folder —
+     * the backups listing can no longer be assumed (the cache dies with
+     * the rest of the on-disk assumptions). */
+    this.backupsListCache = null;
     let text: string;
     try {
       text = decodeBytes(this.port.read(this.dataFile()));

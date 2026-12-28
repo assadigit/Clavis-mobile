@@ -308,3 +308,49 @@ describe("§176 — the source wiring (the seams the device rides)", () => {
     }
   });
 });
+
+describe("§178 — the performance round II (the v0.46.2 device report)", () => {
+  const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
+
+  it("P0-C: the session's dispatch rides the LIGHT form (no embedded state per mutation)", async () => {
+    const outcome = await createNewVault(null);
+    if (!outcome.ok) {
+      throw new Error("open failed");
+    }
+    const r = outcome.session.dispatch("createItem", { input: { name: "light", value: "V", isSecret: false } });
+    expect(r.ok, "the extras answer exactly as before").toBe(true);
+    expect(Object.hasOwn(r, "state"), "no per-mutation full-envelope JSON round-trip").toBe(false);
+    outcome.session.dispose();
+  });
+
+  it("P0-C: the source seam — session.ts speaks DispatchLight", () => {
+    expect(src("./session.ts")).toContain("service.DispatchLight(action, JSON.stringify(payload))");
+  });
+
+  it("P0-E: the post-mutation refresh is a TRANSITION (the model build off the tap's frame)", () => {
+    const s = src("../ui/TabShell.tsx");
+    expect(s).toContain("startTransition(() => {");
+    expect(s).toContain("setModel(() => getModel());");
+  });
+
+  it("P0-D: the optimistic star flip patches the top detail row in the tap's own frame", () => {
+    const s = src("../ui/LibraryHome.tsx");
+    expect(s).toContain("§178 P0-D");
+    expect(s).toContain("{ ...top, row: { ...top.row, pinned: next } }");
+  });
+
+  it("P1-F: the search query is DEFERRED (the input echoes, the walk renders low-priority)", () => {
+    const s = src("../ui/LibraryHome.tsx");
+    expect(s).toContain("const dq = useDeferredValue(query);");
+    expect(s).toContain("filterAndRank(model, { view: \"all\" }, dq)");
+  });
+
+  it("P0-A: the store's backups-listing cache — the invalidation sites all speak", () => {
+    const s = readFileSync(join(__dirname, "../../../core/src/store/store.ts"), "utf8");
+    expect(s).toContain("private backupsListCache: BackupInfo[] | null = null;");
+    expect(s).toContain("this.backupsListCache = out;");
+    /* the four locked invalidation seats + the external-restore drop */
+    const drops = s.match(/this\.backupsListCache = null;/g) ?? [];
+    expect(drops.length, "backupLocked, writeBackupIndexLocked, eraseBackupsLocked, Reopen").toBe(4);
+  });
+});

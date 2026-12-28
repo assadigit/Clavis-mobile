@@ -349,7 +349,9 @@ describe("A6 — the render wiring (both surfaces)", () => {
     const model = src("libraryModel.ts");
     expect(model).toContain("rowMatchInfo(query, { entry, visibility: row.visibility, isSecret: row.isSecret })");
     const home = src("../ui/LibraryHome.tsx");
-    expect(home).toContain("matchInfoForRows(model, query, rows)");
+    /* §178 P1-F: the wiring rides the DEFERRED query (useDeferredValue —
+     * the intent unchanged, the seam re-aimed at dq). */
+    expect(home).toContain("matchInfoForRows(model, dq, rows)");
   });
 
   it("LibraryHome threads the map into the ranked rows", () => {
@@ -387,7 +389,9 @@ describe("A1 — the collapse-all trigger (the desktop's U3)", () => {
   });
 
   it("the visibility gate: hidden under a query, hidden when nothing can expand", () => {
-    expect(home).toContain('query === "" && expandableIds.size > 0');
+    /* §178 P1-F: the gate rides the deferred query (the same seam,
+     * re-aimed at dq). */
+    expect(home).toContain('dq === "" && expandableIds.size > 0');
   });
 
   it("the live-state a11y pair flips with the tree (the desktop's own words, en+fa)", () => {

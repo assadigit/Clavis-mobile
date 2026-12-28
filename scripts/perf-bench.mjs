@@ -230,3 +230,76 @@ for (const n of [2000]) {
     `${n} entries | 10 star taps: ${tTaps.toFixed(2)}ms of tap-block total (all 10) + ONE flush ${tFlush.toFixed(1)}ms — the 10 saves coalesced`,
   );
 }
+
+console.log("\n=== §178 F9: the backups listing — the backup-file READS per star tap (each read = one full AES-GCM envelope open on the device port) ===");
+{
+  /* a counting port: backup-file reads counted, the mem shape otherwise */
+  function countingPort() {
+    const files = new Map();
+    let reads = 0;
+    return {
+      port: {
+        read: (p) => { const b = files.get(p); if (!b) throw new Error("missing"); if (p.includes("/backups/")) reads++; return b; },
+        write: (p, bytes) => { files.set(p, bytes); },
+        rename: (from, to) => { files.set(to, files.get(from)); files.delete(from); },
+        remove: (p) => { files.delete(p); },
+        listBackups: (dir) => { const pre = `${dir}/`; return [...files.keys()].filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length)); },
+        tmpPath: (base) => `${base}.tmp-${Math.random().toString(36).slice(2)}`,
+      },
+      backupReads: () => reads,
+    };
+  }
+  for (const n of [2000]) {
+    const { port, backupReads } = countingPort();
+    const store = New("vault", "0.46.0", port);
+    if (!store.ok) throw new Error("open failed");
+    const service = new Service(store.store, { write: () => true, clear: () => {} });
+    for (let i = 0; i < n; i++) {
+      const r = service.Dispatch("createItem", JSON.stringify({ input: { name: `Item ${i}`, value: `FAKE-${i}`, isSecret: false } }));
+      if (r.ok !== true) throw new Error("seed failed");
+    }
+    /* land a realistic backups set: 1 daily (the first mutation of the day
+     * already took one) + 3 manuals — 4 files on disk */
+    for (let k = 0; k < 3; k++) store.store.BackupNow();
+    const listCount = backupReads();
+    console.log(`${n} entries, 4 backups on disk | the listing probe cost ${listCount} backup-file reads (each a full envelope open on the device)`);
+    const id = store.store.State().data.items[0].id;
+    const backupsOnDisk = store.store.State().backups.length;
+    /* An EVERYDAY tap (not the first of the day): no backup lands inside
+     * it. THE PRE-§178 WORLD: every State() re-probed the folder —
+     * nulling the cache before each read is exactly what the uncached
+     * listBackups did on every call. */
+    const before = backupReads();
+    store.store["backupsListCache"] = null;
+    service.DispatchLight("updateItem", JSON.stringify({ id, patch: { pinned: true } }));
+    store.store["backupsListCache"] = null;
+    service.GetState();
+    const pre = backupReads() - before;
+    console.log(`THE PRE-§178 TAP (every State re-probed): ${pre} backup-file reads (${backupsOnDisk} backups × the dispatch response's walk + the model read's walk)`);
+    /* THE §178 REGIME: the cached listing serves both walks. */
+    const warm = backupReads();
+    service.DispatchLight("updateItem", JSON.stringify({ id, patch: { pinned: false } }));
+    service.GetState();
+    const fixed = backupReads() - warm;
+    console.log(`THE §178 TAP (the cached listing): ${fixed} backup-file read (the save's own daily-index check — the tiny sealed index, NOT a vault copy; the listing walks read NOTHING)`);
+  }
+}
+
+console.log("\n=== §178 P0-C: the tap's dispatch — the full response vs the light form (2,000 entries) ===");
+{
+  const { store, service } = seed(2000);
+  const id = store.store.State().data.items[0].id;
+  const payload = JSON.stringify({ id, patch: { pinned: true } });
+  let t0 = process.hrtime.bigint();
+  for (let i = 0; i < 10; i++) {
+    service.Dispatch("updateItem", JSON.stringify({ id, patch: { pinned: i % 2 === 0 } }));
+  }
+  const fullMs = Number(process.hrtime.bigint() - t0) / 1e6 / 10;
+  t0 = process.hrtime.bigint();
+  for (let i = 0; i < 10; i++) {
+    service.DispatchLight("updateItem", JSON.stringify({ id, patch: { pinned: i % 2 === 0 } }));
+  }
+  const lightMs = Number(process.hrtime.bigint() - t0) / 1e6 / 10;
+  console.log(`the DEFAULT (Go-parity, state embedded): ${fullMs.toFixed(2)}ms per dispatch`);
+  console.log(`the LIGHT form (the app's seam, no state): ${lightMs.toFixed(2)}ms per dispatch → the per-tap full-envelope JSON round-trip dies`);
+}

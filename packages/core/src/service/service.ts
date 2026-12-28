@@ -497,9 +497,30 @@ export class Service {
   }
 
   /** GetState returns the full (redacted) snapshot for the app
-   *  (service.go:196). */
+   *  (service.go:196).
+   *
+   *  §178 P0-B: the redaction walk is memoized on (store version, os
+   *  transparency) — the same key stateMap already rides. Before this,
+   *  a dispatch response (stateMap → GetState) and the model build
+   *  (libraryView → GetState) each walked the whole vault per mutation;
+   *  now the pair costs one walk. The envelope object is shared read-only
+   *  across the two consumers (the app's toLibraryView never mutates;
+   *  stateMap's JSON round-trip copies). */
+  private getCacheKey = -1;
+  private getCacheOS = false;
+  private getCacheSnap: StateEnvelope | null = null;
+
   GetState(): StateEnvelope {
-    return redactState(this.store.State(), osTransparency());
+    const key = this.store.Version();
+    const osT = osTransparency();
+    if (this.getCacheSnap !== null && this.getCacheKey === key && this.getCacheOS === osT) {
+      return this.getCacheSnap;
+    }
+    const env = redactState(this.store.State(), osT);
+    this.getCacheKey = key;
+    this.getCacheOS = osT;
+    this.getCacheSnap = env;
+    return env;
   }
 
   /**
@@ -530,7 +551,29 @@ export class Service {
    * or non-object payload is "Invalid request body." (400); an unknown
    * action is "Unknown action: <action>" (400).
    */
+  /**
+   *  §178 P0-C: the LIGHT dispatch — the same parse, the same verbs, the
+   *  same response EXCEPT no embedded `state` snapshot. The production app
+   *  never reads r["state"] (verified across every dispatch site; the
+   *  extras — ok/copied/lineCount/… — carry everything it reads), so the
+   *  per-mutation full-envelope JSON round-trip was pure tap-block. The
+   *  DEFAULT Dispatch keeps the exact Go-parity contract (state in every
+   *  response) for every existing caller and test. Single-threaded and
+   *  non-reentrant by construction (no verb dispatches). */
+  private light = false;
+
   Dispatch(action: string, payloadJSON: string): Record<string, unknown> {
+    this.light = false;
+    return this.parseAndDispatch(action, payloadJSON);
+  }
+
+  /** The light form — the app session's dispatch seam. */
+  DispatchLight(action: string, payloadJSON: string): Record<string, unknown> {
+    this.light = true;
+    return this.parseAndDispatch(action, payloadJSON);
+  }
+
+  private parseAndDispatch(action: string, payloadJSON: string): Record<string, unknown> {
     let payload: Record<string, unknown> | undefined;
     if (trimSpace(payloadJSON) !== "") {
       let parsed: unknown;
@@ -554,13 +597,16 @@ export class Service {
   }
 
   /** done (service.go:250): success envelope = ok + extras + the memoized
-   *  redacted state. Go's nil-map range over `extras` is the null check. */
+   *  redacted state. Go's nil-map range over `extras` is the null check.
+   *  §178 P0-C: the light form skips the state embed (DispatchLight). */
   private done(extras: Record<string, unknown> | null): Record<string, unknown> {
     const out: Record<string, unknown> = { ok: true };
     if (extras !== null) {
       Object.assign(out, extras);
     }
-    out["state"] = this.stateMap();
+    if (!this.light) {
+      out["state"] = this.stateMap();
+    }
     return out;
   }
 

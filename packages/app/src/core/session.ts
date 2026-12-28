@@ -454,8 +454,11 @@ function openStoreWith(port: SealedPersistPort, vaultId: string, vaultName: stri
         searchRedact = next;
         void saveSearchRedact(next);
       },
+      /* §178 P0-C: the LIGHT dispatch — the app never reads the response's
+       * embedded state (only the extras), so the per-mutation full-envelope
+       * JSON round-trip rides only the Go-parity default (the tests). */
       dispatch: (action: string, payload: Record<string, unknown>) =>
-        service.Dispatch(action, JSON.stringify(payload)),
+        service.DispatchLight(action, JSON.stringify(payload)),
       dispose: () => {
         /* §176 P0-1: the durability exit — everything the queue still owes
          * the disk lands BEFORE the key zeroes (a pending seal cannot run
