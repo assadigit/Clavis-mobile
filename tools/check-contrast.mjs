@@ -299,7 +299,7 @@ async function main() {
         pad(ratioStr, 8) +
         pad("decor", 6) +
         (r.ok
-          ? `OK (§192 whisper${r.raisedRatio >= 1.05 ? `, under raised ${r.raisedRatio.toFixed(2)}:1` : " band (light's raised is a whisper step)"}`)
+          ? `OK (§192 whisper${r.raisedRatio >= 1.05 ? `, under raised ${r.raisedRatio.toFixed(2)}:1` : " band (light's raised is a whisper step)"})`
           : `FAIL (§192: must be in [1.05, 1.25]:1${r.raisedRatio >= 1.05 ? ` and under the raised tier ${r.raisedRatio.toFixed(2)}:1` : ""})`),
       );
       continue;

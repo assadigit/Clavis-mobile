@@ -61,7 +61,7 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
     expect(tokens.dark.colorSuccessText).toBe("#4CC98D");
   });
 
-  it("the AA gate grew to 67 rows (30 → 34 §137 M3 → 59 M1 → 63 M2 → 65 M4 → 67 UX16 A6, never weakened)", () => {
+  it("the AA gate grew to 69 rows (30 → 34 §137 M3 → 59 M1 → 63 M2 → 65 M4 → 67 UX16 A6 → 69 §178 U2, never weakened)", () => {
     const tool = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
     const pairCount = (tool.match(/\{ theme: "(light|dark)",/g) ?? []).length;
     /* UX16 A6 (§171, the §138 re-aim BY NAME): the DetailShell header
@@ -69,13 +69,17 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
      * canvas-tier hairline pair (dividerCanvas on backdropBase, 1.10:1
      * light / 1.13:1 dark — the whisper band, under the raised tier).
      * The AA count itself is UNCHANGED at 62: the two new rows are
-     * hairline:true (reported, never AA-counted). */
-    expect(pairCount, "rows only grow — 34 → 59 → 63 → 65 → 67, never weakened").toBe(67);
+     * hairline:true (reported, never AA-counted).
+     * §178 U2 (the §138 re-aim): the highlighter's amber well gains its
+     * two rows — text on highlightBg, 13.57:1 light / 12.91:1 dark (AA
+     * both, the run's content ink over the soft amber). */
+    expect(pairCount, "rows only grow — 34 → 59 → 63 → 65 → 67 → 69, never weakened").toBe(69);
     // M4 (the VLM round's gate gap): the pastel-danger fill seats gain
     // their pair — dangerText on dangerSoftBg, measured 6.9:1 light /
     // 4.6:1 dark (AA both; the §138 re-aim: 63 → 65 BY NAME, with the
     // rationale in the test).
     expect(tool).toContain('fg: "colorDangerText", bg: "dangerSoftBg"');
+    expect(tool).toContain('fg: "text",            bg: "highlightBg"');
     expect(tool).toContain('fg: "switchKnob",        bg: "switchOn"');
     expect(tool).toContain('fg: "switchKnob",        bg: "switchSecret"');
     // The non-text pairs ride the 3:1 large-text threshold (WCAG 1.4.11).
@@ -120,7 +124,7 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
   });
 });
 
-/* ── 2. runCopyText — the app half of the copyText verb ─────────────────── */
+/* ── 2. runCopyText — the app half of the copyText verb ───────────────── */
 
 describe("§137 M3 — runCopyText (the app half)", () => {
   const okDispatch: DispatchFn = (_action: string, payload: Record<string, unknown>) =>
@@ -150,7 +154,7 @@ describe("§137 M3 — runCopyText (the app half)", () => {
   });
 });
 
-/* ── 3. the per-field + heading copy wiring (§114 source scans) ─────────── */
+/* ── 3. the per-field + heading copy wiring (§114 source scans) ───────── */
 
 describe("§137 M3 — the copy affordances' wiring scans", () => {
   const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
@@ -175,16 +179,16 @@ describe("§137 M3 — the copy affordances' wiring scans", () => {
     expect(detail).toContain("t.detail.copyNameAria(row.name)");
     expect(detail).toContain("runCopyText(dispatch, row.name, false)");
     // nameAction renders AFTER the title, before the star.
-    const header = detail.slice(detail.indexOf("accessibilityRole=\"header\""), detail.indexOf("{favoriteAction}"));
+    const header = detail.slice(detail.indexOf('accessibilityRole="header"'), detail.indexOf("{favoriteAction}"));
     expect(header).toContain("{title}");
     expect(header.endsWith("{nameAction}\n        ") || header.includes("nameAction")).toBe(true);
   });
 
   it("the editor rows: the DRAFT value copies, empty refuses (disabled), the beat is the CompactCopyButton", () => {
     const sheet = src("../ui/EditorSheet.tsx");
-    expect(sheet).toContain("runCopyText(dispatch, fields[i]?.value ?? \"\", isSecret)");
+    expect(sheet).toContain('runCopyText(dispatch, fields[i]?.value ?? "", isSecret)');
     expect(sheet).toContain('disabled={f.value === ""}');
-    expect(sheet).toContain("t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)");
+    expect(sheet).toContain('t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)');
   });
 
   it("the CompactCopyButton: the ✓ beat, the a11y label flip, the empty-payload honesty", () => {
@@ -197,7 +201,7 @@ describe("§137 M3 — the copy affordances' wiring scans", () => {
 
   it("the copyText verb rides the service dispatch (the twin's call shape)", () => {
     const service = readFileSync(join(__dirname, "../../../../packages/core/src/service/service.ts"), "utf8");
-    expect(service).toContain('case "copyText"');
+    expect(service).toContain('case "copyText":');
     expect(service).toContain('return Fail("There is nothing to copy.", 400);');
     expect(service).toContain("this.writeToClipboard(text, secret)");
   });
