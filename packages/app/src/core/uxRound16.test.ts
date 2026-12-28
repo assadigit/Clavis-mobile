@@ -746,16 +746,21 @@ describe("UX16 A10 — the toolbar's real glyphs + the designed rows (§174 re-a
       ["italic", "IcItalic"],
       ["underline", "IcUnderline"],
       ["strikethrough", "IcStrikethrough"],
+      ["highlighter", "IcHighlighter"],
       ["bulleted list", "IcList"],
       ["numbered list", "IcListOrdered"],
       ["align left", "IcAlignLeft"],
       ["align center", "IcAlignCenter"],
       ["align right", "IcAlignRight"],
-      ["clear formatting", "IcX"],
+      ["clear formatting", "IcEraser"],
     ];
     for (const [name, mark] of seats) {
       expect(rich, `${name}'s glyph seat`).toContain(`Icon={${mark}}`);
     }
+    /* §178 U2 (the §138 re-aim): the clear-formatting control's glyph is
+     * the Eraser (the trailing ✕ read as "close" — the owner's report);
+     * the label stays the richDoc word. */
+    expect(rich).not.toContain(`Icon={IcX} onPress={clearFormatting}`);
     /* the dead text-glyph shapes: no glyph= props, no align-dot boxes */
     expect(rich).not.toContain("glyph=");
     expect(rich).not.toContain('glyph="•"');
@@ -764,11 +769,16 @@ describe("UX16 A10 — the toolbar's real glyphs + the designed rows (§174 re-a
     expect(rich).not.toContain("w-8 text-center");
   });
 
-  it("§174 re-aim: TWO designed rows of five, each FILLING the full lane (flex-1 boxes, 48dp tall, no hitSlop — the box itself is the floor)", () => {
+  it("§174 re-aim (§178 U2+U3): the designed rows FILL the full lane (flex-1 boxes, 48dp tall, no hitSlop — the box itself is the floor)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
-    /* two full-width rows: the inline styles, then the block structures */
+    /* §178 U2: the two constant rows regroup — the FIVE run flags
+     * (b/i/u/s/h highlighter), then the block structures (the lists, the
+     * collapsed align control, the Eraser). §178 U3: the align stack's
+     * own conditional row joins the family when open — the constant count
+     * stays 2, the third row is the disclosure's (the §138 re-aim: the
+     * row shape is the family's, never a wrap). */
     expect(rich).toContain('className="flex-row gap-1"');
-    expect(rich.match(/className="flex-row gap-1"/g)?.length).toBe(2);
+    expect((rich.match(/className="flex-row gap-1"/g) ?? []).length).toBe(3);
     expect(rich).toContain(
       "className={`min-h-12 flex-1 items-center justify-center rounded-lg border active:opacity-80",
     );

@@ -2,7 +2,8 @@
  * UX Round 16 A4/A5 (§171) — the read-only rich blocks view: the styled
  * rendering the RichDocEditor composer paints for IDLE blocks, extracted
  * so the detail cards can render rich content (item values from A5,
- * document bodies from A4) in the same voice — b/i/u/s runs, the list
+ * document bodies from A4) in the same voice — b/i/u/s/h runs (§178 U2:
+ * h is the highlighter's amber well), the list
  * prefixes, the align classes. Non-interactive: the composer's focused
  * TextInput, caret, and toolbar stay in RichDocEditor; this is the read
  * surface only.
@@ -20,13 +21,16 @@ const ALIGN_CLASS: Record<RichBlock["align"], string> = {
   right: "text-right",
 };
 
-/** The per-run inline classes (the composer's own mapping). */
-function runClasses(f: { b: boolean; i: boolean; u: boolean; s: boolean }): string {
+/** The per-run inline classes (the composer's own mapping — §178 U2: the
+ *  highlighter's run rides the soft amber well here too, so the detail
+ *  cards render the marked words the same amber). */
+function runClasses(f: { b: boolean; i: boolean; u: boolean; s: boolean; h: boolean }): string {
   const c = [];
   if (f.b) c.push("font-bold");
   if (f.i) c.push("italic");
   if (f.u) c.push("underline");
   if (f.s) c.push("line-through");
+  if (f.h) c.push("bg-highlight dark:bg-highlight-night");
   return c.join(" ");
 }
 

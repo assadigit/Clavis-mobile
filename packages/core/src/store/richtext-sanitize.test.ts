@@ -197,3 +197,26 @@ describe("the sentinel reuse (./richdoc, never duplicated)", () => {
     expect(isRichDoc(`intro\n${RichSentinel}\nrest`)).toBe(false);
   });
 });
+
+describe("§178 U2 — the mark keeplist (the highlighter's serialization)", () => {
+  it("keeps <mark> byte-exact (the phone's own round-trip)", () => {
+    expect(sanitizeRichHtml("<div><mark>lit</mark> plain</div>")).toBe("<div><mark>lit</mark> plain</div>");
+    expect(sanitizeRichHtml("<mark>a</mark>")).toBe("<mark>a</mark>");
+    expect(sanitizeRichHtml("<div><b><mark>x</mark></b></div>")).toBe("<div><b><mark>x</mark></b></div>");
+    expect(sanitizeRichHtml("<ul><li><mark>one</mark></li></ul>")).toBe("<ul><li><mark>one</mark></li></ul>");
+  });
+
+  it("strips mark's attributes (mark renders bare, like the other inline tags)", () => {
+    expect(sanitizeRichHtml('<mark class="x">a</mark>')).toBe("<mark>a</mark>");
+    expect(sanitizeRichHtml('<mark style="background: yellow">a</mark>')).toBe("<mark>a</mark>");
+  });
+
+  it("unwraps unknown tags around a mark; drops scripts with their content as ever", () => {
+    expect(sanitizeRichHtml("<div><mark>keep</mark><h1>drop</h1></div>")).toBe("<div><mark>keep</mark>drop</div>");
+    expect(sanitizeRichHtml("<div><script>bad()</script><mark>safe</mark></div>")).toBe("<div><mark>safe</mark></div>");
+  });
+
+  it("richHasFormatting counts a mark (a highlight IS formatting)", () => {
+    expect(richHasFormatting("<div><mark>lit</mark></div>")).toBe(true);
+  });
+});

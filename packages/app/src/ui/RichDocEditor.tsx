@@ -12,9 +12,10 @@
  * TextInput, so the focused block edits as plain text (its align and list
  * prefix still render — they are block-level) and every other block
  * renders as a styled View: b → font-bold, i → italic, u → underline,
- * s → line-through, align → textAlign, lists → bullet/number prefixes.
- * The bytes and the toolbar's pressed states are always the truth; the
- * line under the caret temporarily shows unstyled.
+ * s → line-through, h → the soft amber well (§178 U2), align →
+ * textAlign, lists → bullet/number prefixes. The bytes and the
+ * toolbar's pressed states are always the truth; the line under the
+ * caret temporarily shows unstyled.
  *
  * Blocks (the desktop's div semantics): Enter in the change stream splits
  * the block at the newline; backspace at position 0 merges into the
@@ -35,6 +36,8 @@ import {
   IcAlignLeft,
   IcAlignRight,
   IcBold,
+  IcEraser,
+  IcHighlighter,
   IcItalic,
   IcList,
   IcListOrdered,
@@ -47,9 +50,9 @@ import { escapeHtml } from "@clavis/core/src/store/richtext-sanitize";
 
 /* ─── the block model (the sanitizer's vocabulary, structured) ───────────── */
 
-/** The four inline flags the desktop toolbar writes (strong/em/strike
- *  normalize onto b/i/s, as the sanitizer's keeplist implies). */
-export type RunFlags = { b: boolean; i: boolean; u: boolean; s: boolean };
+/** The five inline flags the toolbar writes (strong/em/strike normalize
+ *  onto b/i/s; §178 U2 adds h — the highlighter, serialized as <mark>). */
+export type RunFlags = { b: boolean; i: boolean; u: boolean; s: boolean; h: boolean };
 
 /** One styled text run — the model between two tag boundaries. */
 export type Run = { text: string; flags: RunFlags };
@@ -69,7 +72,7 @@ export type RichBlock = {
   align: BlockAlign;
 };
 
-const NO_FLAGS: RunFlags = { b: false, i: false, u: false, s: false };
+const NO_FLAGS: RunFlags = { b: false, i: false, u: false, s: false, h: false };
 
 let blockSeq = 1;
 const freshId = (): number => blockSeq++;
@@ -77,7 +80,7 @@ const freshId = (): number => blockSeq++;
 const makeEmptyBlock = (): RichBlock => ({ id: freshId(), runs: [], list: "none", align: "left" });
 
 const sameFlags = (a: RunFlags, b: RunFlags): boolean =>
-  a.b === b.b && a.i === b.i && a.u === b.u && a.s === b.s;
+  a.b === b.b && a.i === b.i && a.u === b.u && a.s === b.s && a.h === b.h;
 
 /** Collapse adjacent same-flag runs and drop empties (the canonical form). */
 function mergeRuns(runs: Run[]): Run[] {
@@ -217,6 +220,7 @@ export function parseRichBlocks(html: string): RichBlock[] {
     i: inline.includes("i") || inline.includes("em"),
     u: inline.includes("u"),
     s: inline.includes("s") || inline.includes("strike"),
+    h: inline.includes("mark"),
   });
   const openBlock = (list: ListKind, align: BlockAlign): void => {
     cur = { id: freshId(), runs: [], list, align };
@@ -286,6 +290,7 @@ export function parseRichBlocks(html: string): RichBlock[] {
       case "em":
       case "u":
       case "s":
+      case "mark":
       case "strike": {
         if (tok.selfClose) break;
         const norm = tok.name === "strong" ? "b" : tok.name === "em" ? "i" : tok.name === "strike" ? "s" : tok.name;
@@ -311,6 +316,7 @@ function runsToHtml(runs: Run[]): string {
       if (k > 0) piece += "<br>";
       piece += escapeHtml(parts[k]);
     }
+    if (r.flags.h) piece = `<mark>${piece}</mark>`;
     if (r.flags.b) piece = `<b>${piece}</b>`;
     if (r.flags.i) piece = `<i>${piece}</i>`;
     if (r.flags.u) piece = `<u>${piece}</u>`;
@@ -370,13 +376,16 @@ const ALIGN_CLASS: Record<BlockAlign, string> = {
   right: "text-right",
 };
 
-/** The per-run inline classes (the styled-View half of the display). */
+/** The per-run inline classes (the styled-View half of the display) —
+ *  §178 U2: the highlighter's run rides the soft amber well (the h flag's
+ *  class-only seat; the focused block's TextInput still edits plain). */
 function runClasses(f: RunFlags): string {
   const c = [];
   if (f.b) c.push("font-bold");
   if (f.i) c.push("italic");
   if (f.u) c.push("underline");
   if (f.s) c.push("line-through");
+  if (f.h) c.push("bg-highlight dark:bg-highlight-night");
   return c.join(" ");
 }
 
@@ -445,6 +454,11 @@ export function RichDocEditor({
   });
   const [caret, setCaret] = useState<Caret | null>(null);
   const [activeFlags, setActiveFlags] = useState<RunFlags>(NO_FLAGS);
+  /* §178 U3: the align stack's disclosure state — the trio collapses into
+   * ONE button (the current align's glyph) opening an inline row of the
+   * three full-size aligns (3 cells → 1; the stack's own row rides the
+   * ToolButton family's 48dp boxes, the D28 floor kept by the box). */
+  const [alignStackOpen, setAlignStackOpen] = useState(false);
   /* The focus/selection request for a block being mounted or re-seated:
    * autoFocus + the controlled selection land the caret, then the first
    * onSelectionChange releases control back to the keyboard. */
@@ -507,6 +521,7 @@ export function RichDocEditor({
       i: touched.length > 0 && touched.every((r) => r.flags.i),
       u: touched.length > 0 && touched.every((r) => r.flags.u),
       s: touched.length > 0 && touched.every((r) => r.flags.s),
+      h: touched.length > 0 && touched.every((r) => r.flags.h),
     };
   };
 
@@ -622,6 +637,17 @@ export function RichDocEditor({
     emit(next);
   };
 
+  /* §178 U3: the collapsed align control — the glyph is the focused
+   *  block's CURRENT align (the button reads state), the press opens the
+   *  stack; picking one applies it and folds the stack closed. */
+  const currentAlign: BlockAlign = focusBlock?.align ?? "left";
+  const CurrentAlignIcon =
+    currentAlign === "center" ? IcAlignCenter : currentAlign === "right" ? IcAlignRight : IcAlignLeft;
+  const pickAlign = (align: BlockAlign): void => {
+    setAlign(align);
+    setAlignStackOpen(false);
+  };
+
   /** Clear formatting strips the focused block's run flags + align (the
    *  frozen design; the list kind stays — the desktop's removeFormat
    *  leaves lists alone too). */
@@ -672,12 +698,16 @@ export function RichDocEditor({
        * Android's ReactAccessibilityDelegate whitelist (the crash class
        * the v0.3.0 device report diagnosed) — the container keeps its
        * accessibilityLabel and drops the role, the LibraryHome precedent.
-       * UX Round 16 A10: the ten real-glyph controls.
-       * §174 (the report's ask 4): TWO designed rows of five — the inline
-       * styles (bold/italic/underline/strikethrough/clear), then the
-       * block structures (the lists and the three aligns) — each row
-       * FILLS the full content lane (flex-1 boxes, 48dp tall, the h-5
-       * glyphs; nothing wraps, every control a finger-sized target). */}
+       * UX Round 16 A10: the real-glyph controls.
+       * §174 (the report's ask 4): TWO designed full-width rows, each
+       * FILLING the full content lane (flex-1 boxes, 48dp tall, the h-5
+       * glyphs; nothing wraps, every control a finger-sized target).
+       * §178 U2 (the report's ✕ + highlighter): row one is the FIVE run
+       * flags (bold/italic/underline/strikethrough/highlighter); row two
+       * is the block structures (the lists, the three aligns, and the
+       * clear-formatting Eraser — the trailing ✕ glyph read as "close";
+       * the label stays the richDoc word, the glyph now says what it
+       * does). */}
       <View className="gap-2">
         <View
           accessibilityLabel={t.richDoc.toolbarAria}
@@ -687,17 +717,29 @@ export function RichDocEditor({
           <ToolButton label={t.richDoc.italic} Icon={IcItalic} pressedState={pressed.i} onPress={() => toggleFlag("i")} />
           <ToolButton label={t.richDoc.underline} Icon={IcUnderline} pressedState={pressed.u} onPress={() => toggleFlag("u")} />
           <ToolButton label={t.richDoc.strikethrough} Icon={IcStrikethrough} pressedState={pressed.s} onPress={() => toggleFlag("s")} />
-          <ToolButton label={t.richDoc.clearFormatting} Icon={IcX} onPress={clearFormatting} />
+          <ToolButton label={t.richDoc.highlighter} Icon={IcHighlighter} pressedState={pressed.h} onPress={() => toggleFlag("h")} />
         </View>
         <View className="flex-row gap-1">
           <ToolButton label={t.richDoc.bulletedList} Icon={IcList} pressedState={focusBlock?.list === "ul"} onPress={() => setList("ul")} />
           <ToolButton label={t.richDoc.numberedList} Icon={IcListOrdered} pressedState={focusBlock?.list === "ol"} onPress={() => setList("ol")} />
-          {/* The three aligns: their own marks — the three lines seated
-              left/center/right, the glyphs the dots always gestured at. */}
-          <ToolButton label={t.richDoc.alignLeft} Icon={IcAlignLeft} pressedState={focusBlock === null ? undefined : focusBlock.align === "left"} onPress={() => setAlign("left")} />
-          <ToolButton label={t.richDoc.alignCenter} Icon={IcAlignCenter} pressedState={focusBlock === null ? undefined : focusBlock.align === "center"} onPress={() => setAlign("center")} />
-          <ToolButton label={t.richDoc.alignRight} Icon={IcAlignRight} pressedState={focusBlock === null ? undefined : focusBlock.align === "right"} onPress={() => setAlign("right")} />
+          {/* §178 U3: the align trio collapses into ONE button (the current
+              align's glyph) opening the inline stack of the three
+              full-size aligns — 3 cells → 1, the toolbar keeps breathing
+              room for the highlighter's row without wrapping. */}
+          <ToolButton label={t.richDoc.alignGroup} Icon={CurrentAlignIcon} pressedState={alignStackOpen} onPress={() => setAlignStackOpen((v) => !v)} />
+          <ToolButton label={t.richDoc.clearFormatting} Icon={IcEraser} onPress={clearFormatting} />
         </View>
+        {/* §178 U3: the stack — the three full-size aligns at the D28 44dp
+            floors (the ToolButton family's own 48dp boxes), a pick applies
+            + folds; the glyph on the collapsed button reads the block's
+            live align. */}
+        {alignStackOpen ? (
+          <View className="flex-row gap-1">
+            <ToolButton label={t.richDoc.alignLeft} Icon={IcAlignLeft} pressedState={focusBlock === null ? undefined : focusBlock.align === "left"} onPress={() => pickAlign("left")} />
+            <ToolButton label={t.richDoc.alignCenter} Icon={IcAlignCenter} pressedState={focusBlock === null ? undefined : focusBlock.align === "center"} onPress={() => pickAlign("center")} />
+            <ToolButton label={t.richDoc.alignRight} Icon={IcAlignRight} pressedState={focusBlock === null ? undefined : focusBlock.align === "right"} onPress={() => pickAlign("right")} />
+          </View>
+        ) : null}
       </View>
 
       {/* the document: one row per block — a styled View when idle, the

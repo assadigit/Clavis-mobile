@@ -64,3 +64,108 @@ describe("§178 U1 — the rich-text B/I/U selection-collapse fix", () => {
     );
   });
 });
+
+describe("§178 U2 — the Eraser + the highlighter (the run flag h)", () => {
+  it("the run model carries the h flag end-to-end (flags + parse + serialize + render)", () => {
+    const rich = src("packages/app/src/ui/RichDocEditor.tsx");
+    expect(rich).toContain("export type RunFlags = { b: boolean; i: boolean; u: boolean; s: boolean; h: boolean };");
+    expect(rich).toContain("h: inline.includes(\"mark\"),");
+    expect(rich).toContain("case \"mark\":");
+    expect(rich).toContain("if (r.flags.h) piece = `<mark>${piece}</mark>`;");
+    expect(rich).toContain('if (f.h) c.push("bg-highlight dark:bg-highlight-night");');
+    expect(rich).toContain("h: touched.length > 0 && touched.every((r) => r.flags.h),");
+  });
+
+  it("the read-side renderer paints the same amber well (RichBlocksView)", () => {
+    const view = src("packages/app/src/ui/RichBlocksView.tsx");
+    expect(view).toContain('if (f.h) c.push("bg-highlight dark:bg-highlight-night");');
+  });
+
+  it("the trailing ✕ is gone — Clear formatting draws the Eraser, its a11y label stays", () => {
+    const rich = src("packages/app/src/ui/RichDocEditor.tsx");
+    expect(rich).toContain(
+      '<ToolButton label={t.richDoc.clearFormatting} Icon={IcEraser} onPress={clearFormatting} />',
+    );
+    expect(rich).not.toContain('<ToolButton label={t.richDoc.clearFormatting} Icon={IcX} onPress={clearFormatting} />');
+  });
+
+  it("the highlighter control rides the run-flags row with its own pressed state", () => {
+    const rich = src("packages/app/src/ui/RichDocEditor.tsx");
+    expect(rich).toContain(
+      '<ToolButton label={t.richDoc.highlighter} Icon={IcHighlighter} pressedState={pressed.h} onPress={() => toggleFlag("h")} />',
+    );
+  });
+
+  it("the marks live in icons.tsx through the one withClasses bridge", () => {
+    const icons = src("packages/app/src/ui/icons.tsx");
+    expect(icons).toContain('import Eraser from "lucide-react-native/dist/esm/icons/eraser";');
+    expect(icons).toContain('import Highlighter from "lucide-react-native/dist/esm/icons/highlighter";');
+    expect(icons).toContain("export const IcEraser = withClasses(Eraser);");
+    expect(icons).toContain("export const IcHighlighter = withClasses(Highlighter);");
+  });
+
+  it("the amber well is a token pair with slots + contrast rows (never a hex literal)", () => {
+    const tokens = src("packages/tokens/src/tokens.ts");
+    expect(tokens.match(/highlightBg: "#F9E9C0"/)).not.toBeNull();
+    expect(tokens.match(/highlightBg: "#332B18"/)).not.toBeNull();
+    const cfg = src("packages/app/tailwind.config.ts");
+    expect(cfg).toContain('highlight: "light.highlightBg"');
+    expect(cfg).toContain('"highlight-night": "dark.highlightBg"');
+    const mirror = src("harness/tailwind.config.cjs");
+    expect(mirror).toContain('highlight: "#F9E9C0"');
+    expect(mirror).toContain('"highlight-night": "#332B18"');
+    const tool = src("tools/check-contrast.mjs");
+    expect(tool).toContain('fg: "text",            bg: "highlightBg"');
+  });
+
+  it("the sanitizer's keeplist carries mark (the phone's vocabulary extension; the sanitize suite owns the round-trip)", () => {
+    const sanitize = src("packages/core/src/store/richtext-sanitize.ts");
+    expect(sanitize).toContain('"div", "p", "br", "b", "strong", "i", "em", "u", "s", "strike", "ul", "ol", "li", "span", "mark"');
+  });
+
+  it("the label speaks both languages (the Widen mirror is the compile gate)", () => {
+    const en = src("packages/app/src/strings.ts");
+    expect(en).toContain('highlighter: "Highlight",');
+    const fa = src("packages/app/src/strings-fa.ts");
+    expect(fa).toContain('highlighter: "هایلایت",');
+  });
+});
+
+describe("§178 U3 — the align stack (the trio collapses into one button)", () => {
+  it("the collapsed button reads the focused block's CURRENT align glyph and opens the stack", () => {
+    const rich = src("packages/app/src/ui/RichDocEditor.tsx");
+    expect(rich).toContain("const [alignStackOpen, setAlignStackOpen] = useState(false);");
+    expect(rich).toContain(
+      "const currentAlign: BlockAlign = focusBlock?.align ?? \"left\";",
+    );
+    expect(rich).toContain(
+      'const CurrentAlignIcon =\n    currentAlign === "center" ? IcAlignCenter : currentAlign === "right" ? IcAlignRight : IcAlignLeft;',
+    );
+    expect(rich).toContain(
+      '<ToolButton label={t.richDoc.alignGroup} Icon={CurrentAlignIcon} pressedState={alignStackOpen} onPress={() => setAlignStackOpen((v) => !v)} />',
+    );
+  });
+
+  it("the stack renders the three FULL-SIZE aligns; a pick applies + folds", () => {
+    const rich = src("packages/app/src/ui/RichDocEditor.tsx");
+    expect(rich).toContain("{alignStackOpen ? (");
+    expect(rich).toContain("const pickAlign = (align: BlockAlign): void => {");
+    expect(rich).toContain("setAlignStackOpen(false);");
+    expect((rich.match(/pickAlign\(/g) ?? []).length).toBe(3);
+    /* the stack's buttons are the family's own boxes — the D28 44dp floor
+     * is the box itself (the §174 shape, unchanged). */
+    expect((rich.match(/alignStackOpen \? \(\n          <View className="flex-row gap-1">/g) ?? []).length).toBe(1);
+  });
+
+  it("the old three-seat align row is gone (3 cells → 1)", () => {
+    const rich = src("packages/app/src/ui/RichDocEditor.tsx");
+    expect((rich.match(/onPress={() => setAlign\(/g) ?? []).length).toBe(0);
+  });
+
+  it("the group label speaks both languages", () => {
+    const en = src("packages/app/src/strings.ts");
+    expect(en).toContain('alignGroup: "Alignment",');
+    const fa = src("packages/app/src/strings-fa.ts");
+    expect(fa).toContain('alignGroup: "تراز",');
+  });
+});

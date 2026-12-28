@@ -916,12 +916,16 @@ export const richDoc = {
   alignLeft: "Align left",
   alignCenter: "Align center",
   alignRight: "Align right",
+  /* §178 U3: the collapsed align control — the single button opening the stack. */
+  alignGroup: "Alignment",
   clearFormatting: "Clear formatting",
   toolbarAria: "Text formatting",
   bold: "Bold",
   italic: "Italic",
   underline: "Underline",
   strikethrough: "Strikethrough",
+  /* §178 U2: the highlighter run flag's control. */
+  highlighter: "Highlight",
   bulletedList: "Bulleted list",
   numberedList: "Numbered list",
   undo: "Undo",

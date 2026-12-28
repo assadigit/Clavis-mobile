@@ -710,12 +710,16 @@ export const faRichDoc: Widen<typeof richDoc> = {
   alignLeft: "تراز به چپ",
   alignCenter: "تراز به وسط",
   alignRight: "تراز به راست",
+  /* §178 U3: the collapsed align control — the single button opening the stack. */
+  alignGroup: "تراز",
   clearFormatting: "پاک‌کردن قالب‌بندی",
   toolbarAria: "قالب‌بندی متن",
   bold: "درشت",
   italic: "مورب",
   underline: "زیرخط",
   strikethrough: "خط‌خورده",
+  /* §178 U2: the highlighter run flag's control. */
+  highlighter: "هایلایت",
   bulletedList: "فهرست نقطه‌ای",
   numberedList: "فهرست شماره‌دار",
   undo: "واگرد",
