@@ -55,7 +55,7 @@ export const tokens = {
   /* ---- scales — Bitwarden brand + neutral + status (:root) ---- */
   palette: {
     brand50: "#EEF6FF",
-    brand100: "#DBE5F6", // BW primary-100 — selected rows, tinted fills
+    brand100: "##DBE5F6", // BW primary-100 — selected rows, tinted fills
     brand300: "#79A1E9",
     brand600: "#175DDC", // BW brand blue — the signature color
     brand700: "#1A41AC", // BW primary-700 — hover / pressed
@@ -395,11 +395,11 @@ export const tokens = {
   /* ---- Motion — durations are ms. Respect the OS reduced-motion setting:
      the app maps both to 0 when it is on (SPEC §7), as the desktop's
      @media (prefers-reduced-motion) block does. popup-in must never delay
-     the Quick sheet. ease = the cubic-bezier(0.2, 0, 1) control points
+     the Quick sheet. ease = the cubic-bezier(0.2, 0, 0, 1) control points
      (Easing.bezier(...motion.ease)). ---- */
   motion: {
     popupIn: 100,
     toast: 150,
-    ease: [0.2, 0, 1],
+    ease: [0.2, 0, 0, 1],
   },
 } as const;
