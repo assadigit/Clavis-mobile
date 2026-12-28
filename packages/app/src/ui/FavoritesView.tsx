@@ -14,7 +14,7 @@
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
@@ -34,7 +34,11 @@ const COPIED_FEEDBACK_MS = 1400;
 /** §5.7 → UX Round 15 (§157, the desktop j.png delete rule): the Undo window is 5 s (was 8 s — the desktop shortened its own the same round: the shorter beat is the undo-snackbar convention, and the toast now carries a close ✕). */
 const UNDO_MS = 5000;
 
-export function FavoritesView({
+/* §176 P0-3: memoized — the keep-alive shell renders every
+ *  visited tab; a hidden panel must not re-render its tree on
+ *  the shell's state beats (a toast, a model re-read) when its
+ *  props have not changed. */
+export const FavoritesView = memo(function FavoritesView({
   model,
   dispatch,
   onOpenRow,
@@ -141,6 +145,10 @@ export function FavoritesView({
           {t.favorites.title}
         </Text>
         <FlatList
+          /* §176 P1-6: a smaller render window — the default 21 keeps ~3 screens of rows
+           *  mounted and re-rendering on every mutation; 9 holds the scroll smooth
+           *  while bounding the per-mutation row work. */
+          windowSize={9}
           data={rows}
           keyExtractor={(row) => row.id}
           keyboardShouldPersistTaps="handled"
@@ -216,4 +224,4 @@ export function FavoritesView({
       ) : null}
     </View>
   );
-}
+});

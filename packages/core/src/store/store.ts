@@ -733,14 +733,98 @@ export class Store {
   }
 
   /**
-   * writeAtomicLocked (store.go:425): writes tmp, then renames over the real
-   * file. Go's open/write/fsync/close stages collapse into the port's write
-   * (its "cannot open/write/flush temp file" messages collapse with them —
-   * "cannot write temp file" is the surviving pinned string); the tmp NAME
-   * is the port's (tmpPath). Bumps the version first, like Go.
+   * §176 P0-1 — the interaction-first write queue. When the APP enables
+   * deferral (EnableDeferredWrites — the app injects a scheduler that runs
+   * the disk work AFTER the running interaction/animation commits, with a
+   * bounded backstop), every RUNTIME persist (a star tap, a copy, a save)
+   * mutates the in-memory state and bumps `version` synchronously (the UI
+   * is instantly correct; GetState/stateMap serve the mutation) while the
+   * marshal+seal+write+rename unit rides this queue, COALESCED per key
+   * (units with the same key write the LATEST state, so a fresh unit
+   * supersedes a queued one — N rapid mutations land as one write with
+   * byte-identical final content). Boot-time writes (inside New) run
+   * synchronously as ever — deferral is enabled only after the store
+   * opens clean. The durability seam is FlushPendingWrites(): the app
+   * calls it at every exit it already owns (session dispose, the
+   * background drop, the vault switch) and backupLocked calls it before
+   * READING the disk (a backup must capture the flushed state, never a
+   * stale file). A flush failure retries once; a second failure flips the
+   * store read-only with the write's error as the reason (the boot
+   * philosophy — "Never touch a newer file. Run read-only." — applied to
+   * a dying disk). Default (no EnableDeferredWrites): the queue never
+   * engages and every write is synchronous, exactly as before this
+   * round — the node-pure suites and the desktop-parity paths are
+   * unchanged by construction.
    */
-  writeAtomicLocked(): string | null {
-    this.version++; // the in-memory snapshot changes on every write path
+  private deferSchedule: ((fn: () => void) => void) | null = null;
+  private flushQueue: Array<{ readonly key: string; readonly run: () => string | null }> = [];
+  private flushTaskScheduled = false;
+  private flushing = false;
+
+  /** §176: turn the interaction-first queue on (the app's openStoreWith,
+   * AFTER New() returns — boot writes stay synchronous). */
+  EnableDeferredWrites(schedule: (fn: () => void) => void): void {
+    this.deferSchedule = schedule;
+  }
+
+  /** §176: run any queued disk work NOW — the durability seam (dispose,
+   * background, vault switch; backupLocked reaches it before reads). */
+  FlushPendingWrites(): void {
+    this.drainFlushQueueLocked();
+  }
+
+  /** Enqueue one unit, coalescing on the key. The caller already bumped
+   * `version`. The scheduled task drains; a manual FlushPendingWrites
+   * drains too (both are safe — idempotent + reentrancy-guarded). */
+  private enqueueFlushLocked(key: string, run: () => string | null): string | null {
+    this.flushQueue = this.flushQueue.filter((e) => e.key !== key);
+    this.flushQueue.push({ key, run });
+    if (!this.flushTaskScheduled) {
+      this.flushTaskScheduled = true;
+      this.deferSchedule!(() => {
+        this.flushTaskScheduled = false;
+        this.drainFlushQueueLocked();
+      });
+    }
+    return null;
+  }
+
+  /** Drain the queue: run each unit, retry once on failure, and on a
+   * second failure go read-only with the error as the reason (the disk is
+   * failing; refusing further mutation attempts is the honest posture).
+   * Reentrant calls (a unit's own backupLocked → FlushPendingWrites) are
+   * no-ops — the running drain owns the queue, FIFO order preserved. */
+  private drainFlushQueueLocked(): void {
+    if (this.flushing) {
+      return;
+    }
+    this.flushing = true;
+    try {
+      while (this.flushQueue.length > 0) {
+        const entry = this.flushQueue.shift()!;
+        let err = entry.run();
+        if (err !== null) {
+          err = entry.run(); // one retry (transient I/O)
+          if (err !== null) {
+            this.readOnly = true;
+            this.readOnlyReason = err;
+            this.flushQueue = [];
+            break;
+          }
+        }
+      }
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  /**
+   * writeDataNowLocked (§176): the data-file write WITHOUT the version
+   * bump — the unit the queue carries. The bump happens synchronously in
+   * the verbs (writeAtomicLocked/saveLocked), so the deferred unit never
+   * double-bumps.
+   */
+  private writeDataNowLocked(): string | null {
     const jsonBytes = encodeBytes(marshalVault(this.data));
     const tmp = this.port.tmpPath(this.dataFile());
     try {
@@ -764,6 +848,26 @@ export class Store {
       return `cannot replace data file: ${errMsg(e)}`;
     }
     return null;
+  }
+
+  /**
+   * writeAtomicLocked (store.go:425): writes tmp, then renames over the real
+   * file. Go's open/write/fsync/close stages collapse into the port's write
+   * (its "cannot open/write/flush temp file" messages collapse with them —
+   * "cannot write temp file" is the surviving pinned string); the tmp NAME
+   * is the port's (tmpPath). Bumps the version first, like Go.
+   *
+   * §176 P0-1: in deferred mode the bump stays synchronous and the disk
+   * work rides the queue (boot-time callers run before the app enables
+   * deferral, so their writes stay synchronous exactly as before); in the
+   * default mode the behavior is byte-identical to v0.46.1.
+   */
+  writeAtomicLocked(): string | null {
+    this.version++; // the in-memory snapshot changes on every write path
+    if (this.deferSchedule === null) {
+      return this.writeDataNowLocked();
+    }
+    return this.enqueueFlushLocked("data-write", () => this.writeDataNowLocked());
   }
 
   /** ReadVaultBytes returns the current data as it would be written (backup
@@ -826,6 +930,12 @@ export class Store {
    * survives the bump (the desktop twin's store.go:549).
    */
   private backupLocked(kind: BackupKind): string | null {
+    /* §176 P0-1: a backup copies the CURRENT ON-DISK data file — with the
+     * interaction-first queue, the on-disk file may be one flush behind
+     * the in-memory state, so the disk work is flushed FIRST (during a
+     * running drain this is the reentrancy no-op: the unit's own write
+     * lands after its backup, exactly the pre-§176 order). */
+    this.FlushPendingWrites();
     const index = this.readBackupIndexLocked();
     let name = tsName(this.now());
     if (kind === kindManual) {
@@ -1044,14 +1154,11 @@ export class Store {
   /* ── the save path (store.go:698–733) ── */
 
   /**
-   * saveLocked (store.go:700): the standard save path — daily backup on the
-   * first change of the day, then the atomic write. Message-or-null (the
-   * SharedMergeStore contract in shared.ts).
+   * saveDiskNowLocked (§176): saveLocked's disk unit — the daily-backup
+   * check (and copy) then the atomic write, WITHOUT the version bump (the
+   * verb bumped it synchronously). Message-or-null.
    */
-  saveLocked(kind: BackupKind): string | null {
-    if (this.readOnly) {
-      return NewerVersionMessage; // Go: ErrReadOnly
-    }
+  private saveDiskNowLocked(kind: BackupKind): string | null {
     if (kind === kindDaily) {
       const index = this.readBackupIndexLocked();
       const today = tsName(this.now()).slice(0, 20); // "clavis-data-YYYYMMDD" (the day prefix)
@@ -1074,7 +1181,30 @@ export class Store {
         return berr;
       }
     }
-    return this.writeAtomicLocked();
+    return this.writeDataNowLocked();
+  }
+
+  /**
+   * saveLocked (store.go:700): the standard save path — daily backup on the
+   * first change of the day, then the atomic write. Message-or-null (the
+   * SharedMergeStore contract in shared.ts).
+   *
+   * §176 P0-1: the version bumps SYNCHRONOUSLY (the verb's in-memory
+   * mutation is immediately State()-visible — GetState/stateMap serve
+   * it before the disk lands), and the disk unit rides the interaction-
+   * first queue when the app enabled it, coalesced on the daily key
+   * (rapid mutations → one write, latest bytes). Default mode: the exact
+   * v0.46.1 behavior, byte for byte.
+   */
+  saveLocked(kind: BackupKind): string | null {
+    if (this.readOnly) {
+      return NewerVersionMessage; // Go: ErrReadOnly
+    }
+    this.version++; // §176: synchronous — deferred flushes never double-bump
+    if (this.deferSchedule !== null) {
+      return this.enqueueFlushLocked("save-daily", () => this.saveDiskNowLocked(kind));
+    }
+    return this.saveDiskNowLocked(kind);
   }
 
   /** assertWritable (store.go:725): the read-only refusal, message or null. */

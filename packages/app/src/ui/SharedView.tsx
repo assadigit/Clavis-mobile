@@ -20,7 +20,7 @@
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -33,7 +33,11 @@ import { Toast, useToast } from "./Toast";
 import { useStrings } from "../strings";
 import { shapeDigits } from "../core/farsiDigits";
 
-export function SharedView({
+/* §176 P0-3: memoized — the keep-alive shell renders every
+ *  visited tab; a hidden panel must not re-render its tree on
+ *  the shell's state beats (a toast, a model re-read) when its
+ *  props have not changed. */
+export const SharedView = memo(function SharedView({
   model,
   dispatch,
   dark,
@@ -204,7 +208,7 @@ export function SharedView({
       ) : null}
     </View>
   );
-}
+});
 
 /** The confirm dialog's body: the desktop's paragraphs — theseHold(n) +
  * "name" + keepAs, the group list, extraCopies(n) + trashTail,

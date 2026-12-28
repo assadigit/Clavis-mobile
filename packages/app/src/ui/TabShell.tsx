@@ -33,8 +33,8 @@
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useCallback, useEffect, useState } from "react";
-import { BackHandler, Pressable, View } from "react-native";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { BackHandler, Keyboard, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppText";
 import type { ExportOutcome } from "../core/backupExport";
@@ -155,6 +155,26 @@ export function TabShell({
   const t = useStrings();
 
   const [model, setModel] = useState<LibraryModel>(() => getModel());
+  /* §176 P0-3 (keep-alive tabs): the set of tabs that have been VISITED —
+   * each tab mounts on its FIRST visit and stays mounted; inactive tabs
+   * are hidden (display: "none" detaches them from the native layout and
+   * the accessibility tree). The owner's report's "sweeping between pages"
+   * lag was the conditional unmount/remount: every switch rebuilt the
+   * incoming screen from scratch — the Library's full model read + tree
+   * build + list mount + every effect — and lost the scroll position and
+   * the detail stack. A switch is now a show/hide, not a rebuild. The seed
+   * matches the activeTab seed (the §137 M2 restored-tab rule). */
+  const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<TabKind>>(
+    () => new Set<TabKind>([restored?.tab ?? "home"]),
+  );
+  /** §176 P0-3: the one switch verb — visit, activate, and release the
+   * keyboard (a kept-alive search field must not hold the soft keyboard
+   * over the next tab; the unmount path used to close it for free). */
+  const switchTab = useCallback((tab: TabKind) => {
+    setVisitedTabs((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab)));
+    setActiveTab(tab);
+    Keyboard.dismiss();
+  }, []);
   /* §137 M2: the cold-boot restore's mount seeds — the persisted tab + the
    *  editor target re-resolved against the FRESH model (a vanished row
    *   refuses the editor, the tab still restores). */
@@ -190,6 +210,26 @@ export function TabShell({
    * both open it). */
   const [vaultSwitcherOpen, setVaultSwitcherOpen] = useState(false);
   const { toast, show, dismiss } = useToast();
+
+  /* §176 P0-3: the stable per-tab verbs — the tab views are memoized, so
+   * every callback they receive holds its identity across the shell's
+   * re-renders (a toast beat or a model change must not re-render a hidden
+   * panel's whole tree). */
+  const openVaultSwitcher = useCallback(() => {
+    setVaultSwitcherOpen(true);
+  }, []);
+  const dismissImportNoticeHere = useCallback(() => {
+    onDismissImportNotice();
+  }, [onDismissImportNotice]);
+  const handlePendingOpenHandled = useCallback(() => {
+    setPendingRow(null);
+  }, []);
+  const openTrash = useCallback(() => {
+    setTrashOpen(true);
+  }, []);
+  const openVaults = useCallback(() => {
+    setVaultSwitcherOpen(true);
+  }, []);
 
   /* UX Round 15 (§157): the toast's own close ✕ speaks the shared Close
    *  word in the live locale (the Toast module takes it once per locale
@@ -293,72 +333,88 @@ export function TabShell({
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <View className="flex-1">
-        {activeTab === "home" ? (
-          <LibraryHome
-            getModel={getModel}
-            dispatch={dispatch}
-            dark={dark}
-            onOpenEditor={setEditor}
-            editorOpen={editor !== null}
-            vaultVersion={vaultVersion}
-            /* §174: the Library's own mutations ride the SHELL refresh —
-             * the model re-read lands here AND the version bump re-reads
-             * the home's local copy + heals its detail stack (the
-             * favorites-delay fix's one seam). */
-            onVaultMutation={refresh}
-            vaultName={activeVaultName}
-            onOpenVaultSwitcher={() => setVaultSwitcherOpen(true)}
-            importNotice={importNotice}
-            onDismissImportNotice={onDismissImportNotice}
-            pendingOpen={pendingRow}
-            onPendingOpenHandled={() => setPendingRow(null)}
-            onOpenDocEditor={setDocEditor}
-          />
-        ) : activeTab === "favorites" ? (
-          <FavoritesView
-            model={model}
-            dispatch={dispatch}
-            onOpenRow={openRowAtHome}
-            onOpenEditor={setEditor}
-            onModelChanged={refresh}
-          />
-        ) : activeTab === "shared" ? (
-          /* §127 row 1: the Shared tab — the scan/merge home. onModelChanged
-           *  rides `refresh` so a merge re-reads the model (the view's scan
-           *  effect re-runs on the new object; the merged cluster vanishes);
-           *  `dark` carries into the merge ConfirmDialog (its own root). */
-          <SharedView model={model} dispatch={dispatch} dark={dark} onModelChanged={refresh} />
-        ) : activeTab === "recent" ? (
-          <RecentView
-            model={model}
-            dispatch={dispatch}
-            dark={dark}
-            onOpenRow={openRowAtHome}
-            onOpenEditor={setEditor}
-            onModelChanged={refresh}
-          />
-        ) : trashOpen ? (
-          <TrashView model={model} dispatch={dispatch} onChanged={refresh} />
-        ) : (
-          <SettingsScreen
-            getModel={getModel}
-            dispatch={dispatch}
-            themePref={themePref}
-            onThemeChange={onThemeChange}
-            onExport={onExport}
-            onImportStart={onImportStart}
-            importBusy={importBusy}
-            onVaultMutation={refresh}
-            onOpenTrash={() => setTrashOpen(true)}
-            activeVaultName={activeVaultName}
-            onOpenVaults={() => setVaultSwitcherOpen(true)}
-            onToggleSearchRedact={onToggleSearchRedact}
-            dark={dark}
-          />
-        )}
+        {visitedTabs.has("home") ? (
+          <TabPanel active={activeTab === "home"}>
+            <LibraryHome
+              getModel={getModel}
+              dispatch={dispatch}
+              dark={dark}
+              onOpenEditor={setEditor}
+              editorOpen={editor !== null}
+              vaultVersion={vaultVersion}
+              /* §174: the Library's own mutations ride the SHELL refresh —
+               * the model re-read lands here AND the version bump re-reads
+               * the home's local copy + heals its detail stack (the
+               * favorites-delay fix's one seam). */
+              onVaultMutation={refresh}
+              vaultName={activeVaultName}
+              onOpenVaultSwitcher={openVaultSwitcher}
+              importNotice={importNotice}
+              onDismissImportNotice={dismissImportNoticeHere}
+              pendingOpen={pendingRow}
+              onPendingOpenHandled={handlePendingOpenHandled}
+              onOpenDocEditor={setDocEditor}
+            />
+          </TabPanel>
+        ) : null}
+        {visitedTabs.has("favorites") ? (
+          <TabPanel active={activeTab === "favorites"}>
+            <FavoritesView
+              model={model}
+              dispatch={dispatch}
+              onOpenRow={openRowAtHome}
+              onOpenEditor={setEditor}
+              onModelChanged={refresh}
+            />
+          </TabPanel>
+        ) : null}
+        {visitedTabs.has("shared") ? (
+          <TabPanel active={activeTab === "shared"}>
+            {/* §127 row 1: the Shared tab — the scan/merge home. onModelChanged
+             *  rides `refresh` so a merge re-reads the model (the view's scan
+             *  effect re-runs on the new object; the merged cluster vanishes);
+             *  `dark` carries into the merge ConfirmDialog (its own root). */}
+            <SharedView model={model} dispatch={dispatch} dark={dark} onModelChanged={refresh} />
+          </TabPanel>
+        ) : null}
+        {visitedTabs.has("recent") ? (
+          <TabPanel active={activeTab === "recent"}>
+            <RecentView
+              model={model}
+              dispatch={dispatch}
+              dark={dark}
+              onOpenRow={openRowAtHome}
+              onOpenEditor={setEditor}
+              onModelChanged={refresh}
+            />
+          </TabPanel>
+        ) : null}
+        {visitedTabs.has("settings") ? (
+          <TabPanel active={activeTab === "settings"}>
+            {trashOpen ? (
+              <TrashView model={model} dispatch={dispatch} onChanged={refresh} />
+            ) : (
+              <SettingsScreen
+                getModel={getModel}
+                dispatch={dispatch}
+                themePref={themePref}
+                onThemeChange={onThemeChange}
+                onExport={onExport}
+                onImportStart={onImportStart}
+                importBusy={importBusy}
+                onVaultMutation={refresh}
+                onOpenTrash={openTrash}
+                activeVaultName={activeVaultName}
+                onOpenVaults={openVaults}
+                onToggleSearchRedact={onToggleSearchRedact}
+                dark={dark}
+              />
+            )}
+          </TabPanel>
+        ) : null}
         <Toast toast={toast} onDismiss={dismiss} />
       </View>
-      <TabBar active={activeTab} onTab={setActiveTab} />
+      <TabBar active={activeTab} onTab={switchTab} />
       {/* UX Round 16 A2 (§171): the QuickSheet and its two summons RETIRE
        *  (the owner's "totally redundant" — the Recent tab and the
        *  Library's own search are the honest replacements; the sheet is
@@ -428,6 +484,19 @@ export function TabShell({
           onDelete={onVaultDelete}
         />
       ) : null}
+    </View>
+  );
+}
+
+/** §176 P0-3: one keep-alive panel — a flex-1 container that detaches from
+ *  the native layout (and the accessibility tree) when its tab is inactive
+ *  (display: "none"). Nothing unmounts, so the Library's scroll position,
+ *  detail stack and query survive a tab switch — and a switch never
+ *  rebuilds a screen. */
+function TabPanel({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <View className="flex-1" style={active ? undefined : { display: "none" }}>
+      {children}
     </View>
   );
 }

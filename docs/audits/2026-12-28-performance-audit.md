@@ -114,16 +114,19 @@ tap → session.dispatch (session.ts:414)
   detail stack. There is no navigation library (the app is hand-rolled),
   so this conditional IS the navigation.
 
-### F4 — the strings table rebuilds on every App render and invalidates the strings context app-wide — HIGH
+### F4 — the locale context mints a fresh value object per App render — MINOR (corrected during the build)
 
-* `packages/app/src/App.tsx:1043` — `appStringsFor(locale)` is called
-  INLINE in the Provider's value: a fresh strings table every App render
-  (`packages/app/src/strings.ts:1101` builds it per call). Every
-  App-level state change (a theme flip, the vault entries refresh, the
-  import notice, the files toast) re-renders EVERY `useStrings()` consumer
-  in the tree — every row, every screen — regardless of memoization, and
-  the `LocaleContext` value object (App.tsx:1033-1042) is fresh per render
-  too. An app-wide re-render amplifier on top of F2.
+* `packages/app/src/App.tsx:1033-1042` — the `LocaleContext` value is an
+  inline object literal: every App-level re-render (a vault switch, the
+  import notice, the files toast) invalidates the context for every
+  `useLocale()` consumer. The audit's first pass also suspected the
+  strings table (`appStringsFor`) of rebuilding per render — that half of
+  the finding is WRONG and is corrected here: `appStringsFor`
+  (`packages/app/src/strings.ts:1101`) returns the module-level constants
+  `appStringsFa`/`appStringsEn`, so the `StringsContext` value is already
+  identity-stable. Only the locale value object needed the memo. (App
+  re-renders are rare — mutations never touch App state — so this is a
+  correctness-of-context fix, not a primary lag source.)
 
 ### F5 — the tree is derived twice per model change — MINOR
 
@@ -205,9 +208,9 @@ safe by construction: child subscriptions register before the shell's
 registered listener first — the shell's handler intercepts while another
 tab is active, exactly as today.
 
-**P0-4 (F4) — memoized context values.** The App memoizes the strings
-table (per locale) and the locale-context value object. The app-wide
-re-render amplifier dies.
+**P0-4 (F4, corrected) — memoized locale context value.** The App
+memoizes the `LocaleContext` value object; the strings table needed
+nothing (module constants — see the corrected F4).
 
 **P1-6 (F6) — windowed lists.** `windowSize` tuning on the tree, the flat
 query list, and the Favorites/Recent lists (a bounded, reversible change;

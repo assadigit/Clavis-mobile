@@ -20,7 +20,7 @@
  * (t.trashView.title) — the retired nav tab no longer carries it.
  */
 
-import { useCallback } from "react";
+import { memo, useCallback } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { DispatchFn } from "./EntryDetail";
@@ -31,7 +31,11 @@ import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
 import type { LibraryModel, TrashRow } from "../core/libraryModel";
 
-export function TrashView({
+/* §176 P0-3: memoized — the keep-alive shell renders every
+ *  visited tab; a hidden panel must not re-render its tree on
+ *  the shell's state beats (a toast, a model re-read) when its
+ *  props have not changed. */
+export const TrashView = memo(function TrashView({
   model,
   dispatch,
   onChanged,
@@ -153,7 +157,7 @@ export function TrashView({
       <Toast toast={toast} onDismiss={dismiss} />
     </View>
   );
-}
+});
 
 /**
  * One soft-deleted entry: EntryTile + name + (type · deleted date), with

@@ -12,7 +12,7 @@
  * §81 discipline: button/header/alert roles only. Tokens only.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
@@ -82,7 +82,11 @@ function bucketLabels(t: ReturnType<typeof useStrings>): Record<RecentBucket, st
 
 /* ── the view ───────────────────────────────────────────────────────────── */
 
-export function RecentView({
+/* §176 P0-3: memoized — the keep-alive shell renders every
+ *  visited tab; a hidden panel must not re-render its tree on
+ *  the shell's state beats (a toast, a model re-read) when its
+ *  props have not changed. */
+export const RecentView = memo(function RecentView({
   model,
   dispatch,
   dark,
@@ -251,6 +255,10 @@ export function RecentView({
           ) : null}
         </View>
         <FlatList
+          /* §176 P1-6: a smaller render window — the default 21 keeps ~3 screens of rows
+           *  mounted and re-rendering on every mutation; 9 holds the scroll smooth
+           *  while bounding the per-mutation row work. */
+          windowSize={9}
           data={sections}
           keyExtractor={(item) => item.key}
           keyboardShouldPersistTaps="handled"
@@ -347,4 +355,4 @@ export function RecentView({
       ) : null}
     </View>
   );
-}
+});

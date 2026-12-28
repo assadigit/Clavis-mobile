@@ -48,7 +48,7 @@
  * its Restore buttons go.
  */
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { APP_VERSION } from "@clavis/core";
@@ -79,7 +79,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function SettingsScreen({
+/* §176 P0-3: memoized — the keep-alive shell renders every
+ *  visited tab; a hidden panel must not re-render its tree on
+ *  the shell's state beats (a toast, a model re-read) when its
+ *  props have not changed. */
+export const SettingsScreen = memo(function SettingsScreen({
   getModel,
   dispatch,
   themePref,
@@ -747,7 +751,7 @@ export function SettingsScreen({
       ) : null}
     </View>
   );
-}
+});
 
 /* ── the pieces ─────────────────────────────────────────────────────────── */
 

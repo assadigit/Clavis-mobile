@@ -1006,6 +1006,23 @@ export default function App() {
     return session.libraryView();
   }, [session]);
 
+  /* §176 P0-4: the locale context's value memoized — an App re-render (a
+   * vault switch, an import notice, the files toast) must not mint a fresh
+   * value object and re-render every useLocale() consumer with it. (The
+   * strings table needs no such care: appStringsFor returns the module
+   * constants, so the StringsContext value is already identity-stable.) */
+  const localeValue = useMemo(
+    () => ({
+      locale,
+      setLocale: handleLocaleChange,
+      rtl: locale === "fa",
+      bootLocale: startLocaleRef.current,
+      faNumerals,
+      setFaNumerals: handleFaNumeralsChange,
+    }),
+    [locale, handleLocaleChange, faNumerals, handleFaNumeralsChange],
+  );
+
   /* ── render ───────────────────────────────────────────────────────────── */
 
   /* §86/§87: the carrier wrapper holds the `dark` class — kept for the
@@ -1030,16 +1047,7 @@ export default function App() {
      * the visible edge→place jump. The provider still listens for live
      * changes (rotation, foldables) after mount. */
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-    <LocaleContext.Provider
-      value={{
-        locale,
-        setLocale: handleLocaleChange,
-        rtl: locale === "fa",
-        bootLocale: startLocaleRef.current,
-        faNumerals,
-        setFaNumerals: handleFaNumeralsChange,
-      }}
-    >
+    <LocaleContext.Provider value={localeValue}>
       <StringsContext.Provider value={appStringsFor(locale)}>
         <FilesImportContext.Provider value={filesImportApi}>
         <View className={dark ? "dark flex-1" : "flex-1"}>

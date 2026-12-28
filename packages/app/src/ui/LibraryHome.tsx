@@ -44,7 +44,7 @@
  * an entry's detail HERE — the shell switches the tab and hands the row).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   FlatList,
@@ -104,7 +104,11 @@ interface DetailFrame {
  * verbatim: Manual · A → Z · Z → A · Recently used · Recently added. */
 const SORT_MODES = ["manual", "name-asc", "name-desc", "recent-used", "recent-added"] as const;
 
-export function LibraryHome({
+/* §176 P0-3: memoized — the keep-alive shell renders every
+ *  visited tab; a hidden panel must not re-render its tree on
+ *  the shell's state beats (a toast, a model re-read) when its
+ *  props have not changed. */
+export const LibraryHome = memo(function LibraryHome({
   getModel,
   dispatch,
   dark,
@@ -840,6 +844,10 @@ export function LibraryHome({
           />
         ) : (
           <FlatList
+            /* §176 P1-6: a smaller render window — the default 21 keeps ~3 screens of rows
+             *  mounted and re-rendering on every mutation; 9 holds the scroll smooth
+             *  while bounding the per-mutation row work. */
+            windowSize={9}
             data={rows}
             keyExtractor={(row) => row.id}
             keyboardShouldPersistTaps="handled"
@@ -1050,4 +1058,4 @@ export function LibraryHome({
       ) : null}
     </View>
   );
-}
+});

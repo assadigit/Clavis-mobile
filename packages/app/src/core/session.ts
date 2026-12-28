@@ -110,6 +110,27 @@ function toLibraryView(state: StateEnvelope, fullData: VaultData, searchRedact: 
 
 /* ── the session ────────────────────────────────────────────── */
 
+/** §176 P0-1: the app's flush scheduler — the disk work runs when the
+ *  JS thread goes idle (after the tap's frame commits; RN 0.88 retired
+ *  InteractionManager from core and its removal notice recommends exactly
+ *  this primitive), with a bounded timeout as the backstop so the on-disk
+ *  state can never trail the in-memory vault by more than 750 ms. The
+ *  scheduled task is idempotent (the store's drain no-ops on an empty
+ *  queue), so a double trigger is safe by construction. */
+const FLUSH_BACKSTOP_MS = 750;
+
+function scheduleFlushAfterInteraction(run: () => void): void {
+  const idle = (globalThis as { requestIdleCallback?: (fn: () => void, opts?: { timeout: number }) => number })
+    .requestIdleCallback;
+  if (typeof idle === "function") {
+    idle(() => run(), { timeout: FLUSH_BACKSTOP_MS });
+    return;
+  }
+  // The fallback (older WebViews without requestIdleCallback): the next
+  // macrotask — still after the current commit.
+  setTimeout(run, 0);
+}
+
 /** An open vault: the service (GetState/Dispatch — §9.2) + re-lock hygiene.
  *  §124: the session names its vault — the export filename's slug and the
  *  UI's switcher read it from here. */
@@ -393,6 +414,20 @@ function openStoreWith(port: SealedPersistPort, vaultId: string, vaultName: stri
   void loadSearchRedact().then((loaded) => {
     searchRedact = loaded;
   });
+  /* §176 P0-2: the model cache. Every State()-visible change bumps the
+   * store's version (writes, BackupNow, notice clears, restores — the
+   * service's stateMap memoization rides the same key), so the session
+   * caches its LibraryModel on (version, searchRedact) and rebuilds ONLY
+   * on a real vault change. Before this round the pipeline built the
+   * model TWO–THREE times per mutation (the shell's refresh + the home's
+   * reRead + any remount initializer) — each one a full GetState
+   * redaction walk PLUS a native listBackups listing; now one build per
+   * mutation serves every consumer, and a tab remount reads the cache. */
+  let modelCache: { version: number; redact: boolean; model: LibraryModel } | null = null;
+  /* §176 P0-1: the interaction-first write queue — the tap's frame commits
+   * before the seal+write runs (boot writes already landed synchronously
+   * inside New; every RUNTIME persist now rides the queue). */
+  opened.store.EnableDeferredWrites(scheduleFlushAfterInteraction);
   return {
     ok: true,
     session: {
@@ -406,14 +441,33 @@ function openStoreWith(port: SealedPersistPort, vaultId: string, vaultName: stri
       get searchRedact() {
         return searchRedact;
       },
-      libraryView: () => toLibraryView(service.GetState(), opened.store.data, searchRedact),
+      libraryView: () => {
+        const version = opened.store.Version();
+        if (modelCache !== null && modelCache.version === version && modelCache.redact === searchRedact) {
+          return modelCache.model;
+        }
+        const model = toLibraryView(service.GetState(), opened.store.data, searchRedact);
+        modelCache = { version, redact: searchRedact, model };
+        return model;
+      },
       setSearchRedact: (next: boolean) => {
         searchRedact = next;
         void saveSearchRedact(next);
       },
       dispatch: (action: string, payload: Record<string, unknown>) =>
         service.Dispatch(action, JSON.stringify(payload)),
-      dispose: () => port.dispose(),
+      dispose: () => {
+        /* §176 P0-1: the durability exit — everything the queue still owes
+         * the disk lands BEFORE the key zeroes (a pending seal cannot run
+         * after dispose: the key bytes are gone). */
+        try {
+          opened.store.FlushPendingWrites();
+        } catch {
+          /* the seal's own failure path already flipped the store
+           * read-only; disposing must still zero the key */
+        }
+        port.dispose();
+      },
     },
   };
 }

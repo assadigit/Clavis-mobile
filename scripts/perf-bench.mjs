@@ -149,3 +149,84 @@ for (const n of [2000]) {
   filterAndRank(model, { view: "all" }, "gh");
   console.log(`filterAndRank@${n}: ${(Number(process.hrtime.bigint() - t0) / 1e6).toFixed(1)}ms (was 22.1ms)`);
 }
+
+console.log("\n=== §176 the per-mutation pipeline: the tap's JS-thread block, v0.46.1 vs the interaction-first queue ===");
+console.log("size  | BEFORE (v0.46.1: the whole chain inside the tap) | AFTER §176 (the tap's sync part) + the deferred flush");
+for (const n of [500, 2000]) {
+  // BEFORE: the synchronous pipeline — marshal + seal + write + rename +
+  // stateMap, all inside the tap handler (the v0.46.1 architecture).
+  const before = seed(n);
+  const idB = before.service.GetState().data.items[0].id;
+  const tSync = ms(() =>
+    before.service.Dispatch("updateItem", JSON.stringify({ id: idB, patch: { pinned: true } })),
+  );
+  // AFTER: the app-shaped scheduler (the idle callback captured, never
+  // auto-run) — the tap returns after the verb + the version bump; the
+  // queued unit carries the marshal + seal + write.
+  const after = seed(n);
+  const idA = after.service.GetState().data.items[0].id;
+  const tasks = [];
+  after.store.store.EnableDeferredWrites((fn) => tasks.push(fn));
+  const tTap = ms(() =>
+    after.service.Dispatch("updateItem", JSON.stringify({ id: idA, patch: { pinned: true } })),
+  );
+  const tFlush = ms(() => {
+    while (tasks.length > 0) {
+      tasks.shift()();
+    }
+  });
+  console.log(
+    `${String(n).padStart(4)}  | ${tSync.toFixed(1).padStart(8)}ms in the tap            | tap ${tTap.toFixed(2)}ms + flush ${tFlush.toFixed(1)}ms (off the tap's frame)`,
+  );
+}
+
+console.log("\n=== §176 the first-of-day mutation (the daily backup's read + second seal), v0.46.1 vs deferred ===");
+for (const n of [2000]) {
+  // Seed with YESTERDAY's clock so the day's first real mutation carries
+  // the daily backup (readBackupIndex + read the data file + a second seal).
+  const before = seed(n);
+  before.store.store.SetClock(() => new Date(Date.now() - 36 * 3600 * 1000));
+  const idB = before.service.GetState().data.items[0].id;
+  before.store.store.SetClock(() => new Date());
+  const tSync = ms(() =>
+    before.service.Dispatch("updateItem", JSON.stringify({ id: idB, patch: { pinned: true } })),
+  );
+  const after = seed(n);
+  after.store.store.SetClock(() => new Date(Date.now() - 36 * 3600 * 1000));
+  const idA = after.service.GetState().data.items[0].id;
+  after.store.store.SetClock(() => new Date());
+  const tasks = [];
+  after.store.store.EnableDeferredWrites((fn) => tasks.push(fn));
+  const tTap = ms(() =>
+    after.service.Dispatch("updateItem", JSON.stringify({ id: idA, patch: { pinned: true } })),
+  );
+  const tFlush = ms(() => {
+    while (tasks.length > 0) {
+      tasks.shift()();
+    }
+  });
+  console.log(
+    `${String(n).padStart(4)}  | ${tSync.toFixed(1).padStart(8)}ms in the tap            | tap ${tTap.toFixed(2)}ms + flush ${tFlush.toFixed(1)}ms (the backup rides the flush)`,
+  );
+}
+
+console.log("\n=== §176 coalescing: N rapid mutations → ONE deferred write ===");
+for (const n of [2000]) {
+  const { store, service } = seed(n);
+  const tasks = [];
+  store.store.EnableDeferredWrites((fn) => tasks.push(fn));
+  const t0 = process.hrtime.bigint();
+  for (let i = 0; i < 10; i += 1) {
+    const id = service.GetState().data.items[i].id;
+    service.Dispatch("updateItem", JSON.stringify({ id, patch: { pinned: true } }));
+  }
+  const tTaps = Number(process.hrtime.bigint() - t0) / 1e6;
+  const t1 = process.hrtime.bigint();
+  while (tasks.length > 0) {
+    tasks.shift()();
+  }
+  const tFlush = Number(process.hrtime.bigint() - t1) / 1e6;
+  console.log(
+    `${n} entries | 10 star taps: ${tTaps.toFixed(2)}ms of tap-block total (all 10) + ONE flush ${tFlush.toFixed(1)}ms — the 10 saves coalesced`,
+  );
+}

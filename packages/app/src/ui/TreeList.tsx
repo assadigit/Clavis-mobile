@@ -1160,6 +1160,10 @@ export function TreeList(props: TreeListProps) {
       ) : null}
       <FlatList
         ref={listRef}
+        /* §176 P1-6: a smaller render window — the default 21 keeps ~3 screens of rows
+         *  mounted and re-rendering on every mutation; 9 holds the scroll smooth
+         *  while bounding the per-mutation row work. */
+        windowSize={9}
         data={rows}
         keyExtractor={(row) => row.key}
         keyboardShouldPersistTaps="handled"
