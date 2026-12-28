@@ -91,6 +91,10 @@ const TOKEN_SLOTS = {
    * --danger-soft-bg verbatim) and the faint drag-grip ink. */
   dangerSoft: "light.dangerSoftBg",
   "dangerSoft-night": "dark.dangerSoftBg",
+  /* §178 U2: the highlighter's amber well (the rich-doc run flag h — the
+   * b/i/u/s family's own class-only fifth member). */
+  highlight: "light.highlightBg",
+  "highlight-night": "dark.highlightBg",
   "ink-faint": "light.textFaint",
   "ink-faint-night": "dark.textFaint",
   /* §86: the modal/sheet scrim (an rgba token — RN backgrounds accept it). */

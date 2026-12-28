@@ -73,6 +73,10 @@ module.exports = {
         "dangerText-night": "#FF4E63",
         dangerSoft: "#F9E2E4",
         "dangerSoft-night": "#382129",
+        /* §178 U2: the highlighter's amber well (regenerated with the token
+         * round — the values verbatim from tokens.ts highlightBg). */
+        highlight: "#F9E9C0",
+        "highlight-night": "#332B18",
         "ink-faint": "#8D9AAF",
         "ink-faint-night": "#6E7F9B",
         scrim: "rgba(15, 23, 43, 0.45)",

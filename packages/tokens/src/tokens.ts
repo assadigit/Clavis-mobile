@@ -179,6 +179,11 @@ export const tokens = {
     successSubtleBg: "#E4F5EB",
     warningSubtleBg: "#FDF3D8",
     infoSubtleBg: "#EEF6FF",
+    /* §178 U2: the highlighter's soft amber well (the rich-doc run flag h —
+       the report's highlighter ask). The normal ink rides it (the gated
+       pairs live in check:contrast); the warm amber family reads as a
+       highlighter pass, not a warning state. */
+    highlightBg: "#F9E9C0",
     overlayScrim: "rgba(15, 23, 43, 0.45)", // behind modals / sheets
     /* M1: the D4 focus bar — the alpha 0.25→0.75 (the desktop's §189: the
        3px halo's change-of-appearance measures ≥3.05:1 against every real
@@ -255,6 +260,11 @@ export const tokens = {
     successSubtleBg: "#12241C",
     warningSubtleBg: "#2C2415",
     infoSubtleBg: "#16233C",
+    /* §178 U2: the highlighter's amber well, dark side — a warm amber-tinted
+       well on the panel (the dark warningSubtle family's own warmth, one
+       step brighter so the pass reads on the dark cards); ink on it is
+       gated in check:contrast. */
+    highlightBg: "#332B18",
 
     /* Backdrop / canvas */
     /* The canvas — deepest cool slate (hsl 217 30% 8.4%): the layered ramp
@@ -385,11 +395,11 @@ export const tokens = {
   /* ---- Motion — durations are ms. Respect the OS reduced-motion setting:
      the app maps both to 0 when it is on (SPEC §7), as the desktop's
      @media (prefers-reduced-motion) block does. popup-in must never delay
-     the Quick sheet. ease = the cubic-bezier(0.2, 0, 0, 1) control points
+     the Quick sheet. ease = the cubic-bezier(0.2, 0, 1) control points
      (Easing.bezier(...motion.ease)). ---- */
   motion: {
     popupIn: 100,
     toast: 150,
-    ease: [0.2, 0, 0, 1],
+    ease: [0.2, 0, 1],
   },
 } as const;
