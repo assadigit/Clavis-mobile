@@ -9,7 +9,12 @@
  * The desktop's rules, reproduced EXACTLY (every case below cites the
  * desktop line):
  *  - ALLOWED_TAGS keeplist: div p br b strong i em u s strike ul ol li span
- *    (rich-text.ts:98).
+ *    (rich-text.ts:98) — PLUS `mark`, the §178 U2 phone-side vocabulary
+ *    extension (the rich-doc run flag `h`, serialized as <mark>): the
+ *    desktop's own keeplist does NOT carry mark, so a desktop re-save
+ *    unwraps it (children kept — the standard unwrapping walk, text
+ *    intact) — the recorded interop caveat, the CustomField.icon
+ *    precedent; the phone's own round-trip is pinned byte-exact below.
  *  - DROP_WITH_CONTENT (removed WITH their children): script style iframe
  *    object embed link meta title (rich-text.ts:101).
  *  - Any other tag: unwrapped (children kept, rich-text.ts:139).
@@ -72,8 +77,11 @@ export function plainToRich(text: string): string {
 
 /* ─── the sanitizer's rule tables (rich-text.ts:98-105, verbatim) ────────── */
 
+/* The desktop's keeplist + `mark` (§178 U2 — the phone's own rich-doc run
+ * flag h; the desktop unwraps it on its own re-save, text intact — the
+ * CustomField.icon interop-caveat precedent, recorded in DECISIONS). */
 const ALLOWED_TAGS = new Set([
-  "div", "p", "br", "b", "strong", "i", "em", "u", "s", "strike", "ul", "ol", "li", "span",
+  "div", "p", "br", "b", "strong", "i", "em", "u", "s", "strike", "ul", "ol", "li", "span", "mark",
 ]);
 const DROP_WITH_CONTENT = new Set(["script", "style", "iframe", "object", "embed", "link", "meta", "title"]);
 /** The only style properties the editor writes; keyword-only values keep

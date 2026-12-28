@@ -57,9 +57,11 @@ import ChevronRight from "lucide-react-native/dist/esm/icons/chevron-right";
 // desktop's own named fallback).
 import ChevronsDownUp from "lucide-react-native/dist/esm/icons/chevrons-down-up";
 import Copy from "lucide-react-native/dist/esm/icons/copy";
+import Eraser from "lucide-react-native/dist/esm/icons/eraser";
 import FileText from "lucide-react-native/dist/esm/icons/file-text";
 import Folder from "lucide-react-native/dist/esm/icons/folder";
 import GripVertical from "lucide-react-native/dist/esm/icons/grip-vertical";
+import Highlighter from "lucide-react-native/dist/esm/icons/highlighter";
 import History from "lucide-react-native/dist/esm/icons/history";
 // The Home tab's mark: lucide renamed home→house — the deep path follows
 // the file (the type shim's wildcard cannot catch a dead path; the
@@ -114,6 +116,12 @@ export const IcBold = withClasses(Bold);
 export const IcItalic = withClasses(Italic);
 export const IcUnderline = withClasses(Underline);
 export const IcStrikethrough = withClasses(Strikethrough);
+/* §178 U2: the rich-doc toolbar's own pair — the highlighter (the run
+ * flag h's control) and the Eraser (the clear-formatting control's glyph
+ * swap: the trailing ✕ read as "close" — the affordance now says what it
+ * does). */
+export const IcHighlighter = withClasses(Highlighter);
+export const IcEraser = withClasses(Eraser);
 export const IcList = withClasses(List);
 export const IcListOrdered = withClasses(ListOrdered);
 /** The classic group: the stacked cards (the desktop's Layers). */
@@ -131,11 +139,11 @@ export const IcCopy = withClasses(Copy);
 /** The copied beat (the desktop's Check — the ✓ glyph's replacement). */
 export const IcCheck = withClasses(Check);
 /** §120 (the bilingual round): the direction-aware chevrons. Under RTL
- *  (I18nManager.isRTL, read at render time) BOTH chevron marks mirror with
- *  scaleX -1 — "back" stays the outward chevron and "drill-in" the inward
- *  one in either layout direction. ONE wrapper, BOTH exports; every other
- *  mark is direction-blind by design (the drag engine included — its
- *  hit-testing is window-coordinate math, not layout direction). */
+ * (I18nManager.isRTL, read at render time) BOTH chevron marks mirror with
+ * scaleX -1 — "back" stays the outward chevron and "drill-in" the inward
+ * one in either layout direction. ONE wrapper, BOTH exports; every other
+ * mark is direction-blind by design (the drag engine included — its
+ * hit-testing is window-coordinate math, not layout direction). */
 function withRtlFlip(Icon: LucideIcon) {
   const Base = withClasses(Icon);
   return function FlippedChevron(props: ComponentProps<typeof Base>) {
