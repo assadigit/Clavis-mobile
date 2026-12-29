@@ -30,9 +30,7 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
   `ux178Queue.test.ts` (1).
 - **Gates (all green):** typecheck ×4 · test:core **978/978** (66 files) · lint · lint:tokens clean · lint:jsx 45 files · check:contrast 64 AA + 5 ·
   check:version OK. Lockfiles unchanged.
-- **Shots:** `docs/redesign/shots/phase-1/after-<screen>-<theme>.png` (393 × 873, light + dark, the harness at its true 16 px rem —
-  which now equals the device), `after-360-<screen>-light.png` (360 × 740), `after-360-fa-<screen>-light.png` (Farsi, 360 × 740). Compare with
-  `shots/phase-0/before-*` (same vehicle, same stages). Fake data only; toggle stripped; every shot non-blank.
+- **Shots: NOT captured this session.** The harness dev server stopped answering in the sandbox's last window, so `docs/redesign/shots/phase-1/` is empty. The Phase 0 `before-*` set is unaffected. The first task of the next session: `cd harness && bun run dev`, then capture the 16 screens (393 both themes, 360, 360 Farsi) into `shots/phase-1/` with the same stage list the previous bullets name.
 - **Not verified on a real device:** everything (no Android SDK/emulator here). The compiled-bundle numbers are the build-time proof, but
   the on-phone look (Yoga layout, Vazirmatn metrics, font scale) needs the owner's device.
 - **Still open in Phase 1 (box stays unchecked):** (a) the fixed-size 44 buttons (`h-11`/`w-11`, 14 seats) and small controls (`min-h-9` ×8,
