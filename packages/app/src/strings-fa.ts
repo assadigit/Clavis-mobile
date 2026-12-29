@@ -313,6 +313,11 @@ export const faSettingsContent: Widen<typeof settingsContent> = {
   folders: (n: number) => `${n.toLocaleString("fa-IR")} پوشه`,
   exportFailed: "دوباره تلاش کنید — خروجی گرفته نشد.",
   trashRow: "سطل زباله و بازیابی",
+  /* §180 ask 4: the Shared-credentials module switch (the en mirror). */
+  sharedModuleTitle: "اعتبارنامه‌های مشترک",
+  sharedModule: "نمایش ابزارهای اعتبارنامه‌های مشترک",
+  sharedModuleNote: "صفحهٔ اسکن و نشان‌های مشترک روی موارد. با خاموش‌شدن پنهان می‌شوند؛ چیزی در گاوصندوق تغییر نمی‌کند.",
+  sharedPageRow: "اعتبارنامه‌های مشترک",
   /* §120: the Language row — the label is bilingual by design (a language
    * choice names itself in both languages); the options stay in their own
    * scripts in either mode. The restart notice is the honest admission:

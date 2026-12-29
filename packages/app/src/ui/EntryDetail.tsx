@@ -46,6 +46,7 @@ import { DocumentPlainText, IsRichDocument } from "@clavis/core";
 import { tokens } from "@clavis/tokens";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
+import { useSharedModule } from "./sharedModule";
 import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
@@ -686,7 +687,12 @@ export function ItemDetail({
    * sheets). G3: membership is model metadata — valueLast4 stays masked,
    * nothing is fetched here. */
   const sharedGroups = model !== undefined ? groupsContaining(model, row.id) : [];
-  const isShared = sharedGroups.length >= 2;
+  /* §180 ask 4 (the v0.46.3 device report): the Shared-credentials module
+   * switch — OFF means the item reads as NOT shared on the phone: no
+   * shared chip, no shared edit/delete sheets (the plain paths — the item
+   * model's own truth; the vault's membership data is untouched). */
+  const sharedOn = useSharedModule();
+  const isShared = sharedOn && sharedGroups.length >= 2;
   const hasGroupContext = currentGroupId !== null && currentGroupId !== undefined;
   const contextGroupName = hasGroupContext ? (currentGroupName ?? null) : null;
 
@@ -934,7 +940,7 @@ export function ItemDetail({
        * its meta indicator opens the note editor in place). */}
       <View className="flex-row flex-wrap gap-2">
         {row.categoryName !== "" ? <MetaChip label={row.categoryName} /> : null}
-        {row.shared ? <MetaChip label={t.strings.shared.tab} /> : null}
+        {row.shared && sharedOn ? <MetaChip label={t.strings.shared.tab} /> : null}
         {row.tags.map((tag) => (
           <MetaChip key={tag} label={`#${tag}`} />
         ))}

@@ -60,7 +60,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { useFilesImport } from "./FilesImportSheet";
 import { Toast, useToast } from "./Toast";
 import { TokenSwitch } from "./TokenSwitch";
-import { IcChevronRight, IcTrash2 } from "./icons";
+import { IcChevronRight, IcLayers, IcTrash2 } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
 import { appName, useLocale, useStrings, type Locale } from "../strings";
@@ -96,6 +96,9 @@ export const SettingsScreen = memo(function SettingsScreen({
   activeVaultName,
   onOpenVaults,
   onToggleSearchRedact,
+  sharedModule,
+  onSharedModuleChange,
+  onOpenShared,
   dark,
 }: {
   /** Fresh model reads (the session seam — refreshed after the toggle). */
@@ -117,6 +120,15 @@ export const SettingsScreen = memo(function SettingsScreen({
   /** The library-UX round: opens the Trash & recovery view (the retired
    *  nav tab's new home — the shell swaps the tab content). */
   onOpenTrash: () => void;
+  /** §180 ask 4 (the v0.46.3 device report): the Shared-credentials module
+   *  switch — ON shows the module's surfaces (the scan/merge page row +
+   *  the shared marks on items); OFF hides them. Per-device, never the
+   *  vault (the sortPref seam). */
+  sharedModule: boolean;
+  onSharedModuleChange: (on: boolean) => void;
+  /** Opens the scan/merge page (the shell swaps the Settings panel for
+   *  SharedView — the trash sub-view's own precedent). */
+  onOpenShared: () => void;
   /** §124: the ACTIVE vault's name — the Vaults row's value (the
    *  Appearance picker pattern: the row shows the live choice). */
   activeVaultName: string;
@@ -479,6 +491,52 @@ export const SettingsScreen = memo(function SettingsScreen({
                 />
               </View>
             </Pressable>
+          </Section>
+
+          {/* ── Shared credentials (§180 ask 4): the module switch +, while
+           * on, the row that opens the scan/merge page. The page left the
+           * bottom bar (ask 8's four tabs); Settings is its home — the
+           * trash row's precedent. The switch is per-device; the vault's
+           * shared data is untouched by it. */}
+          <Section title={t.settingsContent.sharedModuleTitle}>
+            <View className="flex-row items-center justify-between gap-3 px-4 py-2">
+              <View className="flex-1">
+                <Text className="text-base text-ink dark:text-ink-night">
+                  {t.settingsContent.sharedModule}
+                </Text>
+                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                  {t.settingsContent.sharedModuleNote}
+                </Text>
+              </View>
+              <TokenSwitch
+                value={sharedModule}
+                onValueChange={onSharedModuleChange}
+                dark={dark}
+                label={t.settingsContent.sharedModule}
+              />
+            </View>
+            {sharedModule ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.settingsContent.sharedPageRow}
+                onPress={onOpenShared}
+                className="min-h-12 flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
+              >
+                <View className="flex-1 flex-row items-center gap-3">
+                  <IcLayers
+                    className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                    accessibilityElementsHidden
+                  />
+                  <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                    {t.settingsContent.sharedPageRow}
+                  </Text>
+                </View>
+                <IcChevronRight
+                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+              </Pressable>
+            ) : null}
           </Section>
 
           {/* ── Data tools (§113: Import joins Share; read-only hides the

@@ -62,7 +62,7 @@ import { SharedView } from "./SharedView";
 import { setToastCloseLabel, Toast, useToast } from "./Toast";
 import { TrashView } from "./TrashView";
 import { VaultSwitcher } from "./VaultSwitcher";
-import { IcHistory, IcHome, IcLayers, IcSettings, IcStar } from "./icons";
+import { IcHistory, IcHome, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
 import { useStrings } from "../strings";
 
@@ -94,6 +94,8 @@ export function TabShell({
   onVaultRemove,
   onVaultDelete,
   onToggleSearchRedact,
+  sharedModule,
+  onSharedModuleChange,
   restored,
   dark,
 }: {
@@ -144,6 +146,12 @@ export function TabShell({
   /** §126 W2: flips the device-local search scope (App owns the session's
    *  setSearchRedact call) — the model re-read re-indexes every surface. */
   onToggleSearchRedact: (next: boolean) => void;
+  /** §180 ask 4 (the v0.46.3 device report): the Shared-credentials module
+   *  switch — ON shows the module's surfaces (the Settings row that opens
+   *  the scan/merge page; the shared marks on items read the same flag
+   *  through SharedModuleContext); OFF hides them. The vault is untouched. */
+  sharedModule: boolean;
+  onSharedModuleChange: (on: boolean) => void;
   /** §137 M2: the cold-boot restore's one-shot hand-off (App sets it in the
    *  same commit that first mounts the shell — the seeds below read it at
    *  MOUNT time only; later changes are inert by design). Null = no
@@ -164,8 +172,11 @@ export function TabShell({
    * build + list mount + every effect — and lost the scroll position and
    * the detail stack. A switch is now a show/hide, not a rebuild. The seed
    * matches the activeTab seed (the §137 M2 restored-tab rule). */
+  /* §180 ask 8: "shared" left the bar (it is a Settings sub-view now) — a
+   * persisted snapshot that still speaks it restores Home. */
+  const initialTab: TabKind = restored?.tab === "shared" ? "home" : (restored?.tab ?? "home");
   const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<TabKind>>(
-    () => new Set<TabKind>([restored?.tab ?? "home"]),
+    () => new Set<TabKind>([initialTab]),
   );
   /** §176 P0-3: the one switch verb — visit, activate, and release the
    * keyboard (a kept-alive search field must not hold the soft keyboard
@@ -178,7 +189,7 @@ export function TabShell({
   /* §137 M2: the cold-boot restore's mount seeds — the persisted tab + the
    *  editor target re-resolved against the FRESH model (a vanished row
    *   refuses the editor, the tab still restores). */
-  const [activeTab, setActiveTab] = useState<TabKind>(restored?.tab ?? "home");
+  const [activeTab, setActiveTab] = useState<TabKind>(initialTab);
   /** §112: bumped after every shell-side vault mutation — the Library (and
    *  anything holding a derived copy) re-reads and heals on the change. */
   const [vaultVersion, setVaultVersion] = useState(0);
@@ -200,6 +211,12 @@ export function TabShell({
   /** The library-UX round: Settings' trash sub-view (the retired tab's
    *  new home — back returns to Settings). */
   const [trashOpen, setTrashOpen] = useState(false);
+  /** §180 asks 4 + 8: the Shared scan/merge page — the retired tab's new
+   *  home, the trash sub-view's own shape (back returns to Settings). The
+   *  module switch owns the row that opens it; a switch flipped OFF while
+   *  the page is open closes it (the render gate below). */
+  const [sharedOpen, setSharedOpen] = useState(false);
+  const openShared = useCallback(() => setSharedOpen(true), []);
   /** The library-UX round: the whole-document editor's target (§40). */
   const [docEditor, setDocEditor] = useState<LibraryRow | null>(null);
   /** The library-UX round: a row handed over from Favorites/Recent — Home
@@ -312,6 +329,10 @@ export function TabShell({
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (activeTab === "settings" && sharedOpen) {
+        setSharedOpen(false);
+        return true;
+      }
       if (activeTab === "settings" && trashOpen) {
         setTrashOpen(false);
         return true;
@@ -323,7 +344,7 @@ export function TabShell({
       return false; // the Library's own handler (details, the + sheet) runs next
     });
     return () => sub.remove();
-  }, [activeTab, trashOpen]);
+  }, [activeTab, trashOpen, sharedOpen]);
 
   /* §174 (the report's ask 3: the bottom bar "moves and shifts, from the
    * real edge of screen to its appropriate place, sometimes"): the shell
@@ -378,15 +399,6 @@ export function TabShell({
             />
           </TabPanel>
         ) : null}
-        {visitedTabs.has("shared") ? (
-          <TabPanel active={activeTab === "shared"}>
-            {/* §127 row 1: the Shared tab — the scan/merge home. onModelChanged
-             *  rides `refresh` so a merge re-reads the model (the view's scan
-             *  effect re-runs on the new object; the merged cluster vanishes);
-             *  `dark` carries into the merge ConfirmDialog (its own root). */}
-            <SharedView model={model} dispatch={dispatch} dark={dark} onModelChanged={refresh} />
-          </TabPanel>
-        ) : null}
         {visitedTabs.has("recent") ? (
           <TabPanel active={activeTab === "recent"}>
             <RecentView
@@ -401,7 +413,12 @@ export function TabShell({
         ) : null}
         {visitedTabs.has("settings") ? (
           <TabPanel active={activeTab === "settings"}>
-            {trashOpen ? (
+            {sharedOpen && sharedModule ? (
+              /* §180 asks 4 + 8: the scan/merge page as a Settings sub-view
+               * (onModelChanged rides `refresh` so a merge re-reads the
+               * model; `dark` carries into the merge ConfirmDialog). */
+              <SharedView model={model} dispatch={dispatch} dark={dark} onModelChanged={refresh} />
+            ) : trashOpen ? (
               <TrashView model={model} dispatch={dispatch} onChanged={refresh} dark={dark === true} />
             ) : (
               <SettingsScreen
@@ -414,6 +431,9 @@ export function TabShell({
                 importBusy={importBusy}
                 onVaultMutation={refresh}
                 onOpenTrash={openTrash}
+                sharedModule={sharedModule}
+                onSharedModuleChange={onSharedModuleChange}
+                onOpenShared={openShared}
                 activeVaultName={activeVaultName}
                 onOpenVaults={openVaults}
                 onToggleSearchRedact={onToggleSearchRedact}
@@ -521,12 +541,13 @@ type TabIcon = React.ComponentType<{
 }>;
 
 /**
- * The bottom tab bar: five icon-above-label tabs (Home / Favorites / Shared /
- * Settings / Recent) plus the §99 key affordance. Active = brand icon +
- * medium label (the desktop sidebar's tinted-selected voice); the trash
- * count moved to Settings' own row (the retired tab's badge, kept). The
- * Shared tab rides IcLayers (the closest mark in the pack to the desktop's
- * Link2 — layers read as "one credential, many groups").
+ * The bottom tab bar: FOUR icon-above-label tabs in the owner's order —
+ * Home / Recent / Favorites / Settings (§180 ask 8, the v0.46.3 device
+ * report) — plus the §99 key affordance. Active = brand icon + medium label
+ * (the desktop sidebar's tinted-selected voice). The trash count lives in
+ * Settings' own row (the retired tab's badge, kept); the Shared tab left
+ * the bar the same round (ask 4 — the scan/merge page is a Settings
+ * sub-view behind the module switch).
  */
 /* M3.1: exported for the harness's tabbar stage (the D28 touch-target
  * census at 360×740 needs the REAL bar in the DOM — the shell itself is
@@ -538,28 +559,22 @@ export function TabBar({ active, onTab }: { active: TabKind; onTab: (tab: TabKin
     <View className="flex-row items-center border-t border-line bg-surface dark:border-line-night dark:bg-surface-night">
       <TabButton icon={IcHome} label={t.tabs.home} active={active === "home"} onPress={() => onTab("home")} />
       <TabButton
+        icon={IcHistory}
+        label={t.tabs.recent}
+        active={active === "recent"}
+        onPress={() => onTab("recent")}
+      />
+      <TabButton
         icon={IcStar}
         label={t.tabs.favorites}
         active={active === "favorites"}
         onPress={() => onTab("favorites")}
       />
       <TabButton
-        icon={IcLayers}
-        label={t.sharedTabs.shared}
-        active={active === "shared"}
-        onPress={() => onTab("shared")}
-      />
-      <TabButton
         icon={IcSettings}
         label={t.tabs.settings}
         active={active === "settings"}
         onPress={() => onTab("settings")}
-      />
-      <TabButton
-        icon={IcHistory}
-        label={t.tabs.recent}
-        active={active === "recent"}
-        onPress={() => onTab("recent")}
       />
     </View>
   );

@@ -379,6 +379,16 @@ export const settingsContent = {
   /* The library-UX round: the Trash & recovery row — the recovery entry
    * point that replaced the navbar's Trash tab (the owner's ask). */
   trashRow: "Trash & recovery",
+  /* §180 ask 4 (the v0.46.3 device report): the Shared-credentials module
+   * switch — the section title, the switch's own label + one-sentence
+   * note, and the row that opens the scan/merge page while the module is
+   * on (the page left the bottom bar; Settings is its home now — the
+   * trash row's own precedent). */
+  sharedModuleTitle: "Shared credentials",
+  sharedModule: "Show shared-credentials tools",
+  sharedModuleNote:
+    "The scan page and the shared marks on items. Off hides them; nothing in the vault changes.",
+  sharedPageRow: "Shared credentials",
   /* §120 (the bilingual round): the Language row. The label is bilingual by
    * design — a language choice names itself in both languages — and the
    * options stay in their own scripts (English / فارسی) in either mode.

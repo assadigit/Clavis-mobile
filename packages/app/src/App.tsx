@@ -94,6 +94,8 @@ import {
 } from "./core/uiState";
 import { loadFaNumerals, loadLocale, saveFaNumerals, saveLocale, setMirrorFaNumerals, setMirrorLocale } from "./core/locale";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
+import { loadSharedModule, saveSharedModule, sharedModuleOn, type SharedModulePref } from "./core/sharedModulePref";
+import { SharedModuleProvider } from "./ui/sharedModule";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
 import { LoadFailedScreen } from "./ui/LoadFailedScreen";
 import { MaskOverlay, MaskScreen } from "./ui/MaskScreen";
@@ -166,6 +168,10 @@ export default function App() {
    *  app-locally; "system" is the pre-§86 behavior). Until the stored
    *  preference loads, "system" is the safe default. */
   const [themePref, setThemePref] = useState<ThemePref>("system");
+  /* §180 ask 4 (the v0.46.3 device report): the Shared-credentials module
+   * switch — per-device (the sortPref seam), ON until the stored choice
+   * lands (every prior version's behavior is the safe default). */
+  const [sharedModulePref, setSharedModulePref] = useState<SharedModulePref>("on");
   const osDark = useColorScheme() === "dark";
   const dark = effectiveDark(themePref, osDark);
   /* §88: the NativeWind side of the theme — setColorScheme drives the
@@ -213,6 +219,9 @@ export default function App() {
 
   useEffect(() => {
     void loadThemePref().then(setThemePref);
+    // §180 ask 4: the Shared-credentials module switch loads beside the
+    // theme (per-device, never the vault).
+    void loadSharedModule().then(setSharedModulePref);
     // §120: the persisted language loads beside the theme (per-device,
     // never the vault); "en" is the safe default until it lands. The
     // value this process STARTED with is kept for the restart notice —
@@ -290,6 +299,14 @@ export default function App() {
   const handleThemeChange = useCallback((pref: ThemePref) => {
     setThemePref(pref);
     void saveThemePref(pref);
+  }, []);
+  /* §180 ask 4: the module switch flips live (the Settings row, the shared
+   * marks on items) and persists per-device; a write failure keeps the
+   * in-memory choice for this process (the pref module's own policy). */
+  const handleSharedModuleChange = useCallback((on: boolean) => {
+    const pref: SharedModulePref = on ? "on" : "off";
+    setSharedModulePref(pref);
+    void saveSharedModule(pref);
   }, []);
 
   /** The single phase setter — keeps the ref mirror honest for listeners. */
@@ -1049,6 +1066,9 @@ export default function App() {
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <LocaleContext.Provider value={localeValue}>
       <StringsContext.Provider value={appStringsFor(locale)}>
+        {/* §180 ask 4: the module flag for every item surface (the detail
+         * pages read it through useSharedModule — one device-wide truth). */}
+        <SharedModuleProvider on={sharedModuleOn(sharedModulePref)}>
         <FilesImportContext.Provider value={filesImportApi}>
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <View className="flex-1 bg-canvas dark:bg-canvas-night">
@@ -1115,6 +1135,8 @@ export default function App() {
                 onVaultRemove={handleVaultRemove}
                 onVaultDelete={handleVaultDelete}
                 onToggleSearchRedact={(next) => session.setSearchRedact(next)}
+                sharedModule={sharedModuleOn(sharedModulePref)}
+                onSharedModuleChange={handleSharedModuleChange}
                 restored={restoredUiState}
                 dark={dark}
               />
@@ -1157,6 +1179,7 @@ export default function App() {
          *  confirmation voice). */}
         <Toast toast={filesToast} onDismiss={dismissFilesToast} />
         </FilesImportContext.Provider>
+        </SharedModuleProvider>
       </StringsContext.Provider>
     </LocaleContext.Provider>
     </SafeAreaProvider>

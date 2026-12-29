@@ -262,18 +262,49 @@ describe("§112 the wiring scan (D36 source discipline)", () => {
    * retired (the owner's "totally redundant"); the bar carries its FIVE
    * tabs (Home / Favorites / Shared / Settings / Recent) — the reworked
    * pin keeps the bar's shape honest. */
-  it("the tab shell carries the bar (five tabs, NO key affordance) and the hoisted surfaces", () => {
+  it("the tab shell carries the bar (FOUR tabs in the owner's order — Home · Recent · Favorites · Settings; §180 ask 8 re-aim — NO key affordance) and the hoisted surfaces", () => {
     const shell = src("../ui/TabShell.tsx");
     expect(shell).not.toContain("<QuickSheet");
     expect(shell).not.toContain("t.quick.summon");
     expect(shell).not.toContain("onSummonQuick");
     expect(shell).toContain("<EditorSheet");
     expect(shell).toContain("<TrashView");
+    expect(shell).toContain("<SharedView"); // the retired tab's new home: the Settings sub-view
     expect(shell).toContain("t.tabs.home");
     expect(shell).toContain("t.tabs.favorites");
-    expect(shell).toContain("t.sharedTabs.shared");
     expect(shell).toContain("t.tabs.settings");
     expect(shell).toContain("t.tabs.recent");
+    /* §180 ask 8: the Shared tab left the bar — its label is no longer a
+     * bar label (the Settings row speaks t.settingsContent.sharedPageRow). */
+    expect(shell).not.toContain("label={t.sharedTabs.shared}");
+    /* the owner's order, pinned by position: Home < Recent < Favorites < Settings. */
+    const home = shell.indexOf("label={t.tabs.home}");
+    const recent = shell.indexOf("label={t.tabs.recent}");
+    const favorites = shell.indexOf("label={t.tabs.favorites}");
+    const settings = shell.indexOf("label={t.tabs.settings}");
+    expect(home).toBeGreaterThan(-1);
+    expect(home).toBeLessThan(recent);
+    expect(recent).toBeLessThan(favorites);
+    expect(favorites).toBeLessThan(settings);
+  });
+
+  it("§180 ask 4: the Shared-credentials module switch — a persisted per-device pref, the Settings section, the sub-view gate, the item surfaces behind the flag", () => {
+    const pref = src("../core/sharedModulePref.ts");
+    expect(pref).toContain('const ITEM = "clavis.mobile.sharedModule";');
+    expect(pref).toContain('export const DEFAULT_SHARED_MODULE: SharedModulePref = "on";');
+    const app = src("../App.tsx");
+    expect(app).toContain("void loadSharedModule().then(setSharedModulePref);");
+    expect(app).toContain("<SharedModuleProvider on={sharedModuleOn(sharedModulePref)}>");
+    expect(app).toContain("onSharedModuleChange={handleSharedModuleChange}");
+    const shell = src("../ui/TabShell.tsx");
+    expect(shell).toContain("{sharedOpen && sharedModule ? (");
+    expect(shell).toContain('restored?.tab === "shared" ? "home"'); // the snapshot fallback
+    const settings = src("../ui/SettingsScreen.tsx");
+    expect(settings).toContain("t.settingsContent.sharedModuleTitle");
+    expect(settings).toContain("onPress={onOpenShared}");
+    const detail = src("../ui/EntryDetail.tsx");
+    expect(detail).toContain("const isShared = sharedOn && sharedGroups.length >= 2;");
+    expect(detail).toContain("{row.shared && sharedOn ? <MetaChip label={t.strings.shared.tab} /> : null}");
   });
 
   it("back returns to Home from the other tabs, and to Settings from its trash sub-view (§3.2, tab-shaped)", () => {
