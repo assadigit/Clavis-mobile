@@ -37,9 +37,19 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
   `min-h-7` ×10, `h-10` ×2, `h-9`/`w-9`, `w-10`) must each be judged: raise to 48 or give a 48 hit box; (b) a full 20-screen 360 + Farsi
   clipping sweep (only 8 + 5 + 3 screens captured here) — especially the rich-editor toolbar and the icon-picker grid; (c) `text-xs` (12,
   44 seats — below the 13 floor) → role classes, best done with each screen's phase; (d) "nothing below 13" and "min-heights, never fixed
-  heights on text" audits. The phase's four read-only audits (Home/lists+details/editors/settings) were in flight when the session was cut;
-  they were not saved — re-run them before Phase 2.
-- **Next:** finish (a)–(d) above, then Phase 2 (Home, rows, reorder mode, "New" button, bottom bar).
+  heights on text" audits. **The four read-only audits finished after the cut and are SAVED** in `docs/redesign/audits/` (phase-2-home, phase-3-4-lists-details, phase-5-editors-sheets [PARTIAL: its inventory / keyboard / pins sections were never delivered — re-audit those], phase-6-settings-misc). They are maps, not truth: every line number and class must be re-checked on the live code before an edit.
+- **Findings that need an owner nod before the phase that meets them (the spec text and the code disagree; nothing here is a blocker for Phase 1):**
+  1. SPEC 4.4 "If Share is not available, Edit takes the full row" — the code has no Share-unavailable state; only Edit is gated (read-only vaults). Proposals keep Share always mounted and let a lone Edit fill the row.
+  2. SPEC 4.2 "keep the line count" on Home rows — plain items carry NO line count today (only document groups have `docLines`); adding one is a derivation change in `core/libraryModel.ts` (no vault data change).
+  3. SPEC 4.7 lists "lock" screens — there is no lock screen any more (§80 removed it); `MaskScreen` is a logo-only overlay. Nothing to restyle.
+  4. SPEC §5 "reduced motion keep[s] working" — the app has no reduced-motion mapping and no animation beyond the Modal fade; nothing to preserve.
+  5. Phase 5: the icon/emoji picker grids use 8 fixed columns; at 360 wide 8×48 cannot fit (384 > 360) — keep 8 (sub-48 cells, recorded) or go to 7? Owner decision.
+  6. Phase 5: SPEC 4.5 "Save full-width 56" — today Save sits in the sheet header (always reachable with the keyboard). A full-width row below the scroll needs a real-device keyboard check first.
+  7. Phase 6: SPEC 4.6 "rows 56" has no named class yet — add one (`min-h-menu` style) with Phase 1's remainder rather than keeping raw `min-h-14`.
+  8. Harness gaps to close as each phase needs them: no stage for Welcome, KeyLoss, LoadFailed, Mask, SharedSheets, LoginSheet, the import sheets or the pickers; `settings` passes no Shared props (the switch never renders); no stage for the full TabShell (Home + bottom bar together); pickers have no side padding today.
+  9. `EntryRowsW5.tsx` is NOT an item-row file (export rows + the recovery banner) — do not restyle it as rows.
+
+- **Next:** finish (a)–(d) above (plus the `min-h-menu` class), then Phase 2 (Home, rows, reorder mode, "New" button, bottom bar) using `docs/redesign/audits/phase-2-home.md` as the map.
 
 ### 2026-12-29 — Phase 0: baseline (commit: the one that adds this entry + shots/phase-0)
 - **Starting commit:** `bec5103` (main, v0.46.4 + the redesign spec). Undo = `git revert` of the Phase 0 commit, or `git reset --hard bec5103` locally.
