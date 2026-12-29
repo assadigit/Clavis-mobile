@@ -698,20 +698,28 @@ describe("UX16 A8 — the emoji probe measures ONE GLYPH PER LINE (the empty-pic
 /* ── A9 — Copy/Share always above the text container ───────────────────── */
 
 describe("UX16 A9 — the item detail joins the group/document order", () => {
-  it("the order: meta chips → Copy → Share → Export… → the Content card → key/note/fields → stats → delete", () => {
+  it("§180 ask 10 re-aim: the order is meta chips → Copy → Edit → Share → the Content card → key/note/fields → the Delete | Export row → the export rows", () => {
     const ui = src("../ui/EntryDetail.tsx");
-    const itemBody = ui.slice(ui.indexOf("meta chips: category · shared · tags"), ui.indexOf("the key label"));
+    const itemBody = ui.slice(ui.indexOf("meta chips: category · shared · tags"), ui.indexOf("the shared-item sheets (§5.6)"));
     const metaAt = itemBody.indexOf("meta chips:");
     const copyAt = itemBody.indexOf("{/* copy — the primary action");
+    const editAt = itemBody.indexOf("§178 U8 → §180 ask 10: the uniform edit affordance");
     const shareAt = itemBody.indexOf("<ShareRow");
-    const exportAt = itemBody.indexOf("<ExportDisclosure");
     const cardAt = itemBody.indexOf("the value block: masked by default");
-    for (const [name, at] of [["copy", copyAt], ["share", shareAt], ["export", exportAt], ["card", cardAt]]) {
+    const keyAt = itemBody.indexOf("the key label");
+    const rowAt = itemBody.indexOf("§180 ask 10 (the v0.46.3 device report): the bottom row");
+    const exportAt = itemBody.indexOf("<ExportDisclosure");
+    const rowsAt = itemBody.indexOf("{exportOpen ? (");
+    for (const [name, at] of [["copy", copyAt], ["edit", editAt], ["share", shareAt], ["card", cardAt], ["key", keyAt], ["row", rowAt], ["export", exportAt], ["rows", rowsAt]]) {
       expect(at, `${name} seat`).toBeGreaterThan(metaAt);
     }
-    expect(copyAt).toBeLessThan(shareAt);
-    expect(shareAt).toBeLessThan(exportAt);
-    expect(exportAt).toBeLessThan(cardAt);
+    expect(copyAt).toBeLessThan(editAt);
+    expect(editAt).toBeLessThan(shareAt);
+    expect(shareAt).toBeLessThan(cardAt);
+    expect(cardAt).toBeLessThan(keyAt);
+    expect(keyAt).toBeLessThan(rowAt);
+    expect(rowAt).toBeLessThan(exportAt);
+    expect(exportAt).toBeLessThan(rowsAt);
   });
 
   it("the group + document variants already speak the order (the three-way consistency the owner asked for)", () => {

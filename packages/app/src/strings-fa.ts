@@ -670,7 +670,7 @@ export const faGroupPaste: Widen<typeof groupPaste> = {
 export const faExportRows: Widen<typeof exportRows> = {
   sectionTitle: "خروجی",
   /* §139 A3: صدای جمع‌شدهٔ افشای خروجی. */
-  disclosure: "خروجی…",
+  disclosure: "خروجی",
   markdown: "خروجی Markdown",
   text: "خروجی Text",
   json: "خروجی JSON (ایمن برای پشتیبان)",

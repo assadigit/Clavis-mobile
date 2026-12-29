@@ -47,7 +47,7 @@ import { tokens } from "@clavis/tokens";
 import { groupsContaining, membersOf, type LibraryModel, type LibraryRow } from "../core/libraryModel";
 import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { useSharedModule } from "./sharedModule";
-import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar, IcStickyNote } from "./icons";
+import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcDownload, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote, IcTrash2 } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
 import { RichBlocksView } from "./RichBlocksView";
@@ -363,63 +363,78 @@ function DeleteZone({
   name,
   onDelete,
   confirmInline = true,
+  trailing,
 }: {
   name: string;
   onDelete: () => void;
   /** False = the parent runs its own confirm (the shared delete sheet). */
   confirmInline?: boolean;
+  /** §180 ask 10: the Export button — the row's second half beside Delete.
+   *  While the inline confirm card is up the card spans the full width and
+   *  the trailing button rides under it (never squeezed into a half). */
+  trailing?: React.ReactNode;
 }) {
   const t = useStrings();
 
   const [confirming, setConfirming] = useState(false);
   if (confirmInline && confirming) {
     return (
-      <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-        <Text className="text-sm font-medium text-ink dark:text-ink-night">
-          {t.detail.deleteConfirmTitle(name)}
-        </Text>
-        <View className="flex-row gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.strings.editor.cancel}
-            onPress={() => setConfirming(false)}
-            className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-          >
-            <Text className="text-base font-medium text-ink dark:text-ink-night">
-              {t.strings.editor.cancel}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.detail.deleteAction}
-            onPress={onDelete}
-            className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
-          >
-            <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
-              {t.detail.deleteAction}
-            </Text>
-          </Pressable>
+      <View className="gap-2">
+        <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">
+            {t.detail.deleteConfirmTitle(name)}
+          </Text>
+          <View className="flex-row gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.strings.editor.cancel}
+              onPress={() => setConfirming(false)}
+              className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            >
+              <Text className="text-base font-medium text-ink dark:text-ink-night">
+                {t.strings.editor.cancel}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.detail.deleteAction}
+              onPress={onDelete}
+              className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
+            >
+              <IcTrash2 className="h-4 w-4 text-dangerText dark:text-dangerText-night" accessibilityElementsHidden />
+              <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+                {t.detail.deleteAction}
+              </Text>
+            </Pressable>
+          </View>
         </View>
+        {trailing}
       </View>
     );
   }
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t.detail.deleteAction}
-      onPress={() => {
-        if (confirmInline) {
-          setConfirming(true);
-        } else {
-          onDelete();
-        }
-      }}
-      className="min-h-11 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
-    >
-      <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
-        {t.detail.deleteAction}
-      </Text>
-    </Pressable>
+    <View className="flex-row gap-2">
+      {/* §180 ask 10: the Delete half — the pastel-danger surface with its
+       * glyph; the inline two-step confirm is unchanged. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.detail.deleteAction}
+        onPress={() => {
+          if (confirmInline) {
+            setConfirming(true);
+          } else {
+            onDelete();
+          }
+        }}
+        className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-dangerSoft px-3 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
+      >
+        <IcTrash2 className="h-5 w-5 text-dangerText dark:text-dangerText-night" accessibilityElementsHidden />
+        <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+          {t.detail.deleteAction}
+        </Text>
+      </Pressable>
+      {trailing}
+    </View>
   );
 }
 
@@ -485,36 +500,6 @@ function ShareRow({
   );
 }
 
-/* ── §139 A3: the export disclosure — the always-on three (Copy/Share/
- * Delete) plus everything else behind one "Export…" chevron row (the
- * §122/§138 disclosure idiom; the owner's ask: "keep all export options
- * behind a toggle"). Collapsed by default on every mount; the rows ride
- * verbatim when expanded — no behavior change inside the disclosure. */
-function ExportDisclosure({
-  open,
-  onToggle,
-}: {
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const t = useStrings();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t.exportRows.disclosure}
-      accessibilityState={{ expanded: open }}
-      onPress={onToggle}
-      className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-    >
-      <Text className="text-base text-ink dark:text-ink-night">{t.exportRows.disclosure}</Text>
-      {open ? (
-        <IcChevronDown className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
-      ) : (
-        <IcChevronRight className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
-      )}
-    </Pressable>
-  );
-}
 
 /** The item's share text (§88): a readable block — name, key, value,
  *  note — with the value fetched on demand (T3). */
@@ -547,6 +532,41 @@ function groupShareBody(dispatch: DispatchFn, id: string): string {
     // Fall through to the name — never share an error string.
   }
   return "";
+}
+
+/* ── §139 A3: the export disclosure — the always-on three (Copy/Share/
+ * Delete) plus everything else behind one "Export…" chevron row (the
+ * §122/§138 disclosure idiom; the owner's ask: "keep all export options
+ * behind a toggle"). Collapsed by default on every mount; the rows ride
+ * verbatim when expanded — no behavior change inside the disclosure. */
+function ExportDisclosure({
+  open,
+  onToggle,
+}: {
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const t = useStrings();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.exportRows.disclosure}
+      accessibilityState={{ expanded: open }}
+      onPress={onToggle}
+      /* §180 ask 10: the Export half — the Download glyph beside the word,
+       * the chevron speaking the open state; the caller wraps it in the
+       * flex-1 half of the bottom row. */
+      className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+    >
+      <IcDownload className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
+      <Text className="text-base font-medium text-brand dark:text-brandNight">{t.exportRows.disclosure}</Text>
+      {open ? (
+        <IcChevronDown className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+      ) : (
+        <IcChevronRight className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+      )}
+    </Pressable>
+  );
 }
 
 /* ── W5 A3: the Duplicate row + the shared gate ───────────────────────── */
@@ -966,6 +986,23 @@ export function ItemDetail({
         <Text className="text-base font-medium text-onBrand">{t.detail.copyValue}</Text>
       </Pressable>
 
+      {/* §178 U8 → §180 ask 10: the uniform edit affordance rides the
+       *  action stack (Copy → Edit → Share) with its glyph — ONE shape for
+       *  every kind; the header Edit stays (the §86 seat). No behavior
+       *  change: the same onEdit the header's EditAction speaks (a shared
+       *  item keeps its own sheet flow); read-only vaults never see it. */}
+      {readOnly ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.detail.edit}
+          onPress={isShared ? () => setSharedSheet("edit") : onEdit}
+          className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
+          <Text className="text-base font-medium text-brand dark:text-brandNight">{t.detail.edit}</Text>
+        </Pressable>
+      )}
+
       {/* §111.1: the share row — ONE affordance, Android's own sheet. The
        * value is fetched on demand at share time (T3) and never stored. */}
       <ShareRow
@@ -985,40 +1022,6 @@ export function ItemDetail({
         }
         showToast={showToast}
       />
-
-      {/* §139 A3: the export disclosure — the browser row, the export rows
-       * and the duplicate row ride behind the "Export…" chevron (the
-       * always-on set is Copy/Share/Delete; the exports are read-only, so
-       * a read-only vault still sees them, §86). */}
-      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
-      {exportOpen ? (
-        <>
-          {/* W5 A7: the open-in-browser row — only when the revealed value is a
-           * link (the component gates http/https itself, service.go:597). */}
-          <OpenInBrowserRow
-            value={revealed ?? ""}
-            onOpen={(url) => {
-              dispatch("openUrl", { url });
-            }}
-          />
-
-          {/* W5 A5: the per-entry export rows — the read-only exportEntry verb
-           * (md/txt/json), the body handed to Android's share sheet; no
-           * clipboard, no MarkUsed (the verb never touches either). */}
-          <EntryExportRows
-            kind="item"
-            id={row.id}
-            name={row.name}
-            dispatch={dispatch}
-            onToast={showToast}
-            isGroup={false}
-          />
-
-          {/* W5 A3: the Duplicate row (duplicateItem — the copy is born as
-           *  "name (copy)"); a read-only vault never sees it (§114). */}
-          {readOnly ? null : <DuplicateRow onPress={duplicate} />}
-        </>
-      ) : null}
 
       {/* the value block: masked by default, reveal on demand — §59: a
        * visibility-FULL item shows its value in the open (the one envelope
@@ -1088,25 +1091,6 @@ export function ItemDetail({
           </Text>
         )}
       </View>
-
-      {/* §178 U8: the uniform edit affordance — the item side joins the
-       *  document side's ONE rule: the header Edit + the SAME full-width
-       *  labeled button UNDER the content card (the document's own shape
-       *  verbatim); the pencil retired above. No behavior change: the
-       *  same onEdit the header's EditAction speaks (a shared item keeps
-       *  its own sheet flow); read-only vaults never see it (§86). */}
-      {readOnly ? null : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.detail.edit}
-          onPress={isShared ? () => setSharedSheet("edit") : onEdit}
-          className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-        >
-          <Text className="text-base font-medium text-brand dark:text-brandNight">
-            {t.detail.edit}
-          </Text>
-        </Pressable>
-      )}
 
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (
@@ -1184,18 +1168,60 @@ export function ItemDetail({
           ))}
         </View>
       ) : null}
-      {/* §86: delete (read-only vaults never see it). W5 A3: a shared
-       *  item's delete confirm is the SharedDeleteSheet FIRST — the
-       *  zone's press opens it (the sheet IS the confirm, mirroring the
-       *  desktop's shared modal); every other item keeps the inline
-       *  two-step zone. */}
+      {/* §180 ask 10 (the v0.46.3 device report): the bottom row — Delete and
+       * Export side by side, each with its glyph, under the content; the
+       * export rows (the browser row, the md/txt/json rows, the duplicate
+       * row) expand UNDER the row while the disclosure is open. §86: a
+       * read-only vault never sees Delete (the exports are reads, so the
+       * Export half stays). W5 A3: a shared item's delete confirm is the
+       * SharedDeleteSheet FIRST (the sheet IS the confirm). */}
       {readOnly ? null : (
         <DeleteZone
           name={row.name}
           onDelete={isShared ? () => setSharedSheet("delete") : onDelete}
           confirmInline={!isShared}
+          trailing={
+            <View className="flex-1">
+              <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+            </View>
+          }
         />
       )}
+      {readOnly ? (
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+          </View>
+        </View>
+      ) : null}
+      {exportOpen ? (
+        <>
+          {/* W5 A7: the open-in-browser row — only when the revealed value is a
+           * link (the component gates http/https itself, service.go:597). */}
+          <OpenInBrowserRow
+            value={revealed ?? ""}
+            onOpen={(url) => {
+              dispatch("openUrl", { url });
+            }}
+          />
+
+          {/* W5 A5: the per-entry export rows — the read-only exportEntry verb
+           * (md/txt/json), the body handed to Android's share sheet; no
+           * clipboard, no MarkUsed (the verb never touches either). */}
+          <EntryExportRows
+            kind="item"
+            id={row.id}
+            name={row.name}
+            dispatch={dispatch}
+            onToast={showToast}
+            isGroup={false}
+          />
+
+          {/* W5 A3: the Duplicate row (duplicateItem — the copy is born as
+           *  "name (copy)"); a read-only vault never sees it (§114). */}
+          {readOnly ? null : <DuplicateRow onPress={duplicate} />}
+        </>
+      ) : null}
       {/* W5 A3: the shared-item sheets (§5.6) — choice-first over the
        *  shell-owned editor: Update everywhere opens the normal
        *  EditorSheet (its save IS the whole-vault updateItem) / Delete
@@ -1327,8 +1353,24 @@ export function GroupDetail({
         onPress={copy}
         className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
+        <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
         <Text className="text-base font-medium text-onBrand">{t.detail.copyAllMarkdown}</Text>
       </Pressable>
+
+      {/* §180 ask 10: the group's Edit joins the action stack (Copy → Edit →
+       *  Share) with its glyph — the same shape as the item and the
+       *  document; the header Edit stays. Read-only never sees it (§86). */}
+      {readOnly ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.detail.edit}
+          onPress={onEdit}
+          className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+        >
+          <IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
+          <Text className="text-base font-medium text-brand dark:text-brandNight">{t.detail.edit}</Text>
+        </Pressable>
+      )}
 
       {/* §111.1: the share row — the exact group copy payload, on demand. */}
       <ShareRow
@@ -1336,24 +1378,6 @@ export function GroupDetail({
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}
       />
-
-      {/* §139 A3: the export disclosure — the group's export rows
-       * (markdown/text) ride behind the "Export…" chevron. */}
-      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
-      {exportOpen ? (
-        <>
-          {/* W5 A5: the group's export rows (markdown/text — the verb refuses
-           * group JSON, so no such row renders). */}
-          <EntryExportRows
-            kind="group"
-            id={row.id}
-            name={row.name}
-            dispatch={dispatch}
-            onToast={showToast}
-            isGroup
-          />
-        </>
-      ) : null}
 
       {/* members: LIVE only (desktop parity — memberCount counts live),
        *  listed in the desktop's recessed well */}
@@ -1428,8 +1452,40 @@ export function GroupDetail({
           </Text>
         ) : null}
       </View>
-      {/* §86: delete (read-only vaults never see it) */}
-      {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
+      {/* §180 ask 10: the bottom row — Delete | Export (each with its glyph)
+       * under the members; the group's export rows expand under the row. */}
+      {readOnly ? null : (
+        <DeleteZone
+          name={row.name}
+          onDelete={onDelete}
+          trailing={
+            <View className="flex-1">
+              <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+            </View>
+          }
+        />
+      )}
+      {readOnly ? (
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+          </View>
+        </View>
+      ) : null}
+      {exportOpen ? (
+        <>
+          {/* W5 A5: the group's export rows (markdown/text — the verb refuses
+           * group JSON, so no such row renders). */}
+          <EntryExportRows
+            kind="group"
+            id={row.id}
+            name={row.name}
+            dispatch={dispatch}
+            onToast={showToast}
+            isGroup
+          />
+        </>
+      ) : null}
     </DetailShell>
   );
 }
@@ -1519,6 +1575,7 @@ function DocumentGroupDetail({
         onPress={copy}
         className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
+        <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
         <Text className="text-base font-medium text-onBrand">{t.detail.copyDocument}</Text>
       </Pressable>
 
@@ -1530,8 +1587,9 @@ function DocumentGroupDetail({
           accessibilityRole="button"
           accessibilityLabel={t.detail.editDocument}
           onPress={onEditDocument}
-          className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
         >
+          <IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
           <Text className="text-base font-medium text-brand dark:text-brandNight">
             {t.detail.editDocument}
           </Text>
@@ -1544,24 +1602,6 @@ function DocumentGroupDetail({
         buildBody={() => groupShareBody(dispatch, row.id) || row.name}
         showToast={showToast}
       />
-
-      {/* §139 A3: the export disclosure — the document group's export rows
-       * (markdown/text) ride behind the "Export…" chevron (the doc
-       * group's own editor entry stays always-on above). */}
-      <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
-      {exportOpen ? (
-        <>
-          {/* W5 A5: the document group's export rows (markdown/text). */}
-          <EntryExportRows
-            kind="group"
-            id={row.id}
-            name={row.name}
-            dispatch={dispatch}
-            onToast={showToast}
-            isGroup
-          />
-        </>
-      ) : null}
 
       <View className="rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
         {document === null ? (
@@ -1592,8 +1632,39 @@ function DocumentGroupDetail({
           />
         )}
       </View>
-      {/* §86: delete (read-only vaults never see it) */}
-      {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
+      {/* §180 ask 10: the bottom row — Delete | Export (each with its glyph)
+       * under the content; the document's export rows expand under the row. */}
+      {readOnly ? null : (
+        <DeleteZone
+          name={row.name}
+          onDelete={onDelete}
+          trailing={
+            <View className="flex-1">
+              <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+            </View>
+          }
+        />
+      )}
+      {readOnly ? (
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <ExportDisclosure open={exportOpen} onToggle={() => setExportOpen((v) => !v)} />
+          </View>
+        </View>
+      ) : null}
+      {exportOpen ? (
+        <>
+          {/* W5 A5: the document group's export rows (markdown/text). */}
+          <EntryExportRows
+            kind="group"
+            id={row.id}
+            name={row.name}
+            dispatch={dispatch}
+            onToast={showToast}
+            isGroup
+          />
+        </>
+      ) : null}
     </DetailShell>
   );
 }

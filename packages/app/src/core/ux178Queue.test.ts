@@ -219,41 +219,48 @@ describe("§178 U4 — the icon grid's 8-across + the grown pack (balanced rows)
 });
 
 describe("§178 U8 — the uniform edit affordance (the ONE rule: header Edit + the full-width labeled button)", () => {
-  it("the pencil is retired from the detail surface (the glyph stays in the bridged library)", () => {
+  it("§180 ask 10 supersession (re-aimed BY NAME): the pencil RETURNS as the labeled Edit button's GLYPH — icon + label on every kind, never a pencil-only affordance", () => {
     const detail = src("packages/app/src/ui/EntryDetail.tsx");
-    expect(detail).not.toContain("IcPencil");
+    /* §178 U8 retired the pencil-ONLY affordance; the v0.46.3 device report's
+     * ask 10 made every action button icon + label — the pencil rides BESIDE
+     * the word "Edit" on the item, the group, and the document (the import
+     * line carries the fourth mention). */
+    expect(detail).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    expect((detail.match(/IcPencil/g) ?? []).length).toBe(4);
+    expect(detail).not.toContain('accessibilityLabel={t.detail.edit}\n          onPress={isShared ? () => setSharedSheet("edit") : onEdit}\n          className="min-h-11 min-w-11');
   });
 
-  it("items: the SAME full-width labeled button UNDER the content card, routing the header's own edit seam", () => {
+  it("items: the SAME full-width labeled button — §180 ask 10 re-aim: it rides the action stack (Copy → Edit → Share) ABOVE the content card, routing the header's own edit seam", () => {
     const detail = src("packages/app/src/ui/EntryDetail.tsx");
-    const itemSeat = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
+    const itemSeat = detail.slice(detail.indexOf("{/* copy — the primary action"), detail.indexOf("<ShareRow"));
     expect(itemSeat).toContain("accessibilityLabel={t.detail.edit}");
     expect(itemSeat).toContain('onPress={isShared ? () => setSharedSheet("edit") : onEdit}');
-    expect(itemSeat).toContain('className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(itemSeat).toContain('className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
     expect(itemSeat).toContain("readOnly ? null : (");
     expect(itemSeat).toContain("text-base font-medium text-brand");
   });
 
-  it("documents: the same full-width labeled button under the content card — the two edit buttons speak the ONE shape", () => {
+  it("documents: the same labeled button — §180 ask 10 re-aim: the glyph + label shape, the THREE edit buttons (item, group, document) speaking the ONE shape", () => {
     const detail = src("packages/app/src/ui/EntryDetail.tsx");
     const docStart = detail.indexOf("The library-UX round: the whole-document editor");
     const docSeat = detail.slice(docStart, detail.indexOf("§111.1: the share row", docStart));
     expect(docSeat).toContain("accessibilityLabel={t.detail.editDocument}");
-    expect(docSeat).toContain('className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
-    /* the quiet full-width bordered-button family in the file: the item's
-     * Edit, the document's Edit document, and DuplicateRow's own seat. */
-    const shape = 'className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"';
-    expect((detail.match(new RegExp(shape.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length).toBe(3);
+    expect(docSeat).toContain('className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    /* the quiet labeled-with-glyph family: the item's Edit, the group's
+     * Edit (new in §180), the document's Edit — and the Share button, which
+     * wears the SAME shape by design (one action shape for every kind). */
+    const shape = 'className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"';
+    expect(detail.split(shape).length - 1).toBe(4);
   });
 
-  it("groups keep the header Edit only — no full-width edit button in the plain-group branch", () => {
+  it("§180 ask 10 supersession (re-aimed BY NAME): groups gain the Edit body button too — the header Edit stays, the ONE action shape holds for every kind", () => {
     const detail = src("packages/app/src/ui/EntryDetail.tsx");
     const groupSeat = detail.slice(
       detail.indexOf("const members = membersOf"),
       detail.indexOf("</DetailShell>", detail.indexOf("const members = membersOf")),
     );
     expect(groupSeat).toContain("action={readOnly ? undefined : <EditAction onPress={onEdit} />");
-    expect(groupSeat).not.toContain("t.detail.edit}");
+    expect(groupSeat).toContain("accessibilityLabel={t.detail.edit}");
     expect(groupSeat).not.toContain("t.detail.editDocument}");
   });
 

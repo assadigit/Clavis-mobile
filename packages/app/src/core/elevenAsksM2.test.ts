@@ -32,19 +32,25 @@ describe("§139 M2 — A3 the export disclosure + the action set", () => {
     expect(detail).toContain("function ExportDisclosure");
     expect(detail).toContain("accessibilityLabel={t.exportRows.disclosure}");
     expect(detail).toContain("accessibilityState={{ expanded: open }}");
-    // The three surfaces each mount it (item, group, doc group).
-    expect(detail.match(/<ExportDisclosure /g)?.length).toBe(3);
+    /* §180 ask 10 re-aim: the Export button is the bottom row's second half
+     * on every kind — each of the three kinds mounts it twice (the row
+     * beside Delete, and the read-only vault's lone half — §86: read-only
+     * never sees Delete, but the exports are reads and stay). The voice is
+     * "Export" (no ellipsis — it is a button now). */
+    expect(detail.match(/<ExportDisclosure /g)?.length).toBe(6);
+    expect(detail).toContain('<IcDownload className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
   });
 
   it("the ITEM's browser/export/duplicate rows ride behind the disclosure; the always-on set is Copy/Share/Delete", () => {
     // The three always-on rows render UNGATED on every mount.
     expect(detail).toContain("accessibilityLabel={t.detail.copyValue}");
     expect(detail).toContain("function ShareRow");
-    expect(detail).toContain("<DeleteZone name={row.name} onDelete={onDelete} />");
-    // The gated three ride inside the item's exportOpen ternary.
+    expect(detail).toContain("function DeleteZone");
+    // §180 ask 10 re-aim: the gated three ride inside the item's exportOpen
+    // ternary, UNDER the Delete | Export row (the bottom of the body).
     const itemBlock = detail.slice(
-      detail.indexOf("{/* §139 A3: the export disclosure — the browser row"),
-      detail.indexOf("{/* the key label"),
+      detail.indexOf("§180 ask 10 (the v0.46.3 device report): the bottom row"),
+      detail.indexOf("the shared-item sheets (§5.6)"),
     );
     expect(itemBlock).toContain("<ExportDisclosure open={exportOpen}");
     expect(itemBlock).toContain("{exportOpen ? (");
@@ -61,15 +67,13 @@ describe("§139 M2 — A3 the export disclosure + the action set", () => {
   it("the GROUP + DOC-GROUP export rows mirror behind the same disclosure", () => {
     expect(detail.match(/\{exportOpen \? \(/g)?.length).toBe(3);
     // The group and doc-group blocks gate exactly their EntryExportRows.
-    const groupBlock = detail.slice(
-      detail.indexOf("{/* §139 A3: the export disclosure — the group's export rows"),
-      detail.indexOf("{/* members: LIVE only"),
-    );
+    /* §180 ask 10 re-aim: each kind's block runs from its bottom row to the
+     * shell's close; the export rows gate behind the row's disclosure. */
+    const g = detail.indexOf("§180 ask 10: the bottom row — Delete | Export (each with its glyph)\n       * under the members");
+    const groupBlock = detail.slice(g, detail.indexOf("</DetailShell>", g));
     expect(groupBlock).toContain("<EntryExportRows");
-    const docBlock = detail.slice(
-      detail.indexOf("{/* §139 A3: the export disclosure — the document group's export rows"),
-      detail.indexOf("rounded-xl border border-line bg-surface p-4", detail.indexOf("{/* §139 A3: the export disclosure — the document group's export rows")),
-    );
+    const d = detail.indexOf("§180 ask 10: the bottom row — Delete | Export (each with its glyph)\n       * under the content");
+    const docBlock = detail.slice(d, detail.indexOf("</DetailShell>", d));
     expect(docBlock).toContain("<EntryExportRows");
   });
 
@@ -82,8 +86,10 @@ describe("§139 M2 — A3 the export disclosure + the action set", () => {
   });
 
   it("the disclosure's own voice lands en + fa (exportRows.disclosure)", () => {
-    expect(appStringsFor("en").exportRows.disclosure).toBe("Export…");
-    expect(appStringsFor("fa").exportRows.disclosure).toBe("خروجی…");
+    /* §180 ask 10 re-aim: the disclosure is a BUTTON in the bottom row now —
+     * the voice drops the ellipsis. */
+    expect(appStringsFor("en").exportRows.disclosure).toBe("Export");
+    expect(appStringsFor("fa").exportRows.disclosure).toBe("خروجی");
   });
 });
 
@@ -95,8 +101,10 @@ describe("§139 M2 — A5 the copy/share glyphs", () => {
     /* UX Round 14 (§154): the import line re-aimed in place — A3 adds
      * IcPencil, A5 adds IcStickyNote (the §138 discipline for superseded
      * source pins; the SEAT assertions below are untouched).
-     * §178 U8: the pencil retired — the line re-aimed again without it. */
-    expect(detail).toContain("import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcPlus, IcShare2, IcStar, IcStickyNote }");
+     * §178 U8: the pencil retired — the line re-aimed again without it.
+     * §180 ask 10: the pencil is back as the Edit glyph, IcDownload joins
+     * for Export, IcTrash2 for Delete — re-aimed once more. */
+    expect(detail).toContain("import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcDownload, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote, IcTrash2 }");
   });
 
   it("the ShareRow carries IcShare2 beside its label (one component, every surface)", () => {

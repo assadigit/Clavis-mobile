@@ -152,22 +152,20 @@ describe("UX14 A3 → §178 U8 — the value card's edit affordance (the source 
     expect(icons).toContain("export const IcPencil = withClasses(Pencil);");
   });
 
-  it("§178 U8 supersession (re-aimed BY NAME): the pencil RETIRED — the uniform full-width labeled Edit button rides under the content card", () => {
-    /* §178 U8 (the §138 discipline for superseded source pins): items
-     * edited via header Edit + a pencil beside the value; documents via
-     * header Edit + a full-width "Edit document" button. The ONE rule
-     * now: header Edit everywhere + the SAME full-width labeled button
-     * under the content card on items AND documents; the pencil dies,
-     * groups keep the header Edit. No behavior change (the same onEdit
-     * routing, read-only still hides both). */
-    expect(detail).not.toContain("IcPencil");
-    const valueSeat = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
-    expect(valueSeat).toContain("readOnly ? null : (");
-    expect(valueSeat).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
-    /* the button is the document side's own shape verbatim (one rule). */
-    expect(valueSeat).toContain('className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
-    expect(valueSeat).toContain("accessibilityLabel={t.detail.edit}");
-    expect(valueSeat).toContain("text-base font-medium text-brand");
+  it("§180 ask 10 supersession (re-aimed BY NAME over the U8 rule): the Edit button rides the action stack (Copy → Edit → Share) with the pencil as its GLYPH — icon + label, every kind", () => {
+    /* §178 U8 made the Edit a full-width labeled button under the card on
+     * items + documents (the pencil died). The v0.46.3 device report's
+     * ask 10 re-shaped the page: Copy → Edit → Share ABOVE the content,
+     * Delete | Export under it, and every action button icon + label — the
+     * pencil returns BESIDE the word. Same onEdit routing; read-only still
+     * hides it (§86). */
+    const editSeat = detail.slice(detail.indexOf("{/* copy — the primary action"), detail.indexOf("<ShareRow"));
+    expect(editSeat).toContain("readOnly ? null : (");
+    expect(editSeat).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
+    expect(editSeat).toContain('className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(editSeat).toContain("accessibilityLabel={t.detail.edit}");
+    expect(editSeat).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    expect(editSeat).toContain("text-base font-medium text-brand");
   });
 
   it("the reveal stays IN-PLACE unmasking (one card, the content swaps — no container transform)", () => {

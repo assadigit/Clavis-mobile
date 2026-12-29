@@ -879,7 +879,7 @@ export const exportRows = {
   /* §139 A3: the disclosure's collapsed voice — the export rows (and the
    * item's browser/duplicate rows) ride behind it; Copy/Share/Delete are
    * the always-on three. */
-  disclosure: "Export…",
+  disclosure: "Export",
   markdown: "Export Markdown",
   text: "Export Text",
   json: "Export JSON (backup-safe)",
