@@ -1,0 +1,366 @@
+/**
+ * The "New login" sheet (§180 ask 9, the v0.46.3 device report — the
+ * desktop's "New → Add Login" mirrored on the phone): a login-shaped
+ * create form — item details (name + the icon trigger, folder), the
+ * login-credentials box (username, password masked, authenticator key),
+ * website rows with add, additional options (the note), and Save.
+ *
+ * STORAGE SHAPE — the desktop's contract verbatim, NO schema change: the
+ * login rides the EXISTING item model. The password lands in `value` (the
+ * vault's own masked secret class), the username + the authenticator key +
+ * each website row land as named custom fields (`fields` — the name+value
+ * pairs that already round-trip through getValue/createItem), the note
+ * rides `note`, and the picked mark rides `icon`/`iconName`. A login
+ * created here opens in the ordinary item editor like any other
+ * credential — one model, one editor; this sheet is only a friendlier
+ * door into it. Empty rows never land; a failed create keeps the draft.
+ */
+
+import { useState } from "react";
+import { Modal, Pressable, ScrollView, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { CategoryPicker } from "./EditorSheet";
+import { EmojiPickerLevel } from "./EmojiPicker";
+import { IcKey, IcLink2, IcPlus, IcTrash2, IcX } from "./icons";
+import { IconPickerLevel } from "./IconPickerLevel";
+import { EntryTile } from "./TypeGlyph";
+import { TokenSwitch } from "./TokenSwitch";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import type { LibraryCategory } from "../core/libraryModel";
+import type { DispatchFn } from "./EntryDetail";
+import { useStrings } from "../strings";
+
+const INPUT_CLASS =
+  "min-h-11 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
+
+/** The field names — the desktop's own constants, so a login made on
+ *  either app reads the same on the other. */
+const FIELD_USERNAME = "Username";
+const FIELD_AUTH = "Authenticator key";
+const FIELD_WEBSITE = "Website";
+
+export function LoginSheet({
+  categories,
+  dispatch,
+  dark,
+  onClose,
+  onSaved,
+}: {
+  categories: ReadonlyArray<LibraryCategory>;
+  dispatch: DispatchFn;
+  dark: boolean;
+  onClose: () => void;
+  /** The save's toast (the shell's own show). */
+  onSaved: (message: string) => void;
+}) {
+  const t = useStrings();
+  const [name, setName] = useState("");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [authKey, setAuthKey] = useState("");
+  const [sites, setSites] = useState<ReadonlyArray<{ url: string }>>([{ url: "" }]);
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  /* The mark draft — the trigger IS the live preview (the desktop's §173
+   * headline: pick the Gmail icon for a Gmail login). One mark at most. */
+  const [icon, setIcon] = useState("");
+  const [iconName, setIconName] = useState("");
+  const [iconPickerOpen, setIconPickerOpen] = useState<"icon" | "emoji" | null>(null);
+  const [folderOpen, setFolderOpen] = useState(false);
+
+  const valid = name.trim() !== "";
+  /* §89: the measured top-pin — the form pins from the top of the frame. */
+  const top = useTopAlignedScroll();
+
+  async function save() {
+    if (!valid || saving) return;
+    setSaving(true);
+    /* The custom fields carry the non-secret login parts; the password
+       rides `value` — the one masked secret. Empty rows never land. */
+    const fields: Array<{ name: string; value: string }> = [];
+    if (username.trim() !== "") fields.push({ name: FIELD_USERNAME, value: username.trim() });
+    for (const s of sites) {
+      if (s.url.trim() !== "") fields.push({ name: FIELD_WEBSITE, value: s.url.trim() });
+    }
+    if (authKey.trim() !== "") fields.push({ name: FIELD_AUTH, value: authKey.trim() });
+    try {
+      const r = dispatch("createItem", {
+        input: {
+          name: name.trim(),
+          key: "",
+          value: password,
+          note,
+          categoryId,
+          tags: [] as string[],
+          isSecret: true,
+          pinned: false,
+          fields,
+          icon,
+          iconName,
+        },
+      });
+      setSaving(false);
+      if (r["ok"] === true) {
+        onSaved(t.loginEditor.saved(name.trim()));
+        onClose();
+        return;
+      }
+      onSaved(t.loginEditor.saveFailed);
+    } catch {
+      setSaving(false);
+      onSaved(t.loginEditor.saveFailed);
+    }
+  }
+
+  const body =
+    folderOpen ? (
+      <CategoryPicker
+        categories={categories}
+        selected={categoryId}
+        dispatch={dispatch}
+        onPick={(id) => {
+          setCategoryId(id);
+          setFolderOpen(false);
+        }}
+        onCreated={(category) => {
+          setCategoryId(category.id);
+          setFolderOpen(false);
+        }}
+        onBack={() => setFolderOpen(false)}
+      />
+    ) : iconPickerOpen === "icon" ? (
+      <IconPickerLevel
+        selected={iconName}
+        onPick={(picked) => {
+          setIconName(picked);
+          setIcon("");
+          setIconPickerOpen(null);
+        }}
+        onClear={() => {
+          setIconName("");
+          setIconPickerOpen(null);
+        }}
+        onBack={() => setIconPickerOpen(null)}
+        onSwitchToEmoji={() => setIconPickerOpen("emoji")}
+      />
+    ) : iconPickerOpen === "emoji" ? (
+      <EmojiPickerLevel
+        selected={icon}
+        onPick={(emoji) => {
+          setIcon(emoji);
+          setIconName("");
+          setIconPickerOpen(null);
+        }}
+        onClear={() => {
+          setIcon("");
+          setIconPickerOpen(null);
+        }}
+        onBack={() => setIconPickerOpen(null)}
+        onSwitchToIcons={() => setIconPickerOpen("icon")}
+      />
+    ) : (
+      <ScrollView
+        className="flex-1"
+        onLayout={top.onLayout}
+        contentContainerStyle={[{ gap: 16, padding: 16 }, top.contentContainerStyle]}
+      >
+        {/* ── item details ── */}
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.name}</Text>
+          <View className="flex-row items-center gap-2">
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              editable={!saving}
+              autoFocus
+              placeholder={t.loginEditor.namePlaceholder}
+              className={`${INPUT_CLASS} flex-1`}
+            />
+            {/* The icon trigger — the tile IS the live preview of the
+             * draft's current mark (brand → lucide → emoji → the key). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.loginEditor.iconPick}
+              onPress={() => setIconPickerOpen(iconName === "" && icon === "" ? "icon" : icon !== "" ? "emoji" : "icon")}
+              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            >
+              <EntryTile kind="item" isSecret icon={icon} iconName={iconName} large />
+            </Pressable>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.loginEditor.folder}
+          onPress={() => setFolderOpen(true)}
+          className={`${INPUT_CLASS} flex-row items-center justify-between`}
+        >
+          <Text className="text-base text-ink dark:text-ink-night">
+            {categoryId === null
+              ? t.loginEditor.noFolder
+              : (categories.find((c) => c.id === categoryId)?.name ?? t.loginEditor.noFolder)}
+          </Text>
+          <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+        </Pressable>
+
+        {/* ── the credentials box ── */}
+        <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <View className="flex-row items-center gap-2">
+            <IcKey className="h-4 w-4 text-brand dark:text-brandNight" accessibilityElementsHidden />
+            <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.credentials}</Text>
+          </View>
+          <View className="gap-1">
+            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">{t.loginEditor.username}</Text>
+            <TextInput
+              value={username}
+              onChangeText={setUsername}
+              editable={!saving}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={t.loginEditor.usernamePlaceholder}
+              className={INPUT_CLASS}
+            />
+          </View>
+          <View className="gap-1">
+            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">{t.loginEditor.password}</Text>
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              editable={!saving}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={t.loginEditor.passwordPlaceholder}
+              className={INPUT_CLASS}
+            />
+          </View>
+          <View className="gap-1">
+            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKey}</Text>
+            <TextInput
+              value={authKey}
+              onChangeText={setAuthKey}
+              editable={!saving}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={t.loginEditor.authKeyPlaceholder}
+              className={INPUT_CLASS}
+            />
+            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKeyNote}</Text>
+          </View>
+        </View>
+
+        {/* ── website rows ── */}
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.website}</Text>
+          {sites.map((s, i) => (
+            <View key={i} className="flex-row items-center gap-2">
+              <TextInput
+                value={s.url}
+                editable={!saving}
+                keyboardType="url"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder={t.loginEditor.websitePlaceholder}
+                  onChangeText={(url) => setSites((rows) => rows.map((r, j) => (j === i ? { url } : r)))}
+                className={`${INPUT_CLASS} flex-1`}
+              />
+              {sites.length > 1 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.loginEditor.removeWebsite}
+                  onPress={() => setSites((rows) => rows.filter((_, j) => j !== i))}
+                  className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+                >
+                  <IcTrash2 className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.loginEditor.addWebsite}
+            onPress={() => setSites((rows) => [...rows, { url: "" }])}
+            className="min-h-11 flex-row items-center justify-center gap-2 self-start rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          >
+            <IcPlus className="h-4 w-4 text-brand dark:text-brandNight" accessibilityElementsHidden />
+            <Text className="text-base font-medium text-brand dark:text-brandNight">{t.loginEditor.addWebsite}</Text>
+          </Pressable>
+        </View>
+
+        {/* ── additional options ── */}
+        <View className="gap-2">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.options}</Text>
+          </View>
+          <View className="flex-row items-center justify-between gap-3">
+            <Text className="flex-1 text-base text-ink dark:text-ink-night">{t.loginEditor.noteToggle}</Text>
+            <TokenSwitch
+              value={note !== ""}
+              onValueChange={(on) => setNote(on ? " " : "")}
+              dark={dark}
+              label={t.loginEditor.noteToggle}
+            />
+          </View>
+          {note !== "" ? (
+            <TextInput
+              value={note.trim() === "" ? "" : note}
+              onChangeText={setNote}
+              editable={!saving}
+              multiline
+              placeholder={t.loginEditor.notePlaceholder}
+              className={INPUT_CLASS}
+            />
+          ) : null}
+        </View>
+
+        <View className="flex-row items-center gap-1">
+          <IcLink2 className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+          <Text className="flex-1 text-xs text-ink-muted dark:text-ink-muted-night">{t.loginEditor.savesNote}</Text>
+        </View>
+      </ScrollView>
+    );
+
+  return (
+    <Modal animationType="slide" visible onRequestClose={onClose}>
+      <View className={dark ? "dark flex-1 bg-canvas dark:bg-canvas-night" : "flex-1 bg-canvas"}>
+        <View className="flex-row items-center justify-between px-4 pb-3 pt-4">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.strings.editor.cancel}
+            onPress={onClose}
+            disabled={saving}
+            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+          >
+            <Text className="text-base text-brand dark:text-brandNight">{t.strings.editor.cancel}</Text>
+          </Pressable>
+          <Text accessibilityRole="header" className="text-lg font-semibold text-ink dark:text-ink-night">
+            {t.loginEditor.title}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.loginEditor.save}
+            disabled={!valid || saving}
+            onPress={() => void save()}
+            className={`min-h-11 items-center justify-center rounded-lg px-4 active:opacity-80 ${
+              valid && !saving ? "bg-brand" : "bg-brand/50"
+            }`}
+          >
+            <Text className="text-base font-medium text-onBrand">
+              {saving ? "…" : t.loginEditor.save}
+            </Text>
+          </Pressable>
+        </View>
+        {body}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.strings.editor.cancel}
+          onPress={onClose}
+          className="min-h-12 items-center justify-center border-t border-divider active:opacity-80 dark:border-divider-night"
+        >
+          <IcX className="h-5 w-5 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+          <Text className="ml-2 text-base text-ink dark:text-ink-night">{t.strings.editor.cancel}</Text>
+        </Pressable>
+      </View>
+    </Modal>
+  );
+}

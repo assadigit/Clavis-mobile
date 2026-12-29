@@ -159,6 +159,42 @@ export const newMenu = {
   item: "New item",
   group: "New group",
   folder: "New folder",
+  /* §180 ask 9 (the v0.46.3 device report): the fourth create — the
+   * desktop's "New → Add Login" mirrored (LoginSheet.tsx). */
+  login: "New login",
+} as const;
+
+/* §180 ask 9: the login sheet's words — the desktop's loginEditor block
+ * mirrored (its frontend/src/lib/clavis/locales/en.ts), mobile-voiced where
+ * the surface differs. The field names Username / Website / Authenticator
+ * key are CONSTANTS in the sheet (data, every locale) so a login made on
+ * either app reads the same on the other. */
+export const loginEditor = {
+  title: "New login",
+  name: "Name",
+  namePlaceholder: "e.g. Gmail",
+  iconPick: "Pick an icon",
+  folder: "Folder",
+  noFolder: "No folder",
+  credentials: "Login credentials",
+  username: "Username",
+  usernamePlaceholder: "you@example.com",
+  password: "Password",
+  passwordPlaceholder: "The password",
+  authKey: "Authenticator key",
+  authKeyPlaceholder: "The two-factor secret (optional)",
+  authKeyNote: "Stored as a custom field — Clavis does not generate codes from it.",
+  website: "Websites",
+  websitePlaceholder: "https://example.com",
+  addWebsite: "Add website",
+  removeWebsite: "Remove this website",
+  options: "Additional options",
+  noteToggle: "Add a note",
+  notePlaceholder: "The note",
+  save: "Save login",
+  saved: (name: string) => `Saved “${name}”.`,
+  saveFailed: "Could not save the login — your draft is kept.",
+  savesNote: "Opens as a regular credential after saving — one model, one editor.",
 } as const;
 
 /**
@@ -973,6 +1009,7 @@ import {
   faImportFlow,
   faLanding,
   faLibrary,
+  faLoginEditor,
   faNewMenu,
   faOpenLink,
   faPerf,
@@ -1004,6 +1041,7 @@ export type AppStrings = {
   library: Widen<typeof library>;
   detail: Widen<typeof detail>;
   newMenu: Widen<typeof newMenu>;
+  loginEditor: Widen<typeof loginEditor>;
   tree: Widen<typeof tree>;
   editorFields: Widen<typeof editorFields>;
   editorToasts: Widen<typeof editorToasts>;
@@ -1038,6 +1076,7 @@ export type AppStrings = {
 
 const appStringsEn: AppStrings = {
   strings,
+  loginEditor,
   landing,
   settingsLock,
   importFlow,
@@ -1083,6 +1122,7 @@ const appStringsFa: AppStrings = {
   library: faLibrary,
   detail: faDetail,
   newMenu: faNewMenu,
+  loginEditor: faLoginEditor,
   tree: faTree,
   editorFields: faEditorFields,
   editorToasts: faEditorToasts,

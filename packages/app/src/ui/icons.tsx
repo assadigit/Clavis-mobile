@@ -72,6 +72,7 @@ import Key from "lucide-react-native/dist/esm/icons/key";
 // desktop's Edit pencil (its §175 "an Edit (pencil) icon-button beside the
 // Eye/EyeOff toggle", mirrored at the phone's value card header row).
 import Download from "lucide-react-native/dist/esm/icons/download";
+import Link2 from "lucide-react-native/dist/esm/icons/link-2";
 import Pencil from "lucide-react-native/dist/esm/icons/pencil";
 import Layers from "lucide-react-native/dist/esm/icons/layers";
 import Pin from "lucide-react-native/dist/esm/icons/pin";
@@ -195,3 +196,6 @@ export const IcPencil = withClasses(Pencil);
 /** §180 ask 10 (the v0.46.3 device report): the Export button's mark (the
  *  desktop's own Download voice — the row's second half beside Delete). */
 export const IcDownload = withClasses(Download);
+/** §180 ask 9: the login sheet's "opens as a regular credential" note mark
+ *  (the desktop's own Link2). */
+export const IcLink2 = withClasses(Link2);

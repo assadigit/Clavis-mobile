@@ -58,6 +58,7 @@ import { ImportSheet } from "./ImportSheet";
 import { LibraryHome } from "./LibraryHome";
 import { RecentView } from "./RecentView";
 import { SettingsScreen } from "./SettingsScreen";
+import { LoginSheet } from "./LoginSheet";
 import { SharedView } from "./SharedView";
 import { setToastCloseLabel, Toast, useToast } from "./Toast";
 import { TrashView } from "./TrashView";
@@ -271,8 +272,8 @@ export function TabShell({
     return registerShellReporter(() => ({
       tab: activeTab,
       editor:
-        editor === null
-          ? null
+        editor === null || editor.mode === "newLogin"
+          ? null /* §180 ask 9: the login sheet persists no draft */
           : "row" in editor
             ? { mode: editor.mode, rowId: editor.row.id }
             : { mode: editor.mode },
@@ -318,6 +319,18 @@ export function TabShell({
     },
     [refresh, show],
   );
+
+  /* §180 ask 9: the login sheet's open state + the one router every
+   * onOpenEditor seam speaks — "newLogin" opens LoginSheet (the desktop's
+   * Add Login twin), every other target the EditorSheet as before. */
+  const [loginOpen, setLoginOpen] = useState(false);
+  const openEditor = useCallback((target: EditorTarget) => {
+    if (target.mode === "newLogin") {
+      setLoginOpen(true);
+      return;
+    }
+    setEditor(target);
+  }, []);
 
   /** The favorites/recent hand-off: open the row's detail ON HOME. */
   const openRowAtHome = useCallback((row: LibraryRow) => {
@@ -370,8 +383,8 @@ export function TabShell({
               getModel={getModel}
               dispatch={dispatch}
               dark={dark}
-              onOpenEditor={setEditor}
-              editorOpen={editor !== null}
+              onOpenEditor={openEditor}
+              editorOpen={editor !== null || loginOpen}
               vaultVersion={vaultVersion}
               /* §174: the Library's own mutations ride the SHELL refresh —
                * the model re-read lands here AND the version bump re-reads
@@ -394,7 +407,7 @@ export function TabShell({
               model={model}
               dispatch={dispatch}
               onOpenRow={openRowAtHome}
-              onOpenEditor={setEditor}
+              onOpenEditor={openEditor}
               onModelChanged={refresh}
             />
           </TabPanel>
@@ -406,7 +419,7 @@ export function TabShell({
               dispatch={dispatch}
               dark={dark}
               onOpenRow={openRowAtHome}
-              onOpenEditor={setEditor}
+              onOpenEditor={openEditor}
               onModelChanged={refresh}
             />
           </TabPanel>
@@ -449,6 +462,21 @@ export function TabShell({
        *  (the owner's "totally redundant" — the Recent tab and the
        *  Library's own search are the honest replacements; the sheet is
        *  unreachable by design, the component deleted with this round). */}
+      {/* §180 ask 9: the "New login" sheet — the shell mounts it beside the
+       * EditorSheet (the same one-full-screen-modal rule); a save re-reads
+       * the model and toasts through the shell's own show. */}
+      {loginOpen ? (
+        <LoginSheet
+          categories={model.categories}
+          dispatch={dispatch}
+          dark={dark === true}
+          onClose={() => setLoginOpen(false)}
+          onSaved={(message) => {
+            refresh();
+            show(message);
+          }}
+        />
+      ) : null}
       {editor !== null ? (
         <EditorSheet
           target={editor}

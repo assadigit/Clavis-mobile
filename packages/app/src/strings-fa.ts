@@ -43,6 +43,7 @@ import type {
   library,
   detail,
   newMenu,
+  loginEditor,
   tree,
   editorFields,
   editorToasts,
@@ -150,6 +151,36 @@ export const faNewMenu: Widen<typeof newMenu> = {
   item: "آیتم جدید",
   group: "گروه جدید",
   folder: "پوشهٔ جدید",
+  login: "ورود جدید",
+};
+
+/* §180 ask 9: the login sheet's words (the en mirror). */
+export const faLoginEditor: Widen<typeof loginEditor> = {
+  title: "ورود جدید",
+  name: "نام",
+  namePlaceholder: "مثلاً Gmail",
+  iconPick: "انتخاب آیکون",
+  folder: "پوشه",
+  noFolder: "بدون پوشه",
+  credentials: "اطلاعات ورود",
+  username: "نام کاربری",
+  usernamePlaceholder: "you@example.com",
+  password: "گذرواژه",
+  passwordPlaceholder: "گذرواژه",
+  authKey: "کلید تأیید دوم‌مرحله‌ای",
+  authKeyPlaceholder: "رمز دوم‌مرحله‌ای (اختیاری)",
+  authKeyNote: "به‌صورت یک فیلد سفارشی ذخیره می‌شود — Clavis از آن کد تولید نمی‌کند.",
+  website: "وب‌سایت‌ها",
+  websitePlaceholder: "https://example.com",
+  addWebsite: "افزودن وب‌سایت",
+  removeWebsite: "حذف این وب‌سایت",
+  options: "گزینه‌های بیشتر",
+  noteToggle: "افزودن یادداشت",
+  notePlaceholder: "یادداشت",
+  save: "ذخیرهٔ ورود",
+  saved: (name: string) => `«${name}» ذخیره شد.`,
+  saveFailed: "ورود ذخیره نشد — پیش‌نویس شما نگه داشته شده است.",
+  savesNote: "پس از ذخیره به‌صورت یک اعتبارنامهٔ معمولی باز می‌شود — یک مدل، یک ویرایشگر.",
 };
 
 /* ── the Library tree surfaces (the toasts themselves are libraryTree's) ── */

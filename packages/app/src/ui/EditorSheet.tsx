@@ -84,7 +84,11 @@ export type EditorTarget =
   | { readonly mode: "newGroup" }
   | { readonly mode: "editGroup"; readonly row: LibraryRow }
   | { readonly mode: "newMember"; readonly groupId: string }
-  | { readonly mode: "newFolder" };
+  | { readonly mode: "newFolder" }
+  /* §180 ask 9: routed by the shell to LoginSheet — this sheet never
+   * mounts for it (the mode rides the type so every onOpenEditor seam
+   * speaks the same union). */
+  | { readonly mode: "newLogin" };
 
 export interface EditorSheetProps {
   target: EditorTarget;
@@ -611,6 +615,10 @@ export function EditorSheet({
           id: target.row.id,
           patch: { name: name.trim(), ...iconPatch, ...iconNamePatch, ...catPatch, tags, pinned },
         });
+      /* §180 ask 9: the shell routes "newLogin" to LoginSheet — this sheet
+       * never mounts for it; the case keeps the switch exhaustive. */
+      case "newLogin":
+        return {};
       case "newFolder":
         return dispatch("createCategory", { name: name.trim() });
     }
@@ -1401,7 +1409,8 @@ export function EditorSheet({
 
 /* ── the category picker (an in-sheet level, not a nested modal) ────────── */
 
-function CategoryPicker({
+/* §180 ask 9: exported for the login sheet (the same folder picker). */
+export function CategoryPicker({
   categories,
   selected,
   dispatch,

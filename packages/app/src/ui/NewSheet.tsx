@@ -1,7 +1,8 @@
 /**
  * The + menu (§86, Build Session 10 — the desktop manager's "New" menu,
- * mobile-shaped: a compact scrim-backed card with the three creates —
- * item, group, folder — each with the desktop's EntryTypeIcon language).
+ * mobile-shaped: a compact scrim-backed card with the four creates —
+ * item, group, folder, login (§180 ask 9) — each with the desktop's
+ * EntryTypeIcon language).
  *
  * Opened from the Library's + button (and the empty state's buttons); each
  * row hands the chosen EditorTarget back to the caller, which opens the
@@ -27,10 +28,19 @@ export function NewSheet({
 }) {
   const t = useStrings();
 
-  const rows: ReadonlyArray<{ label: string; target: EditorTarget; kind: "item" | "group" | "category" }> = [
+  const rows: ReadonlyArray<{
+    label: string;
+    target: EditorTarget;
+    kind: "item" | "group" | "category";
+    isSecret?: boolean;
+  }> = [
     { label: t.newMenu.item, target: { mode: "newItem" }, kind: "item" },
     { label: t.newMenu.group, target: { mode: "newGroup" }, kind: "group" },
     { label: t.newMenu.folder, target: { mode: "newFolder" }, kind: "category" },
+    /* §180 ask 9 (the v0.46.3 device report): the fourth create — the
+     * desktop's "New → Add Login". The key tile speaks the login (a secret
+     * item); the sheet routes it to LoginSheet, not the item editor. */
+    { label: t.newMenu.login, target: { mode: "newLogin" }, kind: "item", isSecret: true },
   ];
 
   return (
@@ -52,7 +62,7 @@ export function NewSheet({
                   index > 0 ? "border-t border-divider dark:border-divider-night" : ""
                 }`}
               >
-                <EntryTile kind={row.kind} isSecret={false} />
+                <EntryTile kind={row.kind} isSecret={row.isSecret === true} />
                 <Text className="flex-1 text-base text-ink dark:text-ink-night">{row.label}</Text>
                 <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
               </Pressable>
