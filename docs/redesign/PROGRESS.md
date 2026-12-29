@@ -13,7 +13,12 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
 ## Session notes
 (newest first: date, what was done, commit, what is unverified, what is next)
 
-### 2026-12-29 — Phase 1, part 1: the foundation + the 48 floor (commit: the one adding shots/phase-1)
+### 2026-12-29 — session close: the wrap-up (commit: the one adding shots/phase-1 + the HANDOFF prompt)
+- The phase-1 shots captured (the Phase 1 note's Shots bullet) — the harness-server defect was the cause of both failed windows, not the capture tool. No code changed since `dfcdb5f` (every commit after it is docs-only), so the last green gates run still describes the tree: typecheck ×4 · test:core 978/978 · lint · lint:tokens · lint:jsx · check:contrast 64 AA + 5 · check:version.
+- HANDOFF.md's REDESIGN QUEUED entry now carries the state line + the next session's paste-ready prompt — the owner no longer needs to re-paste the first-session prompt; every rule it carried lives in the repo (SPEC §5–§7, PROGRESS.md, HANDOFF.md). Only the token stays owner-side (never committed).
+- Everything committed and pushed; working tree clean at the wrap-up commit.
+
+### 2026-12-29 — Phase 1, part 1: the foundation + the 48 floor (code commit: `dfcdb5f`; the shots ride the wrap-up commit)
 - **Starting commit:** `c7c48a8` (Phase 0). Undo = `git revert` of the Phase 1 commit (or `git reset --hard c7c48a8` locally).
 - **Done:** `metro.config.js` → `inlineRem: 16` (the §2 root cause). `tokens.ts`: the §3 type roles (`textTitle` 24, `textSection` 20, `textRow` 17,
   `buttonWeight`, `leadingComfortable` 1.4), the radii (`radiusCard` 16, `radiusControl` 14, `radiusSheet` 24) and a new `layout` section
@@ -30,7 +35,7 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
   `ux178Queue.test.ts` (1).
 - **Gates (all green):** typecheck ×4 · test:core **978/978** (66 files) · lint · lint:tokens clean · lint:jsx 45 files · check:contrast 64 AA + 5 ·
   check:version OK. Lockfiles unchanged.
-- **Shots: NOT captured this session.** The harness dev server stopped answering in the sandbox's last window, so `docs/redesign/shots/phase-1/` is empty. The Phase 0 `before-*` set is unaffected. The first task of the next session: `cd harness && bun run dev`, then capture the 16 screens (393 both themes, 360, 360 Farsi) into `shots/phase-1/` with the same stage list the previous bullets name.
+- **Shots (captured at the session's wrap-up):** `docs/redesign/shots/phase-1/` — 24 PNGs, fake data only, harness toggle stripped, all verified non-blank: `after-<screen>-<theme>.png` (393 × 873, light + dark: home, recent, detail, groupdetail, editor, settings, newsheet, tabbar), `after-360-<screen>-light.png` (360 × 740: home, detail, editor, settings, doceditor), `after-360-fa-<screen>-light.png` (Farsi, 360 × 740: home, settings, editor). Compare with `shots/phase-0/before-*` (same stages, same vehicle). Root cause of the two failed windows, found and fixed: the harness server had been started from the repo root, where no `dev` script exists — `bun run dev` must run from `harness/`.
 - **Not verified on a real device:** everything (no Android SDK/emulator here). The compiled-bundle numbers are the build-time proof, but
   the on-phone look (Yoga layout, Vazirmatn metrics, font scale) needs the owner's device.
 - **Still open in Phase 1 (box stays unchecked):** (a) the fixed-size 44 buttons (`h-11`/`w-11`, 14 seats) and small controls (`min-h-9` ×8,
