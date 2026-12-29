@@ -1,0 +1,113 @@
+# release-v0.46.4.yml — the phone's §180 lane (DECISIONS §180; the
+# owner's release order "Release." after the v0.46.3 device report's ten
+# asks): nine asks built + one answered honestly. The round's own finding:
+# the brand icons' "too big and compact" was a DEVICE-ONLY rendering
+# defect — BrandGlyph sized its react-native-svg <Svg> through className
+# alone, and nothing registers Svg with nativewind's cssInterop, so on the
+# phone the class was ignored and every brand filled its 44dp cell edge
+# to edge while the web harness sized it through CSS and every capture
+# looked right (the §178 F9 blind-spot class). The fix: explicit
+# width/height (20 large / 16 small). A — the quick five: the explicit
+# Svg sizing; the VISIBLE avatar tile (the full-strength line border
+# joins the well fill — rows 32dp, the header 48dp rounded-xl; the
+# whisper wellLine frame was invisible on the device); the back chevron
+# 24dp + the 2.5 stroke; the visible word Copy / Edit everywhere (en +
+# fa); the "Used N times" line retired from the item/group/document
+# pages. B — the Shared-credentials module becomes a SWITCH and leaves
+# the bottom bar: core/sharedModulePref.ts (the sortPref seam — a
+# per-device SecureStore KV, default ON, parse-defended load,
+# never-crashing save), the SharedModuleProvider flag the item surfaces
+# read, the Settings section (the switch + the row that opens the
+# scan/merge page while on — the trash sub-view's precedent, back
+# returns to Settings, a snapshot that still speaks tab 'shared'
+# restores Home), the item detail behind the flag (OFF = no shared chip,
+# no shared edit/delete sheets — the plain paths; the vault untouched),
+# and the bar in the owner's order Home · Recent · Favorites · Settings.
+# C — the ONE action shape for every kind: Copy → Edit → Share above the
+# content, Delete | Export side by side under it (the export rows expand
+# under the row), every button icon + label (IcCopy, the pencil as the
+# labeled Edit's glyph — U8 retired the pencil-ONLY affordance, the
+# owner's new rule is icon + label — IcDownload on Export, IcTrash2 on
+# Delete; a read-only vault sees Export alone, §86). D — New login: the
+# desktop's "New → Add Login" mirrored — the + menu's fourth row →
+# LoginSheet (name + the live-preview icon trigger, the folder picker,
+# the credentials box — username / password masked / authenticator key,
+# the website rows, the optional note) saving through createItem in the
+# desktop's storage shape VERBATIM (password → value, Username / Website
+# / Authenticator key → named custom fields, isSecret, the picked mark;
+# no schema change; empty rows never land; a failed create keeps the
+# draft); the target union speaks newLogin, the shell routes it. Ask 3
+# answered honestly: no native Android emoji picker exists for apps (the
+# emoji panel belongs to the IME) — the custom picker stays, fixed. Suite
+# 978/978. The conductor, unchanged: checkout → bun → JDK 21 →
+# build-all.sh (seven gates + prebuild + APK, guards SAY 0.46.4/56) →
+# create-release.py (the annotated tag + Release + APK asset) →
+# report-status.py. The arming push: this file's landing IS the trigger;
+# the v0.46.3 copy's push trigger retires the same push
+# (workflow_dispatch-only) — the §125/§129/§137 house convention.
+
+name: release-v0.46.4
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.46.4.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.46.4 \
+            --title "Clavis Mobile v0.46.4 — the device report round: the icons at their real size, the avatar squares, the Shared-credentials switch, New login, one action shape" \
+            --notes-file docs/releases/v0.46.4-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.46.4 — the device report round, the owner's release order (DECISIONS §180; 'Release.' — the v0.46.3 device report's ten asks: nine built, one answered honestly). The round's own finding: the brand icons' 'too big and compact' was a DEVICE-ONLY rendering defect — BrandGlyph sized its react-native-svg <Svg> through className alone and nothing registers Svg with nativewind's cssInterop, so the class was ignored on the phone and every brand filled its cell edge to edge while the web harness sized it through CSS (the §178 F9 blind-spot class); the fix is explicit width/height. A: the explicit Svg sizing; the visible avatar tile (the line border + the well fill — rows 32dp, the header 48dp); the back chevron 24dp/2.5; the visible word Copy / Edit everywhere (en + fa); the Used-N-times line retired. B: the Shared-credentials module switch (core/sharedModulePref.ts — a per-device SecureStore KV, default ON; the Settings section + the scan/merge page as a Settings sub-view; the item surfaces behind the flag — OFF hides the shared chip and the shared sheets, the vault untouched) + the four-tab bar in the owner's order Home · Recent · Favorites · Settings. C: the ONE action shape for every kind — Copy → Edit → Share above the content, Delete | Export side by side under it, every button icon + label. D: New login — the desktop's Add Login mirrored (LoginSheet; createItem in the desktop's storage shape verbatim — the password → value, Username / Website / Authenticator key → named fields, isSecret; no schema change). Ask 3: no native Android emoji picker exists for apps — the custom picker stays, fixed. Suite 978/978; the seven gates + the D52 five-place stamp 0.46.4/56 verified on the exact stamped tree." \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
