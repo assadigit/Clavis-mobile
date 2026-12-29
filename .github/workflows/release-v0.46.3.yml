@@ -1,0 +1,109 @@
+# release-v0.46.3.yml — the phone's §178 lane (DECISIONS §178; the
+# owner's release order "If nothing is remaining release the new version.
+# if anything is remaining finish them up." — the §178 queue verified
+# EMPTY live, so the lane flew): the performance round II + the v0.46.2
+# device report's UI/UX queue. The perf half — the audit's F9 (CRITICAL,
+# the device-only blind spot): listBackups() size-probed every backup
+# file per State() read, and on the sealed port each probe was a FULL
+# envelope open of a whole-vault copy — one star tap paid 2×N decrypts
+# (N = backups on disk, retention up to 30), invisible on the mem
+# bench; P0-A the store's backups-listing cache (the store is the only
+# writer of backups/; every write/removal funnels through the locked
+# sites that null the cache — the everyday tap's State() reads NOTHING,
+# the bench's counting port 5 reads → 1). P0-B GetState memoized on
+# (Version, osTransparency). P0-C DispatchLight — the dispatch
+# response's embedded state is skipped on the app's seam (the DEFAULT
+# Dispatch keeps the Go-parity contract byte-identical; 12.96→7.35 ms
+# per dispatch at 2,000 entries on the bench). P0-D the optimistic
+# same-frame star flip (the verb is synchronous and cannot half-apply;
+# the reRead heal reconciles idempotently; a refused write never
+# patches). P0-E the post-mutation rebuild rides startTransition.
+# P1-F useDeferredValue(query) — the input echoes in the keystroke's
+# frame. The UI/UX queue — U1 the rich-text B/I/U selection-collapse
+# fix (RichDocEditor remembers the LAST non-collapsed selection,
+# bounds-checked against the live block text — the Android toolbar tap
+# blurs the caret). U2 the highlighter + the Eraser (a fifth run flag
+# `h`, serialized <mark>, the sanitizer keeplist + the token pair +
+# the AA pairs; clear-formatting draws the lucide Eraser — the ✕ that
+# read as "close" retires). U3 the align trio folds into ONE button
+# (the current align's glyph, the inline stack, a pick applies +
+# folds). U4 the icon picker 8-across + the pack 142→176 through the
+# GENERATOR (every category a full row multiple; every name validated
+# against the installed lucide dist). U8 one edit affordance (the
+# header Edit + the SAME full-width labeled button under the content
+# card; the pencil retires; groups keep the header Edit). Plus the
+# carry-ins: U5 the picker never empty (the runtime tofu filter
+# retires), U6 the trash's Delete-forever red button, U7 the
+# Empty-trash confirm modal. Suite 972/972. The conductor, unchanged:
+# checkout → bun → JDK 21 → build-all.sh (seven gates + prebuild + APK,
+# guards SAY 0.46.3/55) → create-release.py (the annotated tag +
+# Release + APK asset) → report-status.py. The arming push: this
+# file's landing IS the trigger; the v0.46.2 copy's push trigger
+# retires the same push (workflow_dispatch-only) — the §125/§129/§137
+# house convention.
+
+name: release-v0.46.3
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.46.3.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.46.3 \
+            --title "Clavis Mobile v0.46.3 — the performance round II + the UI/UX queue: the everyday tap reads nothing off disk, the editor gains its highlighter" \
+            --notes-file docs/releases/v0.46.3-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.46.3 — the performance round II + the UI/UX queue, the owner's release order (DECISIONS §178; 'If nothing is remaining release the new version. if anything is remaining finish them up.' — the §178 queue verified empty live, the lane flew). The perf half: P0-A the store's backups-listing cache — the audit's F9, the device-only blind spot: one star tap paid 2×N decrypts (N = backups on disk, retention up to 30) through listBackups' size-probes on the sealed port; the store is the only writer of backups/, every write/removal funnels through the locked sites that null the cache (backupLocked's write, writeBackupIndexLocked, eraseBackupsLocked, Reopen's external-restore drop) — the everyday tap's State() walks read NOTHING (the bench's counting port: 5 reads → 1, the save's own tiny daily-index check). P0-B GetState memoized on (Version, osTransparency) — the dispatch response's redaction walk and the model build's walk collapse to one. P0-C DispatchLight — the same parse, verbs, extras, NO embedded state on the app's seam (the DEFAULT Dispatch keeps the Go-parity contract byte-identical; no production reader of the embedded state across all 50 seats; 12.96→7.35 ms per dispatch at 2,000 entries on the bench, the round-trip half dies). P0-D the optimistic same-frame star flip (the verb is synchronous and cannot half-apply; the top detail row patches locally on OK and the reRead heal reconciles idempotently; a refused write never patches). P0-E the post-mutation refresh is a startTransition with the model read in the updater. P1-F useDeferredValue(query) — the input echoes in the keystroke's frame, the walks render low-priority. The UI/UX queue: U1 the rich-text B/I/U selection-collapse fix — RichDocEditor remembers the LAST non-collapsed selection, bounds-checked against the live block text; the flag toggles fall back to it when the Android toolbar tap blurs the caret to collapsed/null (cf27b85). U2 the highlighter + the Eraser — the run flag 'h' end-to-end (the model + the parse stack + the 'mark' case + the '<mark>' serialize + the pressed states + the amber well on BOTH renderers), serialized 'mark' in the sanitizer's keeplist (the phone's own vocabulary extension — a desktop re-save unwraps it, text intact), the toolbar's row one is the FIVE run flags, clear-formatting draws the lucide Eraser (the trailing ✕ that read as 'close' retires, its a11y label unchanged). U3 the align trio collapses into ONE button — the focused block's CURRENT align glyph, the button reads state, the inline stack of the three full-size aligns; a pick applies + folds. U4 the icon grid — the picker 8-across (the emoji picker's own COLUMNS=8) + the pack grown through the GENERATOR 142→176 (+34 everyday names, every category a full 8-across multiple, every name validated against the installed lucide-react-native 0.525.0 dist). U8 the uniform edit affordance — the header Edit + the SAME full-width labeled button under the content card on items AND documents; the pencil retires; groups keep the header Edit; no behavior changes. The carry-ins: U5 the emoji picker never comes back empty (the runtime tofu filter retires, the full dataset always renders, the mount-time measuring pass dies), U6 the trash's Delete-forever gains the pastel-danger surface + a full tap target, U7 the Empty-trash confirm modal (the Clear-recent pattern). The verification: vitest 972/972 (the §178 session/source pins; the re-aimed pins recorded per §138); the seven gates + the D52 five-place stamp 0.46.3/55 verified on the exact stamped tree." \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
