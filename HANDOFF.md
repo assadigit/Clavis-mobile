@@ -1,3 +1,9 @@
+## REDESIGN QUEUED (2026-12-29, owner's order)
+
+Spec: `docs/redesign/SPEC.md`. Progress: `docs/redesign/PROGRESS.md`. Read both before any UI work. No release without the owner's order.
+
+---
+
 ## Session 2026-12-29 (the flight) — THE V0.46.4 FLIGHT: the §180 device-report round ships on the owner's release order (DECISIONS §181 on §180; run 52430923745 ALL GREEN first firing; the APK byte-verified 38,235,405 bytes sha256 1dcc390a…ade07; releases/latest → v0.46.4; the owner's device walk is the round's next event)
 
 **Goal (the owner's order, verbatim):** "Release."
