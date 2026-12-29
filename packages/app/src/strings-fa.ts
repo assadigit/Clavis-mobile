@@ -115,8 +115,8 @@ export const faDetail: Widen<typeof detail> = {
   copyAction: "کپی",
   /* §139 A3: واژهٔ «مقدار» بازنشسته — فقط «کپی» (واژگان مالک). */
   copyValue: "کپی",
-  copyDocument: "کپی سند",
-  copyAllMarkdown: "کپی همه به‌صورت markdown",
+  copyDocument: "کپی",
+  copyAllMarkdown: "کپی",
   share: "هم‌رسانی",
   /* دورۀ UX شانزده A4 (§171): دو دکمهٔ قاعدهٔ یک-پاراگراف — بقیهٔ متن
    * چندپاراگرافی پشت «نمایش کامل» می‌نشیند؛ «نمایش کمتر» آن را جمع
@@ -139,7 +139,7 @@ export const faDetail: Widen<typeof detail> = {
   shareSheetTitleItem: "هم‌رسانی آیتم",
   shareSheetTitleGroup: "هم‌رسانی گروه",
   shareFailed: "دوباره تلاش کنید — هم‌رسانی ممکن نشد.",
-  editDocument: "ویرایش سند",
+  editDocument: "ویرایش",
   favorite: "علاقه‌مندی",
   unfavorite: "حذف علاقه‌مندی",
 };

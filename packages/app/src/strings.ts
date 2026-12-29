@@ -101,8 +101,8 @@ export const detail = {
   /* §139 A3 (the owner's words): the detail's primary action is just "Copy" —
    * the value word retired ("change copy value to just copy"). */
   copyValue: "Copy",
-  copyDocument: "Copy document",
-  copyAllMarkdown: "Copy all as markdown",
+  copyDocument: "Copy",
+  copyAllMarkdown: "Copy",
   /* §88 → §111.1: ONE share affordance — the OS sheet (Android's native
    * share menu; every capable app is a target). The separate Email /
    * Messaging buttons are RETIRED (§111.1: "the redundant mailto/sms
@@ -140,7 +140,7 @@ export const detail = {
   shareFailed: "Try again — the share did not go through.",
   /* The library-UX round: the whole-document editor's entry point on a
    * document group's detail (the §40 "later" promise, kept). */
-  editDocument: "Edit document",
+  editDocument: "Edit",
   /* The favorite toggle's a11y/label voice (one star, both apps). */
   favorite: "Favorite",
   unfavorite: "Unfavorite",

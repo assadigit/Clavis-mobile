@@ -172,7 +172,11 @@ function DetailShell({
           className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
         >
           <IcChevronLeft
-            className="h-5 w-5 text-brand dark:text-brandNight"
+            /* §180 ask 5 (the v0.46.3 device report): 24dp + the 2.5 stroke —
+             * the 20dp hairline chevron read "too light"; the 48dp hit box
+             * (min-h-11 min-w-11 above) is unchanged. */
+            className="h-6 w-6 text-brand dark:text-brandNight"
+            strokeWidth={2.5}
             accessibilityElementsHidden
           />
         </Pressable>
@@ -257,13 +261,16 @@ function HeaderIdentityTile({
 }) {
   return (
     <View
-      className="items-center justify-center rounded-lg border border-wellLine bg-well dark:border-wellLine-night dark:bg-well-night"
+      className="items-center justify-center rounded-xl border border-line bg-well p-1 dark:border-line-night dark:bg-well-night"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       /* UX Round 16 A1 (§171): the phone goes shadow-free — the identity
-       * tile keeps its stronger wellLine border + well fill and drops the
-       * action-shadow recipe (the module retired with the round); the
-       * prominence rides the border + the lg size alone. */
+       * tile keeps its well fill and drops the action-shadow recipe (the
+       * module retired with the round). §180 ask 2 (the v0.46.3 device
+       * report): the frame is the FULL-STRENGTH line on a 48dp rounded-xl
+       * tile (the whisper wellLine border was invisible on the device —
+       * "it only shows a blue key on the header"); the 40dp EntryTile well
+       * sits inside with 4dp of air, so the header reads as an avatar. */
     >
       <View className="h-10 w-10 items-center justify-center">
         <EntryTile
@@ -279,15 +286,11 @@ function HeaderIdentityTile({
   );
 }
 
-function StatsLine({ row }: { row: LibraryRow }) {
-  const t = useStrings();
-
-  return (
-    <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
-      {row.useCount > 0 ? t.detail.used(row.useCount) : t.detail.neverUsed}
-    </Text>
-  );
-}
+/* §180 ask 7 (the v0.46.3 device report): the StatsLine RETIRES — "Used N
+ *  times" / "Not used yet" no longer renders on the item, group, or
+ *  document page (the use-count data stays in the vault untouched; the
+ *  Recent tab's own lastUsedAt contract is a different field and is
+ *  unchanged). The strings keys stay (a pin may speak them). */
 
 /* ── §86: the header's Edit action + the favorite star ──────────────────── */
 
@@ -1175,9 +1178,6 @@ export function ItemDetail({
           ))}
         </View>
       ) : null}
-
-      <StatsLine row={row} />
-
       {/* §86: delete (read-only vaults never see it). W5 A3: a shared
        *  item's delete confirm is the SharedDeleteSheet FIRST — the
        *  zone's press opens it (the sheet IS the confirm, mirroring the
@@ -1422,9 +1422,6 @@ export function GroupDetail({
           </Text>
         ) : null}
       </View>
-
-      <StatsLine row={row} />
-
       {/* §86: delete (read-only vaults never see it) */}
       {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
     </DetailShell>
@@ -1589,9 +1586,6 @@ function DocumentGroupDetail({
           />
         )}
       </View>
-
-      <StatsLine row={row} />
-
       {/* §86: delete (read-only vaults never see it) */}
       {readOnly ? null : <DeleteZone name={row.name} onDelete={onDelete} />}
     </DetailShell>

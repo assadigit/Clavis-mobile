@@ -103,6 +103,15 @@ export function BrandGlyph({ slug, large }: { slug: string; large?: boolean }) {
   return (
     <Svg
       viewBox="0 0 24 24"
+      /* §180 ask 1 (the v0.46.3 device report): the size rides EXPLICIT
+       * numeric props — react-native-svg's <Svg> is not registered with
+       * nativewind's cssInterop, so the className alone was ignored ON THE
+       * DEVICE (the glyph filled its whole cell — "too big and compact")
+       * while the web harness sized it through CSS and the captures looked
+       * right. The class stays for the web render; the numbers are the
+       * device's truth. */
+      width={large ? 20 : 16}
+      height={large ? 20 : 16}
       className={large ? "h-5 w-5" : "h-4 w-4"}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -194,7 +203,12 @@ export function EntryTile({
   const mark = resolveIconGlyph(iconName);
   return (
     <View
-      className={`items-center justify-center rounded-lg bg-well dark:bg-well-night ${
+      /* §180 ask 2 (the v0.46.3 device report): the tile is a VISIBLE avatar
+       * square — the full-strength line border joins the well fill (the
+       * fill alone read as "no square around the item" on the device; the
+       * well is a whisper tint by design). Every identity form sits inside
+       * the same framed tile: brand → lucide → emoji → the type glyph. */
+      className={`items-center justify-center rounded-lg border border-line bg-well dark:border-line-night dark:bg-well-night ${
         large ? "h-10 w-10" : "h-8 w-8"
       }`}
       accessibilityElementsHidden

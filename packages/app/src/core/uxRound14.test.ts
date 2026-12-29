@@ -110,11 +110,14 @@ describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language 
 /* ── A2 — the header identity tile ──────────────────────────────────────── */
 
 describe("UX14 A2 — the detail header's identity tile (the source scans)", () => {
-  it("the header identity renders inside the lg EntryTile well with the stronger line (the well's own border + fill carry the prominence — the shadow died with A1)", () => {
+  it("the header identity renders inside the lg EntryTile well (§180 ask 2 re-aim: the frame is the FULL-STRENGTH line on a 48dp rounded-xl tile — the whisper wellLine border was invisible on the device)", () => {
     const detail = src("../ui/EntryDetail.tsx");
     expect(detail).toContain("function HeaderIdentityTile");
     expect(detail).toContain("h-10 w-10 items-center justify-center"); // the lg well carries the 40dp truth
-    expect(detail).toContain("border-wellLine bg-well dark:border-wellLine-night dark:bg-well-night");
+    /* §180 ask 2 (the v0.46.3 device report) — the supersession, recorded:
+     * A2's wellLine whisper border retired; the visible avatar square is
+     * the line border + the well fill on a 48dp rounded-xl frame. */
+    expect(detail).toContain("rounded-xl border border-line bg-well p-1 dark:border-line-night dark:bg-well-night");
     // the chain inside is the family's own — EntryTile large (brand → lucide → emoji → glyph).
     expect(detail).toContain("<EntryTile\n          kind={kind}\n          isSecret={isSecret}\n          isDocument={isDocument}\n          large");
   });
