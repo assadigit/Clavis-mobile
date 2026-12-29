@@ -170,12 +170,12 @@ function DetailShell({
           accessibilityRole="button"
           accessibilityLabel={t.detail.back}
           onPress={onBack}
-          className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+          className="min-h-touch min-w-touch items-center justify-center rounded-lg active:opacity-80"
         >
           <IcChevronLeft
             /* §180 ask 5 (the v0.46.3 device report): 24dp + the 2.5 stroke —
              * the 20dp hairline chevron read "too light"; the 48dp hit box
-             * (min-h-11 min-w-11 above) is unchanged. */
+             * (min-h-touch min-w-touch above) is unchanged. */
             className="h-6 w-6 text-brand dark:text-brandNight"
             strokeWidth={2.5}
             accessibilityElementsHidden
@@ -303,7 +303,7 @@ function EditAction({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={t.detail.edit}
       onPress={onPress}
-      className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+      className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
     >
       <Text className="text-base font-medium text-brand">{t.detail.edit}</Text>
     </Pressable>
@@ -334,7 +334,7 @@ function StarAction({
       accessibilityRole="button"
       accessibilityLabel={favorite ? `${t.detail.unfavorite} ${name}` : `${t.detail.favorite} ${name}`}
       onPress={onToggle}
-      className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+      className="min-h-touch min-w-touch items-center justify-center rounded-lg active:opacity-80"
     >
       <IcStar
         className={
@@ -389,7 +389,7 @@ function DeleteZone({
               accessibilityRole="button"
               accessibilityLabel={t.strings.editor.cancel}
               onPress={() => setConfirming(false)}
-              className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
             >
               <Text className="text-base font-medium text-ink dark:text-ink-night">
                 {t.strings.editor.cancel}
@@ -399,7 +399,7 @@ function DeleteZone({
               accessibilityRole="button"
               accessibilityLabel={t.detail.deleteAction}
               onPress={onDelete}
-              className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
+              className="min-h-touch flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
             >
               <IcTrash2 className="h-4 w-4 text-dangerText dark:text-dangerText-night" accessibilityElementsHidden />
               <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
@@ -602,7 +602,7 @@ function ClampButton({ label, onPress }: { label: string; onPress: () => void })
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-11 self-start items-center justify-center rounded-lg px-3 active:opacity-80"
+      className="min-h-touch self-start items-center justify-center rounded-lg px-3 active:opacity-80"
     >
       <Text className="text-sm font-medium text-brand dark:text-brandNight">{label}</Text>
     </Pressable>
@@ -1046,7 +1046,7 @@ export function ItemDetail({
                 accessibilityRole="button"
                 accessibilityLabel={revealed !== null ? t.detail.hide : t.detail.reveal}
                 onPress={toggleReveal}
-                className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+                className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
               >
                 <Text className="text-sm font-medium text-brand">
                   {revealed !== null ? t.detail.hide : t.detail.reveal}
@@ -1124,7 +1124,7 @@ export function ItemDetail({
                 accessibilityRole="button"
                 accessibilityLabel={revealedFields !== null ? t.detail.hide : t.detail.reveal}
                 onPress={toggleFieldReveal}
-                className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+                className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
               >
                 <Text className="text-sm font-medium text-brand">
                   {revealedFields !== null ? t.detail.hide : t.detail.reveal}
@@ -1392,7 +1392,7 @@ export function GroupDetail({
               accessibilityLabel={t.detail.addMember}
               onPress={onAddMember}
               /* M3 (D28): the 36dp circle grows to the 44 floor. */
-              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-brand px-3 active:opacity-80 dark:border-line-night"
+              className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line bg-brand px-3 active:opacity-80 dark:border-line-night"
             >
               <IcPlus className="h-4 w-4 text-onBrand" accessibilityElementsHidden />
             </Pressable>
@@ -1438,7 +1438,7 @@ export function GroupDetail({
                 const outcome = runCopy(dispatch, "item", member.id);
                 showToast(copyToastText(outcome), { check: outcome.ok });
               }}
-              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
+              className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
               /* UX Round 16 A1 (§171): the member-row copy box drops the
                * action-shadow recipe with the module — the border stays. */
             >

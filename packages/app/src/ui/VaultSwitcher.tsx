@@ -68,7 +68,7 @@ export function VaultChip({ name, onOpen }: { name: string; onOpen: () => void }
       onPress={onOpen}
       /* M3 (D28): the chip's hit area rides the 44dp floor — the visual
        * chip stays (the title's own rhythm), the target grows to 44. */
-      className="min-h-11 flex-row items-center gap-1.5 active:opacity-80"
+      className="min-h-touch flex-row items-center gap-1.5 active:opacity-80"
     >
       <Text
         accessibilityRole="header"
@@ -328,7 +328,7 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.done}
                   onPress={back}
-                  className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <Text className="text-base font-medium text-ink dark:text-ink-night">
                     {t.vaults.done}
@@ -340,7 +340,7 @@ export function VaultSwitcher({
                   accessibilityState={{ disabled: busy }}
                   disabled={busy}
                   onPress={() => submitName(null)}
-                  className={`min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${busy ? "opacity-70" : ""}`}
+                  className={`min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${busy ? "opacity-70" : ""}`}
                 >
                   <Text className="text-base font-medium text-onBrand">{t.vaults.createButton}</Text>
                 </Pressable>
@@ -362,7 +362,7 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.done}
                   onPress={close}
-                  className="min-h-11 items-center justify-center rounded-lg px-4 active:opacity-80"
+                  className="min-h-touch items-center justify-center rounded-lg px-4 active:opacity-80"
                 >
                   <Text className="text-base font-medium text-brand dark:text-brandNight">
                     {t.vaults.done}
@@ -475,7 +475,7 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.done}
                   onPress={back}
-                  className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <Text className="text-base font-medium text-ink dark:text-ink-night">
                     {t.vaults.done}
@@ -485,7 +485,7 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.renameButton}
                   onPress={() => submitName(targetId)}
-                  className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                  className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
                 >
                   <Text className="text-base font-medium text-onBrand">{t.vaults.renameButton}</Text>
                 </Pressable>

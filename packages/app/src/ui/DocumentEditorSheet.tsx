@@ -194,7 +194,7 @@ export function DocumentEditorSheet({
               accessibilityRole="button"
               accessibilityLabel={t.strings.editor.cancel}
               onPress={requestClose}
-              className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+              className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
             >
               <Text className="text-base font-medium text-brand">{t.strings.editor.cancel}</Text>
             </Pressable>
@@ -216,7 +216,7 @@ export function DocumentEditorSheet({
                * M3 (the D4 §189 floor, ported): 0.5→0.7 — the composited
                * label measured 2.07:1 at 0.5; 0.7 holds 2.86:1/3.66:1
                * (scripts/m3-disabled-dim.mjs). */
-              className={`min-h-11 items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
+              className={`min-h-touch items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
                 canSave ? "" : "opacity-70"
               }`}
             >
@@ -245,7 +245,7 @@ export function DocumentEditorSheet({
                     accessibilityLabel={opt.label}
                     onPress={() => switchMode(opt.mode)}
                     disabled={saving}
-                    className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-3 active:opacity-80 ${
+                    className={`min-h-touch flex-1 items-center justify-center rounded-lg border px-3 active:opacity-80 ${
                       mode === opt.mode
                         ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                         : "border-line bg-surface dark:border-line-night dark:bg-surface-night"

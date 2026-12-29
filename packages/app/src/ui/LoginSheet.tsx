@@ -31,7 +31,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { useStrings } from "../strings";
 
 const INPUT_CLASS =
-  "min-h-11 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
+  "min-h-touch rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
 
 /** The field names — the desktop's own constants, so a login made on
  *  either app reads the same on the other. */
@@ -183,7 +183,7 @@ export function LoginSheet({
               accessibilityRole="button"
               accessibilityLabel={t.loginEditor.iconPick}
               onPress={() => setIconPickerOpen(iconName === "" && icon === "" ? "icon" : icon !== "" ? "emoji" : "icon")}
-              className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
             >
               <EntryTile kind="item" isSecret icon={icon} iconName={iconName} large />
             </Pressable>
@@ -269,7 +269,7 @@ export function LoginSheet({
                   accessibilityRole="button"
                   accessibilityLabel={t.loginEditor.removeWebsite}
                   onPress={() => setSites((rows) => rows.filter((_, j) => j !== i))}
-                  className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+                  className="min-h-touch min-w-touch items-center justify-center rounded-lg active:opacity-80"
                 >
                   <IcTrash2 className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
                 </Pressable>
@@ -280,7 +280,7 @@ export function LoginSheet({
             accessibilityRole="button"
             accessibilityLabel={t.loginEditor.addWebsite}
             onPress={() => setSites((rows) => [...rows, { url: "" }])}
-            className="min-h-11 flex-row items-center justify-center gap-2 self-start rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            className="min-h-touch flex-row items-center justify-center gap-2 self-start rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <IcPlus className="h-4 w-4 text-brand dark:text-brandNight" accessibilityElementsHidden />
             <Text className="text-base font-medium text-brand dark:text-brandNight">{t.loginEditor.addWebsite}</Text>
@@ -329,7 +329,7 @@ export function LoginSheet({
             accessibilityLabel={t.strings.editor.cancel}
             onPress={onClose}
             disabled={saving}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+            className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-base text-brand dark:text-brandNight">{t.strings.editor.cancel}</Text>
           </Pressable>
@@ -341,7 +341,7 @@ export function LoginSheet({
             accessibilityLabel={t.loginEditor.save}
             disabled={!valid || saving}
             onPress={() => void save()}
-            className={`min-h-11 items-center justify-center rounded-lg px-4 active:opacity-80 ${
+            className={`min-h-touch items-center justify-center rounded-lg px-4 active:opacity-80 ${
               valid && !saving ? "bg-brand" : "bg-brand/50"
             }`}
           >

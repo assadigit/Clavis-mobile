@@ -131,7 +131,7 @@ export const TrashView = memo(function TrashView({
             accessibilityRole="button"
             accessibilityLabel={t.trashView.emptyTrash}
             onPress={() => setEmptyConfirmOpen(true)}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+            className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
               {t.trashView.emptyTrash}
@@ -231,7 +231,7 @@ function TrashRowCard({
             accessibilityRole="button"
             accessibilityLabel={t.trashView.restore}
             onPress={onRestore}
-            className="min-h-11 items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
+            className="min-h-touch items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
           >
             <Text className="text-sm font-medium text-brand">{t.trashView.restore}</Text>
           </Pressable>
@@ -239,14 +239,14 @@ function TrashRowCard({
            *  button, currently it lacks it. only says delete forever"):
            *  the pastel-danger fill the house's destructive family speaks
            *  (the DeleteZone confirm's own surface), a bordered box with
-           *  a full min-h-11 target beside Restore's — the bare floating
+           *  a full min-h-touch target beside Restore's — the bare floating
            *  text dies. The verb path is unchanged (the core PurgeEntry
            *  is sound + pinned; the device half rides the checklist). */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.trashView.deleteForever}
             onPress={onPurge}
-            className="min-h-11 items-center justify-center rounded-lg border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
+            className="min-h-touch items-center justify-center rounded-lg border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
           >
             <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
               {t.trashView.deleteForever}

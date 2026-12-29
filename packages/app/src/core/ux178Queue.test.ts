@@ -227,7 +227,7 @@ describe("§178 U8 — the uniform edit affordance (the ONE rule: header Edit + 
      * line carries the fourth mention). */
     expect(detail).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
     expect((detail.match(/IcPencil/g) ?? []).length).toBe(4);
-    expect(detail).not.toContain('accessibilityLabel={t.detail.edit}\n          onPress={isShared ? () => setSharedSheet("edit") : onEdit}\n          className="min-h-11 min-w-11');
+    expect(detail).not.toContain('accessibilityLabel={t.detail.edit}\n          onPress={isShared ? () => setSharedSheet("edit") : onEdit}\n          className="min-h-touch min-w-touch');
   });
 
   it("items: the SAME full-width labeled button — §180 ask 10 re-aim: it rides the action stack (Copy → Edit → Share) ABOVE the content card, routing the header's own edit seam", () => {

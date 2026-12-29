@@ -76,7 +76,7 @@ export function ConfirmDialog({
                 accessibilityLabel={cancelLabel}
                 onPress={onCancel}
                 disabled={disabled}
-                className="min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
               >
                 <Text className="text-base font-medium text-ink dark:text-ink-night">
                   {cancelLabel}
@@ -89,7 +89,7 @@ export function ConfirmDialog({
                 accessibilityLabel={confirmLabel}
                 onPress={onConfirm}
                 disabled={disabled}
-                className={`min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night ${
+                className={`min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night ${
                   disabled ? "opacity-70" : ""
                 }`}
               >

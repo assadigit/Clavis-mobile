@@ -4,7 +4,7 @@
  * messed up", "there is no + button to add new items", and the DNA ask).
  *
  * The chip glitch, fixed at the root: the v0.8.0 chips carried only
- * min-h-11 (a floor, not a size) inside a horizontal ScrollView whose
+ * min-h-touch (a floor, not a size) inside a horizontal ScrollView whose
  * content container STRETCHES children cross-axis; any re-layout after a
  * filter switch (the FlatList's new content re-measures the column) could
  * hand the ScrollView a bogus height and the chips ballooned into the tall
@@ -707,7 +707,7 @@ export const LibraryHome = memo(function LibraryHome({
               accessibilityRole="button"
               accessibilityLabel={t.detail.back}
               onPress={onDismissImportNotice}
-              className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+              className="min-h-touch min-w-touch items-center justify-center rounded-lg active:opacity-80"
             >
               <IcX
                 className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
@@ -1032,7 +1032,7 @@ export const LibraryHome = memo(function LibraryHome({
                   accessibilityLabel={SORT_LABELS[mode]}
                   accessibilityState={{ selected: sortMode === mode }}
                   onPress={() => pickSort(mode)}
-                  className={`min-h-11 flex-row items-center justify-between rounded-lg border px-3 active:opacity-80 ${
+                  className={`min-h-touch flex-row items-center justify-between rounded-lg border px-3 active:opacity-80 ${
                     sortMode === mode
                       ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                       : "border-line bg-surface dark:border-line-night dark:bg-surface-night"

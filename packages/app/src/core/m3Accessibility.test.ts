@@ -152,11 +152,11 @@ describe("M3 — the disabled-dim floor (0.5 → 0.7 on the five text-bearing se
 
 describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
   it("the vault chip's trigger rides the 44dp floor (was 94×28)", () => {
-    expect(src("../ui/VaultSwitcher.tsx")).toContain('className="min-h-11 flex-row items-center gap-1.5 active:opacity-80"');
+    expect(src("../ui/VaultSwitcher.tsx")).toContain('className="min-h-touch flex-row items-center gap-1.5 active:opacity-80"');
   });
 
   it("the group detail's add-member CTA is 44×44 (was 42×36)", () => {
-    expect(src("../ui/EntryDetail.tsx")).toContain('className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-brand px-3');
+    expect(src("../ui/EntryDetail.tsx")).toContain('className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line bg-brand px-3');
   });
 
   /* UX16 A2 (§171): the QuickSheet retired — its copy-group's 44×44 died
@@ -166,7 +166,7 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     expect(existsSync(join(__dirname, "../ui/QuickSheet.tsx"))).toBe(false);
   });
 
-  it("the rich-doc ToolButtons carry the 44 floor in the BOX itself (§174 — the owner's ask 4: 48dp flex-1 boxes filling full-width rows; superseded UX16 A10's hitSlop-around-28dp form, which superseded the min-h-11 box)", () => {
+  it("the rich-doc ToolButtons carry the 44 floor in the BOX itself (§174 — the owner's ask 4: 48dp flex-1 boxes filling full-width rows; superseded UX16 A10's hitSlop-around-28dp form, which superseded the min-h-touch box)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
     expect(rich).toContain("className={`min-h-12 flex-1 items-center justify-center rounded-lg border active:opacity-80");
     /* 48 ≥ 44: the floor is the visual box — the hitSlop seat retired. */
@@ -177,7 +177,7 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     const tree = src("../ui/TreeList.tsx");
     expect(tree).toContain('hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}');
     /* the visual convention never moved (the M2 pin's alignment column) */
-    expect(tree).toContain('className="min-h-11 min-w-6 items-center justify-center"');
+    expect(tree).toContain('className="min-h-touch min-w-6 items-center justify-center"');
   });
 
   it("TokenSwitch carries the hitSlop that guarantees 44×44 around the native box", () => {

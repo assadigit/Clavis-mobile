@@ -247,7 +247,7 @@ export const EntryRow = memo(function EntryRow({
         accessibilityRole="button"
         accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
         onPress={() => onCopy(row)}
-        className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
+        className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
         /* UX Round 16 A1 (§171): the phone goes shadow-free — the copy
          * tile keeps its border and drops the action-shadow recipe (the
          * module retired with the round; the flat bordered language the

@@ -63,7 +63,7 @@ export function CompactCopyButton({
        * button speaks the flat bordered language the row copy tiles
        * already speak (border-line, no elevation, no fill), and the
        * action-shadow recipe is retired with its module. */
-      className={`min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night ${
+      className={`min-h-touch min-w-touch items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night ${
         disabled ? "opacity-40" : ""
       }`}
     >

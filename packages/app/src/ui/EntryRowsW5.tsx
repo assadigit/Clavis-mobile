@@ -202,7 +202,7 @@ export function OpenInBrowserRow({
  *
  * Desktop twin: the shell's dismiss sentence (en.ts:538, "Dismiss notice"
  * — library.dismissNotice). The house X idiom: the import notice's own
- * button (LibraryHome.tsx:540-550) — the same min-h-11 well, IcX muted,
+ * button (LibraryHome.tsx:540-550) — the same min-h-touch well, IcX muted,
  * glyph hidden from a11y (the label carries the meaning). onPress → the
  * parent's onDismiss (dispatch "clearRecoveredNotice" {} + the model
  * refresh — the notice vanishes with the re-read).
@@ -220,7 +220,7 @@ export function RecoveryBannerX({
       accessibilityRole="button"
       accessibilityLabel={ariaLabel}
       onPress={onDismiss}
-      className="min-h-11 min-w-11 items-center justify-center rounded-lg active:opacity-80"
+      className="min-h-touch min-w-touch items-center justify-center rounded-lg active:opacity-80"
     >
       <IcX
         className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"

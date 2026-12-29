@@ -94,7 +94,7 @@ export function IconPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.iconPicker.title}
           onPress={onBack}
-          className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+          className="min-h-touch items-center justify-center self-start rounded-lg px-3 active:opacity-80"
         >
           <Text className="text-base font-medium text-brand">‹ {t.iconPicker.title}</Text>
         </Pressable>
@@ -177,7 +177,7 @@ export function IconPickerLevel({
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
-        className="min-h-11 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+        className="min-h-touch rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
       />
 
       {/* the category tabs — dictionary labels, fixed-height pills (§86's

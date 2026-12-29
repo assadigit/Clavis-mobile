@@ -85,7 +85,7 @@ describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language 
     expect(row).toContain("<CopyGlyph large />");
     expect(row).not.toContain("actionShadowStyle");
     // The platform rule holds: the box keeps its 44dp minimums (never grows).
-    expect(row).toContain("min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-2.5");
+    expect(row).toContain("min-h-touch min-w-touch items-center justify-center rounded-lg border border-line px-2.5");
   });
 
   it("the group member row's copy box (EntryDetail): the large glyph, the border, no shadow", () => {
@@ -193,7 +193,7 @@ describe("UX14 A4 — the editor's note pill (the source scans)", () => {
     expect(noteBlock).toContain("<IcStickyNote");
     expect(noteBlock).toContain("{t.editorFields.note}\n                  </Text>");
     // the pill's full box stays the pressable (the whole pill toggles).
-    expect(noteBlock).toContain("min-h-11 flex-row items-center gap-1.5 self-start rounded-lg border px-3");
+    expect(noteBlock).toContain("min-h-touch flex-row items-center gap-1.5 self-start rounded-lg border px-3");
     // the two-way state + the content-seeded open + the filled state unchanged.
     expect(noteBlock).toContain("onPress={() => setNoteOpen((v) => !v)}");
     expect(noteBlock).toContain('accessibilityState={{ expanded: noteOpen }}');

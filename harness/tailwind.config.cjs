@@ -82,6 +82,42 @@ module.exports = {
         scrim: "rgba(15, 23, 43, 0.45)",
         "scrim-night": "rgba(0, 0, 0, 0.55)",
       },
+      /* Redesign "Comfortable" (docs/redesign/SPEC.md §3) — the named size
+       * classes, mirrored from packages/app/tailwind.config.ts (which derives
+       * them from tokens.typography / layout / shape at the 16 dp rem). The
+       * browser root is the same 16 px, so device and harness agree. */
+      fontSize: {
+        title: ["1.5rem", { lineHeight: "2.125rem", fontWeight: "600" }], // 24 / 600
+        section: ["1.25rem", { lineHeight: "1.75rem", fontWeight: "600" }], // 20 / 600
+        row: ["1.0625rem", { lineHeight: "1.5rem", fontWeight: "500" }], // 17 / 500
+        body: ["1rem", { lineHeight: "1.375rem", fontWeight: "400" }], // 16 / 400
+        button: ["1rem", { lineHeight: "1.375rem", fontWeight: "600" }], // 16 / 600
+        detail: ["0.875rem", { lineHeight: "1.25rem", fontWeight: "400" }], // 14 / 400
+        tab: ["0.8125rem", { lineHeight: "1.125rem", fontWeight: "500" }], // 13 / 500
+      },
+      minHeight: {
+        touch: "3rem", // 48 — the touch floor
+        toolbar: "3.25rem", // 52 — search, toolbar and secondary buttons
+        cta: "3.5rem", // 56 — the primary button
+        row: "4.5rem", // 72
+        bar: "4.5rem", // 72 — the bottom bar
+      },
+      height: {
+        touch: "3rem", toolbar: "3.25rem", cta: "3.5rem",
+        tile: "2.75rem", // 44
+        glyph: "1.375rem", // 22
+        pill: "2rem", // 32 — the active-tab pill
+        bar: "4.5rem",
+      },
+      width: {
+        touch: "3rem", tile: "2.75rem", glyph: "1.375rem",
+        pill: "4rem", // 64
+      },
+      borderRadius: {
+        card: "1rem", // 16
+        control: "0.875rem", // 14
+        sheet: "1.5rem", // 24
+      },
     },
   },
   plugins: [],

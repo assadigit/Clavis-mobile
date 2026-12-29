@@ -292,7 +292,7 @@ function DragGrip({
     <View
       accessibilityRole="button"
       accessibilityLabel={t.tree.dragGrip(name)}
-      className="min-h-11 min-w-11 items-center justify-center"
+      className="min-h-touch min-w-touch items-center justify-center"
       {...handlers.panHandlers}
     >
       {/* The faint ink: the grip is an affordance, not content — it
@@ -445,7 +445,7 @@ const TreeRowItem = memo(function TreeRowItem({
            * hitSlop — the census carries this seat as the recorded
            * boundary, the source pin owns the guarantee). */
           hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}
-          className="min-h-11 min-w-6 items-center justify-center"
+          className="min-h-touch min-w-6 items-center justify-center"
         >
           {item.expanded ? (
             <IcChevronDown
@@ -1237,7 +1237,7 @@ export function TreeList(props: TreeListProps) {
                 accessibilityRole="button"
                 accessibilityLabel={t.tree.subfolderCancel}
                 onPress={() => setSubfolderOf(null)}
-                className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                className="min-h-touch items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
               >
                 <Text className="text-base text-ink dark:text-ink-night">{t.tree.subfolderCancel}</Text>
               </Pressable>
@@ -1245,7 +1245,7 @@ export function TreeList(props: TreeListProps) {
                 accessibilityRole="button"
                 accessibilityLabel={t.tree.subfolderCreate}
                 onPress={createSubfolder}
-                className="min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                className="min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
               >
                 <Text className="text-base font-medium text-onBrand">{t.tree.subfolderCreate}</Text>
               </Pressable>
@@ -1338,7 +1338,7 @@ export function TreeList(props: TreeListProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t.tree.subfolderCancel}
                   onPress={() => setRenaming(null)}
-                  className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-touch items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <Text className="text-base text-ink dark:text-ink-night">
                     {t.tree.subfolderCancel}
@@ -1348,7 +1348,7 @@ export function TreeList(props: TreeListProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t.folders.rename}
                   onPress={renameFolder}
-                  className="min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                  className="min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
                 >
                   <Text className="text-base font-medium text-onBrand">{t.folders.rename}</Text>
                 </Pressable>

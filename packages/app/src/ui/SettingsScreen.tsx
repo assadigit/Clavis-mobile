@@ -632,7 +632,7 @@ export const SettingsScreen = memo(function SettingsScreen({
                   accessibilityRole="button"
                   accessibilityLabel={t.dataTools.backupNow}
                   onPress={backupNow}
-                  className="my-2 min-h-11 items-center justify-center rounded-lg border border-line bg-brandSoft px-4 active:opacity-80 dark:border-line-night"
+                  className="my-2 min-h-touch items-center justify-center rounded-lg border border-line bg-brandSoft px-4 active:opacity-80 dark:border-line-night"
                 >
                   <Text className="text-sm font-medium text-brand">{t.dataTools.backupNow}</Text>
                 </Pressable>
@@ -661,7 +661,7 @@ export const SettingsScreen = memo(function SettingsScreen({
                       showAllBackups ? t.dataTools.hideAllBackups : t.dataTools.showAllBackups(model.backups.length)
                     }
                     onPress={() => setShowAllBackups((v) => !v)}
-                    className="min-h-11 justify-center px-4 active:opacity-70"
+                    className="min-h-touch justify-center px-4 active:opacity-70"
                   >
                     <Text className="text-sm font-medium text-brand">
                       {showAllBackups
@@ -690,7 +690,7 @@ export const SettingsScreen = memo(function SettingsScreen({
                     setAlsoResetSettings(false);
                     setResetOpen(true);
                   }}
-                  className="min-h-11 self-start items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
+                  className="min-h-touch self-start items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
                 >
                   <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
                     {t.resetData.eraseButton}
@@ -845,7 +845,7 @@ function BackupRowCard({
           accessibilityRole="button"
           accessibilityLabel={t.dataTools.restore}
           onPress={onRestore}
-          className="min-h-11 items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
+          className="min-h-touch items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
         >
           <Text className="text-sm font-medium text-brand">{t.dataTools.restore}</Text>
         </Pressable>

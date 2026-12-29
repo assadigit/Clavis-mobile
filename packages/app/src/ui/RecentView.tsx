@@ -246,7 +246,7 @@ export const RecentView = memo(function RecentView({
               accessibilityRole="button"
               accessibilityLabel={t.recentView.clear}
               onPress={() => setClearOpen(true)}
-              className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+              className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
             >
               <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
                 {t.recentView.clear}

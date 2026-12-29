@@ -150,7 +150,7 @@ export const SharedView = memo(function SharedView({
               accessibilityRole="button"
               accessibilityLabel={t.sharedHome.scanAgain}
               onPress={scan}
-              className="min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className="min-h-touch items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
             >
               <Text className="text-sm font-medium text-ink dark:text-ink-night">
                 {t.sharedHome.scanAgain}
@@ -332,7 +332,7 @@ function ClusterCard({
           accessibilityLabel={t.sharedHome.mergeInto}
           onPress={() => onMerge(cluster)}
           disabled={disabled}
-          className={`min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
+          className={`min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
             disabled ? "opacity-70" : ""
           }`}
         >

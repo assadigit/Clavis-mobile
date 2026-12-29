@@ -97,7 +97,7 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
               toast.onAction?.();
               onDismiss();
             }}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+            className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-sm font-medium text-brand">{toast.actionLabel}</Text>
           </Pressable>

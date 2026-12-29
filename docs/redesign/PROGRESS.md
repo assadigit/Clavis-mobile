@@ -2,7 +2,7 @@
 Read `SPEC.md` first. Do the first unchecked phase. Update this file after each one.
 
 - [x] Phase 0: baseline
-- [ ] Phase 1: foundation (rem fix, tokens)
+- [ ] Phase 1: foundation (rem fix, tokens) — **partly done**: rem fix + tokens/classes + the min-h-11/min-w-11 → 48 floor committed (see the note below); still open: fixed-size `h-11`/`w-11` buttons + small controls (`min-h-9`, `min-h-7`, `h-10`) to inspect one by one, a full 360 + Farsi clipping sweep, and the `text-xs` (12) → role-class migration across screens
 - [ ] Phase 2: Home, rows, reorder mode, bottom bar
 - [ ] Phase 3: Recent, Favorites, search, Trash
 - [ ] Phase 4: detail screens
@@ -12,6 +12,36 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
 
 ## Session notes
 (newest first: date, what was done, commit, what is unverified, what is next)
+
+### 2026-12-29 — Phase 1, part 1: the foundation + the 48 floor (commit: the one adding shots/phase-1)
+- **Starting commit:** `c7c48a8` (Phase 0). Undo = `git revert` of the Phase 1 commit (or `git reset --hard c7c48a8` locally).
+- **Done:** `metro.config.js` → `inlineRem: 16` (the §2 root cause). `tokens.ts`: the §3 type roles (`textTitle` 24, `textSection` 20, `textRow` 17,
+  `buttonWeight`, `leadingComfortable` 1.4), the radii (`radiusCard` 16, `radiusControl` 14, `radiusSheet` 24) and a new `layout` section
+  (touch 48, row 72, tile 44, glyph 22, toolbar 52, buttonPrimary 56, buttonSecondary 52, bottomBar 72, tabPill 64×32, padding/gaps).
+  `tailwind.config.ts`: named classes derived from the tokens — `text-title/section/row/body/button/detail/tab` (size + weight + ≈1.4
+  line height), `min-h-touch/toolbar/cta/row/bar`, `h-/w-touch`, `h-/w-tile`, `h-/w-glyph`, `h-pill/w-pill`, `rounded-card/control/sheet`.
+  `harness/tailwind.config.cjs` regenerated to mirror them (verified identical by a one-off comparison of both `theme.extend` objects).
+  **The 48 touch floor:** every `min-h-11` / `min-w-11` (44) in `packages/app/src/ui` → `min-h-touch` / `min-w-touch` (72 + 16 seats, 20 files).
+- **Proof in the compiled Android bundle** (`expo export:embed --platform android`, the real Metro + NativeWind output): `rem:16` ·
+  `text-base` → fontSize **16** (lineHeight 24) · `min-h-touch` → **48** · `min-h-12` → **48** (was 42 before the fix). Phase 0's bundle had
+  `rem:14`, text-base 14, min-h-12 42.
+- **Pins re-aimed BY NAME (same intent — the touch floor of the same element; nothing deleted or weakened):** `min-h-11`→`min-h-touch`,
+  `min-w-11`→`min-w-touch` in `m3Accessibility.test.ts` (4), `uxRound14.test.ts` (2), `m2SpacingComponents.test.ts` (2),
+  `ux178Queue.test.ts` (1).
+- **Gates (all green):** typecheck ×4 · test:core **978/978** (66 files) · lint · lint:tokens clean · lint:jsx 45 files · check:contrast 64 AA + 5 ·
+  check:version OK. Lockfiles unchanged.
+- **Shots:** `docs/redesign/shots/phase-1/after-<screen>-<theme>.png` (393 × 873, light + dark, the harness at its true 16 px rem —
+  which now equals the device), `after-360-<screen>-light.png` (360 × 740), `after-360-fa-<screen>-light.png` (Farsi, 360 × 740). Compare with
+  `shots/phase-0/before-*` (same vehicle, same stages). Fake data only; toggle stripped; every shot non-blank.
+- **Not verified on a real device:** everything (no Android SDK/emulator here). The compiled-bundle numbers are the build-time proof, but
+  the on-phone look (Yoga layout, Vazirmatn metrics, font scale) needs the owner's device.
+- **Still open in Phase 1 (box stays unchecked):** (a) the fixed-size 44 buttons (`h-11`/`w-11`, 14 seats) and small controls (`min-h-9` ×8,
+  `min-h-7` ×10, `h-10` ×2, `h-9`/`w-9`, `w-10`) must each be judged: raise to 48 or give a 48 hit box; (b) a full 20-screen 360 + Farsi
+  clipping sweep (only 8 + 5 + 3 screens captured here) — especially the rich-editor toolbar and the icon-picker grid; (c) `text-xs` (12,
+  44 seats — below the 13 floor) → role classes, best done with each screen's phase; (d) "nothing below 13" and "min-heights, never fixed
+  heights on text" audits. The phase's four read-only audits (Home/lists+details/editors/settings) were in flight when the session was cut;
+  they were not saved — re-run them before Phase 2.
+- **Next:** finish (a)–(d) above, then Phase 2 (Home, rows, reorder mode, "New" button, bottom bar).
 
 ### 2026-12-29 — Phase 0: baseline (commit: the one that adds this entry + shots/phase-0)
 - **Starting commit:** `bec5103` (main, v0.46.4 + the redesign spec). Undo = `git revert` of the Phase 0 commit, or `git reset --hard bec5103` locally.

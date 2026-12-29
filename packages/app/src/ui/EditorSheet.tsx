@@ -140,7 +140,7 @@ function modeWordOf(
 }
 
 const INPUT_CLASS =
-  "min-h-11 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
+  "min-h-touch rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
 
 /** "a, b ,c" → ["a","b","c"] (desktop cleanTags does the rest). */
 function parseTags(text: string): string[] {
@@ -640,7 +640,7 @@ export function EditorSheet({
             accessibilityLabel={t.strings.editor.cancel}
             /* §114: Cancel is a close path — it funnels through the guard. */
             onPress={requestClose}
-            className="min-h-11 items-center justify-center rounded-lg px-3 active:opacity-80"
+            className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
           >
             <Text className="text-base font-medium text-brand">{t.strings.editor.cancel}</Text>
           </Pressable>
@@ -677,7 +677,7 @@ export function EditorSheet({
                   setIconPickerOpen(true);
                 }
               }}
-              className={`shrink-0 rounded-lg active:opacity-80 ${isFolder ? "" : "min-h-11 min-w-11 items-center justify-center"}`}
+              className={`shrink-0 rounded-lg active:opacity-80 ${isFolder ? "" : "min-h-touch min-w-touch items-center justify-center"}`}
             >
               <EntryTile
                 kind={isFolder ? "category" : isItem ? "item" : "group"}
@@ -710,7 +710,7 @@ export function EditorSheet({
              * the composited label measured 2.07:1 at 0.5 (under even the
              * filled-shape line); 0.7 holds 2.86:1 light / 3.66:1 dark
              * (scripts/m3-disabled-dim.mjs). */
-            className={`min-h-11 items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
+            className={`min-h-touch items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
               canSave ? "" : "opacity-70"
             }`}
           >
@@ -966,7 +966,7 @@ export function EditorSheet({
                       accessibilityLabel={opt.label}
                       onPress={() => switchValueMode(opt.mode)}
                       disabled={saving}
-                      className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-3 active:opacity-80 ${
+                      className={`min-h-touch flex-1 items-center justify-center rounded-lg border px-3 active:opacity-80 ${
                         !valueIsRich === (opt.mode === "plain")
                           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                           : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -1030,7 +1030,7 @@ export function EditorSheet({
                   accessibilityLabel={t.editorFields.note}
                   accessibilityState={{ expanded: noteOpen }}
                   onPress={() => setNoteOpen((v) => !v)}
-                  className={`min-h-11 flex-row items-center gap-1.5 self-start rounded-lg border px-3 active:opacity-80 ${
+                  className={`min-h-touch flex-row items-center gap-1.5 self-start rounded-lg border px-3 active:opacity-80 ${
                     noteOpen || note !== ""
                       ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                       : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -1085,7 +1085,7 @@ export function EditorSheet({
                   accessibilityLabel={t.editorFields.advanced}
                   accessibilityState={{ expanded: advancedOpen }}
                   onPress={() => setAdvancedOpen((v) => !v)}
-                  className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-touch flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <Text className="text-base text-ink dark:text-ink-night">
                     {t.editorFields.advanced}
@@ -1175,7 +1175,7 @@ export function EditorSheet({
                           accessibilityRole="button"
                           accessibilityLabel={`${t.editorFields.fieldIconAria(f.name || `#${i + 1}`)}`}
                           onPress={() => setFieldIconTarget(i)}
-                          className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
+                          className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
                         >
                           <Text className="text-base text-ink dark:text-ink-night">
                             {(f.icon ?? "") !== "" ? f.icon : "·"}
@@ -1203,7 +1203,7 @@ export function EditorSheet({
                           accessibilityRole="button"
                           accessibilityLabel={t.editorFields.removeField(f.name, i)}
                           onPress={() => setFields((rows) => rows.filter((_, j) => j !== i))}
-                          className="min-h-11 min-w-11 items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
+                          className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night"
                         >
                           <IcX
                             className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
@@ -1225,7 +1225,7 @@ export function EditorSheet({
                         autoCorrect={false}
                         autoCapitalize="none"
                         multiline
-                        className={`${INPUT_CLASS} min-h-11 items-start py-3 text-left`}
+                        className={`${INPUT_CLASS} min-h-touch items-start py-3 text-left`}
                       />
                     </View>
                   ))
@@ -1234,7 +1234,7 @@ export function EditorSheet({
                   accessibilityRole="button"
                   accessibilityLabel={t.editorFields.addField}
                   onPress={() => setFields((rows) => [...rows, { name: "", value: "" }])}
-                  className="min-h-11 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-touch flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <IcPlus className="h-4 w-4 text-brand" accessibilityElementsHidden />
                   <Text className="text-base font-medium text-brand dark:text-brand">
@@ -1301,7 +1301,7 @@ export function EditorSheet({
                   accessibilityLabel={`${t.editorFields.visibility} · ${modeWordOf(visibility, t.editorFields)}`}
                   accessibilityState={{ expanded: visibilityOpen }}
                   onPress={() => setVisibilityOpen((v) => !v)}
-                  className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="min-h-touch flex-row items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <Text className="text-base text-ink dark:text-ink-night">
                     {t.editorFields.visibility} · {modeWordOf(visibility, t.editorFields)}
@@ -1334,7 +1334,7 @@ export function EditorSheet({
                           accessibilityState={{ selected: visibility === opt.level }}
                           accessibilityLabel={`${t.editorFields.visibility}: ${opt.label}`}
                           onPress={() => setVisibility(opt.level)}
-                          className={`min-h-11 flex-1 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
+                          className={`min-h-touch flex-1 items-center justify-center rounded-lg border px-2 active:opacity-80 ${
                             visibility === opt.level
                               ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                               : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -1467,7 +1467,7 @@ export function CategoryPicker({
         accessibilityRole="button"
         accessibilityLabel={t.editorFields.pickCategory}
         onPress={onBack}
-        className="min-h-11 flex-row items-center gap-0.5 self-start rounded-lg px-3 active:opacity-80"
+        className="min-h-touch flex-row items-center gap-0.5 self-start rounded-lg px-3 active:opacity-80"
       >
         <IcChevronLeft
           className="h-4 w-4 text-brand dark:text-brandNight"
@@ -1517,7 +1517,7 @@ export function CategoryPicker({
             accessibilityRole="button"
             accessibilityLabel={t.editorFields.addFolder}
             onPress={addFolder}
-            className="min-h-11 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+            className="min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
           >
             <Text className="text-base font-medium text-onBrand">{t.editorFields.addFolder}</Text>
           </Pressable>

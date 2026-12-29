@@ -80,7 +80,7 @@ function SheetRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`min-h-11 items-center justify-center rounded-lg px-4 ${fillClass}`}
+      className={`min-h-touch items-center justify-center rounded-lg px-4 ${fillClass}`}
     >
       <Text className={labelClass}>{label}</Text>
     </Pressable>

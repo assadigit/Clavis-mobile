@@ -124,7 +124,7 @@ export function EmojiPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.emojiPicker.title}
           onPress={onBack}
-          className="min-h-11 items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+          className="min-h-touch items-center justify-center self-start rounded-lg px-3 active:opacity-80"
         >
           <Text className="text-base font-medium text-brand">‹ {t.emojiPicker.title}</Text>
         </Pressable>

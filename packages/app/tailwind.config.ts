@@ -137,6 +137,30 @@ function resolveColors(): ThemeColors {
   return colors;
 }
 
+/* ---- Redesign "Comfortable" (docs/redesign/SPEC.md §3, 2026-12-29): the
+ * named size classes. Every value derives from packages/tokens (typography,
+ * layout, shape) — no literal in app code (lint:tokens). dp → rem at the
+ * 16 dp rem metro.config.js now inlines (inlineRem: 16; the web harness's
+ * root is the same 16 px, so the two vehicles finally agree).
+ *
+ *   text-title 24/600 · text-section 20/600 · text-row 17/500 ·
+ *   text-body 16/400 · text-button 16/600 · text-detail 14/400 ·
+ *   text-tab 13/500          — each with its ≈1.4 line height (and weight)
+ *   min-h-touch 48 · min-h-toolbar 52 · min-h-cta 56 · min-h-row 72 · min-h-bar 72
+ *   h-/w-touch 48 · h-tile / w-tile 44 · h-glyph / w-glyph 22 · h-pill 32 · w-pill 64
+ *   rounded-card 16 · rounded-control 14 · rounded-sheet 24 (rounded-t-sheet …)
+ * Tailwind's own scale (text-base 16, text-sm 13, p-4, gap-2 …) stays. */
+const T = tokens.typography;
+const L = tokens.layout;
+/** dp → rem (the rem is 16 everywhere after the §2 fix). */
+const rem = (dp: number): string => `${dp / 16}rem`;
+/** A type role: its size, the ≈1.4 line height and its weight. */
+type Role = [size: string, settings: { lineHeight: string; fontWeight: string }];
+const role = (size: number, weight: number): Role => [
+  rem(size),
+  { lineHeight: rem(Math.round(size * T.leadingComfortable)), fontWeight: String(weight) },
+];
+
 const config: Config = {
   content: ["./index.ts", "./src/**/*.{ts,tsx}"],
   presets: [require("nativewind/preset")],
@@ -144,6 +168,42 @@ const config: Config = {
   theme: {
     extend: {
       colors: resolveColors(),
+      fontSize: {
+        title: role(T.textTitle, T.weightSemiBold),
+        section: role(T.textSection, T.weightSemiBold),
+        row: role(T.textRow, T.weightMedium),
+        body: role(T.textLg, T.weightRegular),
+        button: role(T.textLg, T.buttonWeight),
+        detail: role(T.textMd, T.weightRegular),
+        tab: role(T.textSm, T.weightMedium),
+      },
+      minHeight: {
+        touch: rem(L.touch),
+        toolbar: rem(L.toolbar),
+        cta: rem(L.buttonPrimary),
+        row: rem(L.row),
+        bar: rem(L.bottomBar),
+      },
+      height: {
+        touch: rem(L.touch),
+        toolbar: rem(L.toolbar),
+        cta: rem(L.buttonPrimary),
+        tile: rem(L.tile),
+        glyph: rem(L.glyph),
+        pill: rem(L.tabPillHeight),
+        bar: rem(L.bottomBar),
+      },
+      width: {
+        touch: rem(L.touch),
+        tile: rem(L.tile),
+        glyph: rem(L.glyph),
+        pill: rem(L.tabPillWidth),
+      },
+      borderRadius: {
+        card: rem(tokens.shape.radiusCard),
+        control: rem(tokens.shape.radiusControl),
+        sheet: rem(tokens.shape.radiusSheet),
+      },
     },
   },
 };

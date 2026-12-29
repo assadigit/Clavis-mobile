@@ -368,6 +368,23 @@ export const tokens = {
     leadingRelaxed: 1.6, // welcome/long copy
     trackingLabel: 0.05, // uppercase section labels
     trackingInput: 0.02, // small field labels
+    /* Redesign "Comfortable" (docs/redesign/SPEC.md §3, 2026-12-29) — the
+    type ROLES. Vazirmatn; every role's line height is about 1.4
+    (leadingComfortable). The scale stops at 13: nothing smaller is rendered.
+      title   24 / 600  screen title          (textTitle)
+      section 20 / 600  section or card title (textSection)
+      row     17 / 500  row title             (textRow)
+      body    16 / 400  body, inputs         (textLg above)
+      button  16 / 600  buttons              (textLg + buttonWeight)
+      detail  14 / 400  row details, hints    (textMd above)
+      tab     13 / 500  tab label            (textSm above)
+    Android font scaling is never disabled: sizes are dp and scale with the
+    OS setting; anything holding text uses min-heights, never fixed heights. */
+    textTitle: 24,
+    textSection: 20,
+    textRow: 17,
+    buttonWeight: 600,
+    leadingComfortable: 1.4,
   },
 
   /* ---- Spacing (8px rhythm) — dp on mobile ---- */
@@ -380,6 +397,29 @@ export const tokens = {
     space6: 32,
   },
 
+  /* ---- Layout sizes — redesign "Comfortable" (SPEC §3, 2026-12-29), dp.
+  `touch` is the 48 floor every touch target meets or exceeds (D28's 44
+  raised); rows, the icon tile + glyph, the toolbar/secondary and primary
+  buttons, and the bottom bar with its active-tab pill follow the SPEC's
+  table. Padding/gaps are repeated here so the Tailwind classes derive from
+  one object. ---- */
+  layout: {
+    touch: 48,
+    row: 72,
+    tile: 44,
+    glyph: 22,
+    toolbar: 52,
+    buttonPrimary: 56,
+    buttonSecondary: 52,
+    bottomBar: 72,
+    tabPillWidth: 64,
+    tabPillHeight: 32,
+    screenPadding: 16,
+    cardPadding: 16,
+    rowGap: 8,
+    sectionGap: 16,
+  },
+
   /* ---- Shape — v1.10.0 "rounded and modern": panel 8→12, row 6→8 (softer
      cards, dialogs and controls; the desktop's WINDOW edges are rounded by
      the OS, not by these tokens). windowShadowPad is desktop window
@@ -389,6 +429,11 @@ export const tokens = {
     radiusPanel: 12, // cards, dialogs, floating panels
     radiusRow: 8, // buttons, inputs, rows, menus
     radiusChip: 999,
+    /* Redesign "Comfortable" (SPEC §3): the card, the control and the
+    sheet-top radii. radiusPanel/radiusRow (the desktop's 12/8) stay. */
+    radiusCard: 16,
+    radiusControl: 14,
+    radiusSheet: 24,
     windowShadowPad: 32,
   },
 
