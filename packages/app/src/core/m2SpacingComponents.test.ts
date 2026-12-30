@@ -206,12 +206,15 @@ describe("M2 — the spacing seats (source scans)", () => {
     expect(tree.match(/className=\{sectionStart \? "mt-1.5" : undefined\}/g)?.length).toBe(2);
   });
 
-  it("the floors never move: 56dp rows (min-h-14), 44dp targets (min-h-touch), the scale untouched", () => {
+  it("the floors never move: the redesign's 72dp rows (min-h-row) + the 48 copy square (h-touch), the scale untouched", () => {
     const entry = src("../ui/EntryRow.tsx");
-    expect(entry).toContain("min-h-14 flex-row items-center gap-3 rounded-lg border px-3");
-    expect(entry).toContain("min-h-touch min-w-touch items-center justify-center rounded-lg border border-line px-2.5");
+    /* Redesign "Comfortable" (SPEC §3/§4.2) — the supersession, recorded:
+     * the 56dp min-h-14 rows grew to the 72dp min-h-row; the row Copy
+     * became the 48dp soft-fill square (rounded-control, brandSoft). */
+    expect(entry).toContain("min-h-row flex-row items-center gap-3 rounded-card border px-4");
+    expect(entry).toContain("h-touch w-touch items-center justify-center rounded-control bg-brandSoft");
     const tree = src("../ui/TreeList.tsx");
-    expect(tree).toContain("min-h-14 flex-row items-center gap-2 rounded-lg border px-3");
+    expect(tree).toContain("min-h-row flex-row items-center gap-2 rounded-card border px-3");
     // the indent rule unchanged (§120 RTL mirror)
     expect(tree).toContain("paddingStart: 12 + item.depth * INDENT_PER_LEVEL");
   });

@@ -66,19 +66,19 @@ export function VaultChip({ name, onOpen }: { name: string; onOpen: () => void }
       accessibilityRole="button"
       accessibilityLabel={`${t.vaults.switcherAria}: ${name}`}
       onPress={onOpen}
-      /* M3 (D28): the chip's hit area rides the 44dp floor — the visual
-       * chip stays (the title's own rhythm), the target grows to 44. */
+      /* Redesign "Comfortable" (SPEC §4.1): the vault switcher title —
+       * screen-title size, a 48dp touch height (D28's raised floor). */
       className="min-h-touch flex-row items-center gap-1.5 active:opacity-80"
     >
       <Text
         accessibilityRole="header"
-        className="max-w-56 text-xl font-semibold text-ink dark:text-ink-night"
+        className="max-w-64 text-title text-ink dark:text-ink-night"
         numberOfLines={1}
       >
         {name}
       </Text>
       <IcChevronDown
-        className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+        className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
         accessibilityElementsHidden
       />
     </Pressable>

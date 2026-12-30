@@ -80,12 +80,14 @@ describe("UX16 A1 — the shadow-free phone (the owner's ask; the module + its t
 });
 
 describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language (the source scans)", () => {
-  it("EntryRow: the glyph steps to the large form + the 44dp box unchanged (the border stays, the shadow died)", () => {
+  it("EntryRow: the glyph steps to the large form + the 48dp soft-fill square (redesign SPEC §4.2 re-aim — border-free, shadow-free)", () => {
     const row = src("../ui/EntryRow.tsx");
     expect(row).toContain("<CopyGlyph large />");
     expect(row).not.toContain("actionShadowStyle");
-    // The platform rule holds: the box keeps its 44dp minimums (never grows).
-    expect(row).toContain("min-h-touch min-w-touch items-center justify-center rounded-lg border border-line px-2.5");
+    /* Redesign "Comfortable" (SPEC §4.2): the row Copy is the 48dp square
+     * in the soft brand fill (brandSoft), border-free, the 22dp glyph —
+     * the flat language UX16 established stays (no shadow recipe). */
+    expect(row).toContain("h-touch w-touch items-center justify-center rounded-control bg-brandSoft active:opacity-80 dark:bg-brandSoft-night");
   });
 
   it("the group member row's copy box (EntryDetail): the large glyph, the border, no shadow", () => {
@@ -100,10 +102,15 @@ describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language 
     expect(compact).not.toContain("actionShadowStyle");
   });
 
-  it("CopyGlyph grows the large prop (the family's 20dp form) without losing the default", () => {
+  it("CopyGlyph keeps the large prop (the redesign's 22dp copy glyph) and the family's glyph ladder", () => {
     const glyphs = src("../ui/TypeGlyph.tsx");
     expect(glyphs).toContain("export function CopyGlyph({ large }: { large?: boolean })");
-    expect(glyphs).toContain("${large ? \"h-5 w-5\" : \"h-4 w-4\"}");
+    /* Redesign "Comfortable" (SPEC §4.2/§3) — the supersession, recorded:
+     * the copy seats ride the 22dp glyph (h-glyph); the tile marks ride the
+     * 24/22 ladder (large h-6 in the 40dp header well, small h-glyph in the
+     * 44dp row tile). */
+    expect(glyphs).toContain("${large ? \"h-glyph w-glyph\" : \"h-4 w-4\"}");
+    expect(glyphs).toContain("${large ? \"h-6 w-6\" : \"h-glyph w-glyph\"}");
   });
 });
 
@@ -245,11 +252,13 @@ describe("UX14 A10 — the editor's custom-fields wrapper (the source scans)", (
 /* ── A11 — the chevron honesty ───────────────────────────────────────────── */
 
 describe("UX14 A11 — the chevron honesty (the source scans + the pure truth)", () => {
-  it("the tree's folder row gates the chevron on the derived expandable truth (the slot stays)", () => {
+  it("the tree's folder row gates the chevron on the derived expandable truth (the slot stays — redesign re-aim: the 48dp slot)", () => {
     const tree = src("../ui/TreeList.tsx");
     expect(tree).toContain("{item.expandable ? (\n              item.expanded ?");
-    // the reserved slot keeps the alignment (the childless folder keeps the min-w-6 slot).
-    expect(tree).toContain('<View className="min-w-6 items-center justify-center">\n            {item.expandable ? (');
+    /* Redesign "Comfortable" (SPEC §4.1): the reserved slot is the fixed
+     * 48dp touch slot now (a childless folder loses the icon, never the
+     * layout — the alignment convention keeps its slot, wider). */
+    expect(tree).toContain('<View className="w-touch items-center justify-center">\n            {item.expandable ? (');
   });
 
   /* UX16 A2 (§171): the QuickSheet's drills chevron died with the sheet —

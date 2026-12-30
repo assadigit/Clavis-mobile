@@ -58,12 +58,12 @@ export function NewSheet({
                 accessibilityRole="button"
                 accessibilityLabel={row.label}
                 onPress={() => onPick(row.target)}
-                className={`min-h-12 flex-row items-center gap-3 px-4 active:opacity-80 ${
+                className={`min-h-menu flex-row items-center gap-4 px-4 active:opacity-80 ${
                   index > 0 ? "border-t border-divider dark:border-divider-night" : ""
                 }`}
               >
                 <EntryTile kind={row.kind} isSecret={row.isSecret === true} />
-                <Text className="flex-1 text-base text-ink dark:text-ink-night">{row.label}</Text>
+                <Text className="flex-1 text-body text-ink dark:text-ink-night">{row.label}</Text>
                 <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
               </Pressable>
             ))}

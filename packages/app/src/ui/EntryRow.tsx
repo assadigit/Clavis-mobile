@@ -103,6 +103,8 @@ export const EntryRow = memo(function EntryRow({
   highlight,
   dimmed,
   match,
+  inOwnFolder,
+  hideCopy,
 }: {
   row: LibraryRow;
   copied: boolean;
@@ -124,28 +126,49 @@ export const EntryRow = memo(function EntryRow({
    *  the snippet second line / the neutral secret label). Undefined =
    *  the tree / the empty-query rows render exactly as before. */
   match?: RowMatchInfo;
+  /** Redesign "Comfortable" (SPEC §4.2): the Home tree passes true for rows
+   *  under their own folder — the details line drops the folder name, the
+   *  key and the character count, keeping the line count + the value
+   *  preview. Recent / Favorites / search (no prop) keep the full meta. */
+  inOwnFolder?: boolean;
+  /** Redesign "Comfortable" (SPEC §4.1, reorder mode): the tree hides the
+   *  copy buttons while drag handles show (the thumb drives the row, not
+   *  the copy). A primitive so the memoized row stays cheap. */
+  hideCopy?: boolean;
 }) {
   const t = useStrings();
 
   // The meta line — desktop row anatomy (entry-list-row.tsx), mobile-voiced:
   // items show their key label + masked hint; groups show member counts or
   // document stats; everyone shows their category when set.
+  // Redesign "Comfortable" (SPEC §4.2): under its own folder (the Home tree)
+  // the line drops the folder name, the key and the character count — it
+  // keeps the line count (groups' docLines; items' derived valueLines, the
+  // owner-nod 2 derivation) and the value preview below.
   const meta = useMemo(() => {
     const parts: string[] = [];
     if (row.kind === "group") {
       if (row.isDocument) {
-        parts.push(t.strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0));
+        parts.push(
+          inOwnFolder === true
+            ? t.tree.lineCount(row.docLines ?? 0)
+            : t.strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0),
+        );
       } else {
         parts.push(t.library.memberCount(row.memberCount ?? 0));
+      }
+    } else if (inOwnFolder === true) {
+      if (row.valueLines > 0) {
+        parts.push(t.tree.lineCount(row.valueLines));
       }
     } else if (row.key !== "") {
       parts.push(row.key);
     }
-    if (row.categoryName !== "") {
+    if (inOwnFolder !== true && row.categoryName !== "") {
       parts.push(row.categoryName);
     }
     return parts.join(" · ");
-  }, [row]);
+  }, [row, inOwnFolder, t]);
 
   return (
     <Pressable
@@ -153,7 +176,7 @@ export const EntryRow = memo(function EntryRow({
       accessibilityLabel={row.name}
       onPress={() => onOpen(row)}
       onLongPress={() => onLongPress(row)}
-      className={`min-h-14 flex-row items-center gap-3 rounded-lg border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
+      className={`min-h-row flex-row items-center gap-3 rounded-card border px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
         highlight
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface"
@@ -167,7 +190,7 @@ export const EntryRow = memo(function EntryRow({
       <View className="min-w-0 flex-1 gap-1" style={dimmed ? { opacity: 0.6 } : undefined}>
         <View className="flex-row items-center gap-1.5">
           {match === undefined ? (
-            <Text numberOfLines={1} className="flex-shrink text-base font-medium text-ink dark:text-ink-night">
+            <Text numberOfLines={1} className="flex-shrink text-row text-ink dark:text-ink-night">
               {row.name}
             </Text>
           ) : (
@@ -176,7 +199,7 @@ export const EntryRow = memo(function EntryRow({
               text={row.name}
               ranges={match.nameRanges}
               numberOfLines={1}
-              className="flex-shrink text-base font-medium text-ink dark:text-ink-night"
+              className="flex-shrink text-row text-ink dark:text-ink-night"
             />
           )}
           {row.shared ? (
@@ -189,13 +212,13 @@ export const EntryRow = memo(function EntryRow({
              * truncates inside a min-w-0 + hidden box — and the name
              * keeps its identity (the desktop's own fix, class-only). */
             <View className="min-w-0 shrink flex-row items-center overflow-hidden rounded-full border border-line px-1.5 py-0.5 dark:border-line-night">
-              <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+              <Text numberOfLines={1} className="text-tab text-ink-muted dark:text-ink-muted-night">
                 {t.strings.shared.tab}
               </Text>
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+        <Text numberOfLines={1} className="text-detail text-ink-muted dark:text-ink-muted-night">
           {meta}
           {/* §59 + §139 A4 (the flip): the row preview honors the per-item
            * visibility level — a full item shows its value (the envelope
@@ -229,7 +252,7 @@ export const EntryRow = memo(function EntryRow({
          * (the W2 amendment's ceiling — the matched text never renders).
          * Absent match → the row stays two-line exactly as today. */}
         {match !== undefined && match.secretHit ? (
-          <Text numberOfLines={1} className="text-xs font-medium text-ink-muted dark:text-ink-muted-night">
+          <Text numberOfLines={1} className="text-detail font-medium text-ink-muted dark:text-ink-muted-night">
             {t.quick.matchedInSecret}
           </Text>
         ) : match !== undefined && match.snippet !== null ? (
@@ -239,32 +262,36 @@ export const EntryRow = memo(function EntryRow({
             text={shapeDigits(match.snippet)}
             ranges={match.snippetRanges}
             numberOfLines={1}
-            className="text-xs text-ink-muted dark:text-ink-muted-night"
+            className="text-detail text-ink-muted dark:text-ink-muted-night"
           />
         ) : null}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
-        onPress={() => onCopy(row)}
-        className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line px-2.5 active:opacity-80 dark:border-line-night"
-        /* UX Round 16 A1 (§171): the phone goes shadow-free — the copy
-         * tile keeps its border and drops the action-shadow recipe (the
-         * module retired with the round; the flat bordered language the
-         * search/sort/collapse row already speaks). */
-      >
-        {copied ? (
-          <IcCheck
-            className="h-4 w-4 text-success dark:text-success-night"
-            accessibilityElementsHidden
-          />
-        ) : (
-          /* A1: the glyph steps to the family's large size — the affordance
-           * reads prominent at the same 44dp box (the platform rule already
-           * met; the box never grows). */
-          <CopyGlyph large />
-        )}
-      </Pressable>
+      {/* Redesign "Comfortable" (SPEC §4.1, reorder mode): the copy button
+       * hides while the drag handles show — the thumb drives the row. */}
+      {hideCopy === true ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
+          onPress={() => onCopy(row)}
+          /* Redesign "Comfortable" (SPEC §4.2): the row Copy — a 48 square
+           * in the soft brand fill (brandSoft), border-free, the 22dp
+           * glyph, the ✓ in the success colour. UX Round 16 A1 (§171)
+           * stays true: shadow-free, the flat language. */
+          className="h-touch w-touch items-center justify-center rounded-control bg-brandSoft active:opacity-80 dark:bg-brandSoft-night"
+        >
+          {copied ? (
+            <IcCheck
+              className="h-glyph w-glyph text-success dark:text-success-night"
+              accessibilityElementsHidden
+            />
+          ) : (
+            /* A1: the glyph steps to the family's large size — the affordance
+             * reads prominent at the same 48dp box (the platform rule already
+             * met; the box never grows). */
+            <CopyGlyph large />
+          )}
+        </Pressable>
+      )}
     </Pressable>
   );
 });

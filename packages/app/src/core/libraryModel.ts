@@ -77,6 +77,13 @@ export interface LibraryRow {
    */
   readonly valueRich: boolean;
   /**
+   * Redesign "Comfortable" (SPEC §4.2, the owner-nod 2 derivation): the
+   * item's LINE count — a pure derivation from `value` above (0 when the
+   * value is "" — masked/partial rows — or for groups; never a vault
+   * field). The Home row's details line pairs it with the value preview.
+   */
+  readonly valueLines: number;
+  /**
    * §59: the per-item visibility level as it crossed the state envelope —
    * "" = masked (the vault's absent key) | "partial" | "full".
    */
@@ -366,6 +373,12 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         // §59: the envelope's value column — "" for masked/partial, the
         // value itself for visibility-full (the one owner-chosen exception).
         value: it.value,
+        // Redesign "Comfortable" (SPEC §4.2, the owner-nod 2 derivation):
+        // the Home row's line count — a PURE derivation from the value
+        // above (0 for masked/partial rows, whose value is ""), never a
+        // vault field. Groups stay undefined (their counts are member
+        // counts / docLines).
+        valueLines: it.value.trim() === "" ? 0 : it.value.trim().split("\n").length,
         // UX Round 16 A5: the rich flag (the envelope's own docRich
         // precedent) — the value above is already the PLAIN text.
         valueRich: it.valueRich === true,
@@ -403,6 +416,7 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
         isSecret: g.isSecret === true,
         valueLast4: "",
         value: "",
+        valueLines: 0,
         valueRich: false,
         visibility: "",
         fieldNames: [],

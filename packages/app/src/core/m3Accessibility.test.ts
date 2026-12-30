@@ -173,11 +173,15 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     expect(rich).not.toContain("hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}");
   });
 
-  it("the tree's chevron carries the hitSlop that reaches 44 wide around the 24dp column", () => {
+  it("the tree's chevron slot IS the 48 floor now (redesign SPEC §4.1 re-aim — the hitSlop seam retired)", () => {
     const tree = src("../ui/TreeList.tsx");
-    expect(tree).toContain('hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}');
-    /* the visual convention never moved (the M2 pin's alignment column) */
-    expect(tree).toContain('className="min-h-touch min-w-6 items-center justify-center"');
+    /* Redesign "Comfortable" (SPEC §4.1): the reserved chevron column grew
+     * to the 48dp touch slot itself — the box is the floor, superseding the
+     * hitSlop-around-24dp form (D28's raised floor, the same supersession
+     * the rich-doc ToolButtons took in §178). The alignment convention
+     * keeps its slot, wider. */
+    expect(tree).toContain('className="min-h-touch w-touch items-center justify-center"');
+    expect(tree).not.toContain("hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}");
   });
 
   it("TokenSwitch carries the hitSlop that guarantees 44×44 around the native box", () => {

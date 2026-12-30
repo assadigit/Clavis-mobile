@@ -584,7 +584,7 @@ export function TabBar({ active, onTab }: { active: TabKind; onTab: (tab: TabKin
   const t = useStrings();
 
   return (
-    <View className="flex-row items-center border-t border-line bg-surface dark:border-line-night dark:bg-surface-night">
+    <View className="min-h-bar flex-row items-center border-t border-line bg-surface dark:border-line-night dark:bg-surface-night">
       <TabButton icon={IcHome} label={t.tabs.home} active={active === "home"} onPress={() => onTab("home")} />
       <TabButton
         icon={IcHistory}
@@ -626,21 +626,34 @@ function TabButton({
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      className="min-h-14 flex-1 items-center justify-center gap-0.5 active:opacity-80"
+      className="min-h-bar flex-1 items-center justify-center gap-1 py-2 active:opacity-80"
     >
-      <Icon
-        className={
-          active
-            ? "h-5 w-5 text-brand dark:text-brandNight"
-            : "h-5 w-5 text-ink-muted dark:text-ink-muted-night"
-        }
+      {/* Redesign "Comfortable" (SPEC §4.3): the active tab carries the
+       * solid brand pill behind its 24dp icon (the reference's pill
+       * behind the active tab — 64×32, onBrand icon); the label stays
+       * outside the pill, brand-coloured (brandNight in dark). The
+       * inactive tab keeps the muted icon + label, pill-free. */}
+      <View
+        className={`h-pill w-pill items-center justify-center rounded-full ${
+          active ? "bg-brand" : ""
+        }`}
         accessibilityElementsHidden
-      />
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Icon
+          className={
+            active
+              ? "h-6 w-6 text-onBrand"
+              : "h-6 w-6 text-ink-muted dark:text-ink-muted-night"
+          }
+          accessibilityElementsHidden
+        />
+      </View>
       <Text
         className={
           active
-            ? "text-xs font-medium text-brand dark:text-brandNight"
-            : "text-xs text-ink-muted dark:text-ink-muted-night"
+            ? "text-tab text-brand dark:text-brandNight"
+            : "text-tab text-ink-muted dark:text-ink-muted-night"
         }
       >
         {label}

@@ -138,6 +138,11 @@ export interface TreeListProps {
    * collapse-all verb's own set) — starts fully expanded, never written
    * to the vault (the desktop's own rule). */
   collapsed: ReadonlySet<string>;
+  /** Redesign "Comfortable" (SPEC §4.1, reorder mode): true while the
+   * tree is in reorder mode — the drag grips show and the copy buttons
+   * hide. Owned by LibraryHome (the sort sheet's "Reorder" row switches
+   * it on; Done / Android Back switch it off). */
+  reorderMode: boolean;
   /** The row-toggle verb (the lifted state's setter — one tap flips one
    * folder/group; the header's collapse-all speaks the same verb N times
    * through the set itself). */
@@ -296,9 +301,12 @@ function DragGrip({
       {...handlers.panHandlers}
     >
       {/* The faint ink: the grip is an affordance, not content — it
-          whispers until the finger finds it (the "too dark" ask). */}
+          whispers until the finger finds it (the "too dark" ask).
+          Redesign "Comfortable" (SPEC §4.1): grips show only in reorder
+          mode now; at the mode's own size (the 22dp glyph), the ink-muted
+          read keeps the whisper. */}
       <IcGripVertical
-        className="h-5 w-5 text-ink-faint dark:text-ink-faint-night"
+        className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
         accessibilityElementsHidden
       />
     </View>
@@ -329,6 +337,10 @@ interface RowRenderInputs {
   t: ReturnType<typeof useStrings>;
   readOnly: boolean;
   dark: boolean;
+  /** Redesign "Comfortable" (SPEC §4.1): the reorder-mode flag — gates the
+   * grips (with readOnly) and threads to EntryRow as hideCopy. A primitive,
+   * so the memoized row re-renders only when the mode flips. */
+  reorderMode: boolean;
   copiedId: string | null;
   onOpenRow: (row: LibraryRow) => void;
   onCopyRow: (row: LibraryRow) => void;
@@ -352,6 +364,7 @@ const TreeRowItem = memo(function TreeRowItem({
   hoverKeys,
   t,
   readOnly,
+  reorderMode,
   copiedId,
   onOpenRow,
   onCopyRow,
@@ -377,7 +390,7 @@ const TreeRowItem = memo(function TreeRowItem({
           accessibilityLabel={item.name}
           onPress={() => onToggle(item.id)}
           onLongPress={() => (readOnly ? undefined : onOpenSubfolder({ id: item.id, name: item.name }))}
-          className={`min-h-14 flex-row items-center gap-2 rounded-lg border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
+          className={`min-h-row flex-row items-center gap-2 rounded-card border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
             highlight
               ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
               : "border-line bg-surface"
@@ -390,29 +403,31 @@ const TreeRowItem = memo(function TreeRowItem({
           {/* UX Round 14 A11 (§154): the folder row's chevron renders only
            * when the folder HOLDS content (the already-derived expandable
            * truth, libraryTree's hasContent — the render ignored it). The
-           * reserved min-w-6 slot stays (the tree's alignment convention);
-           * a childless folder loses the icon, never the layout. */}
-          <View className="min-w-6 items-center justify-center">
+           * reserved slot stays (the tree's alignment convention); a
+           * childless folder loses the icon, never the layout. Redesign
+           * "Comfortable" (SPEC §4.1): the slot is the fixed 48dp touch
+           * slot, the title rides text-row, the count text-detail. */}
+          <View className="w-touch items-center justify-center">
             {item.expandable ? (
               item.expanded ? (
                 <IcChevronDown
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
               ) : (
                 <IcChevronRight
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
               )
             ) : null}
           </View>
           <EntryTile kind="category" isSecret={false} />
-          <View className="min-w-0 flex-1 gap-1">
-            <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
               {item.name}
             </Text>
-            <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+            <Text numberOfLines={1} className="text-detail text-ink-muted dark:text-ink-muted-night">
               {t.tree.folderCount(item.count)}
             </Text>
           </View>
@@ -420,7 +435,7 @@ const TreeRowItem = memo(function TreeRowItem({
             name={item.name}
             drag={{ kind: "folder", id: item.id }}
             rowKey={item.key}
-            disabled={readOnly}
+            disabled={readOnly || !reorderMode}
             onDragStart={onDragStart}
             onDragMove={onDragMove}
             onDragEnd={onDragEnd}
@@ -439,34 +454,33 @@ const TreeRowItem = memo(function TreeRowItem({
           accessibilityRole="button"
           accessibilityLabel={item.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
           onPress={() => onToggle(row.id)}
-          /* M3 (D28): the reserved 24dp column is the tree's pinned
-           * alignment convention — hitSlop grows the touch area to the
-           * 44×44 floor without moving the visual (RNW cannot render
-           * hitSlop — the census carries this seat as the recorded
-           * boundary, the source pin owns the guarantee). */
-          hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}
-          className="min-h-touch min-w-6 items-center justify-center"
+          /* Redesign "Comfortable" (SPEC §4.1, the raised 48 floor): the
+           * reserved chevron column GREW to the 48dp touch slot itself —
+           * the hitSlop seam around the old 24dp column retires (the box
+           * is the floor now, superseding M3's D28 hitSlop form; the
+           * alignment convention keeps its slot, wider). */
+          className="min-h-touch w-touch items-center justify-center"
         >
           {item.expanded ? (
             <IcChevronDown
-              className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+              className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
               accessibilityElementsHidden
             />
           ) : (
             <IcChevronRight
-              className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+              className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
               accessibilityElementsHidden
             />
           )}
         </Pressable>
       ) : (
-        <View className="min-w-6" />
+        <View className="w-touch" />
       )}
       <DragGrip
         name={row.name}
         drag={{ kind: item.rowKind, id: row.id }}
         rowKey={item.key}
-        disabled={readOnly}
+        disabled={readOnly || !reorderMode}
         onDragStart={onDragStart}
         onDragMove={onDragMove}
         onDragEnd={onDragEnd}
@@ -488,6 +502,11 @@ const TreeRowItem = memo(function TreeRowItem({
         padLeft={12 + item.depth * INDENT_PER_LEVEL}
         highlight={highlight}
         dimmed={collapsedToSpacer}
+        /* SPEC §4.1/§4.2: reorder mode hides the row Copy; folder-level
+         * rows inside a folder speak the short meta (the folder name is
+         * the row's own context — dropped; member rows keep it). */
+        hideCopy={reorderMode}
+        inOwnFolder={item.memberOf === null && item.parentId !== null}
       />
     </View>
   );
@@ -498,7 +517,7 @@ const MemoRow = TreeRowItem;
 export function TreeList(props: TreeListProps) {
   const t = useStrings();
 
-  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed } = props;
+  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed, reorderMode } = props;
 
   /* The eleven asks A1: the session-only expand state is LIFTED to
    * LibraryHome (the desktop's own U3 lift — the header's collapse-all
@@ -1059,6 +1078,7 @@ export function TreeList(props: TreeListProps) {
           t={t}
           readOnly={readOnly}
           dark={dark}
+          reorderMode={reorderMode}
           copiedId={copiedId}
           onOpenRow={onOpenRow}
           onCopyRow={onCopyRow}
@@ -1071,7 +1091,7 @@ export function TreeList(props: TreeListProps) {
         />
       );
     },
-    [rows, t, dragState, readOnly, dark, copiedId, registerRow, remeasureOnLayout, highlightOf, rowHoverKeysOf, onOpenRow, onCopyRow, onLongPressRow, toggle, onDragStart, onDragMove, onDragEnd],
+    [rows, t, dragState, readOnly, dark, reorderMode, copiedId, registerRow, remeasureOnLayout, highlightOf, rowHoverKeysOf, onOpenRow, onCopyRow, onLongPressRow, toggle, onDragStart, onDragMove, onDragEnd],
   );
 
   /* The floating chip / the docked landing pill (v0.19.0): the dragged
@@ -1175,7 +1195,7 @@ export function TreeList(props: TreeListProps) {
           top.onLayout(event);
           perfMark("list-interactive");
         }}
-        contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
+        contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, { paddingBottom: 96 }, top.contentContainerStyle]}
         renderItem={renderItem}
         ListFooterComponent={
           dragState !== null ? (

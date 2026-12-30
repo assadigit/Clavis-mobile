@@ -110,9 +110,9 @@ export function BrandGlyph({ slug, large }: { slug: string; large?: boolean }) {
        * while the web harness sized it through CSS and the captures looked
        * right. The class stays for the web render; the numbers are the
        * device's truth. */
-      width={large ? 20 : 16}
-      height={large ? 20 : 16}
-      className={large ? "h-5 w-5" : "h-4 w-4"}
+      width={large ? 24 : 22}
+      height={large ? 24 : 22}
+      className={large ? "h-6 w-6" : "h-glyph w-glyph"}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -129,7 +129,7 @@ export function BrandGlyph({ slug, large }: { slug: string; large?: boolean }) {
  * bump (the desktop's sm/md split: 16 in the 32px well, 20 in the 40px).
  */
 export function TypeGlyph({ kind, large }: { kind: GlyphKind; large?: boolean }) {
-  const cls = `${large ? "h-5 w-5" : "h-4 w-4"} text-brand dark:text-brandNight`;
+  const cls = `${large ? "h-6 w-6" : "h-glyph w-glyph"} text-brand dark:text-brandNight`;
   switch (kind) {
     /* The key — the single SECRET item (the app's own mark, the desktop's
      * secret-item icon). */
@@ -208,8 +208,8 @@ export function EntryTile({
        * fill alone read as "no square around the item" on the device; the
        * well is a whisper tint by design). Every identity form sits inside
        * the same framed tile: brand → lucide → emoji → the type glyph. */
-      className={`items-center justify-center rounded-lg border border-line bg-well dark:border-line-night dark:bg-well-night ${
-        large ? "h-10 w-10" : "h-8 w-8"
+      className={`items-center justify-center rounded-control border border-line bg-well dark:border-line-night dark:bg-well-night ${
+        large ? "h-10 w-10" : "h-tile w-tile"
       }`}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -219,7 +219,7 @@ export function EntryTile({
       ) : mark !== undefined ? (
         <MarkGlyph Mark={mark} large={large} />
       ) : icon !== undefined && icon !== "" ? (
-        <Text className={large ? "text-xl" : "text-base"}>{icon}</Text>
+        <Text className={large ? "text-xl" : "text-title"}>{icon}</Text>
       ) : (
         <TypeGlyph kind={glyph} large={large} />
       )}
@@ -232,7 +232,7 @@ export function EntryTile({
 function MarkGlyph({ Mark, large }: { Mark: BridgedIcon; large?: boolean }) {
   return (
     <Mark
-      className={`${large ? "h-5 w-5" : "h-4 w-4"} text-brand dark:text-brandNight`}
+      className={`${large ? "h-6 w-6" : "h-glyph w-glyph"} text-brand dark:text-brandNight`}
       accessibilityElementsHidden
     />
   );
@@ -279,7 +279,10 @@ export function SearchGlyph() {
 export function CopyGlyph({ large }: { large?: boolean }) {
   return (
     <IcCopy
-      className={`${large ? "h-5 w-5" : "h-4 w-4"} text-brand dark:text-brandNight`}
+      /* Redesign "Comfortable" (SPEC §4.2): the copy seats' glyph is the
+       * 22dp glyph (h-glyph) — the row Copy's own size. The `large` flag
+       * keeps the family's API (the signature pin, uxRound14 A1). */
+      className={`${large ? "h-glyph w-glyph" : "h-4 w-4"} text-brand dark:text-brandNight`}
       accessibilityElementsHidden
     />
   );

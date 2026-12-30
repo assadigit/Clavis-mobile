@@ -210,6 +210,11 @@ export const tree = {
   collapse: (name: string) => `Collapse ${name}`,
   /** The folder row's count line (the §41 subtree count). */
   folderCount: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
+  /** Redesign "Comfortable" (SPEC §4.2, the owner-nod 2 derivation): the
+   *  Home row's line count — plain items never carried one; a pure
+   *  derivation from the value (no vault data change) gives every row
+   *  the same "line count + value preview" rhythm. */
+  lineCount: (n: number) => `${n} ${n === 1 ? "line" : "lines"}`,
   /** The drag-only "move to top level" strip at the list's foot. */
   rootDrop: "Drop here to move to the top level",
   /** v0.19.0: the landing hint — the docked chip's label naming the
@@ -507,6 +512,10 @@ export const sortMenu = {
   /* §122: the flip toast — a drag committed under a finding sort
    * switched the tree to Custom; the move's own toast carries it. */
   switchedToCustom: "Switched to Custom order — drag to reorder.",
+  /* Redesign "Comfortable" (SPEC §4.1, 2026-12-29): the drag handles
+   * hide by default; this row in the sort sheet switches the tree to
+   * reorder mode (handles appear, copy buttons hide, Done replaces New). */
+  reorder: "Reorder",
 } as const;
 
 /**

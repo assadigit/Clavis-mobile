@@ -70,7 +70,7 @@ import type { EditorTarget } from "./EditorSheet";
 import { EmptyHeroIllustration, EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
 import { RecoveryBannerX } from "./EntryRowsW5";
-import { IcArrowDownUp, IcCheck, IcChevronsDownUp, IcPlus, IcX } from "./icons";
+import { IcArrowDownUp, IcCheck, IcChevronsDownUp, IcGripVertical, IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
 import { onTogglePin } from "../core/pinToggle";
 import { TreeList } from "./TreeList";
@@ -199,6 +199,13 @@ export const LibraryHome = memo(function LibraryHome({
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [customActive, setCustomActive] = useState(false);
   const [sortConfirm, setSortConfirm] = useState<SortMode | null>(null);
+  /* Redesign "Comfortable" (SPEC §4.1): the tree's reorder mode — the sort
+   * sheet's "Reorder" row switches it on (drag handles show, copy buttons
+   * hide, a Done button replaces the floating New); Done and Android Back
+   * switch it off. Session-only, never in the vault; persists across a
+   * live query (the query hides the tree, the mode stays armed — Back
+   * still exits, the recorded decision). */
+  const [reorderMode, setReorderMode] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* The eleven asks A1: the tree's session-only expand state, LIFTED here
@@ -469,10 +476,17 @@ export const LibraryHome = memo(function LibraryHome({
         setDetailStack((stack) => stack.slice(0, -1));
         return true;
       }
+      /* Redesign "Comfortable" (SPEC §4.1): Android Back also leaves
+       * reorder mode (after the detail stack — the mode is a root-level
+       * state; the sheets above stay first). */
+      if (reorderMode) {
+        setReorderMode(false);
+        return true;
+      }
       return false;
     });
     return () => sub.remove();
-  }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen, sortConfirm]);
+  }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen, sortConfirm, reorderMode]);
 
   /** W5 A3: pushes a row with its OPENING context — root rows carry no
    *  group (own-row case), a group's member tap carries that group. */
@@ -657,7 +671,13 @@ export const LibraryHome = memo(function LibraryHome({
   /* ── the list ─────────────────────────────────────────────────────────── */
 
   return (
-    <View className="flex-1">
+    /* Redesign "Comfortable" (SPEC §4.1): `relative` — the floating New /
+     * Done button anchors to THIS root. A no-op on the device (Yoga
+     * positions absolute children against the parent always); it exists
+     * for the web harness, where CSS absolute needs a positioned
+     * ancestor (the button otherwise anchors to the page's full scroll
+     * height and floats below the fold in every capture). */
+    <View className="relative flex-1">
       <View className="flex-1 gap-3 px-4 py-4">
         {/* header — §124: the title IS the vault chip (the active vault's
          *  name + chevron, the one-tap switcher surface; the Obsidian
@@ -719,9 +739,12 @@ export const LibraryHome = memo(function LibraryHome({
 
         {model.firstRun ? null : (
           <>
-            {/* the desktop's middle-column toolbar: search + sort + "+ New" */}
+            {/* the desktop's middle-column toolbar: search + sort (redesign
+             * "Comfortable", SPEC §4.1: search fills the space, sort +
+             * collapse-all at 52 — the small "+" retired for the extended
+             * floating "New" below) */}
             <View className="flex-row items-center gap-2">
-              <View className="relative min-h-12 flex-1 justify-center">
+              <View className="relative min-h-toolbar flex-1 justify-center">
                 <View
                   className="absolute start-3 top-0 bottom-0 justify-center"
                   accessibilityElementsHidden
@@ -736,7 +759,7 @@ export const LibraryHome = memo(function LibraryHome({
                   autoCorrect={false}
                   autoCapitalize="none"
                   returnKeyType="search"
-                  className="min-h-12 rounded-lg border border-line bg-surface pl-9 pr-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+                  className="min-h-toolbar rounded-control border border-line bg-surface pl-10 pr-4 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
                 />
               </View>
               {/* The eleven asks A2: the §126 scope hint is RETIRED here
@@ -750,10 +773,10 @@ export const LibraryHome = memo(function LibraryHome({
                   accessibilityRole="button"
                   accessibilityLabel={t.sortMenu.title}
                   onPress={() => setSortMenuOpen(true)}
-                  className="h-12 w-12 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <IcArrowDownUp
-                    className="h-5 w-5 text-brand dark:text-brandNight"
+                    className="h-glyph w-glyph text-brand dark:text-brandNight"
                     accessibilityElementsHidden
                   />
                 </Pressable>
@@ -769,24 +792,14 @@ export const LibraryHome = memo(function LibraryHome({
                   accessibilityRole="button"
                   accessibilityLabel={allCollapsed ? t.collapseMenu.expandAll : t.collapseMenu.collapseAll}
                   onPress={collapseAll}
-                  className="h-12 w-12 items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
                 >
                   <IcChevronsDownUp
-                    className="h-5 w-5 text-brand dark:text-brandNight"
+                    className="h-glyph w-glyph text-brand dark:text-brandNight"
                     accessibilityElementsHidden
                   />
                 </Pressable>
               ) : null}
-              {model.readOnly ? null : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.newMenu.title}
-                  onPress={() => setNewSheetOpen(true)}
-                  className="h-12 w-12 items-center justify-center rounded-lg bg-brand active:opacity-80"
-                >
-                  <IcPlus className="h-6 w-6 text-onBrand" accessibilityElementsHidden />
-                </Pressable>
-              )}
             </View>
 
             {/* §118 (v0.15.0): the chips are RETIRED — the empty-query
@@ -855,6 +868,7 @@ export const LibraryHome = memo(function LibraryHome({
             copiedId={copiedId}
             sortMode={sortMode}
             collapsed={collapsed}
+            reorderMode={reorderMode}
             onToggleCollapsed={toggleCollapsed}
             onOpenRow={openDetail}
             onCopyRow={copyEntry}
@@ -893,7 +907,7 @@ export const LibraryHome = memo(function LibraryHome({
               top.onLayout(event);
               perfMark("list-interactive");
             }}
-            contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
+            contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, { paddingBottom: 96 }, top.contentContainerStyle]}
             renderItem={({ item }) => (
               <EntryRow
                 row={item}
@@ -938,6 +952,33 @@ export const LibraryHome = memo(function LibraryHome({
         )}
       </View>
       <Toast toast={toast} onDismiss={dismiss} />
+      {/* Redesign "Comfortable" (SPEC §4.1): the extended "New" button —
+       * icon + label, 56 high, floating above the bottom bar at the end
+       * side (end-4 mirrors in RTL), opening the SAME sheet with the SAME
+       * options. The lists carry bottom padding so no row hides under it.
+       * In reorder mode a Done button replaces it (SPEC §4.1: handles
+       * show, copy buttons hide). Shadow-free (the §171 phone rule). */}
+      {reorderMode ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.vaults.done}
+          onPress={() => setReorderMode(false)}
+          className="absolute bottom-6 end-4 min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-5 active:opacity-80"
+        >
+          <IcCheck className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
+          <Text className="text-button text-onBrand">{t.vaults.done}</Text>
+        </Pressable>
+      ) : !model.readOnly ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.newMenu.title}
+          onPress={() => setNewSheetOpen(true)}
+          className="absolute bottom-6 end-4 min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-5 active:opacity-80"
+        >
+          <IcPlus className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
+          <Text className="text-button text-onBrand">{t.newMenu.title}</Text>
+        </Pressable>
+      ) : null}
       {/* §111.5: the long-press action card — the sheet's pattern
        *  (ui/ActionCard.tsx) reused on the Library's own rows: copy /
        *  favorite / edit / delete, the destructive one in the pastel danger
@@ -1021,7 +1062,7 @@ export const LibraryHome = memo(function LibraryHome({
             <View className="w-full max-w-sm gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
               <Text
                 accessibilityRole="header"
-                className="text-base font-semibold text-ink dark:text-ink-night"
+                className="text-section text-ink dark:text-ink-night"
               >
                 {t.sortMenu.title}
               </Text>
@@ -1032,7 +1073,7 @@ export const LibraryHome = memo(function LibraryHome({
                   accessibilityLabel={SORT_LABELS[mode]}
                   accessibilityState={{ selected: sortMode === mode }}
                   onPress={() => pickSort(mode)}
-                  className={`min-h-touch flex-row items-center justify-between rounded-lg border px-3 active:opacity-80 ${
+                  className={`min-h-menu flex-row items-center justify-between rounded-control border px-4 active:opacity-80 ${
                     sortMode === mode
                       ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                       : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -1041,8 +1082,8 @@ export const LibraryHome = memo(function LibraryHome({
                   <Text
                     className={
                       sortMode === mode
-                        ? "text-base font-medium text-brand"
-                        : "text-base text-ink dark:text-ink-night"
+                        ? "text-body font-medium text-brand"
+                        : "text-body text-ink dark:text-ink-night"
                     }
                   >
                     {SORT_LABELS[mode]}
@@ -1055,6 +1096,29 @@ export const LibraryHome = memo(function LibraryHome({
                   ) : null}
                 </Pressable>
               ))}
+              {/* Redesign "Comfortable" (SPEC §4.1): the drag handles hide
+               * by default; this row switches the tree to reorder mode —
+               * handles appear, copy buttons hide, a Done button replaces
+               * the floating New, Android Back also leaves the mode. The
+               * screen-reader path to the grips (their own button role +
+               * t.tree.dragGrip label stay). */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.sortMenu.reorder}
+                onPress={() => {
+                  setSortMenuOpen(false);
+                  setReorderMode(true);
+                }}
+                className="min-h-menu flex-row items-center gap-3 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              >
+                <IcGripVertical
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+                <Text className="text-body text-ink dark:text-ink-night">
+                  {t.sortMenu.reorder}
+                </Text>
+              </Pressable>
             </View>
           </View>
         </View>

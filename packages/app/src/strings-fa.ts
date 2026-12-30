@@ -189,6 +189,8 @@ export const faTree: Widen<typeof tree> = {
   expand: (name: string) => `باز کردن ${name}`,
   collapse: (name: string) => `بستن ${name}`,
   folderCount: (n: number) => `${n.toLocaleString("fa-IR")} ورودی`,
+  /* Redesign "Comfortable" (SPEC §4.2, owner-nod 2): the Home row's line count. */
+  lineCount: (n: number) => `${n.toLocaleString("fa-IR")} خط`,
   rootDrop: "اینجا رها کنید تا به سطح بالا برود",
   landingBefore: (name: string) => `قبل از «${name}»`,
   landingAfter: (name: string) => `بعد از «${name}»`,
@@ -408,6 +410,8 @@ export const faSortMenu: Widen<typeof sortMenu> = {
   overrideConfirm: "مرتب شود",
   overrideKeep: "حفظ ترتیب دلخواه",
   switchedToCustom: "به ترتیب دلخواه تغییر کرد — برای جابه‌جایی بکشید.",
+  /* Redesign "Comfortable" (SPEC §4.1): the sort sheet's reorder row. */
+  reorder: "تغییر ترتیب",
 };
 
 /* ── the tree's collapse-all trigger (درخواست‌های یازده‌گانه A1) ── */
