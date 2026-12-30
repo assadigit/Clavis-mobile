@@ -50,6 +50,7 @@ const DEFAULT_STAGES = [
   "editor:editor:&item=fake-item-4", "newitem:newitem:", "doceditor:doceditor:",
   "settings:settings:", "shared:shared:", "newsheet:newsheet:", "tabbar:tabbar:",
   "toast:toastsuccess:", "notice:notice:", "confirm:confirm:", "vaults:vaults:",
+  "emojipicker:emojipicker:", "iconpicker:iconpicker:",
 ];
 const stages = (arg("stages", DEFAULT_STAGES.join(","))).split(",").filter(Boolean).map((s) => {
   const [name, stage, extra = ""] = s.split(":");

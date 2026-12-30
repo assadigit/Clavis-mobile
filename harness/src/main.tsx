@@ -45,6 +45,11 @@
  *
  *   doceditor DocumentEditorSheet (fake-doc-group-2 — the FAKE Launch brief
  *           rich doc; M2's seat)
+ *   emojipicker/iconpicker the redesign's picker stages (Phase 1's
+ *           remainder sweep, 2026-12-30): the two REAL picker levels bare
+ *           — the emoji grid and the lucide/brand grid were never
+ *           stageable; the 360dp clipping sweep needed them (embedded as
+ *           the EditorSheet embeds them: no side padding, FAKE selection)
  *   toastsuccess M4's SUCCESS-feedback seat: the REAL Toast (✓ copy
  *           confirmation) over the REAL ItemDetail backdrop — the brief's
  *           "success feedback" matrix row (FAKE name, real string)
@@ -102,6 +107,8 @@ import { TabBar } from "../../packages/app/src/ui/TabShell";
 import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
 import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
+import { EmojiPickerLevel } from "../../packages/app/src/ui/EmojiPicker";
+import { IconPickerLevel } from "../../packages/app/src/ui/IconPickerLevel";
 import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
 import { AppText } from "../../packages/app/src/ui/AppText";
 import type { VaultEntry } from "../../packages/app/src/core/vaults";
@@ -597,10 +604,40 @@ function Harness() {
                   </AppText>
                 </ConfirmDialog>
               </View>
+            ) : STAGE === "emojipicker" ? (
+              /* Redesign Phase 1's remainder (PROGRESS.md's sweep item (b) +
+               * the harness-gap list's picker entry): the EMOJI level,
+               * staged — the picker grids were never captureable and the
+               * 360dp clipping sweep must judge them. Embedded exactly as
+               * the EditorSheet embeds it (a bare flex-1 level, no side
+               * padding — the app's own geometry, the fact the gap list
+               * records); FAKE selection only. */
+              <View className="flex-1 bg-surface dark:bg-surface-night">
+                <EmojiPickerLevel
+                  selected="😀"
+                  onPick={() => undefined}
+                  onClear={() => undefined}
+                  onBack={() => undefined}
+                  onSwitchToIcons={() => undefined}
+                />
+              </View>
+            ) : STAGE === "iconpicker" ? (
+              /* The twin stage — the lucide/brand level (the search field +
+               * the tab chips + the 8-across grid, the sweep's other
+               * "especially" surface). FAKE brand selection only. */
+              <View className="flex-1 bg-surface dark:bg-surface-night">
+                <IconPickerLevel
+                  selected="brand:github"
+                  onPick={() => undefined}
+                  onClear={() => undefined}
+                  onBack={() => undefined}
+                  onSwitchToEmoji={() => undefined}
+                />
+              </View>
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|emojipicker|iconpicker
                 </p>
               </View>
             )}

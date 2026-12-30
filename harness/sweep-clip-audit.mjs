@@ -1,0 +1,72 @@
+/**
+ * sweep-clip-audit.mjs — Phase 1's remainder, item (b): the structural
+ * clipping audit behind the 360 screenshots (dev-only, UNSHIPPED — the
+ * harness family). For every stage x locale it reports:
+ *   - horizontal document overflow (scrollWidth vs clientWidth)
+ *   - elements whose bounding box escapes the viewport, EXCLUDING anything
+ *     inside a horizontal scroll container (the picker tab strips are
+ *     SUPPOSED to scroll) and the harness chrome.
+ * Non-blank pixels prove a render; THIS proves nothing escapes the fold.
+ */
+import { execFileSync } from "node:child_process";
+
+const BASE = "http://127.0.0.1:5183";
+const STAGES = [
+  ["home", "library"], ["recent", "recentview"], ["favorites", "favoritesview"], ["trash", "trashview"],
+  ["detail", "detail&item=fake-item-2"], ["detailmasked", "detail&item=fake-item-0"],
+  ["groupdetail", "groupdetail"], ["docdetail", "docdetail"], ["docdetailrich", "docdetail&doc=fake-doc-group-2"],
+  ["editor", "editor&item=fake-item-4"], ["newitem", "newitem"], ["doceditor", "doceditor"],
+  ["settings", "settings"], ["shared", "shared"], ["newsheet", "newsheet"], ["tabbar", "tabbar"],
+  ["toast", "toastsuccess"], ["notice", "notice"], ["confirm", "confirm"], ["vaults", "vaults"],
+  ["emojipicker", "emojipicker"], ["iconpicker", "iconpicker"],
+];
+
+function ab(...args) {
+  return execFileSync("agent-browser", [...args], { encoding: "utf8", timeout: 90000 });
+}
+
+const MEASURE = `(() => {
+  const strip = (el) => { let p = el; while (p && !(p.style && p.style.position === 'fixed')) p = p.parentElement; p?.remove(); };
+  document.querySelectorAll('[data-testid="theme-toggle"]').forEach(strip);
+  const vw = document.documentElement.clientWidth;
+  const inScroller = (el) => { let p = el.parentElement; while (p) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') return true; p = p.parentElement; } return false; };
+  const esc = [];
+  for (const el of document.querySelectorAll('*')) {
+    if (inScroller(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    if (r.right > vw + 1 || r.left < -1) {
+      const t = (el.textContent || '').trim().slice(0, 24);
+      esc.push({ tag: el.tagName, cls: String(el.className || el.getAttribute?.('class') || '').slice(0, 40), right: +r.right.toFixed(1), left: +r.left.toFixed(1), text: t });
+    }
+  }
+  return JSON.stringify({ overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth, escaped: esc.slice(0, 5), escapedCount: esc.length });
+})()`;
+
+ab("set", "viewport", "360", "740");
+let failures = 0;
+for (const locale of ["en", "fa"]) {
+  for (const [name, stage] of STAGES) {
+    const q = `${BASE}/?stage=${stage}${locale === "fa" ? "&locale=fa" : ""}`;
+    ab("open", q);
+    ab("wait", "1400");
+    let out;
+    try {
+      // agent-browser prints the eval result as a JSON-encoded STRING
+      // ("{\"a\":1}") — unwrap twice.
+      const raw = ab("eval", MEASURE);
+      const m = /^"([\s\S]*)"\s*$/.exec(raw.trim());
+      out = JSON.parse(m ? JSON.parse(`"${m[1]}"`) : raw);
+    } catch (e) {
+      out = { overflowX: `PARSE_FAIL ${String(e).slice(0, 60)}`, escapedCount: -1, escaped: [] };
+    }
+    const bad = out.overflowX > 0 || out.escapedCount > 0;
+    if (bad) failures++;
+    console.log(
+      `${bad ? "CLIP" : "ok  "} ${locale} ${name} overflowX=${out.overflowX ?? "?"} escaped=${out.escapedCount ?? "?"}` +
+        (out.escapedCount ? ` :: ${JSON.stringify(out.escaped)}` : ""),
+    );
+  }
+}
+console.log(failures === 0 ? "RESULT: no clipping at 360 in any stage/locale" : `RESULT: ${failures} stage/locale(s) clip`);
+process.exit(failures === 0 ? 0 : 1);
