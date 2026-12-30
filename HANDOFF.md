@@ -1,3 +1,26 @@
+## Session 2026-12-30 (the spec session) — THE UI-SCALE SPEC AUTHORED: the owner's five asks specced (the interface scale Small/Normal/Large on BOTH apps + the four mobile fixes) at clavis-ui-scale-spec.md; NOTHING BUILT — the next session builds it on the prompt below
+
+**Goal (the owner's order, verbatim):** "Create spec now." — carrying five asks: the reduce/enlarge UI option (the attached WhatsApp-style "Interface size" reference; three steps — today's look becomes Large, a new smaller Normal default, a Small that stays larger than the pre-redesign builds), the missing back button on the item page, the GitHub button in About, the search bar shorter so sort/collapse get room, and the drag handles made visible; the scale applies to clavis-mobile AND the desktop clavis repo, the rest mobile-only.
+
+**Status: SPECCED, NOT BUILT.** The audit-first pass verified every ask at file:line on the live tree before writing (the spec's §0 table — the finds: TreeList.tsx:467's reserved **blank** `w-touch` band on every non-folder row + the grip that only draws in Reorder mode; the DetailShell back chevron that exists in code (EntryDetail.tsx:168–181) yet is absent from the owner's v0.46.7 device photo — the §180 F-class suspect + the un-mirrored RTL glyph; the flex-1 search field at LibraryHome.tsx:742–800; the About card with no link). The desktop half is specced in the clavis repo (docs/specs/ui-scale.md + docs/audits/2026-12-30-ui-scale-audit.md). No code changed, no gates run (docs-only commits, off the armed paths). v0.46.7's device walk verdict remains the round's other open event.
+
+**Next session: build the spec.** The paste-ready prompt (the standing convention's deliverable):
+
+> You are working on assadigit/Clavis-mobile (Android, Expo + React Native). The owner's new spec is at `clavis-ui-scale-spec.md` in the repo root — the interface scale (Small/Normal/Large, today's look = Large, Normal the new default, Small still larger than the pre-redesign builds) plus four fixes: the back button on the detail pages, the shorter search bar with the sort/collapse controls anchored, always-visible drag handles (the Reorder mode retires), and the GitHub button in About.
+>
+> 1. Read HANDOFF.md (this entry and the ones below), the spec, then `docs/redesign/SPEC.md` for the Comfortable baseline this round rescales.
+> 2. Check the spec's §0 audit table against the live code at file:line before changing anything; record any drift in PROGRESS.md.
+> 3. Save the spec as `docs/ui-scale/SPEC.md`, create `docs/ui-scale/PROGRESS.md`, commit both.
+> 4. Carry out the three phases in order without waiting for me. Commit directly on main, staging files by name. After each phase run all seven gates, take screenshots with fake data into `docs/ui-scale/shots/phase-N/` (start the harness from harness/), update PROGRESS.md, commit and push.
+> 5. Do not release, tag, change the version, add dependencies, or touch `scripts/**` or `.github/workflows/**` (the v0.46.7 lane's push trigger is armed).
+> 6. Many tests pin exact class names — re-point each pin BY NAME, keep its intent, record the supersession; never delete or weaken a test. Add the spec's §11 tests.
+> 7. If the session runs short, finish the current phase and write a ready-to-paste prompt for the next session in PROGRESS.md.
+> 8. At the end, tell me in plain language what changed and what I need to check on my phone, in both apps' terms (the desktop half builds from the clavis repo's own spec on my word).
+>
+> Repo-selected Github Token: pasted in the chat, never committed.
+
+---
+
 ## Session 2026-12-30 (the release) — THE V0.46.7 FLIGHT: the icon and emoji picker sheet ships on the owner's order (DECISIONS §184; run 52688836661 ALL GREEN first firing; the APK byte-verified 38,259,169 bytes sha256 d8fefd47…1c43f; releases/latest → v0.46.7; the owner's device walk is the round's next event)
 
 **Goal (the owner's order, verbatim):** "Release." — the exact word the standing rule asks for, after the picker round's plain-language summary.
