@@ -8,10 +8,21 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
 - [x] Phase 4: detail screens
 - [x] Phase 5: editors and sheets
 - [x] Phase 6: Settings and remaining screens
-- [ ] Phase 7: full sweep
+- [x] Phase 7: full sweep
 
 ## Session notes
 (newest first: date, what was done, commit, what is unverified, what is next)
+
+### 2026-12-30 — Phase 7: the full sweep + the plain-language summary — THE REDESIGN IS DONE (Phase 7 ✔; all phases 0-7 ✔)
+- **Starting commit `9ac0abf`** (undo = revert of this session's Phase-7 commit).
+- **The final text-floor migration:** the last five `text-xs` (12, below the 13 floor) seats migrated to `text-tab` (ImportSheet's file line, TreeList's landing chip, LoginSheet's saves note, VaultSwitcher ×2) — **"nothing below 13" is now true app-wide, zero text-xs seats remain**.
+- **The full structural sweep (SPEC §6 Phase 7's done-when):** `harness/sweep-clip-audit.mjs` parameterized (`--w --h --scale`) and run across the whole matrix — **{360×740, 393×873} × {font scale 1, 1.3} × {en, fa} × 25 stages** (the 22 original + the welcome/keyloss/loadfailed trio): **zero horizontal overflow, zero viewport escapes, every combination clean.**
+- **One real find, fixed:** at 360 × font-scale 1.3 the EDITOR's field-name row clipped (the row's three fixed 62dp controls starved the input below its content width; min-width:auto pushed the row out of the card). **The fix — the §190 lesson applied to the editor:** the field-name input yields (`min-w-0 flex-1`; the text scrolls inside the input natively, nothing lost). Re-swept: clean.
+- **The shots:** `docs/redesign/shots/phase-7/` — the font-scale-1.3 evidence set (after-scale-{home,detail,editor,settings,tabbar,groupdetail}-light.png + after-fa-scale-{home,settings}-light-fa.png, 393×873, all non-blank, fake data). The before/after pairs (14 screens, phase-0 before vs the phase's after) are tabulated in the summary.
+- **The plain-language summary (the SPEC's deliverable):** `docs/redesign/SUMMARY.md` — the one-line story, area-by-area plain-language changes, the before/after table, and the honest "what we could not check without a real phone" list.
+- **Gates (all green):** typecheck ×4 · test:core **978/978** · ESLint · lint:tokens · lint:jsx 45 files · check:contrast 64 AA + 5 · check:version 0.46.5/57.
+- **Not verified on a real device:** the whole redesign's device walk remains the owner's event (the summary's list): the editor Save under the real keyboard, the reorder drag, native RTL, the real font metrics, the 1.3 font scale on the phone's own renderer.
+- **The redesign's state:** **Phases 0-7 all ✔.** Everything is committed and pushed on main. Per SPEC §5: NO release, tag or version change without the owner's word — the working tree is release-ready whenever the owner writes "Release." (the v0.46.5 lane's trigger is still armed; retire it at the next release's arming push per the standing rule).
 
 ### 2026-12-30 — Phase 6: Settings, Shared, welcome, errors, dialogs, toasts, empty states (SPEC §4.6/§4.7 — Phase 6 ✔)
 - **Starting commit `969586b`** (undo = revert of this session's Phase-6 commit). Every seat re-verified live first; **zero pins broke** — the divider/scrim/dim/order pins were kept contiguous by construction (the min-h-menu prefixes sit before the pinned substrings; ConfirmDialog's scrim/dark/onRequestClose/dim untouched; the word "variant" never written into SettingsScreen).

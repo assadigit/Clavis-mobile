@@ -1170,7 +1170,7 @@ export function TreeList(props: TreeListProps) {
             </Text>
             {landingLabel !== null ? (
               <View className="ms-1 flex-row items-center gap-1 rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
-                <Text numberOfLines={1} className="text-xs font-medium text-brand dark:text-brand-night">
+                <Text numberOfLines={1} className="text-tab font-medium text-brand dark:text-brand-night">
                   {landingLabel}
                 </Text>
               </View>

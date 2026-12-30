@@ -1,15 +1,25 @@
 /**
- * sweep-clip-audit.mjs — Phase 1's remainder, item (b): the structural
- * clipping audit behind the 360 screenshots (dev-only, UNSHIPPED — the
- * harness family). For every stage x locale it reports:
+ * sweep-clip-audit.mjs — the redesign's structural clipping audit (dev-only,
+ * UNSHIPPED — the harness family). For every stage x locale it reports:
  *   - horizontal document overflow (scrollWidth vs clientWidth)
  *   - elements whose bounding box escapes the viewport, EXCLUDING anything
  *     inside a horizontal scroll container (the picker tab strips are
  *     SUPPOSED to scroll) and the harness chrome.
  * Non-blank pixels prove a render; THIS proves nothing escapes the fold.
+ *
+ *   node sweep-clip-audit.mjs [--w 360] [--h 740] [--scale 1|1.3]
+ * Phase 7 runs it across {360, 393} x {1, 1.3} x {en, fa} — the full sweep.
  */
 import { execFileSync } from "node:child_process";
 
+const argv = process.argv.slice(2);
+function arg(name, def) {
+  const i = argv.indexOf(`--${name}`);
+  return i === -1 ? def : argv[i + 1];
+}
+const VW = Number(arg("w", "360"));
+const VH = Number(arg("h", "740"));
+const SCALE = Number(arg("scale", "1"));
 const BASE = "http://127.0.0.1:5183";
 const STAGES = [
   ["home", "library"], ["recent", "recentview"], ["favorites", "favoritesview"], ["trash", "trashview"],
@@ -19,6 +29,7 @@ const STAGES = [
   ["settings", "settings"], ["shared", "shared"], ["newsheet", "newsheet"], ["tabbar", "tabbar"],
   ["toast", "toastsuccess"], ["notice", "notice"], ["confirm", "confirm"], ["vaults", "vaults"],
   ["emojipicker", "emojipicker"], ["iconpicker", "iconpicker"],
+  ["welcome", "welcome"], ["keyloss", "keyloss"], ["loadfailed", "loadfailed"],
 ];
 
 function ab(...args) {
@@ -28,7 +39,9 @@ function ab(...args) {
 const MEASURE = `(() => {
   const strip = (el) => { let p = el; while (p && !(p.style && p.style.position === 'fixed')) p = p.parentElement; p?.remove(); };
   document.querySelectorAll('[data-testid="theme-toggle"]').forEach(strip);
-  const vw = document.documentElement.clientWidth;
+  const root = document.querySelector('#root > div'); if (root) { root.style.height = '${VH}px'; root.style.overflow = 'hidden'; }
+  document.documentElement.style.fontSize = '${(16 * SCALE).toFixed(2)}px';
+  const vw = ${VW};
   const inScroller = (el) => { let p = el.parentElement; while (p) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') return true; p = p.parentElement; } return false; };
   const esc = [];
   for (const el of document.querySelectorAll('*')) {
@@ -43,7 +56,7 @@ const MEASURE = `(() => {
   return JSON.stringify({ overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth, escaped: esc.slice(0, 5), escapedCount: esc.length });
 })()`;
 
-ab("set", "viewport", "360", "740");
+ab("set", "viewport", String(VW), String(VH));
 let failures = 0;
 for (const locale of ["en", "fa"]) {
   for (const [name, stage] of STAGES) {
@@ -68,5 +81,5 @@ for (const locale of ["en", "fa"]) {
     );
   }
 }
-console.log(failures === 0 ? "RESULT: no clipping at 360 in any stage/locale" : `RESULT: ${failures} stage/locale(s) clip`);
+console.log(failures === 0 ? `RESULT: no clipping at ${VW} x scale ${SCALE} in any stage/locale` : `RESULT: ${failures} stage/locale(s) clip at ${VW} x scale ${SCALE}`);
 process.exit(failures === 0 ? 0 : 1);

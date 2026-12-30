@@ -223,7 +223,7 @@ export function ImportSheet({
                 {t.dataTools.importTitle}
               </Text>
               {draft.pickError === null ? (
-                <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+                <Text numberOfLines={1} className="text-tab text-ink-muted dark:text-ink-muted-night">
                   {draft.fileName}
                 </Text>
               ) : null}

@@ -254,7 +254,7 @@ export function VaultSwitcher({
                     </Text>
                     {active ? (
                       <View className="rounded-full bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
-                        <Text className="text-xs font-medium text-brand dark:text-brandNight">
+                        <Text className="text-tab font-medium text-brand dark:text-brandNight">
                           {t.vaults.activeChip}
                         </Text>
                       </View>
@@ -390,7 +390,7 @@ export function VaultSwitcher({
                       </Text>
                       {active ? (
                         <View className="rounded-full bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
-                          <Text className="text-xs font-medium text-brand dark:text-brandNight">
+                          <Text className="text-tab font-medium text-brand dark:text-brandNight">
                             {t.vaults.activeChip}
                           </Text>
                         </View>

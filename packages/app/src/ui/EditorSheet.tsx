@@ -1189,7 +1189,13 @@ export function EditorSheet({
                             setFields((rows) => rows.map((row, j) => (j === i ? { ...row, name: text } : row)))
                           }
                           autoCapitalize="sentences"
-                          className={`flex-1 ${INPUT_CLASS}`}
+                          /* Phase 7's font-scale sweep (the §190 lesson, applied
+                           * to the editor): at scale 1.3 the row's three fixed
+                           * 62dp controls starve this input below its content
+                           * width and min-width:auto pushed the row out of the
+                           * card — the input YIELDS (min-w-0; the text scrolls
+                           * inside it natively, nothing is lost). */
+                          className={`min-w-0 flex-1 ${INPUT_CLASS}`}
                         />
                         {/* §137 M3: the row's own copy button — the DRAFT
                          *  value (what is typed), before the remove X. */}

@@ -316,7 +316,7 @@ export function LoginSheet({
 
         <View className="flex-row items-center gap-1">
           <IcLink2 className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
-          <Text className="flex-1 text-xs text-ink-muted dark:text-ink-muted-night">{t.loginEditor.savesNote}</Text>
+          <Text className="flex-1 text-tab text-ink-muted dark:text-ink-muted-night">{t.loginEditor.savesNote}</Text>
         </View>
       </ScrollView>
     );
