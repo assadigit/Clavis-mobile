@@ -54,8 +54,12 @@ function nonBlank(file) {
 function stripChrome() {
   ab(
     "eval",
-    `(() => { const strip = (el) => { let p = el; while (p && !(p.style && p.style.position === 'fixed')) p = el.parentElement; p?.remove(); }; ` +
+    `(() => { const strip = (el) => { let p = el; while (p && !(p.style && p.style.position === 'fixed')) p = p.parentElement; p?.remove(); }; ` +
       `document.querySelectorAll('[data-testid="theme-toggle"]').forEach(strip); ` +
+      /* The belt-and-braces twin (capture-redesign.mjs's own rule): a React
+       * re-render can re-insert the bar's label span after the toggle's
+       * removal — strip by text too. */
+      `Array.from(document.querySelectorAll('span')).filter((s) => (s.textContent || '').includes('harness')).forEach(strip); ` +
       /* The harness's browser root grows with the FlatList's full content
        * (the page scrolls; the device never does — the screen IS the
        * viewport). Pin the app root to the viewport height so the floating

@@ -229,15 +229,15 @@ export const RecentView = memo(function RecentView({
 
   return (
     <View className="flex-1">
-      <View className="flex-1 gap-3 px-4 py-4">
+      <View className="flex-1 gap-4 px-4 py-4">
         {/* the header row — the title + the A3 Clear action (right-aligned,
             confirm-first; hidden while the list is empty or the vault is
             read-only — a Clear with nothing to clear is noise, and a
             read-only vault never offers a write). */}
-        <View className="flex-row items-center justify-between gap-2">
+        <View className="min-h-touch flex-row items-center justify-between gap-2">
           <Text
             accessibilityRole="header"
-            className="text-xl font-semibold text-ink dark:text-ink-night"
+            className="text-title text-ink dark:text-ink-night"
           >
             {t.recentView.title}
           </Text>
@@ -246,9 +246,9 @@ export const RecentView = memo(function RecentView({
               accessibilityRole="button"
               accessibilityLabel={t.recentView.clear}
               onPress={() => setClearOpen(true)}
-              className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
+              className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
             >
-              <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+              <Text className="text-button text-dangerText dark:text-dangerText-night">
                 {t.recentView.clear}
               </Text>
             </Pressable>
@@ -266,7 +266,7 @@ export const RecentView = memo(function RecentView({
           contentContainerStyle={[{ gap: 8, paddingBottom: 16 }, top.contentContainerStyle]}
           renderItem={({ item }) =>
             item.kind === "header" ? (
-              <Text className="pt-2 text-xs font-semibold uppercase tracking-widest text-ink-muted dark:text-ink-muted-night">
+              <Text className="pt-2 text-tab font-medium uppercase tracking-widest text-ink-muted dark:text-ink-muted-night">
                 {item.label}
               </Text>
             ) : (
@@ -284,7 +284,7 @@ export const RecentView = memo(function RecentView({
              * clock above the existing hint. */
             <View className="flex-1 items-center justify-center gap-2 py-12">
               <EmptyIllustration name="recent" />
-              <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+              <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
                 {t.recentView.emptyHint}
               </Text>
             </View>
@@ -304,7 +304,7 @@ export const RecentView = memo(function RecentView({
           onCancel={() => setClearOpen(false)}
           onConfirm={handleClearRecent}
         >
-          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
             {t.recentView.clearBody}
           </Text>
         </ConfirmDialog>
@@ -320,7 +320,7 @@ export const RecentView = memo(function RecentView({
             iconName={actionRow.iconName}
             name={actionRow.name}
           />
-          <View className="pb-2">
+          <View className="pb-3">
             <ActionRow
               label={actionRow.kind === "group" ? t.quick.copyGroup : t.quick.actionCopy}
               onPress={() => {

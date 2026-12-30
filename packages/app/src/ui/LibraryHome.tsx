@@ -828,7 +828,7 @@ export const LibraryHome = memo(function LibraryHome({
             >
               {t.strings.welcome.title}
             </Text>
-            <Text className="text-sm text-center text-ink-muted dark:text-ink-muted-night">
+            <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
               {t.strings.welcome.emptyHint}
             </Text>
             {model.readOnly ? null : (
@@ -837,9 +837,9 @@ export const LibraryHome = memo(function LibraryHome({
                   accessibilityRole="button"
                   accessibilityLabel={t.newMenu.item}
                   onPress={() => onOpenEditor({ mode: "newItem" })}
-                  className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                  className="min-h-cta items-center justify-center rounded-control bg-brand px-4 active:opacity-80"
                 >
-                  <Text className="text-base font-medium text-onBrand">{t.newMenu.item}</Text>
+                  <Text className="text-button text-onBrand">{t.newMenu.item}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -922,17 +922,17 @@ export const LibraryHome = memo(function LibraryHome({
             )}
             ListEmptyComponent={
               dq !== "" ? (
-                <View className="flex-1 items-center justify-center gap-1 py-12">
+                <View className="flex-1 items-center justify-center gap-2 py-12">
                   {/* The 2026-12-26 artist commission (IL-07): the searched
                       no-results gains the honest magnifier above the line. */}
                   <EmptyIllustration name="search" />
-                  <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+                  <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
                     {t.strings.search.noResults(dq)}
                   </Text>
                 </View>
               ) : (
                 <View className="flex-1 items-center justify-center gap-4 py-12">
-                  <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+                  <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
                     {t.library.noResultsPlain}
                   </Text>
                   {model.readOnly ? null : (
@@ -940,9 +940,9 @@ export const LibraryHome = memo(function LibraryHome({
                       accessibilityRole="button"
                       accessibilityLabel={t.newMenu.item}
                       onPress={() => onOpenEditor({ mode: "newItem" })}
-                      className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                      className="min-h-cta items-center justify-center rounded-control bg-brand px-4 active:opacity-80"
                     >
-                      <Text className="text-base font-medium text-onBrand">{t.newMenu.item}</Text>
+                      <Text className="text-button text-onBrand">{t.newMenu.item}</Text>
                     </Pressable>
                   )}
                 </View>

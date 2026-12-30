@@ -4,7 +4,7 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
 - [x] Phase 0: baseline
 - [x] Phase 1: foundation (rem fix, tokens) — **done** across three commits: `dfcdb5f` (rem fix + tokens/classes + the min-h-11/min-w-11 → 48 floor), `91bbdff` (the Q1 fix), and this session's remainder commit (the small-control floor + `min-h-menu` + the 360/Farsi sweep). The `text-xs` (12) → role-class migration rides with each screen's phase per the recorded recommendation (the 44 seats are inventoried in the 2026-12-30 remainder note; every one of their 17 files is a Phase 2-6 screen).
 - [x] Phase 2: Home, rows, reorder mode, bottom bar
-- [ ] Phase 3: Recent, Favorites, search, Trash
+- [x] Phase 3: Recent, Favorites, search, Trash
 - [ ] Phase 4: detail screens
 - [ ] Phase 5: editors and sheets
 - [ ] Phase 6: Settings and remaining screens
@@ -12,6 +12,18 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
 
 ## Session notes
 (newest first: date, what was done, commit, what is unverified, what is next)
+
+### 2026-12-30 — Phase 3: Recent, Favorites, search, Trash — the same row style everywhere (Phase 3 ✔)
+- **Starting commit `b5b96d1`** (undo = revert of this session's Phase-3 commit). The shared EntryRow (Recent, Favorites and search all render it) was already restyled in Phase 2 — Phase 3 finished the job on the seats around it, every line re-verified live first (RecentView 232/240/249/269/287/307, FavoritesView 140-171, TrashView 122-251, LibraryHome 830-945).
+- **The three tabs:** titles `text-title` (24/600); the content gap `gap-4` (16); the header rows at `min-h-touch` with the destructive Clear / Empty-trash verbs as 48 `rounded-control` text-button seats; **the below-13 fix:** Recent's bucket headers (`text-xs` 12) → `text-tab font-medium uppercase tracking-widest` (13); empty hints `text-body`; the confirm-dialog bodies `text-detail`.
+- **TrashRowCard joins the one row style:** `min-h-row` (72) `rounded-card px-4`, name `text-row`, meta `text-detail`; Restore and Delete-forever at the 48 `rounded-control` floor, labels `text-detail` (14 — kept over text-button for the 360/fa width, the audit's recorded call: "حذف برای همیشه" is long).
+- **The search path + the empty states:** the no-results pair `gap-2` + `text-body`; the empty-library and no-results CTAs are 56 `min-h-cta rounded-control bg-brand` (border-free) with `text-button text-onBrand`; the empty-library hint `text-body`. The Home empty state still carries TWO buttons (New item + New group) — the SPEC §4.7 "one button per empty state" consolidation is Phase 6's call (the audit deferred it; recorded).
+- **No pins moved** (the audit predicted none for these files — the EntryRow/TreeList pins were re-aimed in Phase 2; the TrashRowCard and the view headers carry wiring pins only, all green untouched).
+- **Shots (14, all non-blank, fake data):** `docs/redesign/shots/phase-3/` — after-recent/favorites/trash-{light,dark}.png, after-fa-{recent,favorites,trash}-light-fa.png, after-empty-{home,recent,favorites,trash}-light.png (`?empty=1`), after-searchempty-light.png (a live typed query "zzqqzz" — the no-results state with the magnifier, captured through the real input). Clip audit rerun: **zero overflow/escapes at 360 in all 44 stage-locale pairs**.
+- **The harness chrome lesson (both drivers hardened):** a React re-render after an interaction can re-insert the toggle bar's label span after its removal — `capture-redesign-interact.mjs` now strips by BOTH the toggle's testid AND the span text (mirroring the main driver), and the "harness" string check in ad-hoc evals was a false positive (the FAKE VAULT is named "harness" — its `role="header"` H1 is app content, not chrome).
+- **Gates (all green):** typecheck ×4 · test:core **978/978** · ESLint · lint:tokens · lint:jsx 45 files · check:contrast 64 AA + 5 · check:version 0.46.5/57.
+- **Not verified on a real device:** the trash pair's 14px labels at real fa metrics (the recorded width call), the 72-row trash rows under Yoga, native RTL mirroring (the harness boundary), the empty-state illustrations on an OLED dark screen.
+- **Next:** Phase 4 (the detail screens — SPEC §4.4: the one primary Copy, the Edit|Share row, the 16-radius content cards, the per-field copy/reveal at 48; owner-nod 1: Share always mounted, the lone Edit fills the row) using `docs/redesign/audits/phase-3-4-lists-details.md` §1(DetailShell)/§6 as the map — the biggest pin surface of the redesign (uxRound16's action-order pin, ux178Queue's 4-count shape pin, elevenAsksM2's slices).
 
 ### 2026-12-30 — Phase 2: Home, rows, reorder mode, the New button, the bottom bar (Phase 2 ✔)
 - **Starting commit `6b1420f`** (undo = revert of this session's Phase-2 commit). Every seat re-verified on the live tree before the edit (the audit's 2026-12-29 line numbers matched: LibraryHome 724/739/753/772/896/1024, EntryRow 156/170/179/192/198/242/265, TreeList 295/380/447, TabShell 587/629, TypeGlyph 132/211/235/282, VaultChip 71/75, NewSheet 61 — with the audit's own stale-points note covering the dfcdb5f drift).

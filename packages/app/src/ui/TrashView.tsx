@@ -119,10 +119,10 @@ export const TrashView = memo(function TrashView({
       {/* header: the title + Empty trash (§178 U7: the confirm-first
        *  destructive pattern — the Clear-recent precedent; the verb runs
        *  on the confirm side only). */}
-      <View className="flex-row items-center justify-between">
+      <View className="min-h-touch flex-row items-center justify-between">
         <Text
           accessibilityRole="header"
-          className="text-xl font-semibold text-ink dark:text-ink-night"
+          className="text-title text-ink dark:text-ink-night"
         >
           {t.trashView.title}
         </Text>
@@ -131,9 +131,9 @@ export const TrashView = memo(function TrashView({
             accessibilityRole="button"
             accessibilityLabel={t.trashView.emptyTrash}
             onPress={() => setEmptyConfirmOpen(true)}
-            className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
+            className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
           >
-            <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+            <Text className="text-button text-dangerText dark:text-dangerText-night">
               {t.trashView.emptyTrash}
             </Text>
           </Pressable>
@@ -161,7 +161,7 @@ export const TrashView = memo(function TrashView({
            * above the existing hint. */
           <View className="flex-1 items-center justify-center gap-1 py-12">
             <EmptyIllustration name="trash" />
-            <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+            <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
               {t.trashView.emptyHint}
             </Text>
           </View>
@@ -183,7 +183,7 @@ export const TrashView = memo(function TrashView({
             empty();
           }}
         >
-          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
             {t.trashView.emptyTrashBody}
           </Text>
         </ConfirmDialog>
@@ -214,13 +214,13 @@ function TrashRowCard({
   const deletedOn = row.deletedAt.slice(0, 10);
   const meta = `${row.kind === "group" ? t.trashView.kindGroup : t.trashView.kindItem} · ${t.trashView.deletedOn(deletedOn)}`;
   return (
-    <View className="min-h-14 flex-row items-center gap-3 rounded-lg border border-line bg-surface px-3 dark:border-line-night dark:bg-surface-night">
+    <View className="min-h-row flex-row items-center gap-3 rounded-card border border-line bg-surface px-4 dark:border-line-night dark:bg-surface-night">
       <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} iconName={row.iconName} />
       <View className="min-w-0 flex-1 gap-1">
-        <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
+        <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
           {row.name}
         </Text>
-        <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+        <Text numberOfLines={1} className="text-detail text-ink-muted dark:text-ink-muted-night">
           {meta}
           {row.categoryName !== "" ? ` · ${row.categoryName}` : ""}
         </Text>
@@ -231,9 +231,9 @@ function TrashRowCard({
             accessibilityRole="button"
             accessibilityLabel={t.trashView.restore}
             onPress={onRestore}
-            className="min-h-touch items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
+            className="min-h-touch items-center justify-center rounded-control border border-line px-3 active:opacity-80 dark:border-line-night"
           >
-            <Text className="text-sm font-medium text-brand">{t.trashView.restore}</Text>
+            <Text className="text-detail text-brand">{t.trashView.restore}</Text>
           </Pressable>
           {/* §178 U6 (the report: "delete forever button needs a red
            *  button, currently it lacks it. only says delete forever"):
@@ -246,9 +246,9 @@ function TrashRowCard({
             accessibilityRole="button"
             accessibilityLabel={t.trashView.deleteForever}
             onPress={onPurge}
-            className="min-h-touch items-center justify-center rounded-lg border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
+            className="min-h-touch items-center justify-center rounded-control border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
           >
-            <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
+            <Text className="text-detail text-dangerText dark:text-dangerText-night">
               {t.trashView.deleteForever}
             </Text>
           </Pressable>

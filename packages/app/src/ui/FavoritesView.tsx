@@ -137,10 +137,10 @@ export const FavoritesView = memo(function FavoritesView({
 
   return (
     <View className="flex-1">
-      <View className="flex-1 gap-3 px-4 py-4">
+      <View className="flex-1 gap-4 px-4 py-4">
         <Text
           accessibilityRole="header"
-          className="text-xl font-semibold text-ink dark:text-ink-night"
+          className="text-title text-ink dark:text-ink-night"
         >
           {t.favorites.title}
         </Text>
@@ -168,7 +168,7 @@ export const FavoritesView = memo(function FavoritesView({
              * above the existing hint. */
             <View className="flex-1 items-center justify-center gap-2 py-12">
               <EmptyIllustration name="favorites" />
-              <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+              <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
                 {t.favorites.emptyHint}
               </Text>
             </View>
