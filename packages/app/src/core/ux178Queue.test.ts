@@ -225,7 +225,7 @@ describe("§178 U8 — the uniform edit affordance (the ONE rule: header Edit + 
      * ask 10 made every action button icon + label — the pencil rides BESIDE
      * the word "Edit" on the item, the group, and the document (the import
      * line carries the fourth mention). */
-    expect(detail).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    expect(detail).toContain('<IcPencil className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />');
     expect((detail.match(/IcPencil/g) ?? []).length).toBe(4);
     expect(detail).not.toContain('accessibilityLabel={t.detail.edit}\n          onPress={isShared ? () => setSharedSheet("edit") : onEdit}\n          className="min-h-touch min-w-touch');
   });
@@ -235,9 +235,9 @@ describe("§178 U8 — the uniform edit affordance (the ONE rule: header Edit + 
     const itemSeat = detail.slice(detail.indexOf("{/* copy — the primary action"), detail.indexOf("<ShareRow"));
     expect(itemSeat).toContain("accessibilityLabel={t.detail.edit}");
     expect(itemSeat).toContain('onPress={isShared ? () => setSharedSheet("edit") : onEdit}');
-    expect(itemSeat).toContain('className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(itemSeat).toContain('className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
     expect(itemSeat).toContain("readOnly ? null : (");
-    expect(itemSeat).toContain("text-base font-medium text-brand");
+    expect(itemSeat).toContain("text-button text-brand");
   });
 
   it("documents: the same labeled button — §180 ask 10 re-aim: the glyph + label shape, the THREE edit buttons (item, group, document) speaking the ONE shape", () => {
@@ -245,11 +245,11 @@ describe("§178 U8 — the uniform edit affordance (the ONE rule: header Edit + 
     const docStart = detail.indexOf("The library-UX round: the whole-document editor");
     const docSeat = detail.slice(docStart, detail.indexOf("§111.1: the share row", docStart));
     expect(docSeat).toContain("accessibilityLabel={t.detail.editDocument}");
-    expect(docSeat).toContain('className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(docSeat).toContain('className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
     /* the quiet labeled-with-glyph family: the item's Edit, the group's
      * Edit (new in §180), the document's Edit — and the Share button, which
      * wears the SAME shape by design (one action shape for every kind). */
-    const shape = 'className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"';
+    const shape = 'className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"';
     expect(detail.split(shape).length - 1).toBe(4);
   });
 

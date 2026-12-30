@@ -38,7 +38,7 @@ describe("§139 M2 — A3 the export disclosure + the action set", () => {
      * never sees Delete, but the exports are reads and stay). The voice is
      * "Export" (no ellipsis — it is a button now). */
     expect(detail.match(/<ExportDisclosure /g)?.length).toBe(6);
-    expect(detail).toContain('<IcDownload className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    expect(detail).toContain('<IcDownload className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />');
   });
 
   it("the ITEM's browser/export/duplicate rows ride behind the disclosure; the always-on set is Copy/Share/Delete", () => {
@@ -97,7 +97,7 @@ describe("§139 M2 — A5 the copy/share glyphs", () => {
   const detail = src("../ui/EntryDetail.tsx");
 
   it("the primary Copy carries IcCopy beside its label (glyph hidden from a11y)", () => {
-    expect(detail).toContain('<IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />');
+    expect(detail).toContain('<IcCopy className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />');
     /* UX Round 14 (§154): the import line re-aimed in place — A3 adds
      * IcPencil, A5 adds IcStickyNote (the §138 discipline for superseded
      * source pins; the SEAT assertions below are untouched).
@@ -108,7 +108,7 @@ describe("§139 M2 — A5 the copy/share glyphs", () => {
   });
 
   it("the ShareRow carries IcShare2 beside its label (one component, every surface)", () => {
-    expect(detail).toContain('<IcShare2 className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    expect(detail).toContain('<IcShare2 className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />');
     // The share label stays the a11y label (A5 changes only the visible row).
     expect(detail).toContain("accessibilityLabel={t.detail.share}");
   });

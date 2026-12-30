@@ -98,7 +98,7 @@ describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language 
 
   it("CompactCopyButton speaks the flat bordered language (the disabled dim stays)", () => {
     const compact = src("../ui/CompactCopyButton.tsx");
-    expect(compact).toContain("rounded-lg border border-line active:opacity-80 dark:border-line-night");
+    expect(compact).toContain("rounded-control border border-line active:opacity-80 dark:border-line-night");
     expect(compact).not.toContain("actionShadowStyle");
   });
 
@@ -117,14 +117,14 @@ describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language 
 /* ── A2 — the header identity tile ──────────────────────────────────────── */
 
 describe("UX14 A2 — the detail header's identity tile (the source scans)", () => {
-  it("the header identity renders inside the lg EntryTile well (§180 ask 2 re-aim: the frame is the FULL-STRENGTH line on a 48dp rounded-xl tile — the whisper wellLine border was invisible on the device)", () => {
+  it("the header identity renders inside the lg EntryTile well (§180 ask 2 re-aim: the frame is the FULL-STRENGTH line on a 48dp rounded-card tile — the whisper wellLine border was invisible on the device; redesign re-aim: the 16dp card radius)", () => {
     const detail = src("../ui/EntryDetail.tsx");
     expect(detail).toContain("function HeaderIdentityTile");
     expect(detail).toContain("h-10 w-10 items-center justify-center"); // the lg well carries the 40dp truth
     /* §180 ask 2 (the v0.46.3 device report) — the supersession, recorded:
      * A2's wellLine whisper border retired; the visible avatar square is
      * the line border + the well fill on a 48dp rounded-xl frame. */
-    expect(detail).toContain("rounded-xl border border-line bg-well p-1 dark:border-line-night dark:bg-well-night");
+    expect(detail).toContain("rounded-card border border-line bg-well p-1 dark:border-line-night dark:bg-well-night");
     // the chain inside is the family's own — EntryTile large (brand → lucide → emoji → glyph).
     expect(detail).toContain("<EntryTile\n          kind={kind}\n          isSecret={isSecret}\n          isDocument={isDocument}\n          large");
   });
@@ -169,22 +169,22 @@ describe("UX14 A3 → §178 U8 — the value card's edit affordance (the source 
     const editSeat = detail.slice(detail.indexOf("{/* copy — the primary action"), detail.indexOf("<ShareRow"));
     expect(editSeat).toContain("readOnly ? null : (");
     expect(editSeat).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
-    expect(editSeat).toContain('className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(editSeat).toContain('className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
     expect(editSeat).toContain("accessibilityLabel={t.detail.edit}");
-    expect(editSeat).toContain('<IcPencil className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />');
-    expect(editSeat).toContain("text-base font-medium text-brand");
+    expect(editSeat).toContain('<IcPencil className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    expect(editSeat).toContain("text-button text-brand");
   });
 
   it("the reveal stays IN-PLACE unmasking (one card, the content swaps — no container transform)", () => {
     const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
     // ONE card wrapper renders both states (the content ternary swaps in place).
-    expect(valueCard).toContain('rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
+    expect(valueCard).toContain('rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
     /* UX16 A4 (§171) re-voiced the content arm in place: the ONE card
      * wrapper still renders every state (the content ternary swaps
      * ClampedPlain for the dots — no container transform); the shape
      * digits ride the shown text inside ClampedPlain (pinned by
      * uxRound16.test.ts's A4 describe). */
-    expect(valueCard).toContain('rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
+    expect(valueCard).toContain('rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
     expect(valueCard).toContain("{isFull ? (");
     expect(valueCard).toContain("<ClampedPlain text={row.value}");
     expect(valueCard).toContain("<ClampedPlain text={revealed}");

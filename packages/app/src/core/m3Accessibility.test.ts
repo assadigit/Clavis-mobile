@@ -155,8 +155,8 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     expect(src("../ui/VaultSwitcher.tsx")).toContain('className="min-h-touch flex-row items-center gap-1.5 active:opacity-80"');
   });
 
-  it("the group detail's add-member CTA is 44×44 (was 42×36)", () => {
-    expect(src("../ui/EntryDetail.tsx")).toContain('className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line bg-brand px-3');
+  it("the group detail's add-member CTA is 48×48 (the redesign's raised floor; the fill rounded-control, border-free)", () => {
+    expect(src("../ui/EntryDetail.tsx")).toContain('className="min-h-touch min-w-touch items-center justify-center rounded-control bg-brand px-3');
   });
 
   /* UX16 A2 (§171): the QuickSheet retired — its copy-group's 44×44 died

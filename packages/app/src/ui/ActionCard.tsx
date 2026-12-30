@@ -39,7 +39,7 @@ export function ActionCardHeader({
   return (
     <View className="flex-row items-center gap-3 border-b border-divider px-4 py-3 dark:border-divider-night">
       <EntryTile kind={kind} isSecret={isSecret} isDocument={isDocument} icon={icon} iconName={iconName} />
-      <Text numberOfLines={1} className="flex-1 text-base font-semibold text-ink dark:text-ink-night">
+      <Text numberOfLines={1} className="flex-1 text-row font-semibold text-ink dark:text-ink-night">
         {name}
       </Text>
     </View>
@@ -61,13 +61,13 @@ export function ActionRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-12 flex-row items-center px-4 active:opacity-80"
+      className="min-h-menu flex-row items-center px-4 active:opacity-80"
     >
       <Text
         className={
           destructive
-            ? "text-base font-medium text-dangerText dark:text-dangerText-night"
-            : "text-base font-medium text-ink dark:text-ink-night"
+            ? "text-button text-dangerText dark:text-dangerText-night"
+            : "text-button text-ink dark:text-ink-night"
         }
       >
         {label}
@@ -94,7 +94,7 @@ export function ActionCard({
         className="absolute inset-0 bg-scrim dark:bg-scrim-night"
         onPress={onClose}
       />
-      <View className="absolute bottom-0 left-0 right-0 rounded-t-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
+      <View className="absolute bottom-0 left-0 right-0 rounded-t-sheet border border-line bg-surface dark:border-line-night dark:bg-surface-night">
         {children}
       </View>
     </View>

@@ -136,7 +136,7 @@ export function EntryExportRows({
 
   return (
     <View className="gap-2">
-      <Text className="text-sm font-medium text-ink dark:text-ink-night">
+      <Text className="text-detail text-ink dark:text-ink-night">
         {t.exportRows.sectionTitle}
       </Text>
       {rows.map(([rowKey, what, label]) => (
@@ -146,9 +146,9 @@ export function EntryExportRows({
           accessibilityLabel={label}
           onPress={() => void run(what)}
           disabled={sharing}
-          className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
         >
-          <Text className="text-base font-medium text-ink dark:text-ink-night">{label}</Text>
+          <Text className="text-button text-ink dark:text-ink-night">{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -188,9 +188,9 @@ export function OpenInBrowserRow({
       accessibilityRole="button"
       accessibilityLabel={t.openLink.aria(url)}
       onPress={() => onOpen(url)}
-      className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
     >
-      <Text className="text-base font-medium text-brand">{t.openLink.label}</Text>
+      <Text className="text-button text-brand">{t.openLink.label}</Text>
     </Pressable>
   );
 }

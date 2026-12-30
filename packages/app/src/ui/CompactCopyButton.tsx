@@ -63,14 +63,14 @@ export function CompactCopyButton({
        * button speaks the flat bordered language the row copy tiles
        * already speak (border-line, no elevation, no fill), and the
        * action-shadow recipe is retired with its module. */
-      className={`min-h-touch min-w-touch items-center justify-center rounded-lg border border-line active:opacity-80 dark:border-line-night ${
+      className={`min-h-touch min-w-touch items-center justify-center rounded-control border border-line active:opacity-80 dark:border-line-night ${
         disabled ? "opacity-40" : ""
       }`}
     >
       {copied ? (
-        <IcCheck className="h-5 w-5 text-brand dark:text-brandNight" accessibilityElementsHidden />
+        <IcCheck className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
       ) : (
-        <IcCopy className="h-5 w-5 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+        <IcCopy className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
       )}
     </Pressable>
   );
