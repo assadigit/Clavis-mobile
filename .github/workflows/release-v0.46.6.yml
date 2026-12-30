@@ -1,0 +1,116 @@
+# release-v0.46.6.yml — the Comfortable redesign's VISIBLE round lane
+# (docs/redesign/SPEC.md phases 2-7; the owner's release order — the
+# "Release the new ersion" at the 2026-12-30 session, after the full
+# redesign completed on main). What flies on top of v0.46.5's foundation
+# (the rem fix + the 48 floor + the token layer, already released): the
+# whole visible restyle, the seven phases this lane —
+#   P2 Home (search 52, sort/collapse 52 with the 22 glyph, the small "+"
+#      RETIRED for the extended floating New/Done pair at 56, rows 72 with
+#      text-row 17 titles + text-detail lines, the bottom bar 72 with the
+#      64x32 brand pill behind the active tab, the sort sheet's Reorder row
+#      arming the drag-handle mode — handles show, copy hides, Done/Back
+#      leaves it);
+#   P3 Recent/Favorites/search/Trash (text-title screen titles, the 12px
+#      bucket headers up to the 13 floor, TrashRowCard 72, the 48
+#      Restore/Delete-forever pair, the 56 empty-state CTAs);
+#   P4 the detail screens (the ONE primary Copy 56 full-width, Edit|Share
+#      sharing one 52 row — Share always mounted, a lone Edit fills the
+#      row by construction, the owner-nod-1 landing; Delete|Export 52 under
+#      the content; rounded-card 16 content cards, 14 labels over 16
+#      values, the per-field copy/reveal at 48, the members well + member
+#      rows 72, ActionCard menu rows 56 + the 24-radius sheet top);
+#   P5 the editors and sheets (inputs 52, FieldLabel 14 + 13 hints, the
+#      Save 56 success CTA STAYING IN THE HEADER — reachable with the
+#      keyboard by construction, the owner-nod-6 landing; the NewSheet/
+#      import sheets' menu rows 56, LoginSheet joining the family — the
+#      bg-brand/50 disabled fill retired for the opacity-70 dim, ms-2
+#      RTL-safe margins, the text chevron replaced by the real glyph; the
+#      pickers' chrome floored, the rich toolbar 52);
+#   P6 Settings/Shared/welcome/errors/dialogs/toasts (the Section cards
+#      rounded-card with 14 muted headings, rows 56, the Appearance +
+#      Language segmented controls — the reference's shape, radiogroup +
+#      radio roles with selected state, the dark label gap fixed;
+#      SharedView cards rounded-card, the per-card Merge the 56 CTA;
+#      ConfirmDialog rounded-card p-6 with 52 one-filled/one-flat buttons;
+#      the Welcome/KeyLoss/LoadFailed trio with 56 primary CTAs; no lock
+#      screen exists — MaskScreen untouched, the owner-nod-3 record);
+#   P7 the full sweep ({360,393} x {scale 1, 1.3} x {en,fa} x 25 stages,
+#      zero clipping after one real find fixed — the editor field-name
+#      row yields at 1.3) + the plain-language
+#      docs/redesign/SUMMARY.md with the before/after table.
+# Q1 (the owner's v0.46.5 device verdict's one quirk — the group/document
+# Copy stacking its icon over the label) was fixed first at 91bbdff, on its
+# own commit, before the phases. Suite 978/978 throughout; the pins a
+# restyle moved re-aimed BY NAME with the supersessions recorded (never
+# deleted, never weakened). The conductor, unchanged: checkout → bun → JDK
+# 21 → build-all.sh (seven gates + prebuild + APK, guards SAY 0.46.6/58) →
+# create-release.py (the annotated tag + Release + APK asset) →
+# report-status.py. The arming push: this file's landing IS the trigger;
+# the v0.46.5 copy's push trigger retires the same push
+# (workflow_dispatch-only) — the §125/§129/§137 house convention.
+
+name: release-v0.46.6
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.46.6.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.46.6 \
+            --title "Clavis Mobile v0.46.6 — the Comfortable redesign: bigger, calmer, easier to hit with one thumb (the full visible restyle)" \
+            --notes-file docs/releases/v0.46.6-release-notes.md \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            --tag-message "v0.46.6 — the Comfortable redesign's visible round, the owner's release order (docs/redesign/SPEC.md phases 2-7, on the v0.46.5 foundation). Home: rows 72 with 17/14 text, search 52, the floating New/Done 56, the bottom bar 72 with the active-tab pill, the Reorder mode (drag handles hidden by default, the sort sheet's Reorder row arms them, Done/Back leaves). The detail screens: one primary Copy 56 full-width, Edit|Share one 52 row, Delete|Export under the content, rounded-card fields with 14 labels over 16 values, per-field copy/reveal 48 — the owner's Q1 (the stacked group/document Copy icon) fixed first. The editors: inputs 52, Save the 56 success CTA in the header (keyboard-safe by construction), menu rows 56, the pickers floored, LoginSheet in the family. Settings: rounded-card groups with 14 headings, rows 56, the Appearance/Language segmented controls with radiogroup a11y. Recent/Favorites/Trash/welcome/errors/dialogs/toasts in the same language; nothing below 13 anywhere. The full sweep {360,393} x {1,1.3 font scale} x {en,fa} x 25 stages: zero clipping (one real find fixed — the editor field row yields at 1.3). Suite 978/978; the seven gates + the D52 five-place stamp 0.46.6/58 verified on the exact stamped tree; the plain-language summary + before/after set in docs/redesign/." \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
