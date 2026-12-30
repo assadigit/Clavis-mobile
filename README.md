@@ -49,4 +49,4 @@ with an OS-wrapped key (D6), manual import/export as the only sync (D7), and the
 envelope at the core boundary (D12). Distribution: v1 ships as a sideloaded APK on the
 owner's device — no store (D62).
 
-Start with `HANDOFF.md`.
+Read [`AGENTS.md`](AGENTS.md) first (it routes you), then start with [`HANDOFF.md`](HANDOFF.md).
