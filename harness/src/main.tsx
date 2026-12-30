@@ -110,6 +110,9 @@ import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
 import { EmojiPickerLevel } from "../../packages/app/src/ui/EmojiPicker";
 import { IconPickerLevel } from "../../packages/app/src/ui/IconPickerLevel";
 import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
+import { WelcomeScreen } from "../../packages/app/src/ui/WelcomeScreen";
+import { KeyLossScreen } from "../../packages/app/src/ui/KeyLossScreen";
+import { LoadFailedScreen } from "../../packages/app/src/ui/LoadFailedScreen";
 import { AppText } from "../../packages/app/src/ui/AppText";
 import type { VaultEntry } from "../../packages/app/src/core/vaults";
 
@@ -369,6 +372,12 @@ function Harness() {
                 activeVaultName="Main"
                 onOpenVaults={() => undefined}
                 onToggleSearchRedact={() => undefined}
+                /* Phase 6 (the harness-gap list's settings entry): the
+                 * Shared-credentials section's real props — the switch row
+                 * + the page row finally render in captures. FAKE state. */
+                sharedModule={true}
+                onSharedModuleChange={() => undefined}
+                onOpenShared={() => undefined}
                 dark={dark}
               />
             ) : STAGE === "vaults" ? (
@@ -604,6 +613,26 @@ function Harness() {
                   </AppText>
                 </ConfirmDialog>
               </View>
+            ) : STAGE === "welcome" ? (
+              /* Phase 6 (the harness-gap list): the Welcome / KeyLoss /
+               * LoadFailed trio, staged — SPEC §4.7's screens were never
+               * captureable. FAKE states only (busy off, error null; the
+               * error box renders in keyloss via the FAKE string). */
+              <WelcomeScreen
+                busy={false}
+                error={null}
+                onCreate={() => undefined}
+                onImportBackup={() => undefined}
+              />
+            ) : STAGE === "keyloss" ? (
+              <KeyLossScreen
+                busy={false}
+                error={null}
+                onStartFresh={() => undefined}
+                onImportBackup={() => undefined}
+              />
+            ) : STAGE === "loadfailed" ? (
+              <LoadFailedScreen onRetry={() => undefined} />
             ) : STAGE === "emojipicker" ? (
               /* Redesign Phase 1's remainder (PROGRESS.md's sweep item (b) +
                * the harness-gap list's picker entry): the EMOJI level,

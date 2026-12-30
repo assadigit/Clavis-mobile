@@ -44,7 +44,7 @@ function GroupChips({ groups }: { groups: ReadonlyArray<{ id: string; name: stri
     <View className="flex-row flex-wrap gap-1">
       {groups.map((g) => (
         <View key={g.id} className="rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
-          <Text className="text-xs font-medium text-brand dark:text-brandNight">{g.name}</Text>
+          <Text className="text-tab font-medium text-brand dark:text-brandNight">{g.name}</Text>
         </View>
       ))}
     </View>
@@ -65,10 +65,10 @@ function SheetRow({
 }) {
   const labelClass =
     variant === "brand"
-      ? "text-base font-medium text-onBrand"
+      ? "text-button text-onBrand"
       : variant === "danger"
-        ? "text-base font-medium text-dangerText dark:text-dangerText-night"
-        : "text-base font-medium text-ink dark:text-ink-night";
+        ? "text-button text-dangerText dark:text-dangerText-night"
+        : "text-button text-ink dark:text-ink-night";
   const fillClass =
     variant === "brand"
       ? "bg-brand active:opacity-80"
@@ -80,7 +80,7 @@ function SheetRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`min-h-touch items-center justify-center rounded-lg px-4 ${fillClass}`}
+      className={`min-h-toolbar items-center justify-center rounded-control px-4 ${fillClass}`}
     >
       <Text className={labelClass}>{label}</Text>
     </Pressable>
@@ -116,11 +116,11 @@ function SharedSheetCard({
         <View className="flex-1 items-center justify-center px-6">
           <View
             accessibilityRole="alert"
-            className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
+            className="w-full max-w-sm gap-4 rounded-card border border-line bg-surface p-6 dark:border-line-night dark:bg-surface-night"
           >
             <Text
               accessibilityRole="header"
-              className="text-lg font-semibold text-ink dark:text-ink-night"
+              className="text-section text-ink dark:text-ink-night"
             >
               {title}
             </Text>
@@ -177,7 +177,7 @@ export function SharedEditSheet({
         </>
       }
     >
-      <Text className="text-sm leading-5 text-ink-muted dark:text-ink-muted-night">
+      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
         {t.sharedSheets.editBody}
       </Text>
       <GroupChips groups={groups} />
@@ -231,11 +231,11 @@ export function SharedDeleteSheet({
         </>
       }
     >
-      <Text className="text-sm leading-5 text-ink-muted dark:text-ink-muted-night">
+      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
         {t.sharedSheets.deleteBodyLead(name)}
       </Text>
       <GroupChips groups={groups} />
-      <Text className="text-sm leading-5 text-ink-muted dark:text-ink-muted-night">
+      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
         {t.sharedSheets.deleteBodyTail}
       </Text>
     </SharedSheetCard>

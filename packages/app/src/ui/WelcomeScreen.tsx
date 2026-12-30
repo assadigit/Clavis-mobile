@@ -57,7 +57,7 @@ export function WelcomeScreen({
         <LogoMark />
         <Text
           accessibilityRole="header"
-          className="text-2xl font-semibold text-ink dark:text-ink-night"
+          className="text-title text-ink dark:text-ink-night"
         >
           {t.strings.welcome.title}
         </Text>
@@ -69,9 +69,9 @@ export function WelcomeScreen({
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onCreate}
-            className="min-h-12 items-center justify-center rounded-xl bg-brand px-8 active:opacity-80"
+            className="min-h-cta items-center justify-center rounded-control bg-brand px-8 active:opacity-80"
           >
-            <Text className="text-base font-medium text-onBrand">{t.landing.createNew}</Text>
+            <Text className="text-button text-onBrand">{t.landing.createNew}</Text>
           </Pressable>
 
           <Pressable
@@ -80,13 +80,13 @@ export function WelcomeScreen({
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onImportBackup}
-            className="min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <Text className="text-base font-medium text-ink dark:text-ink-night">
               {t.landing.importBackup}
             </Text>
           </Pressable>
-          <Text className="text-center text-xs text-ink-muted dark:text-ink-muted-night">
+          <Text className="text-center text-detail text-ink-muted dark:text-ink-muted-night">
             {t.landing.importHint}
           </Text>
         </View>
@@ -94,13 +94,13 @@ export function WelcomeScreen({
         {error !== null ? (
           <View
             accessibilityRole="alert"
-            className="w-full max-w-sm rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+            className="w-full max-w-sm rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
           >
-            <Text className="text-sm text-center text-ink dark:text-ink-night">{error}</Text>
+            <Text className="text-detail text-center text-ink dark:text-ink-night">{error}</Text>
           </View>
         ) : null}
 
-        <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{appName}</Text>
+        <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{appName}</Text>
       </View>
     </SafeAreaView>
   );

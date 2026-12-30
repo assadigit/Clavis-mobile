@@ -25,11 +25,11 @@ export function LoadFailedScreen({ onRetry }: { onRetry: () => void }) {
         <View className="max-w-md gap-2">
           <Text
             accessibilityRole="header"
-            className="text-xl font-semibold text-center text-ink dark:text-ink-night"
+            className="text-title text-center text-ink dark:text-ink-night"
           >
             {t.strings.load.failed}
           </Text>
-          <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+          <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
             {t.strings.load.failedShort}
           </Text>
         </View>

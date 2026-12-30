@@ -39,11 +39,11 @@ export function KeyLossScreen({
         <View className="max-w-md gap-2">
           <Text
             accessibilityRole="header"
-            className="text-xl font-semibold text-center text-ink dark:text-ink-night"
+            className="text-title text-center text-ink dark:text-ink-night"
           >
             {t.strings.keyloss.title}
           </Text>
-          <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+          <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
             {t.strings.keyloss.body}
           </Text>
         </View>
@@ -54,7 +54,7 @@ export function KeyLossScreen({
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onImportBackup}
-            className="min-h-12 items-center justify-center rounded-xl border border-line bg-brand px-8 active:opacity-80 dark:border-line-night"
+            className="min-h-cta items-center justify-center rounded-control bg-brand px-8 active:opacity-80"
           >
             <Text className="text-base font-medium text-onBrand">{t.strings.keyloss.import}</Text>
           </Pressable>
@@ -64,7 +64,7 @@ export function KeyLossScreen({
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onStartFresh}
-            className="min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <Text className="text-base font-medium text-ink dark:text-ink-night">
               {t.strings.keyloss.newVault}
@@ -74,9 +74,9 @@ export function KeyLossScreen({
         {error !== null ? (
           <View
             accessibilityRole="alert"
-            className="w-full max-w-sm rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+            className="w-full max-w-sm rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
           >
-            <Text className="text-sm text-center text-ink dark:text-ink-night">{error}</Text>
+            <Text className="text-detail text-center text-ink dark:text-ink-night">{error}</Text>
           </View>
         ) : null}
       </View>

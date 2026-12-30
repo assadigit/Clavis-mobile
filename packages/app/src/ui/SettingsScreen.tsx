@@ -69,10 +69,10 @@ import { appName, useLocale, useStrings, type Locale } from "../strings";
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View className="gap-2">
-      <Text className="px-1 text-xs font-semibold uppercase tracking-widest text-ink-muted dark:text-ink-muted-night">
+      <Text className="px-1 text-detail text-ink-muted dark:text-ink-muted-night">
         {title}
       </Text>
-      <View className="overflow-hidden rounded-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
+      <View className="overflow-hidden rounded-card border border-line bg-surface dark:border-line-night dark:bg-surface-night">
         {children}
       </View>
     </View>
@@ -292,7 +292,7 @@ export const SettingsScreen = memo(function SettingsScreen({
       <View className="flex-1 gap-4 px-4 py-4">
         <Text
           accessibilityRole="header"
-          className="text-xl font-semibold text-ink dark:text-ink-night"
+          className="text-title text-ink dark:text-ink-night"
         >
           {t.settingsLock.title}
         </Text>
@@ -307,26 +307,29 @@ export const SettingsScreen = memo(function SettingsScreen({
         >
           {/* ── Appearance ── */}
           <Section title={t.settingsContent.appearance}>
-            <View className="flex-row gap-2 p-3">
+            <View
+              className="m-3 flex-row gap-1 rounded-control border border-line bg-surface p-1 dark:border-line-night dark:bg-surface-night"
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t.settingsContent.appearance}
+            >
               {themeChoices.map((choice) => {
                 const active = themePref === choice.pref;
                 return (
                   <Pressable
                     key={choice.pref}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={choice.label}
+                    accessibilityState={{ selected: active }}
                     onPress={() => onThemeChange(choice.pref)}
-                    className={`min-h-touch flex-1 items-center justify-center rounded-full border active:opacity-80 ${
-                      active
-                        ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
-                        : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                    className={`min-h-toolbar flex-1 items-center justify-center rounded-control active:opacity-80 ${
+                      active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
                     }`}
                   >
                     <Text
                       className={
                         active
-                          ? "text-sm font-medium text-brand"
-                          : "text-sm text-ink dark:text-ink-night"
+                          ? "text-button text-brand dark:text-brandNight"
+                          : "text-button text-ink dark:text-ink-night"
                       }
                     >
                       {choice.label}
@@ -340,26 +343,29 @@ export const SettingsScreen = memo(function SettingsScreen({
           {/* ── Language (§120: the bilingual round; the Appearance section's
               own picker pattern, the honest restart notice beneath) ── */}
           <Section title={t.settingsContent.language}>
-            <View className="flex-row gap-2 p-3">
+            <View
+              className="m-3 flex-row gap-1 rounded-control border border-line bg-surface p-1 dark:border-line-night dark:bg-surface-night"
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t.settingsContent.language}
+            >
               {localeChoices.map((choice) => {
                 const active = locale === choice.value;
                 return (
                   <Pressable
                     key={choice.value}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={choice.label}
+                    accessibilityState={{ selected: active }}
                     onPress={() => chooseLocale(choice.value)}
-                    className={`min-h-touch flex-1 items-center justify-center rounded-full border active:opacity-80 ${
-                      active
-                        ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
-                        : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+                    className={`min-h-toolbar flex-1 items-center justify-center rounded-control active:opacity-80 ${
+                      active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
                     }`}
                   >
                     <Text
                       className={
                         active
-                          ? "text-sm font-medium text-brand"
-                          : "text-sm text-ink dark:text-ink-night"
+                          ? "text-button text-brand dark:text-brandNight"
+                          : "text-button text-ink dark:text-ink-night"
                       }
                     >
                       {choice.label}
@@ -380,12 +386,12 @@ export const SettingsScreen = memo(function SettingsScreen({
              * vault's stored bytes never change. DEFAULT ON; the value is
              * device-local (the locale seam's own SecureStore shape). */}
             {locale === "fa" ? (
-              <View className="flex-row items-center justify-between gap-3 px-4 py-2">
+              <View className="min-h-menu flex-row items-center justify-between gap-3 px-4 py-2">
                 <View className="flex-1">
-                  <Text className="text-base text-ink dark:text-ink-night">
+                  <Text className="text-row text-ink dark:text-ink-night">
                     {t.settingsContent.faNumerals}
                   </Text>
-                  <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                  <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
                     {t.settingsContent.faNumeralsNote}
                   </Text>
                 </View>
@@ -408,26 +414,26 @@ export const SettingsScreen = memo(function SettingsScreen({
               accessibilityRole="button"
               accessibilityLabel={t.vaults.label}
               onPress={onOpenVaults}
-              className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
+              className="min-h-menu flex-row items-center justify-between gap-3 px-4 active:opacity-80"
             >
-              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+              <Text className="flex-1 text-row text-ink dark:text-ink-night">
                 {t.vaults.label}
               </Text>
               <View className="flex-row items-center gap-2">
                 <Text
-                  className="max-w-40 text-sm text-ink-muted dark:text-ink-muted-night"
+                  className="max-w-40 text-detail text-ink-muted dark:text-ink-muted-night"
                   numberOfLines={1}
                 >
                   {activeVaultName}
                 </Text>
                 <IcChevronRight
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
               </View>
             </Pressable>
-            <View className="flex-row items-center justify-between gap-3 px-4 py-2">
-              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+            <View className="min-h-menu flex-row items-center justify-between gap-3 px-4 py-2">
+              <Text className="flex-1 text-row text-ink dark:text-ink-night">
                 {t.strings.settings.showLast4}
               </Text>
               <TokenSwitch
@@ -444,12 +450,12 @@ export const SettingsScreen = memo(function SettingsScreen({
              * showLast4 row's neighbor; the note is the one-sentence
              * recovery-why. The flip is LIVE — the caller re-reads the
              * model, an instant re-index, no restart. */}
-            <View className="flex-row items-center justify-between gap-3 px-4 py-2">
+            <View className="min-h-menu flex-row items-center justify-between gap-3 px-4 py-2">
               <View className="flex-1">
-                <Text className="text-base text-ink dark:text-ink-night">
+                <Text className="text-row text-ink dark:text-ink-night">
                   {t.settingsContent.searchRedact}
                 </Text>
-                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
                   {t.settingsContent.searchRedactNote}
                 </Text>
               </View>
@@ -466,27 +472,27 @@ export const SettingsScreen = memo(function SettingsScreen({
               accessibilityRole="button"
               accessibilityLabel={t.settingsContent.trashRow}
               onPress={onOpenTrash}
-              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
+              className="min-h-menu flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
             >
               <View className="flex-1 flex-row items-center gap-3">
                 <IcTrash2
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
-                <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                <Text className="flex-1 text-row text-ink dark:text-ink-night">
                   {t.settingsContent.trashRow}
                 </Text>
               </View>
               <View className="flex-row items-center gap-2">
                 {model.trashCount > 0 ? (
                   <View className="rounded-full bg-brandSoft px-1.5 py-0.5 dark:bg-brandSoft-night">
-                    <Text className="text-xs font-medium text-brand dark:text-brandNight">
+                    <Text className="text-tab font-medium text-brand dark:text-brandNight">
                       {model.trashCount}
                     </Text>
                   </View>
                 ) : null}
                 <IcChevronRight
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
               </View>
@@ -499,12 +505,12 @@ export const SettingsScreen = memo(function SettingsScreen({
            * trash row's precedent. The switch is per-device; the vault's
            * shared data is untouched by it. */}
           <Section title={t.settingsContent.sharedModuleTitle}>
-            <View className="flex-row items-center justify-between gap-3 px-4 py-2">
+            <View className="min-h-menu flex-row items-center justify-between gap-3 px-4 py-2">
               <View className="flex-1">
-                <Text className="text-base text-ink dark:text-ink-night">
+                <Text className="text-row text-ink dark:text-ink-night">
                   {t.settingsContent.sharedModule}
                 </Text>
-                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
                   {t.settingsContent.sharedModuleNote}
                 </Text>
               </View>
@@ -520,19 +526,19 @@ export const SettingsScreen = memo(function SettingsScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t.settingsContent.sharedPageRow}
                 onPress={onOpenShared}
-                className="min-h-12 flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
+                className="min-h-menu flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
               >
                 <View className="flex-1 flex-row items-center gap-3">
                   <IcLayers
-                    className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                    className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                     accessibilityElementsHidden
                   />
-                  <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                  <Text className="flex-1 text-row text-ink dark:text-ink-night">
                     {t.settingsContent.sharedPageRow}
                   </Text>
                 </View>
                 <IcChevronRight
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
               </Pressable>
@@ -549,16 +555,16 @@ export const SettingsScreen = memo(function SettingsScreen({
               accessibilityLabel={t.dataTools.importBackup}
               onPress={onImportStart}
               disabled={importBusy}
-              className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
+              className="min-h-menu flex-row items-center justify-between gap-3 px-4 active:opacity-80"
             >
-              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+              <Text className="flex-1 text-row text-ink dark:text-ink-night">
                 {t.dataTools.importBackup}
               </Text>
               {importBusy ? (
-                <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
+                <Text className="text-row text-ink-muted dark:text-ink-muted-night">…</Text>
               ) : (
                 <IcChevronRight
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
               )}
@@ -572,13 +578,13 @@ export const SettingsScreen = memo(function SettingsScreen({
               accessibilityRole="button"
               accessibilityLabel={t.importFiles.importMarkdown}
               onPress={filesImport.start}
-              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
+              className="min-h-menu flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
             >
-              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+              <Text className="flex-1 text-row text-ink dark:text-ink-night">
                 {t.importFiles.importMarkdown}
               </Text>
               <IcChevronRight
-                className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                 accessibilityElementsHidden
               />
             </Pressable>
@@ -589,30 +595,30 @@ export const SettingsScreen = memo(function SettingsScreen({
               accessibilityLabel={t.dataTools.shareBackup}
               onPress={() => void runExport()}
               disabled={exporting}
-              className="min-h-12 flex-row items-center justify-between gap-3 px-4 active:opacity-80"
+              className="min-h-menu flex-row items-center justify-between gap-3 px-4 active:opacity-80"
             >
-              <Text className="flex-1 text-base text-ink dark:text-ink-night">
+              <Text className="flex-1 text-row text-ink dark:text-ink-night">
                 {t.dataTools.shareBackup}
               </Text>
               {exporting ? (
-                <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
+                <Text className="text-row text-ink-muted dark:text-ink-muted-night">…</Text>
               ) : (
                 <IcChevronRight
-                  className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
                   accessibilityElementsHidden
                 />
               )}
             </Pressable>
           </Section>
-          <Text className="px-1 text-xs text-ink-muted dark:text-ink-muted-night">
+          <Text className="px-1 text-detail text-ink-muted dark:text-ink-muted-night">
             {t.strings.export.plaintextWarning}
           </Text>
           {exportError !== null ? (
             <View
               accessibilityRole="alert"
-              className="rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+              className="rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
             >
-              <Text className="text-sm text-dangerText dark:text-dangerText-night">
+              <Text className="text-detail text-dangerText dark:text-dangerText-night">
                 {exportError}
               </Text>
             </View>
@@ -632,15 +638,15 @@ export const SettingsScreen = memo(function SettingsScreen({
                   accessibilityRole="button"
                   accessibilityLabel={t.dataTools.backupNow}
                   onPress={backupNow}
-                  className="my-2 min-h-touch items-center justify-center rounded-lg border border-line bg-brandSoft px-4 active:opacity-80 dark:border-line-night"
+                  className="my-2 min-h-toolbar flex-1 items-center justify-center rounded-control border border-line bg-brandSoft px-4 active:opacity-80 dark:border-line-night"
                 >
-                  <Text className="text-sm font-medium text-brand">{t.dataTools.backupNow}</Text>
+                  <Text className="text-button text-brand dark:text-brandNight">{t.dataTools.backupNow}</Text>
                 </Pressable>
               </View>
             )}
             {model.backups.length === 0 ? (
               <View className="px-4 py-3">
-                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+                <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
                   {t.dataTools.noBackups}
                 </Text>
               </View>
@@ -661,9 +667,9 @@ export const SettingsScreen = memo(function SettingsScreen({
                       showAllBackups ? t.dataTools.hideAllBackups : t.dataTools.showAllBackups(model.backups.length)
                     }
                     onPress={() => setShowAllBackups((v) => !v)}
-                    className="min-h-touch justify-center px-4 active:opacity-70"
+                    className="min-h-menu flex-row items-center justify-center px-4 active:opacity-70"
                   >
-                    <Text className="text-sm font-medium text-brand">
+                    <Text className="text-button text-brand dark:text-brandNight">
                       {showAllBackups
                         ? t.dataTools.hideAllBackups
                         : t.dataTools.showAllBackups(model.backups.length)}
@@ -679,8 +685,8 @@ export const SettingsScreen = memo(function SettingsScreen({
            *  affordance, so read-only vaults hide it) ── */}
           {model.readOnly ? null : (
             <Section title={t.strings.settings.reset.title}>
-              <View className="gap-2 px-4 py-3">
-                <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+              <View className="gap-3 px-4 py-4">
+                <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
                   {t.resetData.description}
                 </Text>
                 <Pressable
@@ -690,9 +696,9 @@ export const SettingsScreen = memo(function SettingsScreen({
                     setAlsoResetSettings(false);
                     setResetOpen(true);
                   }}
-                  className="min-h-touch self-start items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
+                  className="min-h-toolbar self-start items-center justify-center rounded-control border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
                 >
-                  <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+                  <Text className="text-button text-dangerText dark:text-dangerText-night">
                     {t.resetData.eraseButton}
                   </Text>
                 </Pressable>
@@ -702,12 +708,12 @@ export const SettingsScreen = memo(function SettingsScreen({
 
           {/* ── About ── */}
           <Section title={t.settingsContent.about}>
-            <View className="gap-1 px-4 py-3">
-              <Text className="text-base text-ink dark:text-ink-night">
+            <View className="gap-1 px-4 py-4">
+              <Text className="text-row text-ink dark:text-ink-night">
                 {t.settingsContent.entries(liveItems)} · {t.settingsContent.groups(liveGroups)} ·{" "}
                 {t.settingsContent.folders(model.categories.length)}
               </Text>
-              <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
                 {appName} {APP_VERSION}
               </Text>
             </View>
@@ -721,7 +727,7 @@ export const SettingsScreen = memo(function SettingsScreen({
            *  core/perf.ts; §0.5 holds — timestamps only, never values. */}
           {perfEnabled() ? (
             <Section title={t.perf.diagnostics}>
-              <View className="gap-2 px-4 py-3">
+              <View className="gap-3 px-4 py-4">
                 {(
                   [
                     { label: t.perf.appEntry, name: "app-entry" },
@@ -735,16 +741,16 @@ export const SettingsScreen = memo(function SettingsScreen({
                   const delta = perfDelta(row.name);
                   return (
                     <View key={row.name} className="flex-row items-center justify-between gap-3">
-                      <Text className="flex-1 text-base text-ink dark:text-ink-night">
+                      <Text className="flex-1 text-row text-ink dark:text-ink-night">
                         {row.label}
                       </Text>
-                      <Text className="text-base text-ink-muted dark:text-ink-muted-night">
+                      <Text className="text-row text-ink-muted dark:text-ink-muted-night">
                         {delta === null ? "—" : `${delta} ms`}
                       </Text>
                     </View>
                   );
                 })}
-                <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+                <Text className="text-tab text-ink-muted dark:text-ink-muted-night">
                   {t.perf.protocolHint}
                 </Text>
               </View>
@@ -768,7 +774,7 @@ export const SettingsScreen = memo(function SettingsScreen({
           }}
           onConfirm={runReset}
         >
-          <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
+          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
             {t.resetData.erasesTitle}
           </Text>
           <View className="gap-1">
@@ -781,7 +787,7 @@ export const SettingsScreen = memo(function SettingsScreen({
             ).map((bullet) => (
               <Text
                 key={bullet}
-                className="text-sm text-ink-muted dark:text-ink-muted-night"
+                className="text-detail text-ink-muted dark:text-ink-muted-night"
               >
                 {"• "}
                 {bullet}
@@ -789,7 +795,7 @@ export const SettingsScreen = memo(function SettingsScreen({
             ))}
           </View>
           <View className="gap-1">
-            <Text className="text-sm text-ink dark:text-ink-night">{t.resetData.keepLine}</Text>
+            <Text className="text-detail text-ink dark:text-ink-night">{t.resetData.keepLine}</Text>
             <View className="flex-row items-center justify-between gap-3">
               <Text className="flex-1 text-sm text-ink-muted dark:text-ink-muted-night">
                 {t.resetData.alsoResetSettings}
@@ -802,7 +808,7 @@ export const SettingsScreen = memo(function SettingsScreen({
               />
             </View>
           </View>
-          <Text className="text-xs text-dangerText dark:text-dangerText-night">
+          <Text className="text-detail text-dangerText dark:text-dangerText-night">
             {t.strings.settings.reset.confirm}
           </Text>
         </ConfirmDialog>
@@ -833,10 +839,10 @@ function BackupRowCard({
   return (
     <View className="min-h-menu flex-row items-center gap-3 border-b border-divider px-4 dark:border-divider-night">
       <View className="min-w-0 flex-1 gap-1 py-2">
-        <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
+        <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
           {backup.name}
         </Text>
-        <Text numberOfLines={1} className="text-xs text-ink-muted dark:text-ink-muted-night">
+        <Text numberOfLines={1} className="text-tab text-ink-muted dark:text-ink-muted-night">
           {takenOn} · {t.dataTools.bytes(backup.sizeBytes)}
         </Text>
       </View>
@@ -845,9 +851,9 @@ function BackupRowCard({
           accessibilityRole="button"
           accessibilityLabel={t.dataTools.restore}
           onPress={onRestore}
-          className="min-h-touch items-center justify-center rounded-lg border border-line px-3 active:opacity-80 dark:border-line-night"
+          className="min-h-touch items-center justify-center rounded-control border border-line px-4 active:opacity-80 dark:border-line-night"
         >
-          <Text className="text-sm font-medium text-brand">{t.dataTools.restore}</Text>
+          <Text className="text-button text-brand dark:text-brandNight">{t.dataTools.restore}</Text>
         </Pressable>
       )}
     </View>

@@ -39,7 +39,7 @@ export function ActionCardHeader({
   return (
     <View className="flex-row items-center gap-3 border-b border-divider px-4 py-3 dark:border-divider-night">
       <EntryTile kind={kind} isSecret={isSecret} isDocument={isDocument} icon={icon} iconName={iconName} />
-      <Text numberOfLines={1} className="flex-1 text-row font-semibold text-ink dark:text-ink-night">
+      <Text numberOfLines={1} className="flex-1 text-section text-ink dark:text-ink-night">
         {name}
       </Text>
     </View>

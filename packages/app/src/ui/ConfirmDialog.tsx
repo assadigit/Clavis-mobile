@@ -61,11 +61,11 @@ export function ConfirmDialog({
         <View className="flex-1 items-center justify-center px-6">
           <View
             accessibilityRole="alert"
-            className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
+            className="w-full max-w-sm gap-4 rounded-card border border-line bg-surface p-6 dark:border-line-night dark:bg-surface-night"
           >
             <Text
               accessibilityRole="header"
-              className="text-lg font-semibold text-ink dark:text-ink-night"
+              className="text-section text-ink dark:text-ink-night"
             >
               {title}
             </Text>
@@ -76,9 +76,9 @@ export function ConfirmDialog({
                 accessibilityLabel={cancelLabel}
                 onPress={onCancel}
                 disabled={disabled}
-                className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                className="min-h-toolbar flex-1 items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
               >
-                <Text className="text-base font-medium text-ink dark:text-ink-night">
+                <Text className="text-button text-ink dark:text-ink-night">
                   {cancelLabel}
                 </Text>
               </Pressable>
@@ -89,11 +89,11 @@ export function ConfirmDialog({
                 accessibilityLabel={confirmLabel}
                 onPress={onConfirm}
                 disabled={disabled}
-                className={`min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-4 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night ${
+                className={`min-h-toolbar flex-1 items-center justify-center rounded-control border border-dangerSoft bg-dangerSoft px-4 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night ${
                   disabled ? "opacity-70" : ""
                 }`}
               >
-                <Text className="text-base font-medium text-dangerText dark:text-dangerText-night">
+                <Text className="text-button text-dangerText dark:text-dangerText-night">
                   {confirmLabel}
                 </Text>
               </Pressable>

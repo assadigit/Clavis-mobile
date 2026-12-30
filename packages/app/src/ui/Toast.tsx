@@ -67,7 +67,7 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
     <View className="absolute bottom-4 left-4 right-4">
       <View
         accessibilityRole="alert"
-        className="flex-row items-center gap-3 rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+        className="flex-row items-center gap-3 rounded-card border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
       >
         {/* UX Round 15: the close ✕ — dismisses the toast on tap (the
          *  desktop's own ask: no deletion toast should outlive its welcome). */}
@@ -83,17 +83,17 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
           className="h-9 w-9 items-center justify-center rounded-lg active:opacity-80"
         >
           <IcX
-            className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+            className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
             accessibilityElementsHidden
           />
         </Pressable>
         {toast.check === true ? (
           <IcCheck
-            className="h-4 w-4 text-success dark:text-success-night"
+            className="h-glyph w-glyph text-success dark:text-success-night"
             accessibilityElementsHidden
           />
         ) : null}
-        <Text className="flex-1 text-sm text-ink dark:text-ink-night">{toast.text}</Text>
+        <Text className="flex-1 text-body text-ink dark:text-ink-night">{toast.text}</Text>
         {toast.actionLabel !== null && toast.onAction !== null ? (
           <Pressable
             accessibilityRole="button"
@@ -102,9 +102,9 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
               toast.onAction?.();
               onDismiss();
             }}
-            className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
+            className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
           >
-            <Text className="text-sm font-medium text-brand">{toast.actionLabel}</Text>
+            <Text className="text-button text-brand dark:text-brandNight">{toast.actionLabel}</Text>
           </Pressable>
         ) : null}
       </View>
