@@ -89,6 +89,12 @@ for (const theme of themes) {
       `(() => { const strip = (el) => { let p = el; while (p && !(p.style && p.style.position === 'fixed')) p = p.parentElement; p?.remove(); }; ` +
         `document.querySelectorAll('[data-testid="theme-toggle"]').forEach(strip); ` +
         `Array.from(document.querySelectorAll('span')).filter((s) => (s.textContent || '').includes('harness')).forEach(strip); ` +
+        /* Viewport-truth mode (the 2026-12-30 Phase-2 lesson): the browser
+         * root grows with the FlatList's full content (the page scrolls),
+         * which pushed the floating New button below the fold — the device
+         * never page-grows. Pin the app root to the viewport so every
+         * capture renders the phone's fold truth. */
+        `const root = document.querySelector('#root > div'); if (root) { root.style.height = '${H}px'; root.style.overflow = 'hidden'; } ` +
         `document.documentElement.style.fontSize = '${(REM * SCALE).toFixed(2)}px'; return 'ok'; })()`,
     );
     ab("wait", "400");
