@@ -1351,7 +1351,7 @@ export function GroupDetail({
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyAllMarkdown}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+        className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
         <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
         <Text className="text-base font-medium text-onBrand">{t.detail.copyAllMarkdown}</Text>
@@ -1573,7 +1573,7 @@ function DocumentGroupDetail({
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyDocument}
         onPress={copy}
-        className="min-h-12 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+        className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
         <IcCopy className="h-5 w-5 text-onBrand" accessibilityElementsHidden />
         <Text className="text-base font-medium text-onBrand">{t.detail.copyDocument}</Text>
