@@ -355,8 +355,8 @@ describe("§174.8 — the report's ask 3: the bottom bar stops shifting (synchro
 describe("§174.9 — the report's ask 4: the toolbar fills full-width rows, finger-sized", () => {
   it("the tool boxes are 48dp tall flex-1 (each row of five fills the lane; the glyph at the large size)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
-    expect(rich).toContain("min-h-12 flex-1 items-center justify-center rounded-lg border");
-    expect(rich).toContain('<Icon className="h-5 w-5 text-ink dark:text-ink-night" accessibilityElementsHidden />');
+    expect(rich).toContain("min-h-toolbar flex-1 items-center justify-center rounded-control border");
+    expect(rich).toContain('<Icon className="h-glyph w-glyph text-ink dark:text-ink-night" accessibilityElementsHidden />');
   });
 });
 

@@ -129,7 +129,7 @@ export function ImportSheet({
             draft.appliedSummary.skipped,
           )}
         />
-        <Text className="text-xs text-ink-muted dark:text-ink-muted-night">
+        <Text className="text-tab text-ink-muted dark:text-ink-muted-night">
           {t.dataTools.preImportNote}
         </Text>
       </View>
@@ -139,9 +139,9 @@ export function ImportSheet({
         accessibilityRole="button"
         accessibilityLabel={t.dataTools.done}
         onPress={close}
-        className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+        className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
-        <Text className="text-base font-medium text-onBrand">{t.dataTools.done}</Text>
+        <Text className="text-button text-onBrand">{t.dataTools.done}</Text>
       </Pressable>
     );
   } else {
@@ -164,12 +164,12 @@ export function ImportSheet({
           </>
         )}
         <View className="flex-row items-center gap-2">
-          <Text className="flex-1 text-xs text-ink-muted dark:text-ink-muted-night">
+          <Text className="flex-1 text-tab text-ink-muted dark:text-ink-muted-night">
             {t.dataTools.preImportNote}
           </Text>
         </View>
         {applyError !== null ? (
-          <Text accessibilityRole="alert" className="text-sm text-dangerText dark:text-dangerText-night">
+          <Text accessibilityRole="alert" className="text-detail text-dangerText dark:text-dangerText-night">
             {applyError}
           </Text>
         ) : null}
@@ -183,9 +183,9 @@ export function ImportSheet({
           accessibilityLabel={t.dataTools.merge}
           onPress={() => apply("merge")}
           disabled={applying}
-          className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
         >
-          <Text className="text-base font-medium text-brand">{t.dataTools.merge}</Text>
+          <Text className="text-button text-brand">{t.dataTools.merge}</Text>
         </Pressable>
         {preview.fragment === null ? (
           <Pressable
@@ -193,9 +193,9 @@ export function ImportSheet({
             accessibilityLabel={t.dataTools.replace}
             onPress={() => apply("replace")}
             disabled={applying}
-            className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-danger px-3 active:opacity-80 dark:border-line-night"
+            className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-danger px-3 active:opacity-80 dark:border-line-night"
           >
-            <Text className="text-base font-medium text-onBrand">{t.dataTools.replace}</Text>
+            <Text className="text-button text-onBrand">{t.dataTools.replace}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -213,12 +213,12 @@ export function ImportSheet({
           onPress={close}
         />
         <View className="flex-1 items-center justify-center px-6">
-          <View className="w-full max-w-md gap-4 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <View className="w-full max-w-md gap-4 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
             <View className="gap-1">
               <Text
                 accessibilityRole="header"
                 numberOfLines={1}
-                className="text-lg font-semibold text-ink dark:text-ink-night"
+                className="text-section text-ink dark:text-ink-night"
               >
                 {t.dataTools.importTitle}
               </Text>
@@ -230,7 +230,7 @@ export function ImportSheet({
             </View>
             {body}
             {applying ? (
-              <Text className="text-sm text-ink-muted dark:text-ink-muted-night">…</Text>
+              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>
             ) : (
               actions
             )}
@@ -244,7 +244,7 @@ export function ImportSheet({
 /* ── the pieces ─────────────────────────────────────────────────────────── */
 
 function SheetText({ text }: { text: string }) {
-  return <Text className="text-base text-ink dark:text-ink-night">{text}</Text>;
+  return <Text className="text-body text-ink dark:text-ink-night">{text}</Text>;
 }
 
 function CancelButton({ onPress, label }: { onPress: () => void; label: string }) {
@@ -253,9 +253,9 @@ function CancelButton({ onPress, label }: { onPress: () => void; label: string }
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-12 items-center justify-center rounded-lg px-4 active:opacity-80"
+      className="min-h-menu items-center justify-center rounded-control px-4 active:opacity-80"
     >
-      <Text className="text-base font-medium text-brand">{label}</Text>
+      <Text className="text-button text-brand">{label}</Text>
     </Pressable>
   );
 }

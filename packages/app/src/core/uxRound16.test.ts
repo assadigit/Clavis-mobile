@@ -788,7 +788,7 @@ describe("UX16 A10 — the toolbar's real glyphs + the designed rows (§174 re-a
     expect(rich).toContain('className="flex-row gap-1"');
     expect((rich.match(/className="flex-row gap-1"/g) ?? []).length).toBe(3);
     expect(rich).toContain(
-      "className={`min-h-12 flex-1 items-center justify-center rounded-lg border active:opacity-80",
+      "className={`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80",
     );
     /* the D28 floor is the box itself now (48 ≥ 44) — the hitSlop seat
      * retired with the compact 28dp box. */

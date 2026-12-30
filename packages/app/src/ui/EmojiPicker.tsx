@@ -124,9 +124,9 @@ export function EmojiPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.emojiPicker.title}
           onPress={onBack}
-          className="min-h-touch items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+          className="min-h-touch items-center justify-center self-start rounded-control px-3 active:opacity-80"
         >
-          <Text className="text-base font-medium text-brand">‹ {t.emojiPicker.title}</Text>
+          <Text className="text-button text-brand">‹ {t.emojiPicker.title}</Text>
         </Pressable>
         {/* UX Round 15 (§157, the owner's j.png ask): the level's trailing
          * close ✕ — the visible icon affordance for the same
@@ -138,10 +138,10 @@ export function EmojiPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.quick.close}
           onPress={onBack}
-          className="ml-auto h-touch w-touch items-center justify-center rounded-lg active:opacity-80"
+          className="ms-auto h-touch w-touch items-center justify-center rounded-control active:opacity-80"
         >
           <IcX
-            className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+            className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
             accessibilityElementsHidden
           />
         </Pressable>
@@ -152,23 +152,23 @@ export function EmojiPickerLevel({
         accessibilityRole="button"
         accessibilityLabel={t.emojiPicker.none}
         onPress={onClear}
-        className={`min-h-12 flex-row items-center gap-3 rounded-lg border px-4 active:opacity-80 ${
+        className={`min-h-menu flex-row items-center gap-3 rounded-control border px-4 active:opacity-80 ${
           selected === ""
             ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
             : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
         }`}
       >
-        <Text className="text-base text-ink-muted dark:text-ink-muted-night">·</Text>
+        <Text className="text-body text-ink-muted dark:text-ink-muted-night">·</Text>
         <Text
           className={
             selected === ""
-              ? "flex-1 text-base font-medium text-brand"
-              : "flex-1 text-base text-ink dark:text-ink-night"
+              ? "flex-1 text-button text-brand"
+              : "flex-1 text-body text-ink dark:text-ink-night"
           }
         >
           {t.emojiPicker.none}
         </Text>
-        {selected === "" ? <Text className="text-base font-medium text-brand">✓</Text> : null}
+        {selected === "" ? <Text className="text-button text-brand">✓</Text> : null}
       </Pressable>
 
       {/* the category tabs — Android's own categories, fixed-height pills
@@ -198,7 +198,7 @@ export function EmojiPickerLevel({
               }`}
             >
               <Text
-                className={active ? "text-sm font-medium text-brand" : "text-sm text-ink dark:text-ink-night"}
+                className={active ? "text-tab font-medium text-brand" : "text-tab text-ink dark:text-ink-night"}
               >
                 {c.name}
               </Text>
@@ -225,11 +225,11 @@ export function EmojiPickerLevel({
               accessibilityRole="button"
               accessibilityLabel={item.name}
               onPress={() => onPick(item.emoji)}
-              className={`h-11 flex-1 items-center justify-center rounded-lg active:opacity-80 ${
+              className={`h-11 flex-1 items-center justify-center rounded-control active:opacity-80 ${
                 active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
               }`}
             >
-              <Text className="text-xl">{item.emoji}</Text>
+              <Text className="text-2xl">{item.emoji}</Text>
             </Pressable>
           );
         }}

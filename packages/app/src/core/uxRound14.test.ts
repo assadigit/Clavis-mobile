@@ -200,7 +200,7 @@ describe("UX14 A4 — the editor's note pill (the source scans)", () => {
     expect(noteBlock).toContain("<IcStickyNote");
     expect(noteBlock).toContain("{t.editorFields.note}\n                  </Text>");
     // the pill's full box stays the pressable (the whole pill toggles).
-    expect(noteBlock).toContain("min-h-touch flex-row items-center gap-1.5 self-start rounded-lg border px-3");
+    expect(noteBlock).toContain("min-h-touch flex-row items-center gap-1.5 self-start rounded-control border px-3");
     // the two-way state + the content-seeded open + the filled state unchanged.
     expect(noteBlock).toContain("onPress={() => setNoteOpen((v) => !v)}");
     expect(noteBlock).toContain('accessibilityState={{ expanded: noteOpen }}');
@@ -241,11 +241,11 @@ describe("UX14 A10 — the editor's custom-fields wrapper (the source scans)", (
   it("the whole section (label + empty line + rows + Add button) wraps in the bordered card family", () => {
     const sheet = src("../ui/EditorSheet.tsx");
     const block = sheet.slice(sheet.indexOf("UX Round 14 A10"), sheet.indexOf("UX Round 14 A10") + 6000);
-    expect(block).toContain("rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night");
+    expect(block).toContain("rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night");
     // the empty line lives INSIDE (customFieldsNone within the wrapper).
-    expect(block.indexOf("customFieldsNone")).toBeGreaterThan(block.indexOf("rounded-xl border border-line"));
+    expect(block.indexOf("customFieldsNone")).toBeGreaterThan(block.indexOf("rounded-card border border-line"));
     // the Add button lives INSIDE too (the wrapper closes after it).
-    expect(block.indexOf("t.editorFields.addField")).toBeGreaterThan(block.indexOf("rounded-xl border border-line"));
+    expect(block.indexOf("t.editorFields.addField")).toBeGreaterThan(block.indexOf("rounded-card border border-line"));
   });
 });
 

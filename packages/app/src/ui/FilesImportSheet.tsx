@@ -336,9 +336,9 @@ export function FilesImportSheet({
         accessibilityRole="button"
         accessibilityLabel={t.importFiles.importMarkdown}
         onPress={pick}
-        className="min-h-12 items-center justify-center self-stretch rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+        className="min-h-cta items-center justify-center self-stretch rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
       >
-        <Text className="text-base font-medium text-onBrand">{t.importFiles.importMarkdown}</Text>
+        <Text className="text-button text-onBrand">{t.importFiles.importMarkdown}</Text>
       </Pressable>
     );
   } else if (draft.parsedCount === 0) {
@@ -352,9 +352,9 @@ export function FilesImportSheet({
           accessibilityRole="button"
           accessibilityLabel={t.importFiles.importMarkdown}
           onPress={pick}
-          className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+          className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
         >
-          <Text className="text-base font-medium text-onBrand">{t.importFiles.importMarkdown}</Text>
+          <Text className="text-button text-onBrand">{t.importFiles.importMarkdown}</Text>
         </Pressable>
       </View>
     );
@@ -368,7 +368,7 @@ export function FilesImportSheet({
             <View className="flex-row items-center justify-between gap-3">
               <Text
                 accessibilityLabel={t.importFiles.conflictsAria}
-                className="flex-1 text-sm text-ink dark:text-ink-night"
+                className="flex-1 text-body text-ink dark:text-ink-night"
               >
                 {t.importFiles.forEveryConflict}
               </Text>
@@ -377,16 +377,16 @@ export function FilesImportSheet({
             {[...conflictGroups.entries()].map(([fileIndex, conflicts]) => (
               <View
                 key={fileIndex}
-                className="gap-2 rounded-lg border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+                className="gap-2 rounded-control border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
               >
                 <View className="flex-row items-center gap-2">
                   <IcFileText
-                    className="h-4 w-4 text-ink-muted dark:text-ink-muted-night"
+                    className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
                     accessibilityElementsHidden
                   />
                   <Text
                     numberOfLines={1}
-                    className="flex-1 text-sm font-medium text-ink dark:text-ink-night"
+                    className="flex-1 text-detail font-medium text-ink dark:text-ink-night"
                   >
                     {draft.files[fileIndex]?.name ?? t.importFiles.fileLabel(fileIndex + 1)}
                   </Text>
@@ -402,13 +402,13 @@ export function FilesImportSheet({
                         <View className="min-w-0 flex-1 gap-0.5">
                           <Text
                             numberOfLines={1}
-                            className="text-sm font-medium text-ink dark:text-ink-night"
+                            className="text-detail font-medium text-ink dark:text-ink-night"
                           >
                             {`“${c.name}”`}
                           </Text>
                           <Text
                             numberOfLines={1}
-                            className="text-xs text-ink-muted dark:text-ink-muted-night"
+                            className="text-tab text-ink-muted dark:text-ink-muted-night"
                           >
                             {`${c.reason === "key" ? t.importFiles.reasonKey : t.importFiles.reasonName} “${c.existingName}”`}
                           </Text>
@@ -434,9 +434,9 @@ export function FilesImportSheet({
           accessibilityRole="button"
           accessibilityLabel={t.importFiles.importNFiles(draft.parsedCount)}
           onPress={apply}
-          className="min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+          className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
         >
-          <Text className="text-base font-medium text-onBrand">
+          <Text className="text-button text-onBrand">
             {t.importFiles.importNFiles(draft.parsedCount)}
           </Text>
         </Pressable>
@@ -455,11 +455,11 @@ export function FilesImportSheet({
           onPress={close}
         />
         <View className="flex-1 items-center justify-center px-6">
-          <View className="max-h-full w-full max-w-md gap-4 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <View className="max-h-full w-full max-w-md gap-4 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
             <Text
               accessibilityRole="header"
               numberOfLines={1}
-              className="text-lg font-semibold text-ink dark:text-ink-night"
+              className="text-section text-ink dark:text-ink-night"
             >
               {draft.conflicts.length > 0 ? t.importFiles.conflictsTitle : t.importFiles.importMarkdown}
             </Text>
@@ -473,7 +473,7 @@ export function FilesImportSheet({
               <View className="gap-3">{body}</View>
             </ScrollView>
             {picking || applying ? (
-              <Text className="text-sm text-ink-muted dark:text-ink-muted-night">…</Text>
+              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>
             ) : (
               actions
             )}
@@ -488,7 +488,7 @@ export function FilesImportSheet({
 /* ── the pieces ─────────────────────────────────────────────────────────── */
 
 function SheetText({ text }: { text: string }) {
-  return <Text className="text-base text-ink dark:text-ink-night">{text}</Text>;
+  return <Text className="text-body text-ink dark:text-ink-night">{text}</Text>;
 }
 
 function CancelButton({ onPress, label }: { onPress: () => void; label: string }) {
@@ -497,9 +497,9 @@ function CancelButton({ onPress, label }: { onPress: () => void; label: string }
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-12 items-center justify-center rounded-lg px-4 active:opacity-80"
+      className="min-h-menu items-center justify-center rounded-control px-4 active:opacity-80"
     >
-      <Text className="text-base font-medium text-brand">{label}</Text>
+      <Text className="text-button text-brand">{label}</Text>
     </Pressable>
   );
 }
@@ -541,8 +541,8 @@ function ChoicePair({
             <Text
               className={
                 active
-                  ? "text-sm font-medium text-brand dark:text-brandNight"
-                  : "text-sm text-ink dark:text-ink-night"
+                  ? "text-detail font-medium text-brand dark:text-brandNight"
+                  : "text-detail text-ink dark:text-ink-night"
               }
             >
               {opt.label}

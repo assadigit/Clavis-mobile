@@ -94,9 +94,9 @@ export function IconPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.iconPicker.title}
           onPress={onBack}
-          className="min-h-touch items-center justify-center self-start rounded-lg px-3 active:opacity-80"
+          className="min-h-touch items-center justify-center self-start rounded-control px-3 active:opacity-80"
         >
-          <Text className="text-base font-medium text-brand">‹ {t.iconPicker.title}</Text>
+          <Text className="text-button text-brand">‹ {t.iconPicker.title}</Text>
         </Pressable>
         {/* UX Round 15 (§157, the owner's j.png ask): the level's trailing
          * close ✕ — the visible icon affordance for the same
@@ -108,7 +108,7 @@ export function IconPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.quick.close}
           onPress={onBack}
-          className="ml-auto h-touch w-touch items-center justify-center rounded-lg active:opacity-80"
+          className="ms-auto h-touch w-touch items-center justify-center rounded-control active:opacity-80"
         >
           <IcX
             className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
@@ -128,7 +128,7 @@ export function IconPickerLevel({
           onPress={onSwitchToEmoji}
           className="min-h-touch flex-1 items-center justify-center rounded-full border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
         >
-          <Text className="text-sm text-ink dark:text-ink-night">
+          <Text className="text-detail text-ink dark:text-ink-night">
             {t.editorFields.iconTriggerEmoji}
           </Text>
         </Pressable>
@@ -138,7 +138,7 @@ export function IconPickerLevel({
           accessibilityState={{ selected: true }}
           className="min-h-touch flex-1 items-center justify-center rounded-full border border-brand bg-brandSoft px-3 dark:border-brand dark:bg-brandSoft-night"
         >
-          <Text className="text-sm font-medium text-brand dark:text-brandNight">
+          <Text className="text-detail font-medium text-brand dark:text-brandNight">
             {t.iconPicker.pickTitle}
           </Text>
         </Pressable>
@@ -149,23 +149,23 @@ export function IconPickerLevel({
         accessibilityRole="button"
         accessibilityLabel={t.iconPicker.clear}
         onPress={onClear}
-        className={`min-h-12 flex-row items-center gap-3 rounded-lg border px-4 active:opacity-80 ${
+        className={`min-h-menu flex-row items-center gap-3 rounded-control border px-4 active:opacity-80 ${
           selected === ""
             ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
             : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
         }`}
       >
-        <Text className="text-base text-ink-muted dark:text-ink-muted-night">·</Text>
+        <Text className="text-body text-ink-muted dark:text-ink-muted-night">·</Text>
         <Text
           className={
             selected === ""
-              ? "flex-1 text-base font-medium text-brand"
-              : "flex-1 text-base text-ink dark:text-ink-night"
+              ? "flex-1 text-button text-brand"
+              : "flex-1 text-body text-ink dark:text-ink-night"
           }
         >
           {t.iconPicker.clear}
         </Text>
-        {selected === "" ? <Text className="text-base font-medium text-brand">✓</Text> : null}
+        {selected === "" ? <Text className="text-button text-brand">✓</Text> : null}
       </Pressable>
 
       {/* the search box — spans the whole pack, the desktop's own rule */}
@@ -177,7 +177,7 @@ export function IconPickerLevel({
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
-        className="min-h-touch rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+        className="min-h-toolbar rounded-control border border-line bg-surface px-3 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
       />
 
       {/* the category tabs — dictionary labels, fixed-height pills (§86's
@@ -209,7 +209,7 @@ export function IconPickerLevel({
               }`}
             >
               <Text
-                className={active ? "text-sm font-medium text-brand" : "text-sm text-ink dark:text-ink-night"}
+                className={active ? "text-tab font-medium text-brand" : "text-tab text-ink dark:text-ink-night"}
               >
                 {t.iconPicker[c.labelKey]}
               </Text>
@@ -246,7 +246,7 @@ export function IconPickerLevel({
                 accessibilityRole="button"
                 accessibilityLabel={BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug}
                 onPress={() => onPick(item)}
-                className={`h-11 flex-1 items-center justify-center rounded-lg active:opacity-80 ${
+                className={`h-11 flex-1 items-center justify-center rounded-control active:opacity-80 ${
                   active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
                 }`}
               >
@@ -263,7 +263,7 @@ export function IconPickerLevel({
               accessibilityRole="button"
               accessibilityLabel={item}
               onPress={() => onPick(item)}
-              className={`h-11 flex-1 items-center justify-center rounded-lg active:opacity-80 ${
+              className={`h-11 flex-1 items-center justify-center rounded-control active:opacity-80 ${
                 active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
               }`}
             >

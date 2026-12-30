@@ -21,7 +21,7 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { CategoryPicker } from "./EditorSheet";
 import { EmojiPickerLevel } from "./EmojiPicker";
-import { IcKey, IcLink2, IcPlus, IcTrash2, IcX } from "./icons";
+import { IcChevronRight, IcKey, IcLink2, IcPlus, IcTrash2, IcX } from "./icons";
 import { IconPickerLevel } from "./IconPickerLevel";
 import { EntryTile } from "./TypeGlyph";
 import { TokenSwitch } from "./TokenSwitch";
@@ -31,7 +31,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { useStrings } from "../strings";
 
 const INPUT_CLASS =
-  "min-h-touch rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
+  "min-h-toolbar rounded-control border border-line bg-surface px-3 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
 
 /** The field names — the desktop's own constants, so a login made on
  *  either app reads the same on the other. */
@@ -164,10 +164,11 @@ export function LoginSheet({
         className="flex-1"
         onLayout={top.onLayout}
         contentContainerStyle={[{ gap: 16, padding: 16 }, top.contentContainerStyle]}
+        keyboardShouldPersistTaps="handled"
       >
         {/* ── item details ── */}
         <View className="gap-2">
-          <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.name}</Text>
+          <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.name}</Text>
           <View className="flex-row items-center gap-2">
             <TextInput
               value={name}
@@ -183,7 +184,7 @@ export function LoginSheet({
               accessibilityRole="button"
               accessibilityLabel={t.loginEditor.iconPick}
               onPress={() => setIconPickerOpen(iconName === "" && icon === "" ? "icon" : icon !== "" ? "emoji" : "icon")}
-              className="min-h-touch min-w-touch items-center justify-center rounded-lg border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className="min-h-touch min-w-touch items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
             >
               <EntryTile kind="item" isSecret icon={icon} iconName={iconName} large />
             </Pressable>
@@ -195,22 +196,22 @@ export function LoginSheet({
           onPress={() => setFolderOpen(true)}
           className={`${INPUT_CLASS} flex-row items-center justify-between`}
         >
-          <Text className="text-base text-ink dark:text-ink-night">
+          <Text className="text-body text-ink dark:text-ink-night">
             {categoryId === null
               ? t.loginEditor.noFolder
               : (categories.find((c) => c.id === categoryId)?.name ?? t.loginEditor.noFolder)}
           </Text>
-          <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+          <IcChevronRight className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
         </Pressable>
 
         {/* ── the credentials box ── */}
-        <View className="gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+        <View className="gap-2 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
           <View className="flex-row items-center gap-2">
             <IcKey className="h-4 w-4 text-brand dark:text-brandNight" accessibilityElementsHidden />
-            <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.credentials}</Text>
+            <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.credentials}</Text>
           </View>
           <View className="gap-1">
-            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">{t.loginEditor.username}</Text>
+            <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.loginEditor.username}</Text>
             <TextInput
               value={username}
               onChangeText={setUsername}
@@ -222,7 +223,7 @@ export function LoginSheet({
             />
           </View>
           <View className="gap-1">
-            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">{t.loginEditor.password}</Text>
+            <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.loginEditor.password}</Text>
             <TextInput
               value={password}
               onChangeText={setPassword}
@@ -235,7 +236,7 @@ export function LoginSheet({
             />
           </View>
           <View className="gap-1">
-            <Text className="text-sm text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKey}</Text>
+            <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKey}</Text>
             <TextInput
               value={authKey}
               onChangeText={setAuthKey}
@@ -245,13 +246,13 @@ export function LoginSheet({
               placeholder={t.loginEditor.authKeyPlaceholder}
               className={INPUT_CLASS}
             />
-            <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKeyNote}</Text>
+            <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKeyNote}</Text>
           </View>
         </View>
 
         {/* ── website rows ── */}
         <View className="gap-2">
-          <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.website}</Text>
+          <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.website}</Text>
           {sites.map((s, i) => (
             <View key={i} className="flex-row items-center gap-2">
               <TextInput
@@ -269,7 +270,7 @@ export function LoginSheet({
                   accessibilityRole="button"
                   accessibilityLabel={t.loginEditor.removeWebsite}
                   onPress={() => setSites((rows) => rows.filter((_, j) => j !== i))}
-                  className="min-h-touch min-w-touch items-center justify-center rounded-lg active:opacity-80"
+                  className="min-h-touch min-w-touch items-center justify-center rounded-control active:opacity-80"
                 >
                   <IcTrash2 className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
                 </Pressable>
@@ -280,20 +281,20 @@ export function LoginSheet({
             accessibilityRole="button"
             accessibilityLabel={t.loginEditor.addWebsite}
             onPress={() => setSites((rows) => [...rows, { url: "" }])}
-            className="min-h-touch flex-row items-center justify-center gap-2 self-start rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            className="min-h-touch flex-row items-center justify-center gap-2 self-start rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <IcPlus className="h-4 w-4 text-brand dark:text-brandNight" accessibilityElementsHidden />
-            <Text className="text-base font-medium text-brand dark:text-brandNight">{t.loginEditor.addWebsite}</Text>
+            <Text className="text-button text-brand dark:text-brandNight">{t.loginEditor.addWebsite}</Text>
           </Pressable>
         </View>
 
         {/* ── additional options ── */}
         <View className="gap-2">
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-medium text-ink dark:text-ink-night">{t.loginEditor.options}</Text>
+            <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.options}</Text>
           </View>
           <View className="flex-row items-center justify-between gap-3">
-            <Text className="flex-1 text-base text-ink dark:text-ink-night">{t.loginEditor.noteToggle}</Text>
+            <Text className="flex-1 text-body text-ink dark:text-ink-night">{t.loginEditor.noteToggle}</Text>
             <TokenSwitch
               value={note !== ""}
               onValueChange={(on) => setNote(on ? " " : "")}
@@ -323,17 +324,17 @@ export function LoginSheet({
   return (
     <Modal animationType="slide" visible onRequestClose={onClose}>
       <View className={dark ? "dark flex-1 bg-canvas dark:bg-canvas-night" : "flex-1 bg-canvas"}>
-        <View className="flex-row items-center justify-between px-4 pb-3 pt-4">
+        <View className="flex-row items-center justify-between gap-2 border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.strings.editor.cancel}
             onPress={onClose}
             disabled={saving}
-            className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
+            className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
           >
-            <Text className="text-base text-brand dark:text-brandNight">{t.strings.editor.cancel}</Text>
+            <Text className="text-button text-brand dark:text-brandNight">{t.strings.editor.cancel}</Text>
           </Pressable>
-          <Text accessibilityRole="header" className="text-lg font-semibold text-ink dark:text-ink-night">
+          <Text accessibilityRole="header" className="text-section text-ink dark:text-ink-night">
             {t.loginEditor.title}
           </Text>
           <Pressable
@@ -341,11 +342,11 @@ export function LoginSheet({
             accessibilityLabel={t.loginEditor.save}
             disabled={!valid || saving}
             onPress={() => void save()}
-            className={`min-h-touch items-center justify-center rounded-lg px-4 active:opacity-80 ${
-              valid && !saving ? "bg-brand" : "bg-brand/50"
+            className={`min-h-cta items-center justify-center rounded-control border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
+              valid && !saving ? "" : "opacity-70"
             }`}
           >
-            <Text className="text-base font-medium text-onBrand">
+            <Text className="text-button text-onSuccess dark:text-onSuccess-night">
               {saving ? "…" : t.loginEditor.save}
             </Text>
           </Pressable>
@@ -355,10 +356,10 @@ export function LoginSheet({
           accessibilityRole="button"
           accessibilityLabel={t.strings.editor.cancel}
           onPress={onClose}
-          className="min-h-12 items-center justify-center border-t border-divider active:opacity-80 dark:border-divider-night"
+          className="min-h-touch items-center justify-center border-t border-divider active:opacity-80 dark:border-divider-night"
         >
           <IcX className="h-5 w-5 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
-          <Text className="ml-2 text-base text-ink dark:text-ink-night">{t.strings.editor.cancel}</Text>
+          <Text className="ms-2 text-body text-ink dark:text-ink-night">{t.strings.editor.cancel}</Text>
         </Pressable>
       </View>
     </Modal>

@@ -1,14 +1,79 @@
-# Redesign audit — Phase 5 (editors and sheets) — **PARTIAL**
+# Redesign audit — Phase 5 (editors and sheets) — re-audited 2026-12-30
 
-Read-only audit of main on 2026-12-29. **This file is incomplete.** The agent delivered its report in two messages; only the second one
-(STRINGS from `emojiPicker`, RISKS, PROPOSED EDIT LIST) reached the session. **Missing: sections 0–3 — the file inventory (sheet
-container / title / field rows / Save / menu rows / toolbar / picker cells with line numbers and class strings), the keyboard section
-(how "Save stays reachable with the keyboard open" works today, file:line) and the PINS list (which tests pin which strings).**
-Re-audit those three parts before Phase 5 (grep `EditorSheet|DocumentEditorSheet|LoginSheet|ImportSheet|FilesImportSheet|EmojiPicker|
-IconPickerLevel|RichDocEditor|useTopAlignedScroll|TokenSwitch|CompactCopyButton` in `packages/app/src/core/*.test.ts`; expect
-`topAlign`, `editorGuard`, `loginSheet`, `m3Accessibility`, `m2SpacingComponents`, `m1SemanticTokens`, `uxRound14/15/16`,
-`ux174`, `ux178Queue`, `elevenAsksM2/M4`, `brandIcons`, `iconPack`). Line numbers were read while Phase 1 was landing; every
-`min-h-11`/`min-w-11` is now `min-h-touch`/`min-w-touch` (swept in `dfcdb5f`). Re-check everything against the live code.
+Read-only audit of main on 2026-12-29, delivered PARTIAL (STRINGS/RISKS/EDIT LIST only). **The three missing sections were
+re-audited live on 2026-12-30** (the tree at Phase 4's close, `8604b32`) and are §0–3 below — every line number and class was
+re-verified against the live code before Phase 5's edits. The 2026-12-29 sections (STRINGS, RISKS, the PROPOSED EDIT LIST) follow
+unchanged; where they say `min-h-11` the live code already reads `min-h-touch` (the `dfcdb5f` sweep), and the Phase-1-remainder
+commit already raised the picker pills/close/tab strips to 48 — the EDIT LIST's picker lines are superseded by that commit
+(its Session-1 note records the seats); only the remaining picker seats below still apply.
+
+## 0–1. INVENTORY (live 2026-12-30, file:line — verbatim class)
+
+**Sheet containers.** Every editor sheet is an RN `<Modal animationType="slide">` whose root is `<View className="flex-1">` inside
+`className={dark ? "dark flex-1" : "flex-1"}`; the sheet has NO rounded top of its own — the Modal IS the full screen
+(EditorSheet.tsx:628-631, DocumentEditorSheet.tsx:183-186, LoginSheet.tsx:323-326). The SPEC's "24 top radius" applies to the
+BOTTOM sheets only (ActionCard done in Phase 4; NewSheet's card + VaultSwitcher's card are centered modals, Phase 6 decides).
+
+**Headers + Save (the structural keyboard guarantee, §2).** All three editors share the shape: a header row `flex-row items-center
+gap-2 border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night` (EditorSheet:640 — pinned), its children Cancel →
+avatar Pressable → title (`text-lg font-semibold`, EditorSheet:694 / DocumentEditorSheet:204 / LoginSheet:336) → **the Save
+Pressable** (EditorSheet:707-723, DocumentEditorSheet:212-229, LoginSheet:341-349), then the flex-1 ScrollView
+(EditorSheet:815-833 with `{ gap: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 64 }` — the 64 is pinned,
+editorGuard.test.ts:364; DocumentEditorSheet:270+ with `{ gap: 12, … }`; LoginSheet:160-168).
+
+**Inputs.** `INPUT_CLASS` is defined once per file: EditorSheet:142-143 `min-h-touch rounded-lg border border-line bg-surface px-3
+text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night` (48 today — SPEC wants ≥52); LoginSheet:33-34
+the same string; DocumentEditorSheet's title input ~L290 rides the same shape inline; the rich editor's title input
+RichDocEditor:~430 similar. The pickers' search: IconPickerLevel:180 `min-h-touch rounded-lg border border-line bg-surface px-3
+text-base …`.
+
+**Field rows / labels.** FieldLabel (EditorSheet:116-125) `text-sm font-medium text-ink dark:text-ink-night` + hint `text-xs`;
+LoginSheet's labels the same pair at 170/210/254/293 + `text-sm` muted at 213/225/238; the radio/disclosure rows
+(EditorSheet:969/1088/1304, DocumentEditorSheet:248) all `min-h-touch … rounded-lg border px-2|3`; the mode cards EditorSheet:863
+`min-h-14 flex-1 flex-row items-start gap-2 rounded-lg border p-3`.
+
+**Menu rows.** The pickers' none/clear rows `min-h-12 flex-row items-center gap-3 rounded-lg border px-4` (EmojiPicker:152,
+IconPickerLevel:144); EditorSheet's PickerRow `min-h-12 … px-4` (:1553); ImportSheet's CancelButton :256 `min-h-12 items-center
+justify-center rounded-lg px-4`; FilesImportSheet's :500 the same.
+
+**Toolbar + cells (already partly floored).** RichDocEditor's ToolButtons are `min-h-12 flex-1 … rounded-lg border
+active:opacity-80` (:420, pinned 3×) with the 20dp glyph (:426, pinned); the block rows `min-h-7` + hitSlop 10/10 (raised to the 48
+floor in the Phase-1 remainder; the census script filters `min-h-7`). Picker cells stay `h-11 flex-1` (the 8-across density,
+owner-nod 5's recorded recommendation — KEEP 8; the width at 360 ≈41-45 is the recorded exception).
+
+## 2. KEYBOARD — how "Save stays reachable with the keyboard open" works today
+
+The guarantee is STRUCTURAL: in all three editors the header (Cancel → title → **Save**) is a non-scrolling flex row ABOVE the
+`flex-1` ScrollView — the Modal resizes under Android's default adjustResize and the whole header stays on screen with the
+keyboard open (EditorSheet.tsx:640-723 + :815; DocumentEditorSheet.tsx:186-229 + :270; LoginSheet.tsx:326-349 + :160-168).
+The §89 top-pin (`useTopAlignedScroll`, topAlign.test.ts:123-155 pins the wiring on every vertical scroller) measures the
+ScrollView's own frame, so a taller header simply shrinks the frame and `minHeight` follows — nothing hard-codes header height.
+The M4 "kbeditor" capture trick types into `newitem`'s name input through the real focus path (harness notes, main.tsx:58-62).
+**Owner-nod 6's recorded recommendation stands: Save STAYS in the header** (raised to the 56 `min-h-cta` success CTA); the
+SPEC-literal footer move waits for a real-device keyboard check — recorded in PROGRESS.
+
+## 3. PINS (re-grepped live 2026-12-30; every pin a source-scan substring)
+
+- **The Save fill family (must stay contiguous):** m2SpacingComponents:266 (EditorSheet's full tail `bg-successFill px-4
+  active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night`),
+  :271 (DocumentEditorSheet `bg-successFill px-4 active:bg-successFillStrong`), :269 (`border border-line bg-brand px-4` — the
+  add-folder CTA); m3Accessibility:123 (`canSave ? "" : "opacity-70"`, both editors) + the dim family :129-131.
+- **EditorSheet structure:** editorGuard.test.ts (the dirty-guard wiring + :364 `paddingBottom: 64`); uxRound14:244 (the A10
+  fields card `rounded-xl border border-line bg-surface p-4 …` — stays until this phase re-aims it); uxRound14:194-204 (the note
+  pill + the fields block, indentation-sensitive); sessionPerf (the `display: "none"` + memo shapes); carrierLayout (the
+  `dark ? "A" : "B"` flex-1 rule); topAlign:123-155 (the ScrollView wiring).
+- **DocumentEditorSheet:** uxRound16:693-694/807-808 (indentation-sensitive blocks), m2SpacingComponents:271, editorGuard.
+- **LoginSheet:** loginSheet.test.ts:20-21 (the NewSheet row literal + tile), :29-35 (TabShell's `onOpenEditor={openEditor}` ×3),
+  the `loginSheet` string values pinned verbatim (strings.ts:67-72).
+- **RichDocEditor:** m3Accessibility:169-173 + uxRound16:780-795 + ux174:349-359 (the ToolButton `min-h-12 … rounded-lg border
+  active:opacity-80` + the 20dp glyph + `className="flex-row gap-1"` ×3); m3Accessibility:197-203 (the block rows' `min-h-7` +
+  the 10/10 hitSlop — re-aimed to 48 in Phase 1); the census script `scripts/m3-touch-targets.mjs:63` filters `min-h-7`.
+- **The pickers:** ux178Queue:176-179 (`const COLUMNS = 8` ×2 — the owner-nod 5 recorded recommendation keeps them); iconPack +
+  brandIcons (the pack's shape + the label keys, :209-210/220-222/265-266); elevenAsksM2/M4/M4b (the env-paste + shapeDigits
+  seats); settingsData:529-539 (no pseudo-glyph children); m3Accessibility:69-73 (the role whitelist).
+- **Untouched-by-this-phase:** TokenSwitch, KeyGlyph, useTopAlignedScroll, CompactCopyButton (all done in earlier phases).
+
+
 
 ## 4. STRINGS (partial; en `packages/app/src/strings.ts` / fa `strings-fa.ts`)
 

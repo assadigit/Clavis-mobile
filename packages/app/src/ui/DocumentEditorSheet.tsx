@@ -194,14 +194,14 @@ export function DocumentEditorSheet({
               accessibilityRole="button"
               accessibilityLabel={t.strings.editor.cancel}
               onPress={requestClose}
-              className="min-h-touch items-center justify-center rounded-lg px-3 active:opacity-80"
+              className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
             >
               <Text className="text-base font-medium text-brand">{t.strings.editor.cancel}</Text>
             </Pressable>
             <Text
               accessibilityRole="header"
               numberOfLines={1}
-              className="flex-1 text-center text-lg font-semibold text-ink dark:text-ink-night"
+              className="flex-1 text-center text-section text-ink dark:text-ink-night"
             >
               {t.docEditor.title}
             </Text>
@@ -216,7 +216,7 @@ export function DocumentEditorSheet({
                * M3 (the D4 §189 floor, ported): 0.5→0.7 — the composited
                * label measured 2.07:1 at 0.5; 0.7 holds 2.86:1/3.66:1
                * (scripts/m3-disabled-dim.mjs). */
-              className={`min-h-touch items-center justify-center rounded-lg border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
+              className={`min-h-cta items-center justify-center rounded-control border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
                 canSave ? "" : "opacity-70"
               }`}
             >
@@ -245,14 +245,14 @@ export function DocumentEditorSheet({
                     accessibilityLabel={opt.label}
                     onPress={() => switchMode(opt.mode)}
                     disabled={saving}
-                    className={`min-h-touch flex-1 items-center justify-center rounded-lg border px-3 active:opacity-80 ${
+                    className={`min-h-touch flex-1 items-center justify-center rounded-control border px-3 active:opacity-80 ${
                       mode === opt.mode
                         ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                         : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
                     }`}
                   >
                     <Text
-                      className={`text-sm font-medium ${
+                      className={`text-detail font-medium ${
                         mode === opt.mode
                           ? "text-brand dark:text-brandNight"
                           : "text-ink dark:text-ink-night"
@@ -278,12 +278,12 @@ export function DocumentEditorSheet({
                   {error !== null ? (
                     <View
                       accessibilityRole="alert"
-                      className="rounded-lg border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+                      className="rounded-card border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
                     >
-                      <Text className="text-sm text-dangerText dark:text-dangerText-night">{error}</Text>
+                      <Text className="text-detail text-dangerText dark:text-dangerText-night">{error}</Text>
                     </View>
                   ) : null}
-                  <View className="rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night">
+                  <View className="rounded-card border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night">
                     <TextInput
                       accessibilityLabel={t.docEditor.title}
                       value={draft}
@@ -298,7 +298,7 @@ export function DocumentEditorSheet({
                       className="min-h-80 items-start py-2 text-left text-base text-ink dark:text-ink-night"
                     />
                   </View>
-                  <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{stats}</Text>
+                  <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{stats}</Text>
                 </ScrollView>
               ) : (
                 /* Rich mode: the composer (blocks → keeplist HTML) + the
@@ -315,9 +315,9 @@ export function DocumentEditorSheet({
                   {error !== null ? (
                     <View
                       accessibilityRole="alert"
-                      className="rounded-lg border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+                      className="rounded-card border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
                     >
-                      <Text className="text-sm text-dangerText dark:text-dangerText-night">{error}</Text>
+                      <Text className="text-detail text-dangerText dark:text-dangerText-night">{error}</Text>
                     </View>
                   ) : null}
                   <RichDocEditor
@@ -326,7 +326,7 @@ export function DocumentEditorSheet({
                     ariaLabel={t.docEditor.title}
                     placeholder={t.richDoc.richPlaceholder}
                   />
-                  <Text className="text-xs text-ink-muted dark:text-ink-muted-night">{stats}</Text>
+                  <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{stats}</Text>
                 </ScrollView>
               )}
             </>

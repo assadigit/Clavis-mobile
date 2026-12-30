@@ -417,13 +417,13 @@ function ToolButton({
       accessibilityLabel={label}
       accessibilityState={pressedState === undefined ? undefined : { selected: pressedState }}
       onPress={onPress}
-      className={`min-h-12 flex-1 items-center justify-center rounded-lg border active:opacity-80 ${
+      className={`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80 ${
         pressedState
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
       }`}
     >
-      <Icon className="h-5 w-5 text-ink dark:text-ink-night" accessibilityElementsHidden />
+      <Icon className="h-glyph w-glyph text-ink dark:text-ink-night" accessibilityElementsHidden />
     </Pressable>
   );
 }
@@ -747,7 +747,7 @@ export function RichDocEditor({
        * TextInput; the caret's line edits plain, the rest renders true). */}
       <View
         accessibilityLabel={ariaLabel}
-        className="min-h-80 rounded-xl border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+        className="min-h-80 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
       >
         {blocks.map((b, i) => {
           const focused = caret?.block === i;
