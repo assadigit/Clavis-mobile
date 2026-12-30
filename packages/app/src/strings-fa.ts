@@ -314,6 +314,7 @@ export const faIconPicker: Widen<typeof iconPicker> = {
   resultsAria: "نتیجه‌های جستجوی نماد",
   noMatch: (query: string) => `موردی برای «${query}» یافت نشد.`,
   clearSearch: "پاک‌کردن جستجو",
+  recent: "اخیراً استفاده‌شده",
   clear: "برداشتن",
   catFood: "خوراک و نوشیدنی",
   catTech: "فناوری",

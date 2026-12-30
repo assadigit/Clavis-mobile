@@ -24,11 +24,23 @@
  * `onRequestClose` (ReactModalHostView.kt) — so each caller's
  * `onRequestClose` checks the sheet first (recorded in PROGRESS.md).
  *
- * THE ONE-MARK RULE (§139 A10, kept): the sheet never writes state — a
- * tap hands the mark back through `onPick(kind, value)` and the caller
- * commits it (an emoji pick clears iconName, an icon pick clears icon).
- * The vault format does not change: the icon NAMES are lucide's own
- * export names (or "brand:<slug>"), the emoji is the glyph itself.
+ * THE ONE-MARK RULE (§139 A10, kept): the sheet never writes the
+ * caller's draft — a tap hands the mark back through `onPick(kind,
+ * value)` and the caller commits it (an emoji pick clears iconName, an
+ * icon pick clears icon). The vault format does not change: the icon
+ * NAMES are lucide's own export names (or "brand:<slug>"), the emoji is
+ * the glyph itself.
+ *
+ * SEARCH (SPEC §5): the icons keep their both-pack span; the emoji side
+ * searches the dataset names across every category — case-insensitive,
+ * every typed word must match, and a Farsi word stands for its English
+ * twins through core/marksAlias.ts. While searching, the Recent row and
+ * the chips hide so the results own the body.
+ *
+ * RECENTLY USED (SPEC §6): the last seven picks, newest first, in
+ * core/recentMarks.ts (the secure store — never the vault). The sheet
+ * records a pick on the way out and drops values the packs no longer
+ * know. The row hides when empty, and the emoji-only seat shows emoji.
  *
  * §81 discipline: button/radio roles with labels; tabs and the selected
  * cell expose selected state; tokens only.
@@ -40,10 +52,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { IcSearch, IcX } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
-import dataByGroup from "unicode-emoji-json/data-by-group.json";
 import { useStrings } from "../strings";
-import { ICON_CATEGORIES } from "./icon-pack";
-import { BRAND_CATEGORIES, BRAND_LOOKUP, brandSearch, resolveBrandIcon } from "./brand-pack";
+import { searchEmoji, EMOJI_CATEGORIES, EMOJI_BY_GLYPH, isKnownEmoji, type EmojiEntry } from "../core/emojiSearch";
+import { loadRecentMarks, pushRecent, saveRecentMarks } from "../core/recentMarks";
+import { ICON_CATEGORIES, ICON_NAME_SET } from "./icon-pack";
+import { BRAND_CATEGORIES, BRAND_LOOKUP, BRAND_NAME_SET, BRAND_PREFIX, brandSearch, resolveBrandIcon } from "./brand-pack";
 import { BrandGlyph, resolveIconGlyph } from "./TypeGlyph";
 
 export type PickerTab = "icon" | "emoji";
@@ -52,21 +65,12 @@ export type PickerTab = "icon" | "emoji";
  *  `emoji` — the custom-field seat: emoji only, no control (SPEC §4). */
 export type PickerMode = "both" | "emoji";
 
-/** One dataset category — the emoji side's chips (the dataset's own
- *  group names, Android's picker words; data, never localized). */
-interface EmojiCategory {
-  readonly name: string;
-  readonly emojis: ReadonlyArray<{ emoji: string; name: string }>;
-}
-
 /* §178 (the v0.46.2 device report): the picker renders the FULL dataset,
  * always — the probe filter that could empty the grid retired; a rare
  * tofu box is the recorded cosmetic trade for a picker that can never
- * come back empty. Component emoji (flags, ZWJ sequences) ride the set. */
-const CATEGORIES: ReadonlyArray<EmojiCategory> = (dataByGroup as EmojiCategory[]).map((g) => ({
-  name: g.name,
-  emojis: g.emojis.map((e) => ({ emoji: e.emoji, name: e.name })),
-}));
+ * come back empty. Component emoji (flags, ZWJ sequences) ride the set.
+ * The dataset lives in core/emojiSearch.ts (the search shares it). */
+const CATEGORIES = EMOJI_CATEGORIES;
 
 /** The icon side's chip list — the ten lucide categories with the ONE
  *  Brands category riding LAST (the desktop's own shape, eleventh). */
@@ -82,14 +86,18 @@ const CELL_MIN = 44;
 const SHEET_SHARE = 0.75;
 
 /** An icon cell is a plain NAME in either pack's own vocabulary (a lucide
- *  export name, or "brand:<slug>"); an emoji cell carries the glyph and
- *  its dataset name. */
+ *  export name, or "brand:<slug>"); an emoji cell is its dataset entry. */
 type IconCell = string;
-interface EmojiCell {
-  readonly emoji: string;
-  readonly name: string;
+type Cell = IconCell | EmojiEntry;
+
+/** Does a stored mark value still belong to the packs? (SPEC §6: the
+ *  recent list drops unknown values when loading.) */
+function isKnownMark(value: string): boolean {
+  if (value.startsWith(BRAND_PREFIX)) {
+    return BRAND_NAME_SET.has(value.slice(BRAND_PREFIX.length));
+  }
+  return ICON_NAME_SET.has(value) || isKnownEmoji(value);
 }
-type Cell = IconCell | EmojiCell;
 
 const SELECTED = "border border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night";
 const UNSELECTED = "border border-transparent";
@@ -139,6 +147,21 @@ export function IconPickerSheet({
   const [frameH, setFrameH] = useState(windowH);
   const [listW, setListW] = useState(0);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  /* SPEC §6: the last picks, loaded when the sheet opens (never in the
+   * vault; the store is the sort preference's own). */
+  const [recent, setRecent] = useState<ReadonlyArray<string>>([]);
+
+  useEffect(() => {
+    let alive = true;
+    void loadRecentMarks(isKnownMark).then((marks) => {
+      if (alive) {
+        setRecent(marks);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === "android" ? "keyboardDidShow" : "keyboardWillShow", () =>
@@ -170,13 +193,7 @@ export function IconPickerSheet({
   const cells = useMemo<ReadonlyArray<Cell>>(() => {
     if (tab === "emoji") {
       if (searching) {
-        const hits: EmojiCell[] = [];
-        for (const c of CATEGORIES) {
-          for (const e of c.emojis) {
-            if (e.name.toLowerCase().includes(search)) hits.push(e);
-          }
-        }
-        return hits;
+        return searchEmoji(query);
       }
       return category.emojis;
     }
@@ -201,6 +218,82 @@ export function IconPickerSheet({
    * the top safe area and the keyboard. */
   const sheetH = keyboardOpen ? Math.max(0, frameH - insets.top) : Math.round(frameH * SHEET_SHARE);
 
+  /* A tap applies the choice: the mark joins the recent list (SPEC §6)
+   * and rides back to the caller, which closes the sheet. Remove is not
+   * a pick — it never records. */
+  const pick = (kind: PickerTab, value: string) => {
+    const next = pushRecent(recent, value);
+    setRecent(next);
+    void saveRecentMarks(next);
+    onPick(kind, value);
+  };
+
+  /* ONE cell renderer for the grid AND the Recent row (SPEC §3: the
+   * selected mark — brandSoft fill PLUS a brand border, never colour
+   * alone — and the selected state). */
+  function markCell(cell: Cell) {
+    /* An emoji reaches this renderer two ways: as its dataset entry (the
+     * grid) or as the bare glyph (the Recent row stores plain strings) —
+     * the glyph is looked up so both render through the emoji branch. */
+    const emoji = typeof cell === "string" ? EMOJI_BY_GLYPH.get(cell) : cell;
+    if (emoji !== undefined) {
+      const item = emoji;
+      const active = item.emoji === icon;
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={item.name}
+          accessibilityState={{ selected: active }}
+          onPress={() => pick("emoji", item.emoji)}
+          style={cellStyle}
+          className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
+        >
+          <Text className="text-2xl">{item.emoji}</Text>
+        </Pressable>
+      );
+    }
+    const item = cell as string;
+    /* The brand round (v0.38.0): the brand branch FIRST — a
+     * "brand:<slug>" cell renders BrandGlyph with the LABEL as its
+     * a11y name (never the slug); the lucide cells keep their own
+     * bridge + export-name labels (data, in every locale). */
+    const brandSlug = resolveBrandIcon(item);
+    if (brandSlug !== undefined) {
+      const active = item === iconName;
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug}
+          accessibilityState={{ selected: active }}
+          onPress={() => pick("icon", item)}
+          style={cellStyle}
+          className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
+        >
+          <BrandGlyph slug={brandSlug} large />
+        </Pressable>
+      );
+    }
+    /* TypeGlyph's own bridge — the pack's marks render through the
+     * ONE cssInterop seam, same as every tile. */
+    const Mark = resolveIconGlyph(item);
+    const active = item === iconName;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={item}
+        accessibilityState={{ selected: active }}
+        onPress={() => pick("icon", item)}
+        style={cellStyle}
+        className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
+      >
+        {Mark !== undefined ? (
+          <Mark className="h-5 w-5 text-ink dark:text-ink-night" accessibilityElementsHidden />
+        ) : null}
+      </Pressable>
+    );
+          
+  }
+
   /* SPEC §3: switching tabs clears the search (and the chip resets to
    * the first category of the new side). */
   const switchTab = (next: PickerTab) => {
@@ -211,6 +304,11 @@ export function IconPickerSheet({
   };
 
   const chipLabels = tab === "emoji" ? CATEGORIES.map((c) => c.name) : TABS.map((c) => t.iconPicker[c.labelKey]);
+
+  /* SPEC §6: the Recent row shows both kinds on the entry and login
+   * seats and emoji only on the custom-field seat; hidden while
+   * searching (SPEC §5) and when empty. */
+  const recentShown = searching ? [] : recent.filter((value) => tabs || isKnownEmoji(value));
 
   return (
     <View
@@ -336,12 +434,31 @@ export function IconPickerSheet({
           accessibilityLabel={tab === "icon" ? t.iconPicker.resultsAria : t.iconPicker.pickerAria}
           ListHeaderComponent={
             searching ? undefined : (
-              /* the category chips — the row scrolls sideways and the
+              <View>
+                {/* SPEC §6: Recently used — one row, newest first, the
+                 * same cells as the grid (the row hides when empty) */}
+                {recentShown.length > 0 ? (
+                  <View className="mt-3 gap-1">
+                    <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.iconPicker.recent}</Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      accessibilityLabel={t.iconPicker.recent}
+                      className="shrink-0"
+                      contentContainerStyle={{ height: 48 }}
+                    >
+                      {recentShown.map((value) => (
+                        <View key={value}>{markCell(value)}</View>
+                      ))}
+                    </ScrollView>
+                  </View>
+                ) : null}
+                {/* the category chips — the row scrolls sideways and the
                * SCROLL CONTENT carries the 16dp side padding (the list's
                * own padding is negated so the chips travel edge to edge).
                * §86's chip rules: a set cross-axis height beats any
                * stretch. The icon side reads the dictionary labels; the
-               * emoji side the dataset's own group names. */
+               * emoji side the dataset's own group names. */}
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -373,67 +490,10 @@ export function IconPickerSheet({
                   );
                 })}
               </ScrollView>
+              </View>
             )
           }
-          renderItem={({ item: cell }) => {
-            /* SPEC §3: the selected mark — brandSoft fill PLUS a brand
-             * border (never colour alone) and the selected state. */
-            if (tab === "emoji") {
-              const item = cell as EmojiCell;
-              const active = item.emoji === icon;
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={item.name}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => onPick("emoji", item.emoji)}
-                  style={cellStyle}
-                  className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
-                >
-                  <Text className="text-2xl">{item.emoji}</Text>
-                </Pressable>
-              );
-            }
-            const item = cell as string;
-            /* The brand round (v0.38.0): the brand branch FIRST — a
-             * "brand:<slug>" cell renders BrandGlyph with the LABEL as its
-             * a11y name (never the slug); the lucide cells keep their own
-             * bridge + export-name labels (data, in every locale). */
-            const brandSlug = resolveBrandIcon(item);
-            if (brandSlug !== undefined) {
-              const active = item === iconName;
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => onPick("icon", item)}
-                  style={cellStyle}
-                  className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
-                >
-                  <BrandGlyph slug={brandSlug} large />
-                </Pressable>
-              );
-            }
-            /* TypeGlyph's own bridge — the pack's marks render through the
-             * ONE cssInterop seam, same as every tile. */
-            const Mark = resolveIconGlyph(item);
-            const active = item === iconName;
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={item}
-                accessibilityState={{ selected: active }}
-                onPress={() => onPick("icon", item)}
-                style={cellStyle}
-                className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
-              >
-                {Mark !== undefined ? (
-                  <Mark className="h-5 w-5 text-ink dark:text-ink-night" accessibilityElementsHidden />
-                ) : null}
-              </Pressable>
-            );
-          }}
+          renderItem={({ item }) => markCell(item)}
           ListEmptyComponent={
             searching ? (
               /* SPEC §5: the empty result names the query and offers the

@@ -6,7 +6,7 @@
  *
  *   node capture-picker.mjs --out <dir> --tag <tag> [--w 393] [--h 873]
  *        [--locale en|fa] [--scale 1] [--rem 16] [--themes light,dark]
- *        [--only seat|matrix]
+ *        [--only seat,matrix,recent,search]
  *
  * THE SEAT (the real one — the `editor` stage + a click on the avatar tile):
  *   <tag>-editor-before-<theme>      the editor with a FAKE typed draft
@@ -20,6 +20,16 @@
  * THE MATRIX (the `iconpicker` stage — the real sheet over a FAKE backdrop):
  *   <tag>-stage-{icon,emoji,field}-<theme>   the three seats × the themes,
  *   each with the same rect + cell measurements.
+ * RECENT (Phase 2, SPEC §6 — the stage seeded through the real store seam):
+ *   <tag>-recent-both-<theme>      both kinds on the entry seat
+ *   <tag>-recent-field-<theme>     emoji only on the custom-field seat
+ * SEARCH (Phase 2, SPEC §5 — typed into the REAL search box on the REAL seat):
+ *   <tag>-search-results-<theme>   "mail" — the results; Recent + chips hidden
+ *   <tag>-search-empty-<theme>     "zzqq" — the no-match sentence + Clear search
+ *   <tag>-search-cleared-<theme>   after Clear search — the browse view is back
+ *   <tag>-search-emoji-<theme>     the Emoji tab: «ایمیل» (fa) / "e-mail" — 📧
+ *   <tag>-pick-recorded-<theme>    a cell tapped, the sheet reopened: the pick
+ *                                  leads the Recent row (the §6 round trip)
  * Start the dev server FROM harness/ first (`bun run dev`). FAKE data only.
  */
 import { execFileSync } from "node:child_process";
@@ -49,8 +59,8 @@ const BASE = "http://127.0.0.1:5183";
 /* The click targets speak the app's own strings (the fa run swaps them). */
 const L =
   LOCALE === "fa"
-    ? { name: "نام آیتم", tile: "انتخاب نماد", tileEmoji: "انتخاب ایموجی", emoji: "شکلک", icons: "نمادها", close: "بستن", title: "انتخاب نماد" }
-    : { name: "Item name", tile: "Pick an icon", tileEmoji: "Pick an emoji", emoji: "Emoji", icons: "Icons", close: "Close", title: "Choose icon" };
+    ? { name: "نام آیتم", tile: "انتخاب نماد", tileEmoji: "انتخاب ایموجی", emoji: "شکلک", icons: "نمادها", close: "بستن", title: "انتخاب نماد", searchIcons: "جستجوی نمادها با نام", searchEmoji: "جستجوی شکلک‌ها با نام", clearSearch: "پاک‌کردن جستجو", recent: "اخیراً استفاده‌شده", categories: "دسته‌های نماد" }
+    : { name: "Item name", tile: "Pick an icon", tileEmoji: "Pick an emoji", emoji: "Emoji", icons: "Icons", close: "Close", title: "Choose icon", searchIcons: "Search icons by name", searchEmoji: "Search emoji by name", clearSearch: "Clear search", recent: "Recent", categories: "Icon categories" };
 const DRAFT = "FAKE typed draft";
 
 function ab(...args) {
@@ -170,6 +180,72 @@ for (const theme of themes) {
     const stillOpen = ab("eval", `!!Array.from(document.querySelectorAll('h1[role="heading"]')).find((h) => h.textContent === ${JSON.stringify(L.title)})`).trim();
     results.push(`MEASURED sheet-open-after-close-${theme}: ${stillOpen}${stillOpen === "true" ? " (STILL OPEN)" : ""}`);
     if (stillOpen === "true") process.exitCode = 2;
+  }
+
+  if (ONLY.includes("recent")) {
+    /* SPEC §6: the row seeded through the real store seam (the stub's
+     * in-memory KV) — both kinds on the entry seat, emoji only on the
+     * custom-field seat */
+    for (const [pick, seed] of [["icon", "brand:github,😀,Star,Key,Wifi,Lock,Coffee,Apple"], ["field", "brand:github,😀,Star,Key,Smile"]]) {
+      ab("open", q("iconpicker", `&pick=${pick}&recent=${encodeURIComponent(seed)}`));
+      ab("wait", "1500");
+      prep();
+      results.push(shot(`recent-${pick === "field" ? "field" : "both"}`, theme));
+      const recentCells = JSON.parse(ab("eval", `(() => { const h = Array.from(document.querySelectorAll('h1[role="heading"]')).find((x) => x.textContent === ${JSON.stringify(L.title)}); const sheet = h.parentElement.parentElement; const label = Array.from(sheet.querySelectorAll('span,div')).find((e) => e.childElementCount === 0 && e.textContent.trim() === ${JSON.stringify(L.recent)}); const row = label ? label.parentElement : null; const cells = row ? Array.from(row.querySelectorAll('button')) : []; return cells.map((c) => (c.querySelector('svg') || c.textContent.trim() ? '+' : 'EMPTY:') + c.getAttribute('aria-label')); })()`).trim());
+      results.push(`MEASURED recent-${pick}-${theme}: ${JSON.stringify(recentCells)}`);
+      if (recentCells.some((c) => String(c).startsWith('EMPTY:'))) process.exitCode = 2;
+    }
+  }
+
+  if (ONLY.includes("search")) {
+    /* SPEC §5 — typed into the REAL search box on the REAL seat */
+    ab("open", q("editor", "&item=fake-item-4"));
+    ab("wait", "1500");
+    prep();
+    const tile = ab("eval", `!!document.querySelector('[aria-label="${L.tile}"]')`).trim() === "true" ? L.tile : L.tileEmoji;
+    ab("click", `[aria-label="${tile}"]`);
+    ab("wait", "600");
+    const hidden = () => ab("eval", `(() => { const cats = !!document.querySelector('[aria-label="${L.categories}"]'); const recent = Array.from(document.querySelectorAll('span,div')).some((e) => e.childElementCount === 0 && e.textContent.trim() === ${JSON.stringify(L.recent)}); return 'categories=' + cats + ' recent=' + recent; })()`).trim();
+    const cellsOf = () => JSON.parse(ab("eval", `(() => { const h = Array.from(document.querySelectorAll('h1[role="heading"]')).find((x) => x.textContent === ${JSON.stringify(L.title)}); const sheet = h.parentElement.parentElement; const sRect = sheet.getBoundingClientRect(); const vis = (r) => r.top >= sRect.top && r.bottom <= innerHeight && r.width > 0; return JSON.stringify(Array.from(sheet.querySelectorAll('button')).filter((b) => { const r = b.getBoundingClientRect(); return vis(r) && r.width < 120 && r.height >= 40 && r.height !== 48 && (b.parentElement.getAttribute('style') || '').indexOf('height: 48px') === -1 && !/^(Remove|برداشتن|Close|بستن|Clear search|پاک‌کردن جستجو)$/.test(b.getAttribute('aria-label') || ''); }).map((b) => b.getAttribute('aria-label'))); })()`).trim());
+    ab("type", `[aria-label="${L.searchIcons}"]`, "mail");
+    ab("wait", "500");
+    results.push(shot("search-results", theme));
+    const r1 = cellsOf();
+    results.push(`MEASURED search-results-${theme}: ${r1.length} cells ${JSON.stringify(r1.slice(0, 8))} ${hidden()}`);
+    ab("fill", `[aria-label="${L.searchIcons}"]`, "zzqq");
+    ab("wait", "500");
+    results.push(shot("search-empty", theme));
+    /* the empty state is judged by its two parts (SPEC §5), not a cell
+     * count — RNW's windowed list keeps a few recycled rows from the
+     * previous query in the DOM for a moment (a harness artifact) */
+    const emptyState = ab("eval", `(() => { const text = document.body.innerText; return (text.includes(${JSON.stringify(LOCALE === "fa" ? "«zzqq»" : "“zzqq”")}) ? "no-match-sentence" : "NO-SENTENCE") + " " + (document.querySelector('[aria-label=${JSON.stringify(L.clearSearch)}]') ? "clear-search-button" : "NO-BUTTON"); })()`).trim();
+    results.push(`MEASURED search-empty-${theme}: ${emptyState} ${hidden()}`);
+    ab("click", `[aria-label="${L.clearSearch}"]`);
+    ab("wait", "500");
+    results.push(shot("search-cleared", theme));
+    results.push(`MEASURED search-cleared-${theme}: ${cellsOf().length} cells ${hidden()}`);
+    /* the Emoji tab + a Farsi query: the alias table reaches the English names */
+    ab("click", `[role="radio"][aria-label="${L.emoji}"]`);
+    ab("wait", "400");
+    const faQuery = LOCALE === "fa" ? "ایمیل" : "e-mail";
+    ab("fill", `[aria-label="${L.searchEmoji}"]`, faQuery);
+    ab("wait", "500");
+    results.push(shot("search-emoji", theme));
+    results.push(`MEASURED search-emoji-${theme} (${faQuery}): ${JSON.stringify(cellsOf())}`);
+    /* SPEC §6's round trip: tap a cell (the sheet applies + closes), reopen —
+     * the pick now leads the Recent row */
+    ab("click", `[aria-label="${L.close}"]`);
+    ab("wait", "400");
+    ab("click", `[aria-label="${tile}"]`);
+    ab("wait", "600");
+    ab("click", `[aria-label="Apple"]`);
+    ab("wait", "500");
+    ab("click", `[aria-label="${tile}"]`);
+    ab("wait", "700");
+    results.push(shot("pick-recorded", theme));
+    const lead = JSON.parse(ab("eval", `(() => { const label = Array.from(document.querySelectorAll('span,div')).find((e) => e.childElementCount === 0 && e.textContent.trim() === ${JSON.stringify(L.recent)}); const row = label ? label.parentElement : null; const first = row ? row.querySelector('button') : null; return first ? first.getAttribute('aria-label') : null; })()`).trim());
+    results.push(`MEASURED pick-recorded-${theme}: recent leads with ${JSON.stringify(lead)}${lead === "Apple" ? " (RECORDED)" : " (NOT RECORDED)"}`);
+    if (lead !== "Apple") process.exitCode = 2;
   }
 
   if (ONLY.includes("matrix")) {

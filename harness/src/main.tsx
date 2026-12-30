@@ -109,6 +109,7 @@ import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
 import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
 import { IconPickerSheet } from "../../packages/app/src/ui/IconPickerSheet";
+import { seed as seedSecureStore } from "expo-secure-store";
 import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
 import { WelcomeScreen } from "../../packages/app/src/ui/WelcomeScreen";
 import { KeyLossScreen } from "../../packages/app/src/ui/KeyLossScreen";
@@ -153,6 +154,13 @@ const STAGE = params.get("stage") ?? "recent";
  * default: the Icons tab, a FAKE brand selected) | emoji (the Emoji tab, a
  * FAKE emoji selected) | field (the emoji-only custom-field seat). */
 const PICK = params.get("pick") ?? "icon";
+/* The Recently used row's FAKE seed (§6): &recent=<comma list of marks>
+ * — the sheet loads it through the real core/recentMarks seam. Absent =
+ * the row hides (an empty list). */
+const RECENT_SEED = params.get("recent");
+if (RECENT_SEED !== null && typeof seedSecureStore === "function") {
+  seedSecureStore("clavis.mobile.recentMarks", JSON.stringify(RECENT_SEED.split(",").filter(Boolean)));
+}
 const THEME = params.get("theme") === "dark" ? "dark" : "light";
 /* The brand round (v0.38.0): the dark-flip capture seam lives in
  * ./theme-media (the FIRST import above) — RNW's Appearance is a read-only

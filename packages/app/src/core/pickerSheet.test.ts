@@ -89,8 +89,9 @@ describe("picker sheet — the ONE component (SPEC §3)", () => {
     const headerAt = sheet.indexOf("ListHeaderComponent={");
     const scrollAt = sheet.indexOf("<ScrollView\n                horizontal", headerAt);
     expect(headerAt).toBeGreaterThan(listAt);
+    expect(sheet.indexOf("{recentShown.length > 0 ? (")).toBeGreaterThan(headerAt);
     expect(scrollAt).toBeGreaterThan(headerAt);
-    expect(scrollAt).toBeLessThan(sheet.indexOf("renderItem={({ item: cell }) =>"));
+    expect(scrollAt).toBeLessThan(sheet.indexOf("renderItem={({ item }) => markCell(item)}"));
     // the chip row's scroll CARRIES the 16dp side padding (SPEC §3)
     expect(sheet).toContain("contentContainerStyle={{ gap: 8, height: 48, paddingHorizontal: 16 }}");
   });
@@ -145,11 +146,69 @@ describe("picker sheet — the ONE component (SPEC §3)", () => {
     expect(sheet).toContain("top.contentContainerStyle");
   });
 
-  it("the sheet never writes the caller's state — a pick hands the mark back", () => {
+  it("the sheet never writes the caller's draft — a pick records the recent list, then hands the mark back", () => {
     const sheet = src(SHEET);
     expect(sheet).toContain("onPick: (tab: PickerTab, value: string) => void;");
-    expect(sheet).toContain('onPick("emoji", item.emoji)');
-    expect(sheet).toContain('onPick("icon", item)');
+    expect(sheet).toContain('pick("emoji", item.emoji)');
+    expect(sheet).toContain('pick("icon", item)');
+    expect(sheet).toContain("onPick(kind, value);");
+  });
+});
+
+describe("picker sheet — search and Recently used (SPEC §5, §6)", () => {
+  it("the emoji search is the pure core function (every word must match, Farsi through the alias table)", () => {
+    const sheet = src(SHEET);
+    expect(sheet).toContain("return searchEmoji(query);");
+    expect(sheet).toContain('import { searchEmoji, EMOJI_CATEGORIES, EMOJI_BY_GLYPH, isKnownEmoji, type EmojiEntry } from "../core/emojiSearch";');
+    // the dataset lives in core now — the sheet carries no second copy of it
+    expect(sheet).not.toContain("data-by-group.json");
+    expect(sheet).toContain("const CATEGORIES = EMOJI_CATEGORIES;");
+  });
+
+  it("while searching, the Recent row AND the chips hide (the results own the body)", () => {
+    const sheet = src(SHEET);
+    expect(sheet).toContain("const recentShown = searching ? [] : recent.filter((value) => tabs || isKnownEmoji(value));");
+    expect(sheet).toContain("ListHeaderComponent={\n            searching ? undefined : (");
+    expect(sheet.indexOf("{recentShown.length > 0 ? (")).toBeGreaterThan(sheet.indexOf("ListHeaderComponent={"));
+    expect(sheet.indexOf("t.iconPicker.categoriesAria")).toBeGreaterThan(sheet.indexOf("ListHeaderComponent={"));
+  });
+
+  it("the Recent row: the last picks newest first, from core/recentMarks (the secure store, never the vault); hidden when empty", () => {
+    const sheet = src(SHEET);
+    expect(sheet).toContain('import { loadRecentMarks, pushRecent, saveRecentMarks } from "../core/recentMarks";');
+    expect(sheet).toContain("void loadRecentMarks(isKnownMark).then((marks) => {");
+    expect(sheet).toContain("const next = pushRecent(recent, value);");
+    expect(sheet).toContain("void saveRecentMarks(next);");
+    expect(sheet).toContain("{recentShown.length > 0 ? (");
+    expect(sheet).toContain("t.iconPicker.recent");
+    // the emoji-only seat shows emoji only (SPEC §4's third row)
+    expect(sheet).toContain("recent.filter((value) => tabs || isKnownEmoji(value))");
+  });
+
+  it("every Recent cell draws its mark — a bare emoji glyph (the list stores strings) resolves to the emoji branch, never the icon one", () => {
+    /* The 2026-12-30 find: the Recent row hands the shared renderer plain
+     * strings, so an emoji took the icon branch and drew nothing (its a11y
+     * label still read the glyph — only the drawn mark was missing). */
+    const sheet = src(SHEET);
+    expect(sheet).toContain('const emoji = typeof cell === "string" ? EMOJI_BY_GLYPH.get(cell) : cell;');
+    expect(sheet.indexOf("if (emoji !== undefined) {")).toBeLessThan(sheet.indexOf("const brandSlug = resolveBrandIcon(item);"));
+    expect(sheet).toContain("const item = cell as string;");
+  });
+
+  it("unknown stored values are dropped by the one predicate over all three packs", () => {
+    const sheet = src(SHEET);
+    expect(sheet).toContain("BRAND_NAME_SET.has(value.slice(BRAND_PREFIX.length))");
+    expect(sheet).toContain("ICON_NAME_SET.has(value) || isKnownEmoji(value)");
+  });
+
+  it("Remove is not a pick — it never records to the recent list", () => {
+    const sheet = src(SHEET);
+    const removeAt = sheet.indexOf("onPress={onRemove}");
+    const pickAt = sheet.indexOf("const pick = (kind: PickerTab, value: string) => {");
+    expect(removeAt).toBeGreaterThan(-1);
+    expect(pickAt).toBeGreaterThan(-1);
+    // the only writer of the list is pick() (pushRecent appears once, inside it)
+    expect(sheet.match(/pushRecent\(/g)?.length).toBe(1); // the one call (the import carries no paren)
   });
 });
 

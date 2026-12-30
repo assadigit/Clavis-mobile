@@ -2,7 +2,7 @@
 Read `SPEC.md` first. Do the first unchecked phase. Update this file after each one.
 
 - [x] Phase 1: sheet and layout (SPEC §3, §4, §9) — done; the device walk is the owner's
-- [ ] Phase 2: search and Recently used (SPEC §5, §6)
+- [x] Phase 2: search and Recently used (SPEC §5, §6) — done; the device walk is the owner's
 - [ ] Phase 3: suggestions from the name (SPEC §7), then the full check
 
 ## Spec against the live code (the pre-flight audit, 2026-12-30)
@@ -23,6 +23,19 @@ Not changed by this round: the emoji category names are the dataset's own Englis
 
 ## Session notes
 (newest first: date, what was done, commit, what is unverified, what is next)
+
+### 2026-12-30 — Phase 2: search and Recently used (SPEC §5, §6 — Phase 2 ✔)
+- **Starting commit `66ccdf0`** (the Phase-1 commit; undo = revert of the Phase-2 commit).
+- **Search (§5).** The emoji side searches the dataset names across every category through the new pure `core/emojiSearch.ts`: case-insensitive, EVERY typed word must match, and a Farsi word stands for its English twins through `core/marksAlias.ts` (the spec's sixteen-concept table, English + Farsi; exact-word lookup so «کار» never fires on «کاربر»; the ZWNJ compound «وای‌فای» resolves typed joined or split). The icons keep their both-pack behaviour. While searching, the Recent row and the chips hide. The empty result names the query and offers "Clear search". **Measured on the real seat (typed into the real box):** "mail" → 39 results with chips and Recent hidden; "zzqq" → the no-match sentence + the Clear search button, nothing else in the sheet; Clear search → the browse view returns; «ایمیل» on the Emoji tab → 📧 e-mail + the mailbox emoji (en "e-mail" → the same set); all in en + fa, light + dark.
+- **Recently used (§6).** `core/recentMarks.ts` mirrors `core/sortPref.ts`: the secure store, a parse-defended load (not JSON / not an array / non-strings / unknown values all fall away), a never-crashing save, newest first, no duplicates, capped at 7; the vault is never touched. The sheet records a pick on the way out (Remove never records) and drops values the packs no longer know through one predicate over the emoji set, the lucide names and the brand slugs. The row hides when empty; the custom-field seat shows emoji only. **Measured:** a seeded row renders 7 cells on the entry seat (GitHub · 😀 · Star · Key · Wifi · Lock · Coffee — the eighth fell off) and only the emoji on the field seat; a tapped cell (Apple) closes the sheet, sets the avatar, and leads the Recent row when the sheet reopens — the §6 round trip, in both themes and locales.
+- **The settings reset path (§6's check):** "Start from scratch" (`resetAllData`) resets vault data only; it clears none of the per-device preference keys (theme, language, sort, search, shared-module), so the recent-marks key is left alone too — no change, by the spec's own condition.
+- **A real find, fixed in-phase:** the first Recent-row render drew emoji cells EMPTY — the row hands the shared cell renderer plain strings, so an emoji took the icon branch (its a11y label still read the glyph, which is why a label-only check passed). The renderer now resolves a bare glyph to its dataset entry first. The capture driver now checks for a DRAWN mark per Recent cell, and `pickerSheet.test.ts` pins the fix.
+- **Tests (none deleted or weakened):** new `core/marksAlias.test.ts` (14), `core/emojiSearch.test.ts` (13 — the dataset pinned whole at 1,914 emoji in 9 groups, the §5 rule, the Farsi bridge, the honest "no emoji name holds 'travel'"), `core/recentMarks.test.ts` (17 — the pure rule, every parse edge, the store seam through the sort preference's own mock); `pickerSheet.test.ts` grew to 33. Suite: **1048/1048** (70 files).
+- **Harness:** the SecureStore stub is an in-memory KV with a `seed()`; the `iconpicker` stage takes `&recent=<marks>`; `capture-picker.mjs` gained the `recent` and `search` flows (the real search box, the no-match state, the Farsi query, the pick round trip).
+- **Shots (30, fake data):** `docs/picker/shots/phase-2/` — `p2-{recent-both,recent-field,search-results,search-empty,search-cleared,search-emoji,pick-recorded}-{light,dark}.png` (en), the same eight `-fa` in Farsi, and `p2-360-s1.3-fa-recent-{both,field}-light-fa.png`.
+- **Gates (all green):** typecheck ×4 · test:core 1048/1048 · ESLint · lint:tokens · lint:jsx 44 files · check:contrast 66 AA + 5 · check:version 0.46.6/58.
+- **Not verified on a real device:** the real keyboard while typing in the search box (the sheet's fill mode), SecureStore's real read/write timing on the phone (the load is async; the row appears when the read lands), the Farsi keyboard's own word separator (ZWNJ vs space — both resolve), the native RTL order of the Recent row.
+- **Next:** Phase 3 — suggestions from the name (SPEC §7), then the full check.
 
 ### 2026-12-30 — Phase 1: the sheet and layout (SPEC §3, §4, §9 — Phase 1 ✔)
 - **Starting commit `b619a93`** (the docs commit; undo = revert of the Phase-1 commit).
