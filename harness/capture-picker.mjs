@@ -6,8 +6,10 @@
  *
  *   node capture-picker.mjs --out <dir> --tag <tag> [--w 393] [--h 873]
  *        [--locale en|fa] [--scale 1] [--rem 16] [--themes light,dark]
- *        [--only seat,matrix,recent,search]
- *
+ *        [--only seat,matrix,recent,search,suggest]
+ *        [--name "<words>"] [--recent "<marks>"]   (the matrix's seeds: the
+ *        full header — Suggested + Recent + chips — for the §11 full check)
+ * *
  * THE SEAT (the real one — the `editor` stage + a click on the avatar tile):
  *   <tag>-editor-before-<theme>      the editor with a FAKE typed draft
  *   <tag>-sheet-icon-<theme>         the sheet open on Icons, over the editor
@@ -30,6 +32,11 @@
  *   <tag>-search-emoji-<theme>     the Emoji tab: «ایمیل» (fa) / "e-mail" — 📧
  *   <tag>-pick-recorded-<theme>    a cell tapped, the sheet reopened: the pick
  *                                  leads the Recent row (the §6 round trip)
+ * SUGGEST (Phase 3, SPEC §7 — a FAKE name typed into the REAL name box):
+ *   <tag>-suggest-entry-<theme>    "Gmail wifi key" → the Suggested row on the
+ *                                  entry seat (brand first, then the table, then names)
+ *   <tag>-suggest-empty-<theme>    a name with no matching word → no row
+ *   <tag>-suggest-field-<theme>    a custom field renamed "Email" → emoji only
  * Start the dev server FROM harness/ first (`bun run dev`). FAKE data only.
  */
 import { execFileSync } from "node:child_process";
@@ -53,14 +60,17 @@ const LOCALE = arg("locale", "en");
 const SCALE = Number(arg("scale", "1"));
 const REM = Number(arg("rem", "16"));
 const ONLY = arg("only", "seat,matrix");
+/* The matrix's optional seeds (the full-check shots carry every header row). */
+const SEED_NAME = arg("name", "");
+const SEED_RECENT = arg("recent", "");
 const themes = arg("themes", "light,dark").split(",");
 const BASE = "http://127.0.0.1:5183";
 
 /* The click targets speak the app's own strings (the fa run swaps them). */
 const L =
   LOCALE === "fa"
-    ? { name: "نام آیتم", tile: "انتخاب نماد", tileEmoji: "انتخاب ایموجی", emoji: "شکلک", icons: "نمادها", close: "بستن", title: "انتخاب نماد", searchIcons: "جستجوی نمادها با نام", searchEmoji: "جستجوی شکلک‌ها با نام", clearSearch: "پاک‌کردن جستجو", recent: "اخیراً استفاده‌شده", categories: "دسته‌های نماد" }
-    : { name: "Item name", tile: "Pick an icon", tileEmoji: "Pick an emoji", emoji: "Emoji", icons: "Icons", close: "Close", title: "Choose icon", searchIcons: "Search icons by name", searchEmoji: "Search emoji by name", clearSearch: "Clear search", recent: "Recent", categories: "Icon categories" };
+    ? { name: "نام آیتم", suggested: "پیشنهاد", tile: "انتخاب نماد", tileEmoji: "انتخاب ایموجی", emoji: "شکلک", icons: "نمادها", close: "بستن", title: "انتخاب نماد", searchIcons: "جستجوی نمادها با نام", searchEmoji: "جستجوی شکلک‌ها با نام", clearSearch: "پاک‌کردن جستجو", recent: "اخیراً استفاده‌شده", categories: "دسته‌های نماد" }
+    : { name: "Item name", suggested: "Suggested", tile: "Pick an icon", tileEmoji: "Pick an emoji", emoji: "Emoji", icons: "Icons", close: "Close", title: "Choose icon", searchIcons: "Search icons by name", searchEmoji: "Search emoji by name", clearSearch: "Clear search", recent: "Recent", categories: "Icon categories" };
 const DRAFT = "FAKE typed draft";
 
 function ab(...args) {
@@ -115,11 +125,19 @@ const MEASURE = `(() => {
   }) : [];
   const ws = cells.map((c) => Math.round(c.getBoundingClientRect().width * 10) / 10);
   const hs = cells.map((c) => Math.round(c.getBoundingClientRect().height * 10) / 10);
-  const xs = cells.map((c) => Math.round(c.getBoundingClientRect().left));
   const uniq = (a) => Array.from(new Set(a));
-  const row1 = xs.slice(0, 7);
-  const lastCount = xs.length % 7 || 7;
-  const lastRow = xs.slice(xs.length - lastCount);
+  /* rows are VISUAL: cells grouped by their top edge (the Suggested and
+   * Recent header rows are not seven wide, so a fixed chunking would
+   * misread the grid's last row) */
+  const byTop = new Map();
+  for (const c of cells) {
+    const top = Math.round(c.getBoundingClientRect().top);
+    if (!byTop.has(top)) byTop.set(top, []);
+    byTop.get(top).push(Math.round(c.getBoundingClientRect().left));
+  }
+  const rowTops = [...byTop.keys()].sort((a, b) => a - b);
+  const row1 = byTop.get(rowTops[0]);
+  const lastRow = byTop.get(rowTops[rowTops.length - 1]);
   const off = lastRow.map((x, i) => x - row1[i]);
   return JSON.stringify({
     viewport: [innerWidth, innerHeight],
@@ -128,7 +146,7 @@ const MEASURE = `(() => {
     widths: uniq(ws),
     heights: uniq(hs),
     minWidth: ws.length ? Math.min(...ws) : null,
-    lastRowCount: lastCount,
+    lastRowCount: lastRow.length,
     lastRowOffsetDiff: uniq(off),
   });
 })()`;
@@ -248,9 +266,48 @@ for (const theme of themes) {
     if (lead !== "Apple") process.exitCode = 2;
   }
 
+  if (ONLY.includes("suggest")) {
+    /* SPEC §7 — a FAKE name typed into the REAL name box, then the sheet
+     * opened from the avatar tile: the Suggested row follows the name */
+    const suggestedRow = () => JSON.parse(ab("eval", `(() => { const label = Array.from(document.querySelectorAll('span,div')).find((e) => e.childElementCount === 0 && e.textContent.trim() === ${JSON.stringify(L.suggested)}); const row = label ? label.parentElement : null; const cells = row ? Array.from(row.querySelectorAll('button')) : []; return cells.map((c) => (c.querySelector('svg') || c.textContent.trim() ? '+' : 'EMPTY:') + c.getAttribute('aria-label')); })()`).trim());
+    ab("open", q("editor", "&item=fake-item-4"));
+    ab("wait", "1500");
+    prep();
+    ab("fill", `[aria-label="${L.name}"]`, "Gmail wifi key");
+    ab("wait", "300");
+    const tile = ab("eval", `!!document.querySelector('[aria-label="${L.tile}"]')`).trim() === "true" ? L.tile : L.tileEmoji;
+    ab("click", `[aria-label="${tile}"]`);
+    ab("wait", "700");
+    results.push(shot("suggest-entry", theme));
+    const row1 = suggestedRow();
+    results.push(`MEASURED suggest-entry-${theme}: ${JSON.stringify(row1)}`);
+    if (row1.length === 0 || row1.some((c) => String(c).startsWith("EMPTY:"))) process.exitCode = 2;
+    /* a name with no matching word → the row hides */
+    ab("click", `[aria-label="${L.close}"]`);
+    ab("wait", "400");
+    /* a name with no dictionary word at all (even "postal" would match
+     * the dataset's "postal horn" emoji — the rule is honest that way) */
+    ab("fill", `[aria-label="${L.name}"]`, "Zqqxv wvvk");
+    ab("wait", "300");
+    ab("click", `[aria-label="${tile}"]`);
+    ab("wait", "700");
+    results.push(shot("suggest-empty", theme));
+    results.push(`MEASURED suggest-empty-${theme}: ${suggestedRow().length} cells (the row hides)`);
+    /* the custom-field seat (the real sheet in its emoji-only mode over
+     * the stage): a field named "Email" suggests emoji alone */
+    ab("open", q("iconpicker", `&pick=field&name=${encodeURIComponent(LOCALE === "fa" ? "ایمیل" : "Email")}`));
+    ab("wait", "1500");
+    prep();
+    results.push(shot("suggest-field", theme));
+    const rowF = suggestedRow();
+    results.push(`MEASURED suggest-field-${theme}: ${JSON.stringify(rowF)}`);
+    if (rowF.length === 0 || rowF.some((c) => String(c).startsWith("EMPTY:"))) process.exitCode = 2;
+  }
+
   if (ONLY.includes("matrix")) {
     for (const pick of ["icon", "emoji", "field"]) {
-      ab("open", q("iconpicker", `&pick=${pick}`));
+      const seeds = `${SEED_NAME ? `&name=${encodeURIComponent(SEED_NAME)}` : ""}${SEED_RECENT ? `&recent=${encodeURIComponent(SEED_RECENT)}` : ""}`;
+      ab("open", q("iconpicker", `&pick=${pick}${seeds}`));
       ab("wait", "1500");
       prep();
       results.push(shot(`stage-${pick}`, theme));

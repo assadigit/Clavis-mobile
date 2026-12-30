@@ -364,6 +364,7 @@ export function LoginSheet({
           <IconPickerSheet
             mode="both"
             initialTab={iconName !== "" || icon === "" ? "icon" : "emoji"}
+            name={name}
             icon={icon}
             iconName={iconName}
             onPick={(side, value) => {

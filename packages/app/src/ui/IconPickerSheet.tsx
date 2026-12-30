@@ -42,6 +42,12 @@
  * records a pick on the way out and drops values the packs no longer
  * know. The row hides when empty, and the emoji-only seat shows emoji.
  *
+ * SUGGESTED (SPEC §7): `core/suggestMarks.ts` reads the NAME the caller
+ * passes (never a value, password or note — the sheet is handed the name
+ * alone) and returns up to seven marks whose words it holds, offline.
+ * The row hides when nothing matches or while searching, and a
+ * suggestion is never applied on its own — a tap is the only commit.
+ *
  * §81 discipline: button/radio roles with labels; tabs and the selected
  * cell expose selected state; tokens only.
  */
@@ -55,6 +61,7 @@ import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
 import { searchEmoji, EMOJI_CATEGORIES, EMOJI_BY_GLYPH, isKnownEmoji, type EmojiEntry } from "../core/emojiSearch";
 import { loadRecentMarks, pushRecent, saveRecentMarks } from "../core/recentMarks";
+import { suggestMarks, type SuggestCatalog } from "../core/suggestMarks";
 import { ICON_CATEGORIES, ICON_NAME_SET } from "./icon-pack";
 import { BRAND_CATEGORIES, BRAND_LOOKUP, BRAND_NAME_SET, BRAND_PREFIX, brandSearch, resolveBrandIcon } from "./brand-pack";
 import { BrandGlyph, resolveIconGlyph } from "./TypeGlyph";
@@ -90,6 +97,15 @@ const SHEET_SHARE = 0.75;
 type IconCell = string;
 type Cell = IconCell | EmojiEntry;
 
+/** The suggestion catalog (SPEC §7): the brands' labels + aliases, the
+ *  lucide names, the emoji — built once from the packs the sheet already
+ *  renders; core/suggestMarks.ts stays free of the component modules. */
+const CATALOG: SuggestCatalog = {
+  brands: [...BRAND_LOOKUP.values()].map((b) => ({ slug: b.slug, words: [b.label, ...b.aliases] })),
+  lucide: ICON_NAME_SET,
+  emoji: EMOJI_BY_GLYPH,
+};
+
 /** Does a stored mark value still belong to the packs? (SPEC §6: the
  *  recent list drops unknown values when loading.) */
 function isKnownMark(value: string): boolean {
@@ -106,6 +122,7 @@ const CELL_STYLE = "items-center justify-center rounded-control active:opacity-8
 export function IconPickerSheet({
   mode = "both",
   initialTab,
+  name = "",
   icon,
   iconName,
   onPick,
@@ -116,6 +133,9 @@ export function IconPickerSheet({
   /** The tab the sheet opens on (SPEC §3: Icons if iconName is set,
    *  Emoji if only icon is set, Icons if neither). */
   initialTab: PickerTab;
+  /** The entry's or the field's NAME — the only input the Suggested row
+   *  reads (SPEC §7: never the value, password or notes). */
+  name?: string;
   /** The current emoji ("" = none). */
   icon: string;
   /** The current lucide/brand name ("" = none). */
@@ -310,6 +330,12 @@ export function IconPickerSheet({
    * searching (SPEC §5) and when empty. */
   const recentShown = searching ? [] : recent.filter((value) => tabs || isKnownEmoji(value));
 
+  /* SPEC §7: suggestions from the NAME alone, recomputed when it changes
+   * (the caller passes the live name); emoji only on the custom-field
+   * seat; hidden while searching and when nothing matches. */
+  const suggestions = useMemo(() => suggestMarks(name, tabs ? "both" : "emoji", CATALOG), [name, tabs]);
+  const suggestedShown = searching ? [] : suggestions;
+
   return (
     <View
       className="absolute inset-0"
@@ -435,6 +461,25 @@ export function IconPickerSheet({
           ListHeaderComponent={
             searching ? undefined : (
               <View>
+                {/* SPEC §7: Suggested — from the name, one row, the same
+                 * cells as the grid; never applied without a tap (the row
+                 * hides when nothing matches) */}
+                {suggestedShown.length > 0 ? (
+                  <View className="mt-3 gap-1">
+                    <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.iconPicker.suggested}</Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      accessibilityLabel={t.iconPicker.suggested}
+                      className="shrink-0"
+                      contentContainerStyle={{ height: 48 }}
+                    >
+                      {suggestedShown.map((value) => (
+                        <View key={value}>{markCell(value)}</View>
+                      ))}
+                    </ScrollView>
+                  </View>
+                ) : null}
                 {/* SPEC §6: Recently used — one row, newest first, the
                  * same cells as the grid (the row hides when empty) */}
                 {recentShown.length > 0 ? (

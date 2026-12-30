@@ -18,25 +18,30 @@ export interface AliasGroup {
    *  lookup compares word by word, so «وای فای» typed with a space
    *  resolves too. */
   readonly words: readonly string[];
+  /** The concept's marks (SPEC §7's "the alias table" step): a lucide
+   *  export name, a "brand:<slug>", or an emoji glyph — the sheet's own
+   *  vocabulary. Suggestions drop any value the packs no longer carry,
+   *  so a pack change never surfaces a dead cell. */
+  readonly marks: readonly string[];
 }
 
 export const ALIAS_GROUPS: readonly AliasGroup[] = [
-  { words: ["mail", "email", "ایمیل"] },
-  { words: ["bank", "بانک"] },
-  { words: ["card", "کارت"] },
-  { words: ["password", "رمز"] },
-  { words: ["key", "token", "api", "کلید", "توکن"] },
-  { words: ["server", "hosting", "سرور"] },
-  { words: ["wifi", "wi-fi", "وای‌فای"] },
-  { words: ["phone", "تلفن"] },
-  { words: ["work", "کار"] },
-  { words: ["home", "خانه"] },
-  { words: ["shop", "store", "فروشگاه"] },
-  { words: ["money", "finance", "پول"] },
-  { words: ["currency", "ارز"] },
-  { words: ["prompt", "پرامپت"] },
-  { words: ["note", "یادداشت"] },
-  { words: ["travel", "سفر"] },
+  { words: ["mail", "email", "ایمیل"], marks: ["brand:gmail", "📧"] },
+  { words: ["bank", "بانک"], marks: ["Landmark", "PiggyBank", "🏦"] },
+  { words: ["card", "کارت"], marks: ["CreditCard", "💳"] },
+  { words: ["password", "رمز"], marks: ["Key", "Lock", "🔑"] },
+  { words: ["key", "token", "api", "کلید", "توکن"], marks: ["Key", "Hash", "🔑", "🔐"] },
+  { words: ["server", "hosting", "سرور"], marks: ["Cloud", "HardDrive", "🖥️"] },
+  { words: ["wifi", "wi-fi", "وای‌فای"], marks: ["Wifi", "📶"] },
+  { words: ["phone", "تلفن"], marks: ["Smartphone", "☎️", "📱"] },
+  { words: ["work", "کار"], marks: ["Briefcase", "💼"] },
+  { words: ["home", "خانه"], marks: ["Home", "🏠"] },
+  { words: ["shop", "store", "فروشگاه"], marks: ["Receipt", "🛒", "🛍️"] },
+  { words: ["money", "finance", "پول"], marks: ["Coins", "Banknote", "Wallet", "💰"] },
+  { words: ["currency", "ارز"], marks: ["Bitcoin", "CircleDollarSign", "💱"] },
+  { words: ["prompt", "پرامپت"], marks: ["Sparkles", "Brain", "✨"] },
+  { words: ["note", "یادداشت"], marks: ["Notebook", "ClipboardList", "📝"] },
+  { words: ["travel", "سفر"], marks: ["Plane", "Luggage", "Map", "✈️"] },
 ];
 
 /** The ZWNJ (zero-width non-joiner) — Farsi's compound-word glue. */
@@ -90,6 +95,12 @@ export function searchTermsFor(word: string): readonly string[] {
     return [own];
   }
   return Array.from(new Set([own, ...englishWordsOf(group)]));
+}
+
+/** The marks a typed/checked word's group carries (the concept's own
+ *  suggestions); empty for a word outside the table. */
+export function marksFor(word: string): readonly string[] {
+  return aliasGroupFor(word)?.marks ?? [];
 }
 
 /** Splits a typed query into lookup words: lowercase, ZWNJ read as a word

@@ -3,7 +3,7 @@ Read `SPEC.md` first. Do the first unchecked phase. Update this file after each 
 
 - [x] Phase 1: sheet and layout (SPEC §3, §4, §9) — done; the device walk is the owner's
 - [x] Phase 2: search and Recently used (SPEC §5, §6) — done; the device walk is the owner's
-- [ ] Phase 3: suggestions from the name (SPEC §7), then the full check
+- [x] Phase 3: suggestions from the name (SPEC §7), then the full check — done; the device walk is the owner's
 
 ## Spec against the live code (the pre-flight audit, 2026-12-30)
 
@@ -23,6 +23,19 @@ Not changed by this round: the emoji category names are the dataset's own Englis
 
 ## Session notes
 (newest first: date, what was done, commit, what is unverified, what is next)
+
+### 2026-12-30 — Phase 3: suggestions from the name + the full check (SPEC §7, §11 — Phase 3 ✔; ALL THREE PHASES ✔)
+- **Starting commit `cd2755d`** (the Phase-2 commit; undo = revert of the Phase-3 commit).
+- **Suggestions (§7).** New pure `core/suggestMarks.ts`: `suggestMarks(name, mode, catalog)` splits the NAME into words (under three letters ignored), matches WHOLE words never fragments, and orders the results as the spec says — a brand match first (label or alias, word by word, so the alias "git hub" matches "git" and "hub"), then the alias table's marks (each of the sixteen concepts now carries its concrete marks — a lucide name, a `brand:<slug>` or an emoji, every one verified against the real packs by a test), then lucide and emoji names that hold the word. Up to seven, deduped; the emoji-only seat gets emoji alone. The catalog (brands, lucide names, emoji) is injected by the sheet — core never imports the icon components — and an alias mark the catalog does not carry is dropped. Offline, no model, no network. **The sheet reads the name the caller passes and nothing else**: `EditorSheet` passes the entry's `name` and the field's `name`; `LoginSheet` passes `name` — never a value, password or note (pinned). The row recomputes when the name changes, hides when nothing matches or while searching, and a suggestion is never applied without a tap.
+- **Measured on the real seat** (a FAKE name typed into the real name box, the sheet opened from the avatar tile): "Gmail wifi key" → **Gmail · Wifi · 📶 · Key · Hash · 🔑 · 🔐** (brand → the wifi concept → the key concept, seven cells all drawn); a name with no dictionary word → the row hides (0 cells); a custom field named "Email" / «ایمیل» → **📧 alone**. A nice honesty check along the way: the first "no-match" name I tried, "FAKE postal code", correctly suggested 📯 — the dataset has a "postal horn" — so the rule really reads every word.
+- **The full check (§11).** The complete header (Suggested + Recent + chips + the grid) was captured on all three seats across **{360, 393} × {scale 1, 1.3} × {en, fa} × {light, dark}**: the sheet is 0.75 of the frame and full width in every combination; one cell width per run (51 at 393, 46 at 360 — the 44dp floor holds); the last grid row exactly in line on all three seats (the driver now groups cells by their visual row, so the shorter header rows cannot misread it); the structural clip audit at 360 × 1.3 reports zero overflow and zero viewport escapes in every stage and locale.
+- **The §11 checklist, as far as this sandbox can tick it:** [x] nothing clipped or touching an edge at 360/393 × 1.0/1.3 × en/fa × light/dark (harness); [ ] nothing under the navigation bar or the keyboard — built (the bottom safe-area inset in the sheet's padding; the keyboard fill mode) but a device truth; [x] ✕ closes only the sheet and the typed draft is intact (measured) — [ ] scrim tap and Android Back: same code path, device truth; [x] last grid rows line up (measured); [x] all three callers use the new sheet (pinned); [x] all seven gates pass.
+- **Tests (none deleted or weakened):** new `core/suggestMarks.test.ts` (13 — the §7 rule against a small fake catalog, the Farsi path, the dead-mark guard over the REAL packs: 176 lucide names, 100+ brand slugs, 1,914 emoji); `pickerSheet.test.ts` grew to 37. Suite: **1065/1065** (71 files) — from 978 at the start of the round.
+- **Harness:** the `iconpicker` stage takes `&name=`; `capture-picker.mjs` gained the `suggest` flow and `--name/--recent` seeds for the full-check matrix.
+- **Shots (60, fake data):** `docs/picker/shots/phase-3/` — `p3-suggest-{entry,empty,field}-{light,dark}.png` (en) + the `-fa` twins, and the full-check matrix `p3-full-<width>-s<scale>-<locale>-stage-{icon,emoji,field}-{light,dark}.png` (48).
+- **Gates (all green):** typecheck ×4 · test:core 1065/1065 · ESLint · lint:tokens · lint:jsx 44 files · check:contrast 66 AA + 5 · check:version 0.46.6/58.
+- **Not verified on a real device (the round's honest boundary):** the status bar icons inside the editors (§9), the real keyboard over the search box, the scrim tap and Android Back, the secure-store read timing of the Recent row, native RTL mirroring (the harness renders LTR; the compiled bundle proves the logical properties), Yoga's cell metrics, the pencil badge under a thumb.
+- **Next:** the owner's device walk (the checklist is in the plain-language summary of this session). Nothing is released: per SPEC §12 no release, tag or version change — the work waits on main for the owner's word.
 
 ### 2026-12-30 — Phase 2: search and Recently used (SPEC §5, §6 — Phase 2 ✔)
 - **Starting commit `66ccdf0`** (the Phase-1 commit; undo = revert of the Phase-2 commit).

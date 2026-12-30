@@ -1336,6 +1336,7 @@ export function EditorSheet({
           <IconPickerSheet
             mode="both"
             initialTab={iconMode}
+            name={name}
             icon={icon}
             iconName={iconName}
             onPick={(side, value) => {
@@ -1354,6 +1355,7 @@ export function EditorSheet({
           <IconPickerSheet
             mode="emoji"
             initialTab="emoji"
+            name={fields[picker.index]?.name ?? ""}
             icon={fields[picker.index]?.icon ?? ""}
             iconName=""
             onPick={(_side, emoji) => {

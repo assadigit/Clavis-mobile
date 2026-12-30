@@ -212,6 +212,48 @@ describe("picker sheet — search and Recently used (SPEC §5, §6)", () => {
   });
 });
 
+describe("picker sheet — suggestions from the name (SPEC §7)", () => {
+  it("the Suggested row reads the NAME the caller passes, through the pure core function and an injected catalog", () => {
+    const sheet = src(SHEET);
+    expect(sheet).toContain("name?: string;");
+    expect(sheet).toContain('import { suggestMarks, type SuggestCatalog } from "../core/suggestMarks";');
+    expect(sheet).toContain("const suggestions = useMemo(() => suggestMarks(name, tabs ? \"both\" : \"emoji\", CATALOG), [name, tabs]);");
+    // the catalog is the packs the sheet already renders — core never imports the components
+    expect(sheet).toContain("brands: [...BRAND_LOOKUP.values()].map((b) => ({ slug: b.slug, words: [b.label, ...b.aliases] })),");
+    expect(sheet).toContain("lucide: ICON_NAME_SET,");
+    expect(sheet).toContain("emoji: EMOJI_BY_GLYPH,");
+    // the emoji-only seat gets emoji alone
+    expect(sheet).toContain("tabs ? \"both\" : \"emoji\""); 
+  });
+
+  it("the row hides when nothing matches and while searching; it rides the list header above Recent", () => {
+    const sheet = src(SHEET);
+    expect(sheet).toContain("const suggestedShown = searching ? [] : suggestions;");
+    expect(sheet).toContain("{suggestedShown.length > 0 ? (");
+    expect(sheet).toContain("t.iconPicker.suggested");
+    const headerAt = sheet.indexOf("ListHeaderComponent={");
+    expect(sheet.indexOf("{suggestedShown.length > 0 ? (")).toBeGreaterThan(headerAt);
+    expect(sheet.indexOf("{suggestedShown.length > 0 ? (")).toBeLessThan(sheet.indexOf("{recentShown.length > 0 ? ("));
+  });
+
+  it("a suggestion is never applied on its own — its cells are the shared renderer, whose only commit is a tap", () => {
+    const sheet = src(SHEET);
+    expect(sheet).toContain("{suggestedShown.map((value) => (\n                        <View key={value}>{markCell(value)}</View>\n                      ))}");
+    // no effect writes the caller's state from the suggestions
+    expect(sheet).not.toMatch(/useEffect\(\(\) => \{[^}]*onPick/);
+  });
+
+  it("every caller hands the sheet a NAME alone — the entry's name, the field's name, the login's name", () => {
+    const editor = src(EDITOR);
+    expect(editor).toContain("initialTab={iconMode}\n            name={name}");
+    expect(editor).toContain("initialTab=\"emoji\"\n            name={fields[picker.index]?.name ?? \"\"}");
+    expect(src(LOGIN)).toContain("name={name}\n            icon={icon}");
+    // never a value, a password or a note
+    expect(editor).not.toContain("name={value}");
+    expect(src(LOGIN)).not.toContain("name={password}");
+  });
+});
+
 describe("picker sheet — the callers (SPEC §4)", () => {
   it("EditorSheet: the form stays mounted — the sheet mounts AFTER the body, never in its branch chain", () => {
     const editor = src(EDITOR);
@@ -336,6 +378,10 @@ describe("picker sheet — the strings land en + fa (SPEC §8)", () => {
     expect(en.searchEmojiPlaceholder).toBe("Search emoji…");
     expect(fa.searchEmojiPlaceholder).toBe("جستجوی شکلک‌ها…");
     expect(en.clearSearch).toBe("Clear search");
+    expect(en.recent).toBe("Recent");
+    expect(fa.recent).toBe("اخیراً استفاده‌شده");
+    expect(en.suggested).toBe("Suggested");
+    expect(fa.suggested).toBe("پیشنهاد");
     expect(fa.clearSearch).toBe("پاک‌کردن جستجو");
     // SPEC §5's empty-result copy names the query
     expect(en.noMatch("zap")).toBe("No match for “zap”.");

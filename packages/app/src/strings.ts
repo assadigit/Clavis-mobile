@@ -381,6 +381,8 @@ export const iconPicker = {
   clearSearch: "Clear search",
   /** The Recently used row (SPEC §6) — hidden when the list is empty. */
   recent: "Recent",
+  /** The Suggested row (SPEC §7) — from the name; hidden when nothing matches. */
+  suggested: "Suggested",
   /** The header's plain-text Remove — shown only when a mark is set; it
    *  clears both the emoji and the icon name (SPEC §3). */
   clear: "Remove",

@@ -158,6 +158,9 @@ const PICK = params.get("pick") ?? "icon";
  * — the sheet loads it through the real core/recentMarks seam. Absent =
  * the row hides (an empty list). */
 const RECENT_SEED = params.get("recent");
+/* The Suggested row's FAKE name (§7): &name=<words> — the sheet suggests
+ * from it through the real core/suggestMarks seam. */
+const SUGGEST_NAME = params.get("name") ?? "";
 if (RECENT_SEED !== null && typeof seedSecureStore === "function") {
   seedSecureStore("clavis.mobile.recentMarks", JSON.stringify(RECENT_SEED.split(",").filter(Boolean)));
 }
@@ -667,6 +670,7 @@ function Harness() {
                 <IconPickerSheet
                   mode={PICK === "field" ? "emoji" : "both"}
                   initialTab={PICK === "emoji" || PICK === "field" ? "emoji" : "icon"}
+                  name={SUGGEST_NAME}
                   icon={PICK === "emoji" || PICK === "field" ? "😀" : ""}
                   iconName={PICK === "icon" ? "brand:github" : ""}
                   onPick={() => undefined}
