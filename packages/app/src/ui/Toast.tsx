@@ -75,6 +75,11 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
           accessibilityRole="button"
           accessibilityLabel={toastCloseLabel}
           onPress={onDismiss}
+          /* Redesign Phase 1 (the 48 floor, the compact seat's judged route):
+           * the toast stays compact (a 36dp ✕ keeps the banner's own
+           * density) while the TOUCH area grows to 48×48 around it — the
+           * hit box rides hitSlop, the visual box rides h-9 w-9. */
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
           className="h-9 w-9 items-center justify-center rounded-lg active:opacity-80"
         >
           <IcX

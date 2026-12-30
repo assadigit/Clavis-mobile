@@ -532,7 +532,7 @@ function ChoicePair({
             accessibilityState={{ selected: active }}
             accessibilityLabel={opt.label}
             onPress={() => onChange(opt.choice)}
-            className={`min-h-9 items-center justify-center rounded-full border px-3 active:opacity-80 ${
+            className={`min-h-touch items-center justify-center rounded-full border px-3 active:opacity-80 ${
               active
                 ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                 : "border-line bg-surface dark:border-line-night dark:bg-surface-night"

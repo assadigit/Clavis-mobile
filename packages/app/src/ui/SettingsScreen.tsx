@@ -316,7 +316,7 @@ export const SettingsScreen = memo(function SettingsScreen({
                     accessibilityRole="button"
                     accessibilityLabel={choice.label}
                     onPress={() => onThemeChange(choice.pref)}
-                    className={`h-11 flex-1 items-center justify-center rounded-full border active:opacity-80 ${
+                    className={`min-h-touch flex-1 items-center justify-center rounded-full border active:opacity-80 ${
                       active
                         ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                         : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -349,7 +349,7 @@ export const SettingsScreen = memo(function SettingsScreen({
                     accessibilityRole="button"
                     accessibilityLabel={choice.label}
                     onPress={() => chooseLocale(choice.value)}
-                    className={`h-11 flex-1 items-center justify-center rounded-full border active:opacity-80 ${
+                    className={`min-h-touch flex-1 items-center justify-center rounded-full border active:opacity-80 ${
                       active
                         ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                         : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
@@ -831,7 +831,7 @@ function BackupRowCard({
 
   const takenOn = backup.takenAt.slice(0, 10);
   return (
-    <View className="min-h-14 flex-row items-center gap-3 border-b border-divider px-4 dark:border-divider-night">
+    <View className="min-h-menu flex-row items-center gap-3 border-b border-divider px-4 dark:border-divider-night">
       <View className="min-w-0 flex-1 gap-1 py-2">
         <Text numberOfLines={1} className="text-base font-medium text-ink dark:text-ink-night">
           {backup.name}

@@ -404,7 +404,7 @@ export function VaultSwitcher({
                           setDraftName(entry.name);
                           go("rename", entry.id);
                         }}
-                        className="min-h-9 flex-1 items-center justify-center rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                        className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
                       >
                         <Text className="text-sm font-medium text-ink dark:text-ink-night">
                           {t.vaults.renameButton}
@@ -414,7 +414,7 @@ export function VaultSwitcher({
                         accessibilityRole="button"
                         accessibilityLabel={`${t.vaults.remove}: ${entry.name}`}
                         onPress={() => go("remove", entry.id)}
-                        className="min-h-9 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-3 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
+                        className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-3 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
                       >
                         <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
                           {t.vaults.remove}
@@ -427,7 +427,7 @@ export function VaultSwitcher({
                         accessibilityRole="button"
                         accessibilityLabel={`${t.vaults.delete}: ${entry.name}`}
                         onPress={() => go("delete", entry.id)}
-                        className="min-h-9 flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-3 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
+                        className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-dangerSoft px-3 active:opacity-80 dark:border-line-night dark:bg-dangerSoft-night"
                       >
                         <Text className="text-sm font-medium text-dangerText dark:text-dangerText-night">
                           {t.vaults.delete}

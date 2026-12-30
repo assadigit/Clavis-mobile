@@ -411,6 +411,10 @@ export const tokens = {
     toolbar: 52,
     buttonPrimary: 56,
     buttonSecondary: 52,
+    /* Redesign owner-nod 7 (PROGRESS.md's Phase-1 note): the named class
+       for SPEC §4.5 "Menu rows 56" / §4.6 "Rows 56" — settings and menu
+       seats stop riding the raw min-h-14 scale class. */
+    menu: 56,
     bottomBar: 72,
     tabPillWidth: 64,
     tabPillHeight: 32,

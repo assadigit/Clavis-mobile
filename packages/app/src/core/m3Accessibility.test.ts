@@ -194,9 +194,9 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
     expect(chipText).toContain("numberOfLines={1}");
   });
 
-  it("the rich-doc composer's block rows carry the hitSlop that reaches 44 (28 + 16)", () => {
+  it("the rich-doc composer's block rows carry the hitSlop that reaches 48 (28 + 20 — the redesign's raised floor, Phase 1's remainder re-aim of the 44 seat)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
-    expect(rich).toContain('hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}');
+    expect(rich).toContain('hitSlop={{ top: 10, bottom: 10, left: 0, right: 0 }}');
     /* the visual rhythm never moved: the idle row and the focused input
        stay min-h-7 (focus never jumps the layout) */
     expect(rich).toContain('className="min-h-7 flex-1"');

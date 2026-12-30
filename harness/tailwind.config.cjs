@@ -100,6 +100,7 @@ module.exports = {
         toolbar: "3.25rem", // 52 — search, toolbar and secondary buttons
         cta: "3.5rem", // 56 — the primary button
         row: "4.5rem", // 72
+        menu: "3.5rem", // 56 — SPEC §4.5 menu rows / §4.6 settings rows
         bar: "4.5rem", // 72 — the bottom bar
       },
       height: {

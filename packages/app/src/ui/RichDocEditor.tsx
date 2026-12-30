@@ -812,11 +812,12 @@ export function RichDocEditor({
                   /* M3 (D28): the block row's own height is the text's
                    * line rhythm (28 — the focused TextInput renders the
                    * same, so focus never jumps the layout); hitSlop grows
-                   * the touch area to the 44 floor around it. RNW cannot
-                   * render hitSlop — the census carries the min-h-7 block
-                   * rows as the recorded boundary, the source pin owns the
-                   * guarantee. */
-                  hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}
+                   * the touch area to the 48 floor around it (the
+                   * redesign raised D28's 44 — Phase 1's remainder). RNW
+                   * cannot render hitSlop — the census carries the min-h-7
+                   * block rows as the recorded boundary, the source pin
+                   * owns the guarantee. */
+                  hitSlop={{ top: 10, bottom: 10, left: 0, right: 0 }}
                   className="min-h-7 flex-1"
                 >
                   {text === "" && docEmpty && i === 0 ? (

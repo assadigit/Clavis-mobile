@@ -108,7 +108,7 @@ export function IconPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.quick.close}
           onPress={onBack}
-          className="ml-auto h-11 w-11 items-center justify-center rounded-lg active:opacity-80"
+          className="ml-auto h-touch w-touch items-center justify-center rounded-lg active:opacity-80"
         >
           <IcX
             className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
@@ -126,7 +126,7 @@ export function IconPickerLevel({
           accessibilityLabel={t.editorFields.iconTriggerEmoji}
           accessibilityState={{ selected: false }}
           onPress={onSwitchToEmoji}
-          className="min-h-9 flex-1 items-center justify-center rounded-full border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          className="min-h-touch flex-1 items-center justify-center rounded-full border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
         >
           <Text className="text-sm text-ink dark:text-ink-night">
             {t.editorFields.iconTriggerEmoji}
@@ -136,7 +136,7 @@ export function IconPickerLevel({
           accessibilityRole="button"
           accessibilityLabel={t.iconPicker.pickTitle}
           accessibilityState={{ selected: true }}
-          className="min-h-9 flex-1 items-center justify-center rounded-full border border-brand bg-brandSoft px-3 dark:border-brand dark:bg-brandSoft-night"
+          className="min-h-touch flex-1 items-center justify-center rounded-full border border-brand bg-brandSoft px-3 dark:border-brand dark:bg-brandSoft-night"
         >
           <Text className="text-sm font-medium text-brand dark:text-brandNight">
             {t.iconPicker.pickTitle}
@@ -188,8 +188,8 @@ export function IconPickerLevel({
         horizontal
         showsHorizontalScrollIndicator={false}
         accessibilityLabel={t.iconPicker.categoriesAria}
-        className="h-11 shrink-0"
-        contentContainerStyle={{ gap: 8, height: 44 }}
+        className="h-touch shrink-0"
+        contentContainerStyle={{ gap: 8, height: 48 }}
       >
         {TABS.map((c, index) => {
           const active = index === tab && search === "";
@@ -202,7 +202,7 @@ export function IconPickerLevel({
                 setTab(index);
                 setQuery("");
               }}
-              className={`h-11 items-center justify-center rounded-full border px-3.5 active:opacity-80 ${
+              className={`min-h-touch items-center justify-center rounded-full border px-3.5 active:opacity-80 ${
                 active
                   ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                   : "border-line bg-surface dark:border-line-night dark:bg-surface-night"

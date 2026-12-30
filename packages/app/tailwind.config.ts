@@ -146,7 +146,7 @@ function resolveColors(): ThemeColors {
  *   text-title 24/600 · text-section 20/600 · text-row 17/500 ·
  *   text-body 16/400 · text-button 16/600 · text-detail 14/400 ·
  *   text-tab 13/500          — each with its ≈1.4 line height (and weight)
- *   min-h-touch 48 · min-h-toolbar 52 · min-h-cta 56 · min-h-row 72 · min-h-bar 72
+ *   min-h-touch 48 · min-h-toolbar 52 · min-h-cta 56 · min-h-menu 56 · min-h-row 72 · min-h-bar 72
  *   h-/w-touch 48 · h-tile / w-tile 44 · h-glyph / w-glyph 22 · h-pill 32 · w-pill 64
  *   rounded-card 16 · rounded-control 14 · rounded-sheet 24 (rounded-t-sheet …)
  * Tailwind's own scale (text-base 16, text-sm 13, p-4, gap-2 …) stays. */
@@ -182,6 +182,8 @@ const config: Config = {
         toolbar: rem(L.toolbar),
         cta: rem(L.buttonPrimary),
         row: rem(L.row),
+        /* Owner-nod 7: SPEC §4.5 menu rows / §4.6 settings rows (56). */
+        menu: rem(L.menu),
         bar: rem(L.bottomBar),
       },
       height: {
