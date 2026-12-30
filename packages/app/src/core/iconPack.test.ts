@@ -149,8 +149,11 @@ describe("§135 the render chain (EntryTile: iconName → emoji → type glyph)"
   });
 });
 
-describe("§135 the picker chrome (IconPickerLevel)", () => {
-  const picker = src("packages/app/src/ui/IconPickerLevel.tsx");
+describe("§135 the picker chrome (IconPickerLevel → docs/picker/SPEC.md: the ONE IconPickerSheet)", () => {
+  /* docs/picker/SPEC.md (the 2026-12-30 picker spec) re-aim: the icon
+   * level became one tab of the ONE sheet; the category index is the
+   * CHIP's index (`chip`) now — every pinned seam keeps its intent. */
+  const picker = src("packages/app/src/ui/IconPickerSheet.tsx");
 
   it("the search spans BOTH packs (the desktop's own rule, the brand round's widening); a tab is the browse view", () => {
     /* The brand round (v0.38.0) widened the span: the lucide names keep
@@ -160,12 +163,12 @@ describe("§135 the picker chrome (IconPickerLevel)", () => {
      * view. */
     expect(picker).toContain("for (const c of ICON_CATEGORIES) for (const n of c.icons) lucide.push(n)");
     expect(picker).toContain("...brandSearch(search).map((slug) => \"brand:\" + slug)");
-    expect(picker).toContain("ICON_CATEGORIES[tab]?.icons ?? []");
-    expect(picker).toContain("tab === ICON_CATEGORIES.length");
+    expect(picker).toContain("ICON_CATEGORIES[chip]?.icons ?? []");
+    expect(picker).toContain("chip === ICON_CATEGORIES.length");
   });
 
   it("tapping a tab clears the query; the clear row and the no-match sentence ride the dictionary", () => {
-    expect(picker).toContain("setTab(index);");
+    expect(picker).toContain("setChip(index);");
     expect(picker).toContain("setQuery(\"\");");
     expect(picker).toContain("t.iconPicker.clear");
     expect(picker).toContain("t.iconPicker.noMatch(query.trim())");
@@ -209,7 +212,10 @@ describe("§135 the editor seam (the draft + every save path)", () => {
     expect(sheet).toContain(
       "iconMode === \"icon\"\n                    ? t.iconPicker.pickTitle\n                    : t.editorFields.iconTriggerEmoji",
     );
-    expect(sheet).toContain("setIconNamePickerOpen(true)");
+    /* docs/picker/SPEC.md re-aim: the tile opens the ONE sheet, on the
+     * tab the label names (initialTab={iconMode}). */
+    expect(sheet).toContain("setPicker({ seat: \"entry\" });");
+    expect(sheet).toContain("initialTab={iconMode}");
   });
 });
 
@@ -220,7 +226,9 @@ describe("§135 the seeded strings (the desktop's translations, both clients)", 
     expect(en.pickTitle).toBe("Pick an icon");
     expect(en.noMatch("zap")).toContain("zap");
     expect(fa.pickTitle).toBe("انتخاب نماد");
-    expect(fa.clear).toBe("برداشتن نماد");
+    // docs/picker/SPEC.md §3: Remove is the header's plain-text button —
+    // the copy shortened to the verb in both languages (the re-aim).
+    expect(fa.clear).toBe("برداشتن");
     // The trigger labels stay distinct for screen readers (en AND fa).
     expect(en.pickTitle).not.toBe("Icon");
     expect(fa.pickTitle).not.toBe("نماد");

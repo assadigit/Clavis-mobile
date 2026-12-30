@@ -20,9 +20,9 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
 import { CategoryPicker } from "./EditorSheet";
-import { EmojiPickerLevel } from "./EmojiPicker";
-import { IcChevronRight, IcKey, IcLink2, IcPlus, IcTrash2, IcX } from "./icons";
-import { IconPickerLevel } from "./IconPickerLevel";
+import { IconPickerSheet } from "./IconPickerSheet";
+import { StatusBar } from "expo-status-bar";
+import { IcChevronRight, IcKey, IcLink2, IcPencil, IcPlus, IcTrash2, IcX } from "./icons";
 import { EntryTile } from "./TypeGlyph";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
@@ -66,7 +66,9 @@ export function LoginSheet({
    * headline: pick the Gmail icon for a Gmail login). One mark at most. */
   const [icon, setIcon] = useState("");
   const [iconName, setIconName] = useState("");
-  const [iconPickerOpen, setIconPickerOpen] = useState<"icon" | "emoji" | null>(null);
+  /* docs/picker/SPEC.md §3/§4: the ONE picker sheet (an absolute overlay
+   * inside this Modal — the form below stays mounted); null = closed. */
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [folderOpen, setFolderOpen] = useState(false);
 
   const valid = name.trim() !== "";
@@ -129,36 +131,6 @@ export function LoginSheet({
         }}
         onBack={() => setFolderOpen(false)}
       />
-    ) : iconPickerOpen === "icon" ? (
-      <IconPickerLevel
-        selected={iconName}
-        onPick={(picked) => {
-          setIconName(picked);
-          setIcon("");
-          setIconPickerOpen(null);
-        }}
-        onClear={() => {
-          setIconName("");
-          setIconPickerOpen(null);
-        }}
-        onBack={() => setIconPickerOpen(null)}
-        onSwitchToEmoji={() => setIconPickerOpen("emoji")}
-      />
-    ) : iconPickerOpen === "emoji" ? (
-      <EmojiPickerLevel
-        selected={icon}
-        onPick={(emoji) => {
-          setIcon(emoji);
-          setIconName("");
-          setIconPickerOpen(null);
-        }}
-        onClear={() => {
-          setIcon("");
-          setIconPickerOpen(null);
-        }}
-        onBack={() => setIconPickerOpen(null)}
-        onSwitchToIcons={() => setIconPickerOpen("icon")}
-      />
     ) : (
       <ScrollView
         className="flex-1"
@@ -183,10 +155,18 @@ export function LoginSheet({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.loginEditor.iconPick}
-              onPress={() => setIconPickerOpen(iconName === "" && icon === "" ? "icon" : icon !== "" ? "emoji" : "icon")}
-              className="min-h-touch min-w-touch items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              onPress={() => setPickerOpen(true)}
+              className="relative min-h-touch min-w-touch items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
             >
               <EntryTile kind="item" isSecret icon={icon} iconName={iconName} large />
+              {/* docs/picker/SPEC.md §4: the small pencil badge — the tile
+               * reads as tappable. */}
+              <View
+                className="absolute bottom-1 end-1 h-5 w-5 items-center justify-center rounded-full bg-brand"
+                accessibilityElementsHidden
+              >
+                <IcPencil className="h-3 w-3 text-onBrand" />
+              </View>
             </Pressable>
           </View>
         </View>
@@ -322,7 +302,22 @@ export function LoginSheet({
     );
 
   return (
-    <Modal animationType="slide" visible onRequestClose={onClose}>
+    <Modal
+      animationType="slide"
+      visible
+      /* docs/picker/SPEC.md §3/§9: Back closes the picker sheet first; with
+       * the sheet closed the sheet closes (the login sheet has no dirty
+       * guard — unchanged). statusBarTranslucent joins the other two
+       * full-screen editors (the same pt-12 header recipe). */
+      onRequestClose={() => {
+        if (pickerOpen) {
+          setPickerOpen(false);
+          return;
+        }
+        onClose();
+      }}
+      statusBarTranslucent
+    >
       <View className={dark ? "dark flex-1 bg-canvas dark:bg-canvas-night" : "flex-1 bg-canvas"}>
         <View className="flex-row items-center justify-between gap-2 border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night">
           <Pressable
@@ -361,6 +356,32 @@ export function LoginSheet({
           <IcX className="h-5 w-5 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
           <Text className="ms-2 text-body text-ink dark:text-ink-night">{t.strings.editor.cancel}</Text>
         </Pressable>
+        {/* docs/picker/SPEC.md §3/§4: the ONE picker sheet over the (still
+         * mounted) form; the commit keeps the one-mark rule (a pick clears
+         * the other side). The opening tab follows §3: Icons if iconName
+         * is set, Emoji if only icon is set, Icons if neither. */}
+        {pickerOpen ? (
+          <IconPickerSheet
+            mode="both"
+            initialTab={iconName !== "" || icon === "" ? "icon" : "emoji"}
+            icon={icon}
+            iconName={iconName}
+            onPick={(side, value) => {
+              setIconName(side === "icon" ? value : "");
+              setIcon(side === "emoji" ? value : "");
+              setPickerOpen(false);
+            }}
+            onRemove={() => {
+              setIcon("");
+              setIconName("");
+              setPickerOpen(false);
+            }}
+            onClose={() => setPickerOpen(false)}
+          />
+        ) : null}
+        {/* docs/picker/SPEC.md §9: the status bar icons follow the theme
+         * INSIDE this Modal (see EditorSheet for the mechanism). */}
+        <StatusBar style={dark ? "light" : "dark"} />
       </View>
     </Modal>
   );

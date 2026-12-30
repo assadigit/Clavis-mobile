@@ -47,7 +47,6 @@ import type {
   tree,
   editorFields,
   editorToasts,
-  emojiPicker,
   iconPicker,
   settingsContent,
   favorites,
@@ -297,26 +296,25 @@ export const faEditorToasts: Widen<typeof editorToasts> = {
   deleteFailed: "دوباره تلاش کنید — حذف ممکن نشد.",
 };
 
-/* ── the emoji picker sheet ── */
-export const faEmojiPicker: Widen<typeof emojiPicker> = {
-  title: "انتخاب آیکون",
-  none: "بدون آیکون",
-  noneHint: "نشان نوع می‌ماند",
-};
-
-/* ── the curated icon picker (§135 — the desktop's own fa translations,
-     one voice both clients; the icon NAMES stay lucide's English export
-   names — data, never localized) ── */
+/* ── the icon and emoji picker sheet (docs/picker/SPEC.md — the one
+     IconPickerSheet; the icon NAMES stay lucide's English export names —
+     data, never localized) ── */
 export const faIconPicker: Widen<typeof iconPicker> = {
-  title: "نماد",
+  title: "انتخاب نماد",
   pickTitle: "انتخاب نماد",
   pickerAria: "انتخابگر نماد",
+  tabsAria: "نوع نشان",
+  tabIcons: "نمادها",
+  tabEmoji: "شکلک",
   searchAria: "جستجوی نمادها با نام",
   searchPlaceholder: "جستجوی نمادها…",
+  searchEmojiAria: "جستجوی شکلک‌ها با نام",
+  searchEmojiPlaceholder: "جستجوی شکلک‌ها…",
   categoriesAria: "دسته‌های نماد",
   resultsAria: "نتیجه‌های جستجوی نماد",
-  noMatch: (query: string) => `نمادی با «${query}» مطابق نیست.`,
-  clear: "برداشتن نماد",
+  noMatch: (query: string) => `موردی برای «${query}» یافت نشد.`,
+  clearSearch: "پاک‌کردن جستجو",
+  clear: "برداشتن",
   catFood: "خوراک و نوشیدنی",
   catTech: "فناوری",
   catWork: "کار",

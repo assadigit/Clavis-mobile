@@ -61,7 +61,7 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
     expect(tokens.dark.colorSuccessText).toBe("#4CC98D");
   });
 
-  it("the AA gate grew to 69 rows (30 → 34 §137 M3 → 59 M1 → 63 M2 → 65 M4 → 67 UX16 A6 → 69 §178 U2, never weakened)", () => {
+  it("the AA gate grew to 71 rows (30 → 34 §137 M3 → 59 M1 → 63 M2 → 65 M4 → 67 UX16 A6 → 69 §178 U2 → 71 docs/picker, never weakened)", () => {
     const tool = readFileSync(join(__dirname, "../../../../tools/check-contrast.mjs"), "utf8");
     const pairCount = (tool.match(/\{ theme: "(light|dark)",/g) ?? []).length;
     /* UX16 A6 (§171, the §138 re-aim BY NAME): the DetailShell header
@@ -72,8 +72,12 @@ describe("§137 M3 — the switch tokens (the U45 verbatim mirror)", () => {
      * hairline:true (reported, never AA-counted).
      * §178 U2 (the §138 re-aim): the highlighter's amber well gains its
      * two rows — text on highlightBg, 13.57:1 light / 12.91:1 dark (AA
-     * both, the run's content ink over the soft amber). */
-    expect(pairCount, "rows only grow — 34 → 59 → 63 → 65 → 67 → 69, never weakened").toBe(69);
+     * both, the run's content ink over the soft amber).
+     * docs/picker (the 2026-12-30 picker spec) — the re-aim BY NAME: the
+     * picker sheet's brand text on its own surface (the header's Remove,
+     * the active tab label) gains its two rows — colorAccentText on
+     * glassBg, 5.63:1 light / 7.66:1 dark (AA both). */
+    expect(pairCount, "rows only grow — 34 → 59 → 63 → 65 → 67 → 69 → 71, never weakened").toBe(71);
     // M4 (the VLM round's gate gap): the pastel-danger fill seats gain
     // their pair — dangerText on dangerSoftBg, measured 6.9:1 light /
     // 4.6:1 dark (AA both; the §138 re-aim: 63 → 65 BY NAME, with the

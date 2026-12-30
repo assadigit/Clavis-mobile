@@ -89,6 +89,10 @@ const PAIRS = [
   { theme: "light", fg: "text",             bg: "glassBgSelected",  label: "text on selected row (light)" },
   { theme: "light", fg: "textMuted",        bg: "glassBgSelected",  label: "muted text on selected row (light)" },
   { theme: "light", fg: "colorAccentText",  bg: "glassBgSelected",  label: "accent text on selected row (light)" },
+  /* docs/picker/SPEC.md (the picker sheet): the header's Remove and the active
+   * tab label are brand text on the sheet surface (the panel) — the pair
+   * the sheet introduced to the list. */
+  { theme: "light", fg: "colorAccentText",  bg: "glassBg",          label: "accent text on panel (light)" },
   { theme: "light", fg: "text",             bg: "backdropBase",     label: "text on canvas (light)" },
   { theme: "light", fg: "textMuted",        bg: "backdropBase",     label: "muted text on canvas (light)" },
   { theme: "light", fg: "colorAccentText",  bg: "backdropBase",     label: "accent text on canvas (light)" },
@@ -115,6 +119,7 @@ const PAIRS = [
   { theme: "dark", fg: "text",             bg: "glassBgSelected",  label: "text on selected row (dark)" },
   { theme: "dark", fg: "textMuted",        bg: "glassBgSelected",  label: "muted text on selected row (dark)" },
   { theme: "dark", fg: "colorAccentText",  bg: "glassBgSelected",  label: "accent text on selected row (dark)" },
+  { theme: "dark",  fg: "colorAccentText",  bg: "glassBg",          label: "accent text on panel (dark)" },
   { theme: "dark", fg: "text",             bg: "backdropBase",     label: "text on canvas (dark)" },
   { theme: "dark", fg: "textMuted",        bg: "backdropBase",     label: "muted text on canvas (dark)" },
   { theme: "dark", fg: "colorAccentText",  bg: "backdropBase",     label: "accent text on canvas (dark)" },

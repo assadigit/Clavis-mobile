@@ -258,24 +258,27 @@ describe("§174.6 — the report's ask 5, the emoji probe's self-validation (an 
      * FULL dataset by construction — no probe state, no filter call, no
      * tab sweep (the pure module + its pins above stay, for the desktop's
      * parity). */
-    const picker = src("../ui/EmojiPicker.tsx");
+    const picker = src("../ui/IconPickerSheet.tsx");
     expect(picker).not.toContain("filterSupported");
     expect(picker).not.toContain("EmojiProbeText");
-    expect(picker).toContain("const category = useMemo(() => CATEGORIES[tab] ?? CATEGORIES[0]!, [tab]);");
+    expect(picker).toContain("const category = useMemo(() => CATEGORIES[chip] ?? CATEGORIES[0]!, [chip]);");
   });
 
-  it("both picker levels carry the side switcher (the two existing words, selected state, both directions; the FIELD seat may hide it)", () => {
-    const emoji = src("../ui/EmojiPicker.tsx");
-    const icon = src("../ui/IconPickerLevel.tsx");
-    const sheet = src("../ui/EditorSheet.tsx");
-    /* §174.10: the prop became OPTIONAL — the entry's own levels pass it
-     * (the switch renders), the field seat omits it (emoji-only). */
-    expect(emoji).toContain("onSwitchToIcons?: () => void;");
-    expect(icon).toContain("onSwitchToEmoji: () => void;");
-    expect(emoji).toContain("onSwitchToIcons !== undefined ?");
-    expect(icon).toContain("onPress={onSwitchToEmoji}");
-    expect(sheet).toContain("onSwitchToEmoji={() => {");
-    expect(sheet).toContain("onSwitchToIcons={() => {");
+  it("the ONE picker sheet carries the side switcher (both tabs, selected state, both directions; the FIELD seat hides it)", () => {
+    /* docs/picker/SPEC.md (the 2026-12-30 picker spec) re-aim: the two
+     * levels' switcher pills became the sheet's ONE segmented control —
+     * two radios with selected state, each press switching the tab; the
+     * `mode` prop is the §174.10 optionality (the field seat passes
+     * "emoji": no control). */
+    const sheet = src("../ui/IconPickerSheet.tsx");
+    const editor = src("../ui/EditorSheet.tsx");
+    expect(sheet).toContain("const tabs = mode === \"both\";");
+    expect(sheet).toContain("accessibilityRole=\"radiogroup\"");
+    expect(sheet).toContain("accessibilityRole=\"radio\"");
+    expect(sheet).toContain("accessibilityState={{ selected: active }}");
+    expect(sheet).toContain("onPress={() => switchTab(kind)}");
+    expect(editor).toContain("mode=\"both\"");
+    expect(editor).toContain("mode=\"emoji\"");
   });
 });
 
@@ -407,7 +410,7 @@ describe("§174.10 — the report's ask 9: the per-field emoji icon", () => {
 
   it("the editor + the detail render the seat (the field row's icon button; the detail's name line)", () => {
     const sheet = src("../ui/EditorSheet.tsx");
-    expect(sheet).toContain("setFieldIconTarget(i)");
+    expect(sheet).toContain("setPicker({ seat: \"field\", index: i })");
     expect(sheet).toContain("fieldIconAria(f.name || `#${i + 1}`)");
     const detail = src("../ui/EntryDetail.tsx");
     expect(detail).toContain("row.fieldIcons[i] !== \"\"");

@@ -686,12 +686,16 @@ describe("UX16 A8 — the emoji probe measures ONE GLYPH PER LINE (the empty-pic
     expect(TOFU_BASELINE).toBe("\uE000");
   });
 
-  it("the picker levels' shape is unchanged (the A8 seats — the swap, the clear, the one-mark invariant)", () => {
+  it("the picker sheet's shape carries the A8 seats (the open, the clear, the one-mark invariant)", () => {
+    /* docs/picker/SPEC.md (the 2026-12-30 picker spec) re-aim: both
+     * levels became ONE sheet — one open seam for the avatar tile, one
+     * commit seam where exactly one side receives the value and the other
+     * is cleared; Remove clears both. */
     const sheet = src("../ui/EditorSheet.tsx");
-    expect(sheet).toContain("setIconNamePickerOpen(true)");
-    expect(sheet).toContain("setIconPickerOpen(true)");
-    expect(sheet).toContain("setIcon(emoji);\n              setIconName(\"\");");
-    expect(sheet).toContain("setIconName(name);\n              setIcon(\"\");");
+    expect(sheet).toContain("setPicker({ seat: \"entry\" });");
+    expect(sheet).toContain("setIconName(side === \"icon\" ? value : \"\");");
+    expect(sheet).toContain("setIcon(side === \"emoji\" ? value : \"\");");
+    expect(sheet).toContain("setIcon(\"\");\n              setIconName(\"\");");
   });
 });
 

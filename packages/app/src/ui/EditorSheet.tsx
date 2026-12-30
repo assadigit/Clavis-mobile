@@ -50,8 +50,8 @@ import {
 } from "@clavis/core/src/store/richtext-sanitize";
 import { RichDocEditor } from "./RichDocEditor";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { EmojiPickerLevel } from "./EmojiPicker";
-import { IconPickerLevel } from "./IconPickerLevel";
+import { IconPickerSheet } from "./IconPickerSheet";
+import { StatusBar } from "expo-status-bar";
 import { EnvPastePreview } from "./EnvPastePreview";
 import { mapTypedDigits } from "../core/farsiDigits";
 import type { LibraryCategory, LibraryRow } from "../core/libraryModel";
@@ -71,7 +71,7 @@ import { CompactCopyButton } from "./CompactCopyButton";
 import { runCopyText } from "../core/copyTextRun";
 import type { DispatchFn } from "./EntryDetail";
 import { EntryTile } from "./TypeGlyph";
-import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcFileText, IcKey, IcPlus, IcStickyNote, IcX } from "./icons";
+import { IcCheck, IcChevronDown, IcChevronLeft, IcChevronRight, IcFileText, IcKey, IcPencil, IcPlus, IcStickyNote, IcX } from "./icons";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
@@ -220,11 +220,9 @@ export function EditorSheet({
     }
     return restoreDraft?.icon ?? initial.icon;
   });
-  const [iconPickerOpen, setIconPickerOpen] = useState(false);
   /* §135: the desktop-picked lucide name ("" = none — it renders AHEAD of
    *  the emoji in EntryTile's chain; unknown names still ride the vault). */
   const [iconName, setIconName] = useState(() => restoreDraft?.iconName ?? initial.iconName);
-  const [iconNamePickerOpen, setIconNamePickerOpen] = useState(false);
   /* §139 A10 → UX Round 15 (§157): the ACTIVE side — "icon" (the §135
    *  lucide marks) or "emoji" (the §88 emoji) — which the header's avatar
    *  tile opens on tap (the retired §139 switcher's own state). Seeded
@@ -233,7 +231,10 @@ export function EditorSheet({
    *  picker levels' commits (each pick clears the other side — the
    *  retired switcher's mutual exclusion moved into the commit paths). */
   const [iconMode] = useState<"icon" | "emoji">(() =>
-    (restoreDraft?.iconName ?? initial.iconName) !== "" ? "icon" : "emoji",
+    /* docs/picker/SPEC.md §3's opening tab: Icons if iconName is set,
+     * Emoji if only icon is set, Icons if neither — the tile's a11y label
+     * (below) names this same tab. */
+    (restoreDraft?.iconName ?? initial.iconName) !== "" || (restoreDraft?.icon ?? initial.icon) === "" ? "icon" : "emoji",
   );
   /* §122: the Key FIELD is retired from the item form (the owner's
    *  simplification — the NAME=value group-copy stays a group-side
@@ -293,10 +294,16 @@ export function EditorSheet({
    * radios, never a toggle; the draft write + the save patch's visibility
    * path untouched. */
   const [visibilityOpen, setVisibilityOpen] = useState(false);
-  /* §174 (ask 9): the per-field icon picker's target row (null = closed —
-   * an in-sheet LEVEL exactly like the entry's own pickers; the commit
-   * writes fields[i].icon). */
-  const [fieldIconTarget, setFieldIconTarget] = useState<number | null>(null);
+  /* docs/picker/SPEC.md (the 2026-12-30 picker spec): ONE sheet for every
+   * mark seat — the entry's avatar (`entry`) and the per-field emoji
+   * (§174 ask 9, `field` — its commits write fields[i].icon). null = the
+   * sheet is closed. The sheet is an absolute overlay INSIDE this Modal:
+   * the form below stays mounted (a typed draft and its scroll position
+   * survive a pick), and the Modal's own onRequestClose checks this
+   * FIRST — Android Back closes the sheet only (a JS BackHandler never
+   * sees BACK while a Modal is up; ReactModalHostView routes it to
+   * onRequestClose — recorded in docs/picker/PROGRESS.md). */
+  const [picker, setPicker] = useState<{ seat: "entry" } | { seat: "field"; index: number } | null>(null);
 
   /* A4 (W5 §127): the newGroup create-mode toggle — the desktop's two
    * storage modes (§40), chosen at creation. "items" is the classic group
@@ -625,7 +632,19 @@ export function EditorSheet({
   };
 
   return (
-    <Modal animationType="slide" onRequestClose={requestClose} statusBarTranslucent>
+    <Modal
+      animationType="slide"
+      /* SPEC §3/§9 (docs/picker): Back closes the picker sheet first;
+       * with the sheet closed the §114 guard path runs, unchanged. */
+      onRequestClose={() => {
+        if (picker !== null) {
+          setPicker(null);
+          return;
+        }
+        requestClose();
+      }}
+      statusBarTranslucent
+    >
       {/* §86: the carrier holds the dark class (dark: variants are
        *  descendant-scoped under the class strategy, and an RN Modal is
        *  its own native root — the app's carrier does not reach it).
@@ -671,13 +690,9 @@ export function EditorSheet({
                 if (isFolder) {
                   return;
                 }
-                if (iconMode === "icon") {
-                  setIconNamePickerOpen(true);
-                } else {
-                  setIconPickerOpen(true);
-                }
+                setPicker({ seat: "entry" });
               }}
-              className={`shrink-0 rounded-control active:opacity-80 ${isFolder ? "" : "min-h-touch min-w-touch items-center justify-center"}`}
+              className={`shrink-0 rounded-control active:opacity-80 ${isFolder ? "" : "relative min-h-touch min-w-touch items-center justify-center"}`}
             >
               <EntryTile
                 kind={isFolder ? "category" : isItem ? "item" : "group"}
@@ -687,6 +702,16 @@ export function EditorSheet({
                 icon={icon}
                 iconName={iconName}
               />
+              {/* docs/picker/SPEC.md §4: the small pencil badge — the tile
+               * reads as tappable (never on folders). */}
+              {isFolder ? null : (
+                <View
+                  className="absolute bottom-1 end-1 h-5 w-5 items-center justify-center rounded-full bg-brand"
+                  accessibilityElementsHidden
+                >
+                  <IcPencil className="h-3 w-3 text-onBrand" />
+                </View>
+              )}
             </Pressable>
             <Text
               accessibilityRole="header"
@@ -720,24 +745,7 @@ export function EditorSheet({
           </Pressable>
         </View>
 
-        {fieldIconTarget !== null ? (
-          /* §174 (ask 9): the FIELD's own emoji level — the same
-           * EmojiPickerLevel, its commits writing fields[target].icon (the
-           * switcher stays hidden: the field slot is the §88 emoji alone,
-           * exactly the owner's telephone-emoji ask). */
-          <EmojiPickerLevel
-            selected={fields[fieldIconTarget]?.icon ?? ""}
-            onPick={(emoji) => {
-              setFields((rows) => rows.map((row, j) => (j === fieldIconTarget ? { ...row, icon: emoji } : row)));
-              setFieldIconTarget(null);
-            }}
-            onClear={() => {
-              setFields((rows) => rows.map((row, j) => (j === fieldIconTarget ? { ...row, icon: "" } : row)));
-              setFieldIconTarget(null);
-            }}
-            onBack={() => setFieldIconTarget(null)}
-          />
-        ) : pickerOpen ? (
+        {pickerOpen ? (
           <CategoryPicker
             categories={allCategories}
             selected={categoryId}
@@ -752,57 +760,6 @@ export function EditorSheet({
               setPickerOpen(false);
             }}
             onBack={() => setPickerOpen(false)}
-          />
-        ) : iconNamePickerOpen ? (
-          /* §135: the lucide level — the desktop's curated pack, the same
-           *  in-sheet swap; the picked name lands in the iconName state
-           * (it renders AHEAD of the emoji in EntryTile's chain).
-           *  UX Round 15 (§157): the level's commits carry the §139 A10
-           *  one-mark invariant now (the retired switcher owned it
-           *  before) — an icon-name pick/clear also clears the emoji, so
-           *  at most one mark ever rides the entry (EntryTile's own
-           *  chain order's precondition). */
-          <IconPickerLevel
-            selected={iconName}
-            onPick={(name) => {
-              setIconName(name);
-              setIcon("");
-              setIconNamePickerOpen(false);
-            }}
-            onClear={() => {
-              setIconName("");
-              setIconNamePickerOpen(false);
-            }}
-            onBack={() => setIconNamePickerOpen(false)}
-            /* §174: the level switcher — the emoji side is one tap away
-             * (both levels reachable from either avatar state). */
-            onSwitchToEmoji={() => {
-              setIconNamePickerOpen(false);
-              setIconPickerOpen(true);
-            }}
-          />
-        ) : iconPickerOpen ? (
-          /* §88: the emoji level — an in-sheet swap exactly like the
-           * CategoryPicker; the picked emoji lands in the icon state.
-           * UX Round 15 (§157): the one-mark invariant rides the commit
-           * here too — an emoji pick also clears the iconName side. */
-          <EmojiPickerLevel
-            selected={icon}
-            onPick={(emoji) => {
-              setIcon(emoji);
-              setIconName("");
-              setIconPickerOpen(false);
-            }}
-            onClear={() => {
-              setIcon("");
-              setIconPickerOpen(false);
-            }}
-            onBack={() => setIconPickerOpen(false)}
-            /* §174: the level switcher — the icon side is one tap away. */
-            onSwitchToIcons={() => {
-              setIconPickerOpen(false);
-              setIconNamePickerOpen(true);
-            }}
           />
         ) : (
           <ScrollView
@@ -1174,7 +1131,7 @@ export function EditorSheet({
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={`${t.editorFields.fieldIconAria(f.name || `#${i + 1}`)}`}
-                          onPress={() => setFieldIconTarget(i)}
+                          onPress={() => setPicker({ seat: "field", index: i })}
                           className="min-h-touch min-w-touch items-center justify-center rounded-control border border-line active:opacity-80 dark:border-line-night"
                         >
                           <Text className="text-body text-ink dark:text-ink-night">
@@ -1370,6 +1327,52 @@ export function EditorSheet({
           </ScrollView>
         )}
         </View>
+        {/* docs/picker/SPEC.md §3: the ONE picker sheet — an absolute
+         * overlay inside this Modal, over the (still mounted) form. The
+         * sheet never writes state: a pick hands the mark back and the
+         * commit here keeps the §139 A10 one-mark invariant (UX Round 15:
+         * each pick clears the other side). */}
+        {picker === null ? null : picker.seat === "entry" ? (
+          <IconPickerSheet
+            mode="both"
+            initialTab={iconMode}
+            icon={icon}
+            iconName={iconName}
+            onPick={(side, value) => {
+              setIconName(side === "icon" ? value : "");
+              setIcon(side === "emoji" ? value : "");
+              setPicker(null);
+            }}
+            onRemove={() => {
+              setIcon("");
+              setIconName("");
+              setPicker(null);
+            }}
+            onClose={() => setPicker(null)}
+          />
+        ) : (
+          <IconPickerSheet
+            mode="emoji"
+            initialTab="emoji"
+            icon={fields[picker.index]?.icon ?? ""}
+            iconName=""
+            onPick={(_side, emoji) => {
+              setFields((rows) => rows.map((row, j) => (j === picker.index ? { ...row, icon: emoji } : row)));
+              setPicker(null);
+            }}
+            onRemove={() => {
+              setFields((rows) => rows.map((row, j) => (j === picker.index ? { ...row, icon: "" } : row)));
+              setPicker(null);
+            }}
+            onClose={() => setPicker(null)}
+          />
+        )}
+        {/* docs/picker/SPEC.md §9: the status bar icons follow the theme
+         * INSIDE this Modal. RN copies the activity's icon colour to the
+         * dialog window once, synchronously after show() — before the
+         * dialog's first layout; a StatusBar mounted in the Modal
+         * re-applies the style to every open window after it is up. */}
+        <StatusBar style={dark ? "light" : "dark"} />
         {/* §114: the dirty-close guard — a dirty draft's "Discard changes?"
             * (§8.2's title), stacked on top as its own transparent Modal;
             * the scrim and system back are "Keep editing" (never the

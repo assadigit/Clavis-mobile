@@ -45,11 +45,12 @@
  *
  *   doceditor DocumentEditorSheet (fake-doc-group-2 — the FAKE Launch brief
  *           rich doc; M2's seat)
- *   emojipicker/iconpicker the redesign's picker stages (Phase 1's
- *           remainder sweep, 2026-12-30): the two REAL picker levels bare
- *           — the emoji grid and the lucide/brand grid were never
- *           stageable; the 360dp clipping sweep needed them (embedded as
- *           the EditorSheet embeds them: no side padding, FAKE selection)
+ *   iconpicker the ONE picker sheet (docs/picker/SPEC.md, 2026-12-30 —
+ *           it replaced the redesign's emojipicker/iconpicker pair): the
+ *           REAL IconPickerSheet over a FAKE form backdrop, the layout
+ *           matrix's vehicle. &pick=icon (default) | emoji | field. The
+ *           REAL seat — the editor + a click on the avatar tile — is
+ *           capture-picker.mjs's job.
  *   toastsuccess M4's SUCCESS-feedback seat: the REAL Toast (✓ copy
  *           confirmation) over the REAL ItemDetail backdrop — the brief's
  *           "success feedback" matrix row (FAKE name, real string)
@@ -107,8 +108,7 @@ import { TabBar } from "../../packages/app/src/ui/TabShell";
 import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
 import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
-import { EmojiPickerLevel } from "../../packages/app/src/ui/EmojiPicker";
-import { IconPickerLevel } from "../../packages/app/src/ui/IconPickerLevel";
+import { IconPickerSheet } from "../../packages/app/src/ui/IconPickerSheet";
 import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
 import { WelcomeScreen } from "../../packages/app/src/ui/WelcomeScreen";
 import { KeyLossScreen } from "../../packages/app/src/ui/KeyLossScreen";
@@ -149,6 +149,10 @@ function dispatchOf(service: Service) {
 
 const params = new URLSearchParams(window.location.search);
 const STAGE = params.get("stage") ?? "recent";
+/* docs/picker/SPEC.md: the picker sheet stage's variant — ?pick=icon (the
+ * default: the Icons tab, a FAKE brand selected) | emoji (the Emoji tab, a
+ * FAKE emoji selected) | field (the emoji-only custom-field seat). */
+const PICK = params.get("pick") ?? "icon";
 const THEME = params.get("theme") === "dark" ? "dark" : "light";
 /* The brand round (v0.38.0): the dark-flip capture seam lives in
  * ./theme-media (the FIRST import above) — RNW's Appearance is a read-only
@@ -633,40 +637,39 @@ function Harness() {
               />
             ) : STAGE === "loadfailed" ? (
               <LoadFailedScreen onRetry={() => undefined} />
-            ) : STAGE === "emojipicker" ? (
-              /* Redesign Phase 1's remainder (PROGRESS.md's sweep item (b) +
-               * the harness-gap list's picker entry): the EMOJI level,
-               * staged — the picker grids were never captureable and the
-               * 360dp clipping sweep must judge them. Embedded exactly as
-               * the EditorSheet embeds it (a bare flex-1 level, no side
-               * padding — the app's own geometry, the fact the gap list
-               * records); FAKE selection only. */
-              <View className="flex-1 bg-surface dark:bg-surface-night">
-                <EmojiPickerLevel
-                  selected="😀"
-                  onPick={() => undefined}
-                  onClear={() => undefined}
-                  onBack={() => undefined}
-                  onSwitchToIcons={() => undefined}
-                />
-              </View>
             ) : STAGE === "iconpicker" ? (
-              /* The twin stage — the lucide/brand level (the search field +
-               * the tab chips + the 8-across grid, the sweep's other
-               * "especially" surface). FAKE brand selection only. */
-              <View className="flex-1 bg-surface dark:bg-surface-night">
-                <IconPickerLevel
-                  selected="brand:github"
+              /* docs/picker/SPEC.md (the 2026-12-30 picker spec): the ONE
+               * picker sheet, staged over a FAKE form backdrop — the layout
+               * matrix's vehicle (the REAL seat is the `editor` stage + a
+               * click on the avatar tile: capture-picker.mjs). The sheet is
+               * the shipped component at the shipped geometry; the backdrop
+               * is harness-only filler so the scrim reads as a scrim. FAKE
+               * marks only. */
+              <View style={{ position: "relative", flex: 1 }}>
+                <View className="flex-1 gap-4 bg-canvas px-4 pt-12 dark:bg-canvas-night">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <View
+                      key={i}
+                      className="min-h-toolbar rounded-control border border-line bg-surface px-3 dark:border-line-night dark:bg-surface-night"
+                    >
+                      <AppText className="text-body text-ink dark:text-ink-night">FAKE draft row {i}</AppText>
+                    </View>
+                  ))}
+                </View>
+                <IconPickerSheet
+                  mode={PICK === "field" ? "emoji" : "both"}
+                  initialTab={PICK === "emoji" || PICK === "field" ? "emoji" : "icon"}
+                  icon={PICK === "emoji" || PICK === "field" ? "😀" : ""}
+                  iconName={PICK === "icon" ? "brand:github" : ""}
                   onPick={() => undefined}
-                  onClear={() => undefined}
-                  onBack={() => undefined}
-                  onSwitchToEmoji={() => undefined}
+                  onRemove={() => undefined}
+                  onClose={() => undefined}
                 />
               </View>
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|emojipicker|iconpicker
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker
                 </p>
               </View>
             )}

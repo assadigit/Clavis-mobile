@@ -29,6 +29,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./AppText";
+import { StatusBar } from "expo-status-bar";
 import { DocumentPlainText, IsRichDocument, RichSentinel } from "@clavis/core";
 import {
   htmlFromRichDoc,
@@ -187,6 +188,12 @@ export function DocumentEditorSheet({
     <Modal animationType="slide" onRequestClose={requestClose} statusBarTranslucent>
       {/* §86/§87: the carrier holds the dark class and fills the root. */}
       <View className={dark ? "dark flex-1" : "flex-1"}>
+        {/* docs/picker/SPEC.md §9: the status bar icons follow the theme
+         * INSIDE this Modal. RN copies the activity's icon colour to the
+         * dialog window once, synchronously after show() — before the
+         * dialog's first layout; a StatusBar mounted in the Modal
+         * re-applies the style to every open window after it is up. */}
+        <StatusBar style={dark ? "light" : "dark"} />
         <View className="flex-1 bg-canvas dark:bg-canvas-night">
           {/* header: Cancel | title | Save */}
           <View className="flex-row items-center justify-between gap-2 border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night">

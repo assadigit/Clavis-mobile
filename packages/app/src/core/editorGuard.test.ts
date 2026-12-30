@@ -270,8 +270,11 @@ describe("§114 the EditorSheet wiring (source scan)", () => {
   const ui = src("ui/EditorSheet.tsx");
 
   it("every close path funnels through requestClose (the desktop §53 rule)", () => {
-    // The Modal's own back channel (system back)…
-    expect(ui).toContain("onRequestClose={requestClose}");
+    // The Modal's own back channel (system back)… docs/picker/SPEC.md
+    // (§3) re-aim: with the picker sheet open, Back closes the SHEET only;
+    // with it closed the back channel still funnels through requestClose —
+    // the editor's close paths are unchanged.
+    expect(ui).toContain("if (picker !== null) {\n          setPicker(null);\n          return;\n        }\n        requestClose();");
     // …and the Cancel button — the only two close paths the sheet has.
     expect(ui).not.toContain("onPress={onClose}");
     expect(ui).toContain("onPress={requestClose}");

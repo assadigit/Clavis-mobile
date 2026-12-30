@@ -345,39 +345,43 @@ export const editorToasts = {
   deleteFailed: "Try again — the delete did not go through.",
 } as const;
 
-/** The emoji picker sheet (§88 — one emoji per item/group, the full
- *  Unicode set the platform font carries). Proposed §8.2 keys: `emoji.*`. */
-export const emojiPicker = {
-  title: "Pick an icon",
-  none: "No icon",
-  noneHint: "Keep the type glyph",
-} as const;
-
 /**
- * The curated icon picker (§135 — the desktop's v1.32.0 lucide pack, the
- * catch-up round's own level). Seeded VERBATIM from the desktop's shipped
- * iconPicker block (one voice, both clients); the labels are shaped to
- * the mobile level's surfaces (the back row, the clear row). The icon
- * NAMES themselves are lucide's own export names — data, never localized.
- * The brand round (v0.38.0) adds the ONE category label the Brands tab
- * needs (catBrands, en+fa — the desktop's own word); brand labels and
- * aliases stay English data (the §120 precedent, like lucide names).
+ * The icon and emoji picker SHEET (docs/picker/SPEC.md — the one
+ * `IconPickerSheet` that replaced the two in-sheet picker levels, §88's
+ * emoji level and §135's icon level). The icon NAMES are lucide's own
+ * export names — data, never localized: the search matches them and the
+ * grid's a11y labels read them, in every locale (the desktop's own
+ * discipline). Category labels come from this block (en+fa); the emoji
+ * side's categories are the dataset's own names (data). The brand round
+ * (v0.38.0) adds the ONE category label the Brands chip needs (catBrands).
  */
 export const iconPicker = {
-  /** The level's back row. */
-  title: "Icon",
-  /** The editor's lucide trigger's own label — distinct from the emoji
-   *  trigger's "Icon" (editorFields.icon) so the two icon-only rows never
-   *  collide for screen readers (the desktop's pickTitle discipline). */
+  /** The sheet's header title. */
+  title: "Choose icon",
+  /** The editor's avatar tile label (the icon side) — distinct from the
+   *  emoji side's label (editorFields.iconTriggerEmoji) so the two
+   *  trigger labels never collide for screen readers (the desktop's
+   *  pickTitle discipline). */
   pickTitle: "Pick an icon",
-  /** The level's own name (the search's enclosing surface). */
+  /** The sheet's own name (the search's enclosing surface). */
   pickerAria: "Icon picker",
+  /** The segmented control (the Icons | Emoji switch) + its two tabs. */
+  tabsAria: "Mark kind",
+  tabIcons: "Icons",
+  tabEmoji: "Emoji",
+  /** The search box — one voice per tab (the spec: search on both tabs). */
   searchAria: "Search icons by name",
   searchPlaceholder: "Search icons…",
+  searchEmojiAria: "Search emoji by name",
+  searchEmojiPlaceholder: "Search emoji…",
   categoriesAria: "Icon categories",
   resultsAria: "Icon search results",
-  noMatch: (query: string) => `No icon matches “${query}”.`,
-  clear: "Remove icon",
+  /** The empty result (SPEC §5's copy). */
+  noMatch: (query: string) => `No match for “${query}”.`,
+  clearSearch: "Clear search",
+  /** The header's plain-text Remove — shown only when a mark is set; it
+   *  clears both the emoji and the icon name (SPEC §3). */
+  clear: "Remove",
   catFood: "Food & drink",
   catTech: "Tech",
   catWork: "Work",
@@ -1009,7 +1013,6 @@ import {
   faEditorDirty,
   faEditorFields,
   faEditorToasts,
-  faEmojiPicker,
   faIconPicker,
   faExportRows,
   faFavorites,
@@ -1054,7 +1057,6 @@ export type AppStrings = {
   tree: Widen<typeof tree>;
   editorFields: Widen<typeof editorFields>;
   editorToasts: Widen<typeof editorToasts>;
-  emojiPicker: Widen<typeof emojiPicker>;
   iconPicker: Widen<typeof iconPicker>;
   settingsContent: Widen<typeof settingsContent>;
   favorites: Widen<typeof favorites>;
@@ -1095,7 +1097,6 @@ const appStringsEn: AppStrings = {
   tree,
   editorFields,
   editorToasts,
-  emojiPicker,
   iconPicker,
   settingsContent,
   favorites,
@@ -1135,7 +1136,6 @@ const appStringsFa: AppStrings = {
   tree: faTree,
   editorFields: faEditorFields,
   editorToasts: faEditorToasts,
-  emojiPicker: faEmojiPicker,
   iconPicker: faIconPicker,
   settingsContent: faSettingsContent,
   favorites: faFavorites,

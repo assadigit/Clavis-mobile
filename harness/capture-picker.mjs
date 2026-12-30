@@ -1,0 +1,185 @@
+/**
+ * capture-picker.mjs — the picker sheet's capture + measurement driver
+ * (dev-only, UNSHIPPED — the harness family; nothing here enters any
+ * release gate or the APK). docs/picker/SPEC.md §10 asks for shots per
+ * phase with fake data; this driver makes them through the REAL seat.
+ *
+ *   node capture-picker.mjs --out <dir> --tag <tag> [--w 393] [--h 873]
+ *        [--locale en|fa] [--scale 1] [--rem 16] [--themes light,dark]
+ *        [--only seat|matrix]
+ *
+ * THE SEAT (the real one — the `editor` stage + a click on the avatar tile):
+ *   <tag>-editor-before-<theme>      the editor with a FAKE typed draft
+ *   <tag>-sheet-icon-<theme>         the sheet open on Icons, over the editor
+ *   <tag>-sheet-emoji-<theme>        the Emoji tab (the segmented control)
+ *   <tag>-editor-after-<theme>       after ✕ — the editor, the draft INTACT
+ *   and three MEASURED lines (not eyeballed): the sheet's rect against the
+ *   viewport, the grid's cell widths/alignment (every cell equal, ≥ 44dp,
+ *   the last row in line with the first), and the draft read back from the
+ *   name input after the sheet closed.
+ * THE MATRIX (the `iconpicker` stage — the real sheet over a FAKE backdrop):
+ *   <tag>-stage-{icon,emoji,field}-<theme>   the three seats × the themes,
+ *   each with the same rect + cell measurements.
+ * Start the dev server FROM harness/ first (`bun run dev`). FAKE data only.
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const argv = process.argv.slice(2);
+function arg(name, def) {
+  const i = argv.indexOf(`--${name}`);
+  return i === -1 ? def : argv[i + 1];
+}
+const OUT = arg("out");
+const TAG = arg("tag");
+if (!OUT || !TAG) {
+  console.error("usage: capture-picker.mjs --out <dir> --tag <tag> [--w] [--h] [--locale] [--scale] [--rem] [--themes] [--only seat|matrix]");
+  process.exit(1);
+}
+const W = Number(arg("w", "393"));
+const H = Number(arg("h", "873"));
+const LOCALE = arg("locale", "en");
+const SCALE = Number(arg("scale", "1"));
+const REM = Number(arg("rem", "16"));
+const ONLY = arg("only", "seat,matrix");
+const themes = arg("themes", "light,dark").split(",");
+const BASE = "http://127.0.0.1:5183";
+
+/* The click targets speak the app's own strings (the fa run swaps them). */
+const L =
+  LOCALE === "fa"
+    ? { name: "نام آیتم", tile: "انتخاب نماد", tileEmoji: "انتخاب ایموجی", emoji: "شکلک", icons: "نمادها", close: "بستن", title: "انتخاب نماد" }
+    : { name: "Item name", tile: "Pick an icon", tileEmoji: "Pick an emoji", emoji: "Emoji", icons: "Icons", close: "Close", title: "Choose icon" };
+const DRAFT = "FAKE typed draft";
+
+function ab(...args) {
+  return execFileSync("agent-browser", args, { encoding: "utf8", timeout: 90000 });
+}
+function nonBlank(file) {
+  const out = execFileSync(
+    "python3",
+    ["-I", "-c",
+      "import sys;from PIL import Image,ImageStat;im=Image.open(sys.argv[1]).convert('L');s=ImageStat.Stat(im);c=Image.open(sys.argv[1]).convert('RGB').getcolors(maxcolors=1<<24);print(f'{s.stddev[0]:.1f} {len(c)}')",
+      file],
+    { encoding: "utf8", timeout: 30000 },
+  ).trim();
+  const [sd, colors] = out.split(" ").map(Number);
+  return { sd, colors, size: statSync(file).size };
+}
+
+/** Strip the harness chrome, pin the root to the viewport (the 2026-12-30
+ *  lesson), set the rem / font scale. */
+function prep() {
+  ab(
+    "eval",
+    `(() => { const strip = (el) => { let p = el; while (p && !(p.style && p.style.position === 'fixed')) p = p.parentElement; p?.remove(); }; ` +
+      `document.querySelectorAll('[data-testid="theme-toggle"]').forEach(strip); ` +
+      `Array.from(document.querySelectorAll('span')).filter((s) => (s.textContent || '').includes('harness')).forEach(strip); ` +
+      `const root = document.querySelector('#root > div'); if (root) { root.style.height = '${H}px'; root.style.overflow = 'hidden'; } ` +
+      `document.documentElement.style.fontSize = '${(REM * SCALE).toFixed(2)}px'; return 'ok'; })()`,
+  );
+  ab("wait", "400");
+}
+
+/** The sheet's geometry, measured in the DOM: its rect against the
+ *  viewport, and the grid's cells (the role=button cells inside the list —
+ *  every width equal, the floor, the last row's offsets vs the first's). */
+const MEASURE = `(() => {
+  const __TITLE__ = ${JSON.stringify(L.title)};
+  /* the sheet = ITS header's grandparent (the rounded-t-sheet card) —
+   * found by the sheet's own title, so the editor's header behind it
+   * never matches */
+  const hdr = Array.from(document.querySelectorAll('h1[role="heading"]')).find((h) => h.textContent === __TITLE__);
+  const sheet = hdr ? hdr.parentElement.parentElement : null;
+  const r = sheet ? sheet.getBoundingClientRect() : null;
+  /* the grid cells: the sheet's buttons minus the header pair, the Clear
+   * search button and the chips (the chips live in the sideways scroller —
+   * a content container with a set 48px height) */
+  const skip = /^(Remove|برداشتن|Close|بستن|Clear search|پاک‌کردن جستجو)$/;
+  const cells = sheet ? Array.from(sheet.querySelectorAll('button')).filter((el) => {
+    const b = el.getBoundingClientRect();
+    if (skip.test(el.getAttribute('aria-label') || '')) return false;
+    if ((el.parentElement.getAttribute('style') || '').includes('height: 48px')) return false;
+    return b.width > 0 && b.width < 120 && b.height >= 40;
+  }) : [];
+  const ws = cells.map((c) => Math.round(c.getBoundingClientRect().width * 10) / 10);
+  const hs = cells.map((c) => Math.round(c.getBoundingClientRect().height * 10) / 10);
+  const xs = cells.map((c) => Math.round(c.getBoundingClientRect().left));
+  const uniq = (a) => Array.from(new Set(a));
+  const row1 = xs.slice(0, 7);
+  const lastCount = xs.length % 7 || 7;
+  const lastRow = xs.slice(xs.length - lastCount);
+  const off = lastRow.map((x, i) => x - row1[i]);
+  return JSON.stringify({
+    viewport: [innerWidth, innerHeight],
+    sheet: r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height), share: +(r.height / innerHeight).toFixed(3), left: Math.round(r.left), right: Math.round(r.right) } : null,
+    cells: cells.length,
+    widths: uniq(ws),
+    heights: uniq(hs),
+    minWidth: ws.length ? Math.min(...ws) : null,
+    lastRowCount: lastCount,
+    lastRowOffsetDiff: uniq(off),
+  });
+})()`;
+
+function shot(name, theme) {
+  const file = join(OUT, `${TAG}-${name}-${theme}${LOCALE === "fa" ? "-fa" : ""}.png`);
+  ab("screenshot", file);
+  const { sd, colors, size } = nonBlank(file);
+  const ok = sd > 2 && size > 5000 && colors > 8;
+  if (!ok) process.exitCode = 2;
+  return `${ok ? "OK  " : "BLANK?"} ${file.replace(OUT + "/", "")} sd=${sd} colors=${colors} bytes=${size}`;
+}
+
+mkdirSync(OUT, { recursive: true });
+ab("set", "viewport", String(W), String(H));
+const results = [];
+
+for (const theme of themes) {
+  const q = (stage, extra = "") => `${BASE}/?stage=${stage}${extra}${theme === "dark" ? "&theme=dark" : ""}${LOCALE === "fa" ? "&locale=fa" : ""}`;
+
+  if (ONLY.includes("seat")) {
+    ab("open", q("editor", "&item=fake-item-4"));
+    ab("wait", "1500");
+    prep();
+    /* a FAKE draft typed into the REAL name input */
+    ab("fill", `[aria-label="${L.name}"]`, DRAFT);
+    ab("wait", "300");
+    results.push(shot("editor-before", theme));
+    /* the REAL seat: the avatar tile opens the sheet */
+    const tile = ab("eval", `!!document.querySelector('[aria-label="${L.tile}"]')`).trim() === "true" ? L.tile : L.tileEmoji;
+    ab("click", `[aria-label="${tile}"]`);
+    ab("wait", "700");
+    results.push(shot("sheet-icon", theme));
+    results.push(`MEASURED sheet-icon-${theme}: ` + ab("eval", MEASURE).trim());
+    /* the segmented control: the Emoji tab */
+    ab("click", `[role="radio"][aria-label="${L.emoji}"]`);
+    ab("wait", "500");
+    results.push(shot("sheet-emoji", theme));
+    results.push(`MEASURED sheet-emoji-${theme}: ` + ab("eval", MEASURE).trim());
+    /* ✕ closes the sheet only — the draft must read back intact */
+    ab("click", `[aria-label="${L.close}"]`);
+    ab("wait", "500");
+    results.push(shot("editor-after", theme));
+    const draft = JSON.parse(ab("eval", `(document.querySelector('[aria-label="${L.name}"]') || {}).value`).trim());
+    results.push(`MEASURED draft-after-close-${theme}: ${JSON.stringify(draft)} ${draft === DRAFT ? "INTACT" : "CHANGED"}`);
+    if (draft !== DRAFT) process.exitCode = 2;
+    /* the sheet is gone when ITS title heading is (the editor's own
+     * header and radios stay — it is the sheet that must close) */
+    const stillOpen = ab("eval", `!!Array.from(document.querySelectorAll('h1[role="heading"]')).find((h) => h.textContent === ${JSON.stringify(L.title)})`).trim();
+    results.push(`MEASURED sheet-open-after-close-${theme}: ${stillOpen}${stillOpen === "true" ? " (STILL OPEN)" : ""}`);
+    if (stillOpen === "true") process.exitCode = 2;
+  }
+
+  if (ONLY.includes("matrix")) {
+    for (const pick of ["icon", "emoji", "field"]) {
+      ab("open", q("iconpicker", `&pick=${pick}`));
+      ab("wait", "1500");
+      prep();
+      results.push(shot(`stage-${pick}`, theme));
+      results.push(`MEASURED stage-${pick}-${theme}: ` + ab("eval", MEASURE).trim());
+    }
+  }
+}
+console.log(results.join("\n"));

@@ -128,25 +128,32 @@ describe("§139 M2 — A10 the icon/emoji switcher (one mark per entry) → UX R
     expect(sheet).not.toContain('accessibilityState={{ selected: iconMode === opt.mode }}');
   });
 
-  it("the mutual exclusion rides the picker levels' commits (an icon pick clears the emoji; an emoji pick clears the iconName)", () => {
-    expect(sheet).toContain("onPick={(name) => {\n              setIconName(name);\n              setIcon(\"\");");
-    expect(sheet).toContain("onPick={(emoji) => {\n              setIcon(emoji);\n              setIconName(\"\");");
+  it("the mutual exclusion rides the picker sheet's commit (an icon pick clears the emoji; an emoji pick clears the iconName)", () => {
+    /* docs/picker/SPEC.md (the 2026-12-30 picker spec) re-aim: the two
+     * levels became ONE sheet with one commit seam — exactly one side
+     * receives the value, the other is cleared, by construction. */
+    expect(sheet).toContain("setIconName(side === \"icon\" ? value : \"\");");
+    expect(sheet).toContain("setIcon(side === \"emoji\" ? value : \"\");");
   });
 
   it("the seed invariant: a both-marks item edits to its iconName side (the emoji seeds empty)", () => {
     const seed = sheet.slice(
       sheet.indexOf("const [icon, setIcon] = useState(() => {"),
-      sheet.indexOf("const [iconPickerOpen, setIconPickerOpen]"),
+      sheet.indexOf("const [iconName, setIconName]"),
     );
     expect(seed).toContain('(restoreDraft?.iconName ?? initial.iconName) !== ""');
     expect(seed).toContain('return "";');
-    expect(sheet).toContain('(restoreDraft?.iconName ?? initial.iconName) !== "" ? "icon" : "emoji"');
+    /* docs/picker/SPEC.md §3 re-aim: the opening tab — Icons if iconName is
+     * set (a both-marks item still edits to its iconName side), Emoji if
+     * only icon is set, Icons if neither. */
+    expect(sheet).toContain('(restoreDraft?.iconName ?? initial.iconName) !== "" || (restoreDraft?.icon ?? initial.icon) === "" ? "icon" : "emoji"');
   });
 
-  it("the level routing: the AVATAR TILE opens the ACTIVE side's picker only", () => {
-    expect(sheet).toContain(
-      "if (iconMode === \"icon\") {\n                  setIconNamePickerOpen(true);\n                } else {\n                  setIconPickerOpen(true);\n                }",
-    );
+  it("the level routing: the AVATAR TILE opens the ONE sheet on the ACTIVE side's tab", () => {
+    /* docs/picker/SPEC.md re-aim: one sheet replaces both levels; the tile
+     * opens it on the tab the a11y label names (initialTab={iconMode}). */
+    expect(sheet).toContain("setPicker({ seat: \"entry\" });");
+    expect(sheet).toContain("initialTab={iconMode}");
     expect(sheet).toContain(
       "iconMode === \"icon\"\n                    ? t.iconPicker.pickTitle\n                    : t.editorFields.iconTriggerEmoji",
     );

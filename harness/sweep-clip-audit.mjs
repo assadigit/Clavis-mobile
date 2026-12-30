@@ -28,7 +28,7 @@ const STAGES = [
   ["editor", "editor&item=fake-item-4"], ["newitem", "newitem"], ["doceditor", "doceditor"],
   ["settings", "settings"], ["shared", "shared"], ["newsheet", "newsheet"], ["tabbar", "tabbar"],
   ["toast", "toastsuccess"], ["notice", "notice"], ["confirm", "confirm"], ["vaults", "vaults"],
-  ["emojipicker", "emojipicker"], ["iconpicker", "iconpicker"],
+  ["emojipicker", "iconpicker&pick=emoji"], ["iconpicker", "iconpicker&pick=icon"],
   ["welcome", "welcome"], ["keyloss", "keyloss"], ["loadfailed", "loadfailed"],
 ];
 

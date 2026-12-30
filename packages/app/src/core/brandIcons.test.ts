@@ -272,17 +272,22 @@ describe("brand round — the chain at ALL THREE seats (source pins)", () => {
   });
 
   it("the picker's cells: BrandGlyph with the LABEL as the a11y name (never the slug)", () => {
-    const picker = src("packages/app/src/ui/IconPickerLevel.tsx");
+    /* docs/picker/SPEC.md (the 2026-12-30 picker spec) re-aim: the two picker levels became ONE
+     * sheet (`IconPickerSheet.tsx`), so this pin moves to its new seat — the intent is unchanged. */
+    const picker = src("packages/app/src/ui/IconPickerSheet.tsx");
     expect(picker).toContain("const brandSlug = resolveBrandIcon(item);");
     expect(picker).toContain("accessibilityLabel={BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug}");
     expect(picker).toContain("<BrandGlyph slug={brandSlug} large />");
   });
 
   it("the Brands tab rides LAST (the composed tab list) and the brand cells commit brand:<slug>", () => {
-    const picker = src("packages/app/src/ui/IconPickerLevel.tsx");
+    /* docs/picker/SPEC.md re-aim: ONE sheet (`IconPickerSheet.tsx`); the
+     * category index is the CHIP's index now (`chip`), the Brands seat is
+     * still ICON_CATEGORIES.length — the "LAST" intent is unchanged. */
+    const picker = src("packages/app/src/ui/IconPickerSheet.tsx");
     expect(picker).toContain("const TABS = [...ICON_CATEGORIES, ...BRAND_CATEGORIES];");
     expect(picker).toContain('brandSearch(search).map((slug) => "brand:" + slug)');
-    expect(picker).toContain("tab === ICON_CATEGORIES.length");
+    expect(picker).toContain("chip === ICON_CATEGORIES.length");
   });
 });
 

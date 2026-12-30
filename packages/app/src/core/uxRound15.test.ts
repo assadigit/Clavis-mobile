@@ -46,9 +46,12 @@ describe("UX15 M1 — the editor's avatar tile IS the picker trigger", () => {
     );
   });
 
-  it("the one-mark invariant moved into the picker levels' commits (each pick clears the other side)", () => {
-    expect(sheet).toContain("onPick={(name) => {\n              setIconName(name);\n              setIcon(\"\");");
-    expect(sheet).toContain("onPick={(emoji) => {\n              setIcon(emoji);\n              setIconName(\"\");");
+  it("the one-mark invariant rides the picker sheet's commit (each pick clears the other side)", () => {
+    /* docs/picker/SPEC.md (the 2026-12-30 picker spec) re-aim: the two
+     * levels became ONE sheet with one commit seam — exactly one side
+     * receives the value, the other is cleared. */
+    expect(sheet).toContain("setIconName(side === \"icon\" ? value : \"\");");
+    expect(sheet).toContain("setIcon(side === \"emoji\" ? value : \"\");");
   });
 
   it("the mutual-exclusion switcher's setState is gone (the state is read-only seed now)", () => {
@@ -193,18 +196,20 @@ describe("UX15 M4 — the emoji tofu probe (the desktop's canvas rule, phone-sha
      * retires (the probe MODULE + its pure-rule pins above stay, for the
      * desktop's parity); the picker renders the full dataset by
      * construction. */
-    const picker = src("../ui/EmojiPicker.tsx");
+    const picker = src("../ui/IconPickerSheet.tsx");
     expect(picker).not.toContain("<EmojiProbeText");
     expect(picker).not.toContain("filterSupported");
-    expect(picker).toContain("const category = useMemo(() => CATEGORIES[tab] ?? CATEGORIES[0]!, [tab]);");
+    expect(picker).toContain("const category = useMemo(() => CATEGORIES[chip] ?? CATEGORIES[0]!, [chip]);");
   });
 
-  it("both pickers carry the close ✕ (the shared Close word as its a11y label)", () => {
-    for (const f of ["EmojiPicker.tsx", "IconPickerLevel.tsx"]) {
-      const picker = src(`../ui/${f}`);
+  it("the picker sheet carries the close ✕ (the shared Close word as its a11y label)", () => {
+    /* docs/picker/SPEC.md re-aim: the two pickers became ONE sheet — the
+     * same close ✕, the same a11y word, the same close-without-commit. */
+    {
+      const picker = src("../ui/IconPickerSheet.tsx");
       expect(picker).toContain("IcX");
       expect(picker).toContain("accessibilityLabel={t.quick.close}");
-      expect(picker).toContain("onPress={onBack}");
+      expect(picker).toContain("onPress={onClose}");
     }
   });
 });

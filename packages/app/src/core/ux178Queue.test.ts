@@ -171,12 +171,16 @@ describe("§178 U3 — the align stack (the trio collapses into one button)", ()
 });
 
 describe("§178 U4 — the icon grid's 8-across + the grown pack (balanced rows)", () => {
-  it("the picker went 8-across — the emoji picker's own density (the report's ragged 6/6/4 rows)", () => {
-    const picker = src("packages/app/src/ui/IconPickerLevel.tsx");
-    expect(picker).toContain("const COLUMNS = 8;");
+  it("the picker grid's column count is pinned at the source — 7-across, fixed-width cells (the ragged-short-row fix, docs/picker/SPEC.md §3)", () => {
+    /* §178 U4 pinned 8-across (the report's ragged 6/6/4 rows). The
+     * 2026-12-30 picker spec re-aims it: ONE sheet, 7 columns, every cell
+     * the same fixed width so a short last row lines up — the ragged-row
+     * intent is kept and strengthened (the count is still pinned). */
+    const picker = src("packages/app/src/ui/IconPickerSheet.tsx");
+    expect(picker).toContain("const COLUMNS = 7;");
+    expect(picker).not.toContain("const COLUMNS = 8;");
     expect(picker).not.toContain("const COLUMNS = 6;");
-    const emoji = src("packages/app/src/ui/EmojiPicker.tsx");
-    expect(emoji).toContain("const COLUMNS = 8;");
+    expect(picker).toContain("Math.max(CELL_MIN, Math.floor((listW - 32) / COLUMNS))");
   });
 
   it("the pack grew desktop-142 to 176, every category a full 8-across multiple (pinned at the source seam — this suite's node purity)", () => {
