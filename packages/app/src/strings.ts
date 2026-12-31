@@ -1033,6 +1033,35 @@ export const folderImport = {
   entryAs: (name: string) => `as “${name}”`,
 } as const;
 
+/** The styled Markdown view (M2 — the desktop's markdown section,
+ *  locales/en.ts:493 verbatim so the two apps agree word for word: the
+ *  view pairs on the document screen and the editor sheet, the quiet
+ *  front-matter box, the fenced code's own copy affordance, the
+ *  no-network image stand-in). */
+export const markdown = {
+  /* The document screen's Preview | Source pair (the desktop side
+     panel's pair — the mobile document screen's own view switch). */
+  panelViewAria: "Document view",
+  preview: "Preview",
+  source: "Source",
+  /* The editor sheet's Edit | Preview pair. */
+  editorViewAria: "Editor view",
+  edit: "Edit",
+  /* Over-threshold documents open in Source/Edit with this affordance
+     (§6: "above a tested size, open in Source with a 'Show preview'
+     button" — the preview half of the switch, titled so). */
+  showPreview: "Show preview",
+  /* The quiet front-matter block (§6: "front matter as a quiet
+     'Properties' block"). */
+  properties: "Properties",
+  /* The fenced code block's own copy affordance (§6). */
+  copyCode: "Copy code",
+  copiedCode: "Code copied",
+  /* The no-network image stand-in (§6: "images show their alt text") —
+     rendered as [image] or [image: alt]. */
+  image: "image",
+} as const;
+
 /** The "Open in browser" affordance (desktop memberRow en.ts:300/307). */
 export const openLink = {
   label: "Open this link in your browser",
@@ -1103,6 +1132,7 @@ import {
   faLanding,
   faLibrary,
   faLoginEditor,
+  faMarkdown,
   faNewMenu,
   faOpenLink,
   faPerf,
@@ -1163,6 +1193,7 @@ export type AppStrings = {
   exportRows: Widen<typeof exportRows>;
   importFiles: Widen<typeof importFiles>;
   folderImport: Widen<typeof folderImport>;
+  markdown: Widen<typeof markdown>;
   openLink: Widen<typeof openLink>;
   richDoc: Widen<typeof richDoc>;
 };
@@ -1203,6 +1234,7 @@ const appStringsEn: AppStrings = {
   exportRows,
   importFiles,
   folderImport,
+  markdown,
   openLink,
   richDoc,
 };
@@ -1243,6 +1275,7 @@ const appStringsFa: AppStrings = {
   exportRows: faExportRows,
   importFiles: faImportFiles,
   folderImport: faFolderImport,
+  markdown: faMarkdown,
   openLink: faOpenLink,
   richDoc: faRichDoc,
 };

@@ -71,6 +71,7 @@ import type {
   exportRows,
   importFiles,
   folderImport,
+  markdown,
   openLink,
   richDoc,
 } from "./strings";
@@ -775,6 +776,21 @@ export const faFolderImport: Widen<typeof folderImport> = {
   importedToast: (added: number, replaced: number, skipped: number) =>
     `درون‌ریزی شد — ${added.toLocaleString("fa-IR")} افزوده، ${replaced.toLocaleString("fa-IR")} جایگزین، ${skipped.toLocaleString("fa-IR")} نادیده گرفته شد.`,
   entryAs: (name: string) => `به‌نامِ «${name}»`,
+};
+
+/* ── نمای قالب‌بندی‌شدهٔ Markdown (مرحلهٔ M2 — هم‌واژهٔ واژه‌نامهٔ دسکتاپ،
+ *    locales/fa.ts:425) ── */
+export const faMarkdown: Widen<typeof markdown> = {
+  panelViewAria: "نمای سند",
+  preview: "پیش‌نمایش",
+  source: "منبع",
+  editorViewAria: "نمای ویرایشگر",
+  edit: "ویرایش",
+  showPreview: "نمایش پیش‌نمایش",
+  properties: "ویژگی‌ها",
+  copyCode: "کپی کد",
+  copiedCode: "کد کپی شد",
+  image: "تصویر",
 };
 
 /* ── the "Open in browser" affordance (the desktop memberRow fa.ts) ── */
