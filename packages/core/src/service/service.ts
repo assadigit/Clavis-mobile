@@ -1205,7 +1205,42 @@ export class Service {
         return {
           ok: true,
           preview: {
-            rows: r.preview.rows,
+            /* Each row is rebuilt in the Go struct-declaration order with
+             * the omitempty discipline (folderimport.go:76-89 — reason /
+             * existingKind / existingName absent when empty, twinIsPicked
+             * absent when false): the desktop's marshal omits the empty
+             * keys, so the two apps' wires agree key-for-key (the parity
+             * suite's TestImportFolderPreviewAnswersRowsAndCounts pins
+             * the 8-key new-row shape; embedding the live row objects
+             * here serializes all 12 — found by the test sub-agent's
+             * run, fixed by the lead). The sheet's parser coerces the
+             * missing keys back to ""/false, so both shapes read alike
+             * at the UI; the wire keeps the desktop's. */
+            rows: r.preview.rows.map((row) => {
+              const wire: Record<string, unknown> = {
+                index: row.index,
+                name: row.name,
+                size: row.size,
+                status: row.status,
+              };
+              if (row.reason !== "") {
+                wire.reason = row.reason;
+              }
+              wire.kind = row.kind;
+              wire.entryName = row.entryName;
+              if (row.existingKind !== "") {
+                wire.existingKind = row.existingKind;
+              }
+              if (row.existingName !== "") {
+                wire.existingName = row.existingName;
+              }
+              if (row.twinIsPicked) {
+                wire.twinIsPicked = row.twinIsPicked;
+              }
+              wire.choices = row.choices;
+              wire.default = row.default;
+              return wire;
+            }),
             new: r.preview.new,
             duplicates: r.preview.duplicates,
             cantImport: r.preview.cantImport,

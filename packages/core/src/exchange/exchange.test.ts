@@ -30,17 +30,23 @@ import {
 } from "./dotenv";
 import type { Member } from "./dotenv";
 import {
-  ErrNotClavisMarkdown,
   ExportGroupMarkdown,
   ExportGroupText,
   ExportItemMarkdown,
   ExportItemText,
   KindGroup,
   KindItem,
+  ModeDocument,
   ParseMarkdown,
   ParseText,
 } from "./markdown";
 import type { MdGroup, MdItem } from "./markdown";
+// The M1 (v1.55.0) additions TextProblem and BaseName are exported by the
+// desktop's markdown.go:226/205; the mobile port may still be in flight when
+// this suite runs, so they are reached through the namespace (a named import
+// would not compile until the export lands) and each case fails with a named
+// label while it is missing.
+import * as markdown from "./markdown";
 import { SafeFilename } from "./safe";
 
 describe("exchange", () => {
@@ -209,18 +215,38 @@ describe("exchange", () => {
   });
 
   it("TestParseMarkdownEdgeCases", () => {
+    // M1 re-aim (v1.55.0): this "no front matter" pin used to expect
+    // ErrNotClavisMarkdown (the v1.16.0 port); §4 rule 7 now makes a .md
+    // whose first line is not "---" a PLAIN DOCUMENT instead. The pin keeps
+    // its name and intent — "a file without a fence is never an item/group"
+    // — re-pointed at the new expectation. Go twin: TestParseMarkdownPlainDocument
+    // (exchange_test.go:260, mirrored in full below).
     const noFence = ParseMarkdown("x.md", "no front matter");
-    if (noFence.ok) {
-      throw new Error("missing fence: expected an error");
+    if (!noFence.ok) {
+      throw new Error(`no front matter: ${noFence.error}`);
     }
-    expect(noFence.error, "missing fence: err").toBe(ErrNotClavisMarkdown);
+    if (noFence.imported.kind !== KindGroup || noFence.imported.mode !== ModeDocument || noFence.imported.name !== "x") {
+      throw new Error("no front matter: expected a plain document named after the file");
+    }
+    // A Clavis header that does not parse is an error — it is never turned
+    // into a document (§4 rule 7). Exact messages (Go v1.55.0).
+    const noClose = ParseMarkdown("x.md", "---\ntype: item\nname: X\n");
+    if (noClose.ok || noClose.error !== "missing closing fence") {
+      throw new Error(`missing closing fence: err = ${noClose.ok ? "<nil>" : noClose.error}`);
+    }
+    const badType = ParseMarkdown("x.md", "---\ntype: widget\n---\n");
+    if (badType.ok || badType.error !== "unknown or missing type in header") {
+      throw new Error(`unknown type: err = ${badType.ok ? "<nil>" : badType.error}`);
+    }
+    // A "type:" key with nothing after it is still a type key: same error.
     expect(
-      ParseMarkdown("x.md", "---\ntype: item\nname: X\n").ok,
-      "missing closing fence should error",
+      ParseMarkdown("x.md", "---\ntype:\n---\nbody").ok,
+      "an empty type should error, not import as a document",
     ).toBe(false);
+    // A type key below an unclosed fence is still a broken Clavis header.
     expect(
-      ParseMarkdown("x.md", "---\ntype: widget\n---\n").ok,
-      "unknown type should error",
+      ParseMarkdown("x.md", "---\nname: X\ntype: group\nBODY=1\n").ok,
+      "an unclosed Clavis header should error",
     ).toBe(false);
     // BOM + CRLF tolerated.
     const bom =
@@ -243,6 +269,164 @@ describe("exchange", () => {
         `defaults: name=${defRes.ok ? defRes.imported.name : ""} secret=${defRes.ok ? defRes.imported.isSecret : false} err=${defRes.ok ? "<nil>" : defRes.error}`,
       );
     }
+    // A valid header is unchanged by the plain-document rule (Go v1.55.0).
+    const validRes = ParseMarkdown(
+      "valid.md",
+      "---\ntype: item\nname: Kept\nkey: KEPT\ncategory: Notes\ntags: [a, b]\nsecret: false\nfield.City: Tehran\n---\nvalue\r\nline two",
+    );
+    if (!validRes.ok) {
+      throw new Error(`valid header: ${validRes.error}`);
+    }
+    const v = validRes.imported;
+    if (
+      v.kind !== KindItem ||
+      v.name !== "Kept" ||
+      v.key !== "KEPT" ||
+      v.categoryName !== "Notes" ||
+      v.isSecret ||
+      v.mode !== "" ||
+      v.document !== ""
+    ) {
+      throw new Error("valid header parse mismatch");
+    }
+    if (v.tags.length !== 2 || v.tags[1] !== "b" || v.fields.length !== 1 || v.fields[0]!.name !== "City") {
+      throw new Error("valid header tags/fields mismatch");
+    }
+    if (v.value !== "value\r\nline two") {
+      throw new Error(`valid header body mismatch (len ${v.value.length})`);
+    }
+  });
+
+  // §4 rules 2, 5 and 7 (Go v1.55.0 twin: TestParseMarkdownPlainDocument,
+  // exchange_test.go:260): a .md that is not a Clavis file is a plain
+  // document, stored as read — only the leading BOM goes; CRLF, blank
+  // lines, trailing newlines and a later "---" all stay byte-exact.
+  it("TestParseMarkdownPlainDocument", () => {
+    const text = "# Title\r\n\r\nBody with: a colon\r\n\r\n---\r\nA rule, not a header.\r\n";
+    const res = ParseMarkdown("C:\\notes\\My Prompt.md", "\ufeff" + text);
+    if (!res.ok) {
+      throw new Error(`plain document: ${res.error}`);
+    }
+    const imp = res.imported;
+    if (imp.kind !== KindGroup || imp.mode !== ModeDocument) {
+      throw new Error(`kind/mode = ${imp.kind}/${imp.mode}, want group/document`);
+    }
+    expect(imp.name, "name = the file name without folder or extension").toBe("My Prompt");
+    expect(imp.isSecret, "a plain document must not be secret").toBe(false);
+    if (imp.tags.length !== 0 || imp.key !== "" || imp.value !== "" || imp.lines.length !== 0 || imp.fields.length !== 0) {
+      throw new Error("a plain document carries only its text");
+    }
+    if (imp.document !== text) {
+      throw new Error(
+        `document text changed: got len ${imp.document.length}, want ${text.length} (first diff at ${firstDiff(imp.document, text)})`,
+      );
+    }
+    // One line, no newline at all.
+    const one = ParseMarkdown("one.md", "Just one line");
+    if (!one.ok || one.imported.document !== "Just one line" || one.imported.name !== "one") {
+      throw new Error("single-line document mismatch");
+    }
+  });
+
+  // §4 rule 5 (Go v1.55.0 twin: TestParseMarkdownFrontMatterWithoutType,
+  // exchange_test.go:291): front matter that is not Clavis's (no "type:"
+  // key) is part of the document and is kept — whether or not its fence is
+  // ever closed.
+  it("TestParseMarkdownFrontMatterWithoutType", () => {
+    const closed = "---\ntitle: Weekly review\ntags: [work, js]\n---\n# Weekly review\nBody.\n";
+    const closedRes = ParseMarkdown("weekly review.md", closed);
+    if (!closedRes.ok) {
+      throw new Error(`closed front matter: ${closedRes.error}`);
+    }
+    if (closedRes.imported.kind !== KindGroup || closedRes.imported.mode !== ModeDocument || closedRes.imported.name !== "weekly review") {
+      throw new Error("closed front matter should be a document named after the file");
+    }
+    if (closedRes.imported.document !== closed || closedRes.imported.tags.length !== 0) {
+      throw new Error(
+        `closed front matter not kept whole: got len ${closedRes.imported.document.length}, want ${closed.length} (first diff at ${firstDiff(closedRes.imported.document, closed)})`,
+      );
+    }
+
+    const open = "---\ntitle: Untitled\n# Heading\nBody: with a colon\n";
+    const openRes = ParseMarkdown("untitled.md", open);
+    if (!openRes.ok) {
+      throw new Error(`unclosed front matter: ${openRes.error}`);
+    }
+    if (openRes.imported.mode !== ModeDocument || openRes.imported.document !== open) {
+      throw new Error("unclosed front matter should still be a document kept whole");
+    }
+  });
+
+  // Go v1.55.0 twin: TestTextProblem (exchange_test.go:315) — why a text
+  // cannot become a document entry. The one row NOT mirrored is Go's
+  // "a\xffb" (INVALID UTF-8 bytes): a JS string cannot hold invalid UTF-8
+  // ("\xff" is U+00FF, valid text), and the mobile's reader decodes invalid
+  // bytes to U+FFFD — which the U+FFFD row below already catches (the
+  // contract's notText note). Go iterates its case map (order-random); the
+  // mirror iterates a deterministic array of the same pairs.
+  it("TestTextProblem", () => {
+    const fn = (markdown as Record<string, unknown>)["TextProblem"];
+    if (typeof fn !== "function") {
+      throw new Error("TextProblem is not exported yet (the v1.55.0 markdown.ts port has not landed)");
+    }
+    const textProblem = fn as (text: string) => string;
+    const cases: Array<[string, string]> = [
+      ["", "empty"],
+      ["\ufeff", "empty"],
+      [" \n\t", ""], // whitespace is content
+      ["\ufefftext", ""],
+      ["سلام دنیا", ""],
+      ["a\x00b", "notText"],
+      ["\x00", "notText"],
+      ["a\ufffdb", "notText"],
+      ["\ufeff\x00", "notText"],
+    ];
+    for (const [text, want] of cases) {
+      expect(textProblem(text), `TextProblem(len ${utf8len(text)}) = ${textProblem(text)}, want ${want}`).toBe(want);
+    }
+  });
+
+  // Go v1.55.0 twin: TestBaseName (exchange_test.go:335) — an entry's name
+  // for a file with no "name:" header. Go iterates its case map
+  // (order-random); the mirror iterates a deterministic array.
+  it("TestBaseName", () => {
+    const fn = (markdown as Record<string, unknown>)["BaseName"];
+    if (typeof fn !== "function") {
+      throw new Error("BaseName is not exported yet (the v1.55.0 markdown.ts port has not landed)");
+    }
+    const baseName = fn as (fileName: string) => string;
+    const cases: Array<[string, string]> = [
+      ["prompt.md", "prompt"],
+      ["C:\\notes\\My Prompt.md", "My Prompt"],
+      ["/home/me/notes.txt", "notes"],
+      ["archive.tar.md", "archive.tar"],
+      [".md", ".md"],
+      ["   .md", "Imported"],
+      ["", "Imported"],
+      ["   ", "Imported"],
+      ["سلام.md", "سلام"],
+      ["no-extension", "no-extension"],
+    ];
+    for (const [inName, want] of cases) {
+      expect(baseName(inName), `BaseName(${JSON.stringify(inName)})`).toBe(want);
+    }
+  });
+
+  // Go v1.55.0 twin: TestPlainDocumentNameIsTrimmed (exchange_test.go:569)
+  // — a document's name comes from the file when the file has no header,
+  // trimmed like a name typed in the app (the S1 review finding: " Notes.md"
+  // used to become an entry with a leading space).
+  it("TestPlainDocumentNameIsTrimmed", () => {
+    const res = ParseMarkdown(" Notes.md", "# Title\n");
+    if (!res.ok) {
+      throw new Error(`ParseMarkdown: ${res.error}`);
+    }
+    expect(res.imported.name, "plain document name").toBe("Notes");
+    const fm = ParseMarkdown("Obsidian.md", "---\ntitle: X\n---\nbody");
+    if (!fm.ok) {
+      throw new Error(`ParseMarkdown (front matter): ${fm.error}`);
+    }
+    expect(fm.imported.name, "front-matter document name").toBe("Obsidian");
   });
 
   /* ------------------------- TXT ------------------------- */
@@ -494,4 +678,11 @@ function firstDiff(a: string, b: string): number {
     i++;
   }
   return i;
+}
+
+// Go len(string) — UTF-8 BYTES (the M1 parity note: the desktop counts
+// bytes, never JS code units). Used in TestTextProblem's labels.
+const utf8 = new TextEncoder();
+function utf8len(s: string): number {
+  return utf8.encode(s).length;
 }
