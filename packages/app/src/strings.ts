@@ -421,6 +421,12 @@ export const settingsContent = {
    * "Export backup" label and the never-wired "Backup shared." toast
    * retire with the rename. */
   about: "About",
+  /* The ui-scale round (docs/ui-scale/SPEC.md §8, Fix E): the About card's
+   * GitHub row — the label (the project's own name, same word in both
+   * languages) and its a11y label (the honest sentence: it opens the
+   * project's page in the browser). */
+  aboutGithub: "GitHub",
+  aboutGithubA11y: "Open the Clavis mobile project on GitHub",
   entries: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
   groups: (n: number) => `${n} ${n === 1 ? "group" : "groups"}`,
   folders: (n: number) => `${n} ${n === 1 ? "folder" : "folders"}`,

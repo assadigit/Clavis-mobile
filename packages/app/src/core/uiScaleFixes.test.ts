@@ -217,3 +217,50 @@ describe("Fix D — the drag grips always on, the Reorder mode retired (SPEC §7
     expect(home).toContain("setCustomActive");
   });
 });
+
+describe("Fix E — the GitHub row in About (SPEC §8)", () => {
+  it("the row: menu height, the out-link affordance glyph, the clavis-mobile URL, the a11y label — the trash row's own idiom", () => {
+    const settings = src("../ui/SettingsScreen.tsx");
+    // The URL the spec names, verbatim.
+    expect(settings).toContain('Linking.openURL("https://github.com/assadigit/clavis-mobile")');
+    // The row's shape: the family's menu-height bordered row with the
+    // leading glyph seat.
+    expect(settings).toContain('className="min-h-menu flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"');
+    expect(settings).toContain('<IcExternalLink');
+    expect(settings).toContain("accessibilityLabel={t.settingsContent.aboutGithubA11y}");
+    expect(settings).toContain("{t.settingsContent.aboutGithub}");
+    // React Native's own Linking — no new dependency (§8's own rule):
+    expect(settings).toContain('import { Linking, Pressable, ScrollView, View } from "react-native"');
+    // The out-link mark is exported from the pack's seam.
+    const icons = src("../ui/icons.tsx");
+    expect(icons).toContain("export const IcExternalLink = withClasses(ExternalLink);");
+  });
+
+  it("the words, both languages (§9: every new word through the strings tables)", () => {
+    expect(src("../strings.ts")).toContain('aboutGithub: "GitHub"');
+    expect(src("../strings.ts")).toContain('aboutGithubA11y: "Open the Clavis mobile project on GitHub"');
+    expect(src("../strings-fa.ts")).toContain('aboutGithub: "گیت‌هاب"');
+    expect(src("../strings-fa.ts")).toContain(
+      'aboutGithubA11y: "بازکردن صفحهٔ پروژهٔ Clavis mobile در گیت‌هاب"',
+    );
+  });
+
+  it("the no-INTERNET posture holds: app.config.ts gained no permission, no queries edit — the merged manifest's own https queries entry (Expo's prebuild default, verified on the local production prebuild) carries the visibility", () => {
+    /* The spec's §8 verification arm: Android 11+ package visibility needs
+     * the merged manifest's <queries> https entry for a browser VIEW
+     * intent to resolve without the INTERNET permission. The local
+     * production prebuild (CLAVIS_ENV=production expo prebuild) was run
+     * this round and its merged AndroidManifest.xml carries:
+     *   <queries><intent>
+     *     <action android:name="android.intent.action.VIEW"/>
+     *     <category android:name="android.intent.category.BROWSABLE"/>
+     *     <data android:scheme="https"/>
+     *   </intent></queries>
+     * with INTERNET still tools:node="remove" — the default sufficed, so
+     * app.config.ts was NOT touched. This pin holds that posture: no
+     * permissions list, no manifest edits riding this fix. */
+    const config = readFileSync(join(here, "../../app.config.ts"), "utf8");
+    expect(config).not.toContain("queries");
+    expect(config).toContain('// §80: no `permissions` — Phase 1 requests nothing of its own.');
+  });
+});

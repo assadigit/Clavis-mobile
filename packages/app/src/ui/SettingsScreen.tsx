@@ -49,7 +49,7 @@
  */
 
 import { memo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Linking, Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { APP_VERSION } from "@clavis/core";
 import type { ExportOutcome } from "../core/backupExport";
@@ -60,7 +60,7 @@ import type { DispatchFn } from "./EntryDetail";
 import { useFilesImport } from "./FilesImportSheet";
 import { Toast, useToast } from "./Toast";
 import { TokenSwitch } from "./TokenSwitch";
-import { IcChevronRight, IcLayers, IcTrash2 } from "./icons";
+import { IcChevronRight, IcExternalLink, IcLayers, IcTrash2 } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
 import { appName, useLocale, useStrings, type Locale } from "../strings";
@@ -717,6 +717,37 @@ export const SettingsScreen = memo(function SettingsScreen({
                 {appName} {APP_VERSION}
               </Text>
             </View>
+            {/* The ui-scale round (docs/ui-scale/SPEC.md §8, Fix E — the
+             * owner's "in about of clavis mobile, put the github button of
+             * project" report): the GitHub row — menu height, the
+             * out-link affordance glyph, the trash row's own idiom (the
+             * family's leading-glyph rhythm). React Native's Linking
+             * opens the project page; NO new dependency, and the
+             * no-INTERNET production build holds — a VIEW intent needs no
+             * INTERNET permission, only Android 11+ package visibility,
+             * which the merged manifest's `<queries>` https entry
+             * provides (verified on the local production prebuild:
+             * `<data android:scheme="https"/>` + BROWSABLE present,
+             * INTERNET still tools:node="remove" — Expo's prebuild
+             * default, no app.config.ts change needed). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.settingsContent.aboutGithubA11y}
+              onPress={() => {
+                void Linking.openURL("https://github.com/assadigit/clavis-mobile").catch(() => undefined);
+              }}
+              className="min-h-menu flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"
+            >
+              <View className="flex-1 flex-row items-center gap-3">
+                <IcExternalLink
+                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
+                  accessibilityElementsHidden
+                />
+                <Text className="flex-1 text-row text-ink dark:text-ink-night">
+                  {t.settingsContent.aboutGithub}
+                </Text>
+              </View>
+            </Pressable>
           </Section>
 
           {/* ── Diagnostics (§100, D53) — ONLY in perf-instrumented builds.

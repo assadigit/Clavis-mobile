@@ -342,6 +342,11 @@ export const faSettingsContent: Widen<typeof settingsContent> = {
   vault: "گاوصندوق",
   dataTools: "ابزارهای داده",
   about: "درباره",
+  /* The ui-scale round (SPEC §8, Fix E): the About card's GitHub row (the
+   * en mirror) — the project's own name stays GitHub; the a11y label is
+   * the honest Farsi sentence. */
+  aboutGithub: "گیت‌هاب",
+  aboutGithubA11y: "بازکردن صفحهٔ پروژهٔ Clavis mobile در گیت‌هاب",
   entries: (n: number) => `${n.toLocaleString("fa-IR")} ورودی`,
   groups: (n: number) => `${n.toLocaleString("fa-IR")} گروه`,
   folders: (n: number) => `${n.toLocaleString("fa-IR")} پوشه`,

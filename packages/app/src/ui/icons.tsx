@@ -72,6 +72,7 @@ import Key from "lucide-react-native/dist/esm/icons/key";
 // desktop's Edit pencil (its §175 "an Edit (pencil) icon-button beside the
 // Eye/EyeOff toggle", mirrored at the phone's value card header row).
 import Download from "lucide-react-native/dist/esm/icons/download";
+import ExternalLink from "lucide-react-native/dist/esm/icons/external-link";
 import Link2 from "lucide-react-native/dist/esm/icons/link-2";
 import Pencil from "lucide-react-native/dist/esm/icons/pencil";
 import Layers from "lucide-react-native/dist/esm/icons/layers";
@@ -197,6 +198,9 @@ export const IcX = withClasses(X);
 export const IcPlus = withClasses(Plus);
 /** The drag grip (the desktop tree-row's GripVertical). */
 export const IcGripVertical = withClasses(GripVertical);
+/** The ui-scale round (SPEC §8, Fix E): the out-link affordance — the
+ *  About card's GitHub row's glyph (the "this opens outside" mark). */
+export const IcExternalLink = withClasses(ExternalLink);
 /* ── the library-UX round: the nav bar's four + the picker's marks ── */
 /** The Home tab (the desktop sidebar's vault-home voice). */
 export const IcHome = withClasses(Home);
