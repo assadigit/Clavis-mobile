@@ -41,6 +41,8 @@ interface Scroller {
   kind: string;
   /** The full opening-tag text (attributes included, brace groups kept whole). */
   tag: string;
+  /** The three source lines above the tag (the §89 marker's window). */
+  before: string;
 }
 
 /**
@@ -97,7 +99,19 @@ function findScrollers(dir: string): Scroller[] {
         const next = source[at + 1 + kind.length] ?? ">";
         if (next === " " || next === "\n" || next === "\t" || next === ">" || next === "\r") {
           const end = openingTagEnd(source, at);
-          found.push({ file: full, line: lineOf(at), kind, tag: source.slice(at, end) });
+          const line = lineOf(at);
+          found.push({
+            file: full,
+            line,
+            kind,
+            tag: source.slice(at, end),
+            /* The 3 lines above the tag — the window the §89 content-
+               bounded marker must sit in (check-tokens' markerNearby
+               precedent, the ui-scale round). */
+            before: [1, 2, 3]
+              .map((k) => source.split("\n")[line - 1 - k] ?? "")
+              .join("\n"),
+          });
         }
         at = source.indexOf(`<${kind}`, at + 1);
       }
@@ -156,11 +170,28 @@ describe("every vertical scroller pins its content from the top (§89)", () => {
 
   it("the horizontal exemption is not a loophole — every exempted tag is actually horizontal", () => {
     // If a tag claims the exemption it must carry the horizontal prop in
-    // the tag body AND a set cross-axis height (§86's chip discipline).
-    const cheaters = scrollers.filter(
-      (scroller) =>
-        /\bhorizontal\b/.test(scroller.tag) && !/height:\s*\d/.test(scroller.tag),
-    );
+    // the tag body AND one of the two §89 arms: a set cross-axis height
+    // (§86's chip discipline — the pill rows), or the CONTENT-BOUNDED
+    // marker within the three lines above the tag with NO stretch in the
+    // tag itself (the M2 Markdown seats — the fenced code card and the
+    // table grid: their cross axis must GROW with the wrapped content, so
+    // a fixed height would clip it; the marker is the check-tokens
+    // "ui-scale: consumed via sc()" precedent, and the stretch ban is the
+    // actual §89 guarantee — a scroller that neither stretches (no
+    // flexGrow/flex-1) nor floats cannot pull its content mid-frame).
+    // A tag that claims neither arm, or claims the marker while
+    // stretching, is a cheater.
+    const cheaters = scrollers.filter((scroller) => {
+      if (!/\bhorizontal\b/.test(scroller.tag)) return false;
+      if (/height:\s*\d/.test(scroller.tag)) return false;
+      if (
+        scroller.before.includes("§89: content-bounded horizontal scroller") &&
+        !/flexGrow|flex-1/.test(scroller.tag)
+      ) {
+        return false;
+      }
+      return true;
+    });
     for (const cheater of cheaters) {
       console.error(
         `§89 horizontal exemption without a set height: ${cheater.file}:${cheater.line}`,

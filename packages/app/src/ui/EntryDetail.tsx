@@ -35,8 +35,23 @@
  * delete zone's pastel resting fill (dangerSoft — the "filled with pastel
  * red" ask).
  *
+ * M2 (docs/specs/markdown-import-and-preview.md §5; DECISIONS §189): a
+ * document that IS Markdown (isMarkdownDoc, detected from the content every
+ * render — D7: no new stored fields) gains a [Preview | Source] pair in its
+ * own row above the content card and OPENS ON PREVIEW (D1): the WHOLE
+ * document styled through MarkdownView — no clamp at any length, replacing
+ * the one-paragraph rule's card exactly as the desktop's panel words it.
+ * Source is today's ClampedPlain card verbatim; an over-limit document
+ * (> MARKDOWN_PREVIEW_LIMIT_BYTES) opens on Source with the preview half
+ * itself speaking the "Show preview" affordance (ONE control, §6). Rich and
+ * plain non-Markdown documents render today's screen byte-identically — no
+ * pair, no new controls. Read-only is never a gate: the pair is a view
+ * switch, not an edit affordance (the styled Preview IS the read path).
+ *
  * §81 discipline: NO accessibilityRole beyond the Android whitelist
- * (button/header/alert only — list/listitem crash at mount).
+ * (button/header/alert only — list/listitem crash at mount; the radio/
+ * radiogroup pair follows DocumentEditorSheet's own modeOptions precedent,
+ * the family every shipped toggle row rides).
  */
 
 import { useEffect, useState } from "react";
@@ -55,6 +70,8 @@ import { firstBlockOf, splitFirstParagraph } from "../core/paragraph";
 import { parseRichBlocks, type RichBlock } from "./RichDocEditor";
 import { htmlFromRichDoc } from "@clavis/core/src/store/richtext-sanitize";
 import { runCopyText } from "../core/copyTextRun";
+import { isMarkdownDoc, markdownOverLimit } from "../core/markdownDetect";
+import { MarkdownView } from "./MarkdownView";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
@@ -1528,6 +1545,20 @@ export function GroupDetail({
 
 /* ── the document group detail (§40) ────────────────────────────────────── */
 
+/** M2 (§5, D1/D2): the document screen's two views of a Markdown document —
+ *  the styled Preview (the WHOLE document through MarkdownView) or Source
+ *  (today's ClampedPlain card). A view label, never an edit affordance. */
+type MdPanelView = "preview" | "source";
+
+/** M2 (§5, D1): the screen's opening view for a freshly landed document —
+ *  Preview for a Markdown document under the tested size, Source when it is
+ *  over it (the preview half then carries the "Show preview" affordance).
+ *  A rich or plain non-Markdown document never asks — the pair is not drawn
+ *  for it, so the seed's answer is never read. */
+function panelMdView(doc: string): MdPanelView {
+  return !IsRichDocument(doc) && isMarkdownDoc(doc) && !markdownOverLimit(doc) ? "preview" : "source";
+}
+
 function DocumentGroupDetail({
   row,
   dispatch,
@@ -1559,14 +1590,47 @@ function DocumentGroupDetail({
   // never carries it, D12); it dies with the screen like the item value.
   const [document, setDocument] = useState<string | null>(null);
 
+  /* M2 (§5, D1): the Markdown view — SEEDED WITH THE DOCUMENT'S ARRIVAL
+   * (seed-on-arrival, the chosen shape: the seeding rides the fetch effect's
+   * own setDocument moment below, so the pair opens Preview for an
+   * under-limit document and Source for an over-limit one exactly once per
+   * arrival, and the user's later choice then sticks while the screen lives
+   * — the effect never re-runs for the same row, so nothing re-seeds under
+   * the user's feet). */
+  const [mdView, setMdView] = useState<MdPanelView>("source");
+
   /* §139 A3: the doc-group mirror of the export disclosure. */
   const [exportOpen, setExportOpen] = useState(false);
+
+  /* M2 (§5, D7): Markdown is detected from the CURRENT document every
+   * render — no stored flag (the other app strips unknown fields), so a
+   * save that reshapes the text flips the pair in or out of existence on
+   * the spot while the chosen view state stays the user's. Over-limit is
+   * measured on UTF-8 bytes (markdownOverLimit — the same byte budget the
+   * import cap counts). A rich document is never Markdown (the §57 sentinel
+   * speaks first); a plain non-Markdown document renders today's cards
+   * byte-identically — no pair, no new controls. */
+  const md = document !== null && !IsRichDocument(document) && isMarkdownDoc(document);
+  const overLimit = md && markdownOverLimit(document);
+
+  /* The view pair's halves (§5): Preview first (D1's default), Source second
+   * — the desktop panel's own order. An over-limit document keeps ONE
+   * control: the preview half itself speaks the "Show preview" affordance
+   * (§6 — no second button beside the switch). */
+  const viewOptions: { view: MdPanelView; label: string }[] = [
+    { view: "preview", label: overLimit ? t.markdown.showPreview : t.markdown.preview },
+    { view: "source", label: t.markdown.source },
+  ];
 
   useEffect(() => {
     try {
       const r = dispatch("getGroupDocument", { id: row.id });
       if (r["ok"] === true && typeof r["document"] === "string") {
-        setDocument(r["document"] as string);
+        const text = r["document"] as string;
+        setDocument(text);
+        /* M2: the view seeds with the document's arrival (Preview under the
+         * tested size, Source over it — panelMdView above). */
+        setMdView(panelMdView(text));
       }
     } catch {
       // A failed fetch leaves the stats hint; nothing leaks.
@@ -1576,6 +1640,16 @@ function DocumentGroupDetail({
   const copy = () => {
     const outcome = runCopy(dispatch, "group", row.id);
     showToast(copyToastText(outcome), { check: outcome.ok });
+  };
+
+  /* M2 (§6): the fenced code block's own copy affordance — the code's bytes
+   * through the copyText verb (never secret-class: a document's code is
+   * content, D4's copy-returns-the-original rule), the seat's own toast
+   * speaking the copied word with the ✓ mark the detail's copies ride; a
+   * refused copy falls to the verb's own error voice. */
+  const copyCode = (code: string): void => {
+    const r = runCopyText(dispatch, code, false);
+    showToast(r.ok ? t.markdown.copiedCode : (r.error ?? t.strings.copy.failed), { check: r.ok });
   };
 
   return (
@@ -1649,9 +1723,60 @@ function DocumentGroupDetail({
         </View>
       </View>
 
+      {/* M2 (§5, D1/D7): a MARKDOWN document's own view switch — a
+       *  [Preview | Source] radiogroup in DocumentEditorSheet's modeOptions
+       *  shape (the same radio halves, sc() on the text seat, min-h-touch
+       *  raw; the row itself carries no padding of its own — the shell's
+       *  scroll already owns the screen padding, unlike the sheet's rows).
+       *  It renders for EVERY Markdown document, read-only ones included —
+       *  a view switch, not an edit affordance (the styled Preview IS the
+       *  read path). Rich and plain non-Markdown documents render nothing
+       *  here: today's behavior, byte-identical. */}
+      {md ? (
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t.markdown.panelViewAria}
+          className="flex-row gap-2"
+        >
+          {viewOptions.map((opt) => (
+            <Pressable
+              key={opt.view}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: mdView === opt.view }}
+              accessibilityLabel={opt.label}
+              onPress={() => setMdView(opt.view)}
+              className={`min-h-touch flex-1 items-center justify-center rounded-control border px-3 active:opacity-80 ${
+                mdView === opt.view
+                  ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                  : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+              }`}
+            >
+              <Text
+                className={sc(`text-detail font-medium ${
+                  mdView === opt.view
+                    ? "text-brand dark:text-brandNight"
+                    : "text-ink dark:text-ink-night"
+                }`)}
+              >
+                {opt.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
       <View className={sc("rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
         {document === null ? (
           <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>…</Text>
+        ) : md && mdView === "preview" ? (
+          /* M2 (§5, D1): the Markdown PREVIEW — the WHOLE document styled
+           * (MarkdownView), NO clamp at any length: it replaces the
+           * one-paragraph rule's card entirely for a Markdown document,
+           * exactly as the desktop's panel words it. The view never caps
+           * its own height — the shell's ScrollView owns the scroll. The
+           * fenced code blocks carry their own copy affordance through the
+           * copyText seam above. */
+          <MarkdownView text={document} onCopyCode={copyCode} />
         ) : IsRichDocument(document) ? (
           /* UX Round 16 A4 (§171): the one-paragraph rule, rich half — the
            * FIRST BLOCK renders (in the composer's own idle voice) + View

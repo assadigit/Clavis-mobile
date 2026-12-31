@@ -44,7 +44,9 @@
  *             too heavy to stage, the bar is the measurable half).
  *
  *   doceditor DocumentEditorSheet (fake-doc-group-2 — the FAKE Launch brief
- *           rich doc; M2's seat)
+ *           rich doc; M2's seat; ?doc= picks the fixture — fake-doc-group-3
+ *           is the M2 Markdown seat, the [Edit | Preview] pair over the
+ *           FAKE Prompt pack)
  *   iconpicker the ONE picker sheet (docs/picker/SPEC.md, 2026-12-30 —
  *           it replaced the redesign's emojipicker/iconpicker pair): the
  *           REAL IconPickerSheet over a FAKE form backdrop, the layout
@@ -75,7 +77,8 @@
  *
  * FAKE data only. Never a real vault, never a real secret.
  */
-import { useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
+
 import { createRoot } from "react-dom/client";
 // MUST precede every react-native-web import: it patches matchMedia for the
 // brand round's dark-flip captures (?theme=dark) before RNW captures the
@@ -107,6 +110,7 @@ import { SharedView } from "../../packages/app/src/ui/SharedView";
 import { TabBar } from "../../packages/app/src/ui/TabShell";
 import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
+import { MarkdownView } from "../../packages/app/src/ui/MarkdownView";
 import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
 import { IconPickerSheet } from "../../packages/app/src/ui/IconPickerSheet";
 import {
@@ -276,8 +280,96 @@ function FolderImportStage({
   );
 }
 
-/* ── the stage machine ───────────────────────────────────────────────────── */
+/* ── the M2 mount-measurement seat (mdperf, DECISIONS §190) ──────────────── */
 
+/** Generates a realistic prompt-shaped FAKE Markdown document of ~kb KB —
+ *  the same block mix the whole-renderer fixture carries (headings, marks,
+ *  tasks, lists, quotes, tables, fences), repeated until the UTF-8 byte
+ *  size reaches the target. FAKE content only. */
+function buildMdPerfDoc(kb: number): string {
+  const block = (n: number) =>
+    `## FAKE prompt ${n}\n` +
+    `\n` +
+    `A FAKE paragraph with **bold words**, *italic words* and \`inline code\`, describing the FAKE prompt number ${n} with enough realistic words to fill the line the way a real prompt would.\n` +
+    `\n` +
+    `- [x] a FAKE task done for prompt ${n}\n` +
+    `- [ ] a FAKE task open for prompt ${n}\n` +
+    `1. Sift the FAKE flour for ${n}\n` +
+    `2. Fold the FAKE butter in slowly\n` +
+    `\n` +
+    `> A FAKE quoted line for prompt ${n} with <instructions>stay visible</instructions>\n` +
+    `\n` +
+    `| Setting | Value |\n` +
+    `| --- | --- |\n` +
+    `| model | FAKE-${n} |\n` +
+    `| steps | 30 |\n` +
+    `\n` +
+    "```text\n" +
+    `FAKE_TOKEN_${n}=FAKE-token-abcdef123456\n` +
+    `FAKE_ACCOUNT=FAKE-account-id-998877\n` +
+    "```\n" +
+    `\n` +
+    `A text link: [the FAKE project ${n}](https://example.com/FAKE-${n}) — one per block.\n` +
+    `\n` +
+    `یک پاراگراف FAKE دوزبانه برای ابعاس — a Persian-English mixed paragraph for prompt ${n}, realistic for the byte budget.\n` +
+    `\n` +
+    `***\n` +
+    `\n`;
+  const target = kb * 1024;
+  const head = "---\ntitle: FAKE perf pack\ntags: [fake]\n---\n\n# FAKE perf pack\n\n";
+  let doc = head;
+  let n = 1;
+  for (;;) {
+    doc += block(n);
+    if (new TextEncoder().encode(doc).length >= target) {
+      break;
+    }
+    n += 1;
+  }
+  return doc;
+}
+
+/** The mdperf stage: mounts the REAL MarkdownView over the generated
+ *  document and parks the mount clock in a data-mdperf attribute on
+ *  <body> (written imperatively from the post-commit effect — the harness
+ *  stub's prop boundary drops custom props) — the clock starts at the
+ *  probe's own first render and stops after TWO animation frames past
+ *  the commit (the desktop §217's "DOM settled before the clock stops").
+ *  The driver (the session workspace's measure-md-mount.mjs, never
+ *  committed) reads the attribute. */
+function MdPerfStage({ kb }: { kb: number }) {
+  const doc = useMemo(() => buildMdPerfDoc(kb), [kb]);
+  const t0 = useMemo(() => performance.now(), [doc]);
+  const [mountMs, setMountMs] = useState<number | null>(null);
+  useEffect(() => {
+    document.body.setAttribute("data-mdperf", "");
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setMountMs(performance.now() - t0);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [t0]);
+  useEffect(() => {
+    if (mountMs !== null) {
+      document.body.setAttribute("data-mdperf", `${Math.round(mountMs)}\t${document.querySelectorAll("*").length}`);
+    }
+  }, [mountMs]);
+  return (
+    <View className="flex-1 bg-canvas px-screen py-4 dark:bg-canvas-night">
+      <AppText className="text-tab text-ink-muted dark:text-ink-muted-night">
+        FAKE perf pack — {kb} KB target — mount {mountMs === null ? "…" : `${Math.round(mountMs)} ms`}
+      </AppText>
+      <MarkdownView text={doc} />
+    </View>
+  );
+}
+
+/* ── the stage machine ───────────────────────────────────────────────────── */
 const params = new URLSearchParams(window.location.search);
 const STAGE = params.get("stage") ?? "recent";
 /* docs/picker/SPEC.md: the picker sheet stage's variant — ?pick=icon (the
@@ -647,7 +739,11 @@ function Harness() {
                * the item + group details only). ?doc= picks the fixture:
                * fake-doc-group-1 (the plain multi-paragraph FAKE file, the
                * blank-line boundary case) defaults; fake-doc-group-2 rides
-               * the rich FAKE Launch brief (the block case). */
+               * the rich FAKE Launch brief (the block case); M2 adds
+               * fake-doc-group-3 (the Markdown seat — the [Preview | Source]
+               * pair over the FAKE Prompt pack) and fake-doc-group-4 (the
+               * over-limit FAKE Long spec — Source default + the "Show
+               * preview" affordance). */
               <GroupDetail
                 row={rowById(params.get("doc") ?? "fake-doc-group-1")}
                 model={model}
@@ -671,14 +767,25 @@ function Harness() {
               />
             ) : STAGE === "doceditor" ? (
               /* M2: the document editor sheet (the doc groups' own editor
-               * — fake-doc-group-2 is the FAKE Launch brief rich doc). */
+               * — fake-doc-group-2 is the FAKE Launch brief rich doc; ?doc=
+               * picks the fixture, the docdetail stage's own convention:
+               * fake-doc-group-3 is the Markdown seat — the [Edit | Preview]
+               * pair over the FAKE Prompt pack). */
               <DocumentEditorSheet
-                row={rowById("fake-doc-group-2")}
+                row={rowById(params.get("doc") ?? "fake-doc-group-2")}
                 dispatch={dispatch}
                 dark={dark}
                 onClose={() => undefined}
                 onSaved={() => refresh()}
               />
+            ) : STAGE === "mdperf" ? (
+              /* M2 (§6's tested-size measurement, DECISIONS §190): the REAL
+               * MarkdownView over a GENERATED realistic prompt-shaped
+               * document sized by ?kb= — the mount clock (parse + runSync +
+               * render + commit, the DOM settled before it stops, the
+               * desktop §217's own method) lands in the data-mdperf
+               * attribute for the measurement driver. FAKE content only. */
+              <MdPerfStage kb={Number(params.get("kb") ?? "100")} />
             ) : STAGE === "toastsuccess" ? (
               /* M4 (the finish round): the matrix's SUCCESS-feedback seat —
                * the REAL Toast (the ✓ copy confirmation + the §157 close ✕)

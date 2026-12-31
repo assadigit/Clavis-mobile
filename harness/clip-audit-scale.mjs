@@ -27,6 +27,12 @@ const STAGES = [
   ["editor", "editor&item=fake-item-4"],
   ["newitem", "newitem"],
   ["doceditor", "doceditor"],
+  /* M2 (the styled Markdown view): the md seats — the whole-renderer
+     fixture's detail + editor sheet (the Preview-default branch) and the
+     over-limit document (the Source-default branch). */
+  ["docdetailmd", "docdetail&doc=fake-doc-group-3"],
+  ["doceditormd", "doceditor&doc=fake-doc-group-3"],
+  ["docoverlimit", "docdetail&doc=fake-doc-group-4"],
   ["settings", "settings"],
   ["tabbar", "tabbar"],
 ];
