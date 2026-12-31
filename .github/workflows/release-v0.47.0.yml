@@ -72,18 +72,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/create-release.py \
-            --tag v0.46.7 \
-            --title "Clavis Mobile v0.46.7 — the icon picker becomes a proper sheet (one sheet over the editor, search on both tabs, Recently used, Suggested from the name; the editors' status bar follows the theme)" \
-            --notes-file docs/releases/v0.46.7-release-notes.md \
-            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
-            --tag-message "v0.46.7 — the icon and emoji picker sheet, the owner's release order (docs/picker/SPEC.md, the three phases built on main). One IconPickerSheet replaces the two in-sheet picker levels: an overlay inside the editor's Modal (the form stays mounted, a typed draft survives a pick), 75% of the frame, growing above the keyboard; header Choose icon | Remove (only when a mark is set) | ✕; one Icons | Emoji control; the search box on both tabs — the emoji search across every category with every word matching, Farsi words through the alias table; Recently used (the last seven, the secure store, never the vault); Suggested from the NAME alone (brand → alias table → name matches; whole words; never applied without a tap); a 7-column grid of fixed-width cells so a short last row lines up. All three callers; Back/✕/scrim close the sheet only. Every full-screen editor mounts its own StatusBar (the white-on-light status bar fixed). Suite 1065/1065; the seven gates + the D52 five-place stamp 0.46.7/59 verified on the exact stamped tree; the full check {360,393} x {1,1.3} x {en,fa} x {light,dark} with zero clipping; 146 shots and the record in docs/picker/." \
-            2>&1 | tee /tmp/clavis-deploy.log
-
-      - name: report — report-status.py (the failed run's self-report)
-        if: always()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
-          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
-        run: python3 scripts/report-status.py
+            --tag v0.47.0 \
+            --title "Clavis Mobile v0.47.0 — Markdown files import straight into a folder (long-press a folder → Import files…, the review sheet with the per-file choices, one backup + one save, all or nothing; the desktop's v1.55.0 rules mirrored and proven by the parity suite)" \
+            --notes-file docs/releases/v0.47.0-release-notes.md \
+            --tag-message "v0.47.0 — the Markdown import, the owner's release order (docs/specs/markdown-import-and-preview.md §7 M1, the desktop half flew as v1.55.0). Long-press a folder → Import files… leads the card → pick any number of .md/.txt files → the review sheet: one row per file (New / Duplicate with its reason and Skip / Replace / Keep both on the row, the spec's defaults preselected / Can't import with its reason) → Import N files with ONE pre-import backup and ONE save, all or nothing; 100 files / 10 MB surfaced honestly; a cancelled pick does nothing; the summary toast; Farsi + fa-IR numerals; both §213 honest edges worded. The engine is the desktop's v1.55.0 engine ported one-to-one to packages/core (plain .md → a document, the Clavis header → its item/group, Obsidian front matter kept, the broken type: header never silently a document, §214's reuse-skips-document); the parity suite mirrors the desktop's own test cases fixture by fixture — the suite 1065 → 1123 (rules 14, duplicates 14, safety 7, the Settings path 7, the wire 5, the parse re-aim); the independent reviewer APPROVED WITH FINDINGS, both NOTEs fixed. NOT in this lane: the styled view (M2). The seven gates + the D52 five-place stamp 0.47.0/60 verified on the exact stamped tree." \
