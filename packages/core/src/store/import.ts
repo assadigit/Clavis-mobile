@@ -46,6 +46,7 @@ import {
   ModeDocument,
   ParseMarkdown,
   ParseText,
+  TextProblem,
 } from "../exchange/markdown";
 import { SafeFilename } from "../exchange/safe";
 import type { Member as ExchangeMember } from "../exchange/dotenv";
@@ -421,7 +422,7 @@ export function ImportBackup(s: Store, mode: string, jsonText: string): ImportRe
   return werr2 === null ? { ok: true, summary } : { ok: false, error: werr2 };
 }
 
-/** parseImportFile (import.go:285): .json is refused with the pinned
+/** parseImportFile (import.go:316): .json is refused with the pinned
  *  message (curly quotes), .md goes through the markdown parser, everything
  *  else is .txt. */
 function parseImportFile(name: string, content: string): ParseImportFileResult {
@@ -430,7 +431,18 @@ function parseImportFile(name: string, content: string): ParseImportFileResult {
     return { ok: false, error: "JSON files are imported with “Import backup”." };
   }
   if (lower.endsWith(".md")) {
-    return ParseMarkdown(name, content);
+    const imp = ParseMarkdown(name, content);
+    if (!imp.ok) {
+      return imp;
+    }
+    // A .md that is a document but holds no text (empty, NUL, U+FFFD) is
+    // skipped like any file that does not parse (§4 rule 7) — it must not
+    // land as an empty or corrupted document. The message carries no file
+    // text on purpose. (import.go:326-332, the desktop v1.55.0 refusal.)
+    if (imp.imported.mode === ModeDocument && TextProblem(imp.imported.document) !== "") {
+      return { ok: false, error: "the Markdown file is empty or not text" };
+    }
+    return imp;
   }
   return { ok: true, imported: ParseText(name, content) };
 }
@@ -652,6 +664,15 @@ export function ImportFilesApply(s: Store, files: ImportedFile[], res: ImportRes
 
     // Whole-document group import (§40): the body IS the document.
     if (imp.imported.mode === ModeDocument) {
+      /* DECISIONS §214 (S1b): "Reuse existing" SKIPS a document file
+         whose name matches a live group and counts it as skipped —
+         exactly as the item branch does. (It used to fall through and
+         create a same-named copy.) "Keep both" is unchanged below.
+         (import.go:515-521, the desktop v1.55.0 rule.) */
+      if (choice === "reuse") {
+        summary.skipped++;
+        continue;
+      }
       let groupName = imp.imported.name;
       if (hasConflict && choice === "create") {
         groupName = uniqueGroupName(s, imp.imported.name);

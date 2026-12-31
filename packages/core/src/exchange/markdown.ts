@@ -1,9 +1,11 @@
 /**
  * CLAVIS — Markdown / TXT import & export (SPEC §5.8B).
  *
- * Ported one-to-one from the desktop's internal/exchange/markdown.go (v1.16.0,
- * commit 194648b — the parity baseline of 01-ANALYSIS.md). Go line numbers
- * cite every non-obvious parity choice.
+ * Ported one-to-one from the desktop's internal/exchange/markdown.go
+ * (v1.16.0, commit 194648b — the parity baseline of 01-ANALYSIS.md; brought
+ * to the desktop's v1.55.0 by the Markdown-import round: the plain-document
+ * answer, TextProblem, and the exported BaseName). Go line numbers cite every
+ * non-obvious parity choice.
  *
  * Layouts are byte-exact:
  *
@@ -30,13 +32,21 @@
  * Empty header values emit "key:" with nothing after the colon.
  * The body is written verbatim after the closing fence line + its one
  * newline; no trailing newline is appended.
+ *
+ * Import (docs/specs/markdown-import-and-preview.md §4): a .md whose header
+ * is not Clavis's — no "type:" key — is a plain document, stored as read.
  */
 import { DotenvEscape, FormatGroupBlock, LooksLikeDotenv, NeedsDotenvQuoting, ParseDotenvLine, ParseDotenvValue } from "./dotenv";
 import type { Member } from "./dotenv";
 
 /**
- * ErrNotClavisMarkdown is the sentinel for "not a Clavis markdown file".
- * (markdown.go:38 — the errors.New message, parity-pinned byte-for-byte.)
+ * ErrNotClavisMarkdown is the sentinel for "not a Clavis markdown file"
+ * (markdown.go:38 — the errors.New message, parity-pinned byte-for-byte).
+ * The desktop's v1.55.0 dropped the sentinel entirely: a .md that is not
+ * Clavis's is a plain document now (ParseMarkdown below), so it never
+ * returns this. Kept exported for the callers that still name it (index.ts
+ * re-exports it; exchange.test.ts pins it) — removing it would break the
+ * barrel with no desktop counterpart.
  */
 export const ErrNotClavisMarkdown = "not a Clavis markdown file";
 
@@ -227,9 +237,45 @@ export function ExportGroupText(members: Member[]): string {
   return FormatGroupBlock(members);
 }
 
-// baseName — markdown.go:153. The "/" and "." looked up are ASCII, so the
-// JS code-unit indices slice the same substrings Go's byte indices do.
-function baseName(fileName: string): string {
+// plainDocument is the "this .md is not a Clavis file, so it is a document"
+// answer (§4 rules 5 and 7): a group in document mode, named after the file,
+// never secret, the text as given (the caller has removed the leading BOM).
+// (markdown.go:188.) Go leaves the unlisted fields at their zero values; the
+// TS interface spells them out.
+function plainDocument(fileName: string, text: string): Imported {
+  return {
+    kind: KindGroup,
+    name: documentName(fileName),
+    key: "",
+    value: "",
+    categoryName: "",
+    tags: [],
+    isSecret: false,
+    lines: [],
+    mode: ModeDocument,
+    document: text,
+    fields: [],
+  };
+}
+
+// documentName is a document entry's name when the file gives it: BaseName
+// trimmed, the way the app's own create verb trims a typed name — a file
+// " Notes.md" is "Notes", not an entry with a leading space that displays
+// like "Notes" yet never matches it. (markdown.go:199.)
+function documentName(fileName: string): string {
+  return trimSpace(BaseName(fileName));
+}
+
+/**
+ * BaseName is an entry's name for a file with no "name:" header: the file
+ * name without its folder or extension ("C:\x\My note.md" → "My note"), or
+ * "Imported" when nothing is left. Exported so both import paths name a
+ * document entry exactly as the parser names a Clavis file (the desktop's
+ * v1.55.0 export). (markdown.go:204.) The "/" and "." looked up are ASCII,
+ * so the JS code-unit indices slice the same substrings Go's byte indices
+ * do.
+ */
+export function BaseName(fileName: string): string {
   let n = fileName.replaceAll("\\", "/");
   const slash = n.lastIndexOf("/");
   if (slash >= 0) {
@@ -245,14 +291,51 @@ function baseName(fileName: string): string {
   return n;
 }
 
+/**
+ * TextProblem reports why a text cannot become a document entry (§4 rule 3):
+ * "" when it can; "empty" when nothing is left once a leading BOM is removed;
+ * "notText" when it carries NUL or U+FFFD — or is not valid UTF-8 at all,
+ * which the vault's JSON writer would silently turn into U+FFFD (text is
+ * stored as read, so it has to be text first). The two codes are the store's
+ * FolderImportReasonEmpty / FolderImportReasonNotText. Both import paths ask.
+ * (markdown.go:219.)
+ *
+ * Mobile note: a JS string cannot hold invalid UTF-8 (the mobile's file
+ * reader decodes any invalid byte to U+FFFD), so Go's !utf8.ValidString arm
+ * has no separate twin — the U+FFFD check below IS the mobile's equivalent,
+ * and the mobile checks NUL and U+FFFD only (the lead-fixed parity note).
+ */
+export function TextProblem(text: string): string {
+  text = trimPrefix(text, "\ufeff"); // BOM
+  if (text === "") {
+    return "empty";
+  }
+  if (text.includes("\u0000") || text.includes("\uFFFD")) {
+    return "notText";
+  }
+  return "";
+}
+
 /** The result of ParseMarkdown — Go's `(Imported, error)` pair. */
 export type ParseMarkdownResult =
   | { ok: true; imported: Imported }
   | { ok: false; error: string };
 
 /**
- * ParseMarkdown parses a Clavis .md file. Returns ErrNotClavisMarkdown when
- * the first line is not "---". BOM and CRLF are tolerated. (markdown.go:169)
+ * ParseMarkdown parses a .md file for import. Three answers:
+ *
+ *   - a Clavis header (type: item / type: group) parses as that item or
+ *     group — and one that does not parse is an ERROR: a broken Clavis
+ *     header is never quietly turned into a document;
+ *   - a header block with no "type:" key at all (Obsidian's front matter,
+ *     say), closed or not, is not Clavis's: the whole file is a plain
+ *     document, front matter included;
+ *   - any other file is a plain document too: a group in document mode,
+ *     named after the file, the text byte-exact but for a leading BOM —
+ *     CRLF, blank lines and trailing newlines all stay.
+ *
+ * BOM and CRLF are tolerated in a Clavis header. (Spec §4 rules 4, 5 and 7;
+ * markdown.go:250.)
  */
 export function ParseMarkdown(
   fileName: string,
@@ -269,7 +352,7 @@ export function ParseMarkdown(
   firstLine = trimSuffix(firstLine, "\r");
 
   if (firstLine !== "---") {
-    return { ok: false, error: ErrNotClavisMarkdown };
+    return { ok: true, imported: plainDocument(fileName, text) };
   }
 
   // Walk header lines until the closing "---". (markdown.go:184-221. Every
@@ -320,8 +403,20 @@ export function ParseMarkdown(
     }
     pos = nlAbs + 1;
   }
+  // Only a header block that claims a type is Clavis's. Without a "type:"
+  // key the file is a plain document whether or not the fence was ever
+  // closed; with one, the old rules hold to the letter. (markdown.go:313-323
+  // — "type:" with nothing after it still counts as a type key: presence,
+  // not value.)
+  const hasType = header.has("type");
   if (!closed) {
+    if (!hasType) {
+      return { ok: true, imported: plainDocument(fileName, text) };
+    }
     return { ok: false, error: "missing closing fence" };
+  }
+  if (!hasType) {
+    return { ok: true, imported: plainDocument(fileName, text) };
   }
 
   const typ = header.get("type") ?? "";
@@ -333,7 +428,7 @@ export function ParseMarkdown(
   // OR blank — a missing entry reads as "" here, which takes the same path.
   let name = header.get("name") ?? "";
   if (trimSpace(name) === "") {
-    name = baseName(fileName);
+    name = BaseName(fileName);
   }
   name = trimSpace(name);
   const categoryName = header.get("category") ?? "";
@@ -444,7 +539,7 @@ function parseTags(raw: string): string[] {
  * (markdown.go:294)
  */
 export function ParseText(fileName: string, content: string): Imported {
-  const name = baseName(fileName);
+  const name = BaseName(fileName);
   if (LooksLikeDotenv(content)) {
     const lines: Member[] = [];
     for (const line of splitLines(content)) {
