@@ -34,6 +34,10 @@ export interface BrandWords {
 
 export interface SuggestCatalog {
   readonly brands: readonly BrandWords[];
+  /** The 2027-01-01 round: the Iran pack's own words (the fa label + the
+   *  en label + the aliases) — an entry named «بانک ملت» or "Mellat"
+   *  suggests iran:bank-mellet the way "Gmail" suggests brand:gmail. */
+  readonly iran?: readonly BrandWords[];
   /** Every lucide export name the pack carries. */
   readonly lucide: ReadonlySet<string>;
   /** Glyph → its dataset entry (the name is what matches). */
@@ -98,21 +102,32 @@ export function suggestMarks(name: string, mode: SuggestMode, catalog: SuggestCa
     out.push(value);
   };
   /** Is a value live in the catalog? (An alias mark the packs dropped.)
-   *  The vocabulary decides the lookup: "brand:<slug>" → the brands; a
-   *  Capitalised identifier → the lucide names; anything else → emoji. */
+   *  The vocabulary decides the lookup: "brand:<slug>" → the brands;
+   *  "iran:<slug>" → the Iran pack; a Capitalised identifier → the
+   *  lucide names; anything else → emoji. */
   const live = (value: string): boolean =>
     value.startsWith("brand:")
       ? catalog.brands.some((b) => b.slug === value.slice("brand:".length))
-      : /^[A-Z]/.test(value)
-        ? catalog.lucide.has(value)
-        : catalog.emoji.has(value);
+      : value.startsWith("iran:")
+        ? (catalog.iran ?? []).some((b) => b.slug === value.slice("iran:".length))
+        : /^[A-Z]/.test(value)
+          ? catalog.lucide.has(value)
+          : catalog.emoji.has(value);
 
   /* 1. Brand match — the name's words against every word of every label
-   *    and alias (an alias may be a phrase: "git hub"). */
+   *    and alias (an alias may be a phrase: "git hub"). The Iran pack
+   *    (the 2027-01-01 round) answers the SAME rule with its own
+   *    vocabulary — Persian words match whole («ملت», «اسنپ») because
+   *    nameWords splits on any script's letters. */
   for (const word of words) {
     for (const brand of catalog.brands) {
       if (brand.words.some((w) => w.toLowerCase().split(/\s+/).includes(word))) {
         add("brand:" + brand.slug);
+      }
+    }
+    for (const iran of catalog.iran ?? []) {
+      if (iran.words.some((w) => w.toLowerCase().split(/\s+/).includes(word))) {
+        add("iran:" + iran.slug);
       }
     }
   }

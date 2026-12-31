@@ -778,9 +778,9 @@ export const LibraryHome = memo(function LibraryHome({
                  * appear, so user can click it and search field be
                  * deleted"): the clear lane — a 48-wide full-height
                  * Pressable at the field's END edge, visible only while a
-                 * query is live, one tap clears it (and the field keeps
-                 * its focus — the tap clears, it does not dismiss the
-                 * keyboard mid-search). The D28 floor rides the lane's
+                 * query is live, one tap empties the box (the keyboard
+                 * follows the platform's own tap-outside rule — the field
+                 * is empty either way). The D28 floor rides the lane's
                  * own geometry (48×48), no hitSlop needed. */}
                 {query !== "" ? (
                   <Pressable

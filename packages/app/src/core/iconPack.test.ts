@@ -166,7 +166,9 @@ describe("§135 the picker chrome (IconPickerLevel → docs/picker/SPEC.md: the 
     expect(picker).toContain("for (const c of ICON_CATEGORIES) for (const n of c.icons) lucide.push(n)");
     expect(picker).toContain("...brandSearch(search).map((slug) => \"brand:\" + slug)");
     expect(picker).toContain("ICON_CATEGORIES[chip]?.icons ?? []");
-    expect(picker).toContain("chip === ICON_CATEGORIES.length");
+    /* 2027-01-01 re-aim: the chip index moved to the named seat (BRAND_CHIP) — the intent is unchanged */
+    expect(picker).toContain("const BRAND_CHIP = ICON_CATEGORIES.length");
+    expect(picker).toContain("if (chip === BRAND_CHIP)");
   });
 
   it("tapping a tab clears the query; the clear row and the no-match sentence ride the dictionary", () => {

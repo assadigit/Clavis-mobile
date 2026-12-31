@@ -64,7 +64,16 @@ import { loadRecentMarks, pushRecent, saveRecentMarks } from "../core/recentMark
 import { suggestMarks, type SuggestCatalog } from "../core/suggestMarks";
 import { ICON_CATEGORIES, ICON_NAME_SET } from "./icon-pack";
 import { BRAND_CATEGORIES, BRAND_LOOKUP, BRAND_NAME_SET, BRAND_PREFIX, brandSearch, resolveBrandIcon } from "./brand-pack";
-import { BrandGlyph, resolveIconGlyph } from "./TypeGlyph";
+import {
+  IRAN_CATEGORIES,
+  IRAN_LOOKUP,
+  IRAN_NAME_SET,
+  IRAN_PREFIX,
+  iranSearch,
+  resolveIranIcon,
+  type IranIcon,
+} from "./iran-pack";
+import { BrandGlyph, IranGlyph, resolveIconGlyph } from "./TypeGlyph";
 import { useSc } from "../core/uiScale";
 
 export type PickerTab = "icon" | "emoji";
@@ -80,9 +89,31 @@ export type PickerMode = "both" | "emoji";
  * The dataset lives in core/emojiSearch.ts (the search shares it). */
 const CATEGORIES = EMOJI_CATEGORIES;
 
-/** The icon side's chip list — the ten lucide categories with the ONE
- *  Brands category riding LAST (the desktop's own shape, eleventh). */
-const TABS = [...ICON_CATEGORIES, ...BRAND_CATEGORIES];
+/** The icon side's chip list — the ten lucide categories, the ONE Brands
+ *  category (the desktop's own shape, eleventh), then the 2027-01-01
+ *  round's "Iran Icons" division riding LAST (the owner's order: the
+ *  Iranian banks + the named organizations). */
+const TABS = [...ICON_CATEGORIES, ...BRAND_CATEGORIES, ...IRAN_CATEGORIES];
+
+/** The chip indices of the two non-lucide divisions (the browse view's
+ *  own gates). */
+const BRAND_CHIP = ICON_CATEGORIES.length;
+const IRAN_CHIP = ICON_CATEGORIES.length + BRAND_CATEGORIES.length;
+
+/* The Iran catalog's word list (SPEC §7 — the Suggested row): the fa
+ * label's DISTINCTIVE words + the en label + the aliases. The generic
+ * organization words (بانک، ایران، شرکت، سامانه، مؤسسه، اعتباری،
+ * سامانه‌ها) never join the list — they would match half the pack at
+ * once («بانک» alone names every bank); the alias table's own bank/
+ * بانک group already covers the generic ask. */
+const IRAN_GENERIC_WORDS = new Set(["بانک", "ایران", "شرکت", "سامانه", "مؤسسه", "اعتباری", "سازمان"]);
+function iranWordsOf(icon: IranIcon): string[] {
+  const faWords = icon.labelFa
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w !== "" && !IRAN_GENERIC_WORDS.has(w));
+  return [...faWords, ...icon.aliases, icon.labelEn.toLowerCase()];
+}
 
 /** The cell grid: SPEC §3 — seven columns, every cell the same fixed
  *  width (the list width ÷ 7, at least 44dp), so a short last row lines
@@ -99,10 +130,12 @@ type IconCell = string;
 type Cell = IconCell | EmojiEntry;
 
 /** The suggestion catalog (SPEC §7): the brands' labels + aliases, the
+ *  Iran pack's own words (the 2027-01-01 round — iranWordsOf above), the
  *  lucide names, the emoji — built once from the packs the sheet already
  *  renders; core/suggestMarks.ts stays free of the component modules. */
 const CATALOG: SuggestCatalog = {
   brands: [...BRAND_LOOKUP.values()].map((b) => ({ slug: b.slug, words: [b.label, ...b.aliases] })),
+  iran: [...IRAN_LOOKUP.values()].map((m) => ({ slug: m.slug, words: iranWordsOf(m) })),
   lucide: ICON_NAME_SET,
   emoji: EMOJI_BY_GLYPH,
 };
@@ -112,6 +145,9 @@ const CATALOG: SuggestCatalog = {
 function isKnownMark(value: string): boolean {
   if (value.startsWith(BRAND_PREFIX)) {
     return BRAND_NAME_SET.has(value.slice(BRAND_PREFIX.length));
+  }
+  if (value.startsWith(IRAN_PREFIX)) {
+    return IRAN_NAME_SET.has(value.slice(IRAN_PREFIX.length));
   }
   return ICON_NAME_SET.has(value) || isKnownEmoji(value);
 }
@@ -205,13 +241,14 @@ export function IconPickerSheet({
    * whole — nothing filters the dataset (the §178 rule above). */
   const category = useMemo(() => CATEGORIES[chip] ?? CATEGORIES[0]!, [chip]);
 
-  /* Search spans BOTH packs on the icon side (the brand round v0.38.0,
-   * the desktop's own rule — the brand half matches on the LABEL and the
-   * ALIASES through the pure helper, so "chatgpt" finds OpenAI); a
-   * category chip is the browse view. The emoji side (SPEC §5): the
+  /* Search spans ALL THREE packs on the icon side (the brand round
+   * v0.38.0's rule — the brand half matches on the LABEL and the
+   * ALIASES; the Iran half (2027-01-01) matches on the FA label, the EN
+   * label and the ALIASES — «ملت» finds Mellat, "snapp" finds اسنپ);
+   * a category chip is the browse view. The emoji side (SPEC §5): the
    * dataset name, across all categories. A hit icon cell is a plain NAME
-   * in either pack's own vocabulary — the pick commits it verbatim
-   * ("brand:<slug>" through the same onPick seam as ever). */
+   * in its pack's own vocabulary — the pick commits it verbatim
+   * ("brand:<slug>" / "iran:<slug>" through the same onPick seam). */
   const cells = useMemo<ReadonlyArray<Cell>>(() => {
     if (tab === "emoji") {
       if (searching) {
@@ -223,13 +260,20 @@ export function IconPickerSheet({
       const lucide: string[] = [];
       for (const c of ICON_CATEGORIES) for (const n of c.icons) lucide.push(n);
       const lucideHits = lucide.filter((n) => n.toLowerCase().includes(search));
-      return [...lucideHits, ...brandSearch(search).map((slug) => "brand:" + slug)];
+      return [
+        ...lucideHits,
+        ...brandSearch(search).map((slug) => "brand:" + slug),
+        ...iranSearch(query).map((slug) => "iran:" + slug),
+      ];
     }
-    if (chip === ICON_CATEGORIES.length) {
+    if (chip === BRAND_CHIP) {
       return BRAND_CATEGORIES[0].icons.map((slug) => "brand:" + slug);
     }
+    if (chip === IRAN_CHIP) {
+      return IRAN_CATEGORIES[0].icons.map((slug) => "iran:" + slug);
+    }
     return ICON_CATEGORIES[chip]?.icons ?? [];
-  }, [tab, searching, search, chip, category]);
+  }, [tab, searching, search, query, chip, category]);
 
   /* SPEC §3: every cell the same fixed width — the list's content width
    * (the 16dp side padding removed) ÷ 7, never under 44dp. */
@@ -275,7 +319,27 @@ export function IconPickerSheet({
       );
     }
     const item = cell as string;
-    /* The brand round (v0.38.0): the brand branch FIRST — a
+    /* The 2027-01-01 round: the Iran branch FIRST — an "iran:<slug>"
+     * cell renders IranGlyph with the FA LABEL as its a11y name (the
+     * pack is FOR the Iranian user — «بانک ملت» is the natural name;
+     * never the slug). */
+    const iranSlug = resolveIranIcon(item);
+    if (iranSlug !== undefined) {
+      const active = item === iconName;
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={IRAN_LOOKUP.get(iranSlug)?.labelFa ?? iranSlug}
+          accessibilityState={{ selected: active }}
+          onPress={() => pick("icon", item)}
+          style={cellStyle}
+          className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
+        >
+          <IranGlyph slug={iranSlug} large />
+        </Pressable>
+      );
+    }
+    /* The brand round (v0.38.0): the brand branch — a
      * "brand:<slug>" cell renders BrandGlyph with the LABEL as its
      * a11y name (never the slug); the lucide cells keep their own
      * bridge + export-name labels (data, in every locale). */

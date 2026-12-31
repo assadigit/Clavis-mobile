@@ -226,11 +226,13 @@ describe("brand round — the chain at ALL THREE seats (source pins)", () => {
   it("EntryTile: the brand branch PRECEDES the lucide branch (the centralized gate)", () => {
     const typeGlyph = src("packages/app/src/ui/TypeGlyph.tsx");
     expect(typeGlyph).toContain("const brandSlug = resolveBrandIcon(iconName);");
-    const brandAt = typeGlyph.indexOf("{brandSlug !== undefined ?");
+    const brandAt = typeGlyph.indexOf(") : brandSlug !== undefined ?");
     const markAt = typeGlyph.indexOf(") : mark !== undefined ?");
     const emojiAt = typeGlyph.indexOf('icon !== undefined && icon !== ""');
     /* 2027-01-01 re-aim: the chain's last step carries the xl tier the
-     * detail header's grown tile rides (the order itself is unchanged). */
+     * detail header's grown tile rides, and the brand step lost its
+     * opening brace to the iran ternary (the ORDER itself is unchanged:
+     * iran → brand → lucide → emoji → the type glyph). */
     const glyphAt = typeGlyph.indexOf("<TypeGlyph kind={glyph} large={large} xl={xl} />");
     expect(brandAt).toBeGreaterThanOrEqual(0);
     expect(markAt).toBeGreaterThan(brandAt);
@@ -285,14 +287,18 @@ describe("brand round — the chain at ALL THREE seats (source pins)", () => {
     expect(picker).toContain("<BrandGlyph slug={brandSlug} large />");
   });
 
-  it("the Brands tab rides LAST (the composed tab list) and the brand cells commit brand:<slug>", () => {
+  it("the Brands tab (the composed tab list) and the brand cells commit brand:<slug>", () => {
     /* docs/picker/SPEC.md re-aim: ONE sheet (`IconPickerSheet.tsx`); the
      * category index is the CHIP's index now (`chip`), the Brands seat is
-     * still ICON_CATEGORIES.length — the "LAST" intent is unchanged. */
+     * still ICON_CATEGORIES.length — the "LAST" intent is unchanged.
+     * 2027-01-01 re-aim: the Iran division rides after Brands (the
+     * owner's round), so Brands is SECOND-TO-LAST and Iran LAST. */
     const picker = src("packages/app/src/ui/IconPickerSheet.tsx");
-    expect(picker).toContain("const TABS = [...ICON_CATEGORIES, ...BRAND_CATEGORIES];");
-    expect(picker).toContain('brandSearch(search).map((slug) => "brand:" + slug)');
-    expect(picker).toContain("chip === ICON_CATEGORIES.length");
+    expect(picker).toContain("const TABS = [...ICON_CATEGORIES, ...BRAND_CATEGORIES, ...IRAN_CATEGORIES];");
+    expect(picker).toContain('...brandSearch(search).map((slug) => "brand:" + slug)');
+    /* 2027-01-01 re-aim: the chip index moved to the named seat (BRAND_CHIP) — the intent is unchanged */
+    expect(picker).toContain("const BRAND_CHIP = ICON_CATEGORIES.length");
+    expect(picker).toContain("if (chip === BRAND_CHIP)");
   });
 });
 

@@ -398,6 +398,10 @@ export const iconPicker = {
   catSymbols: "Symbols",
   /** The brand round (v0.38.0): the Brands tab — LAST in the level. */
   catBrands: "Brands",
+  /* The 2027-01-01 round (the owner's order): the "Iran Icons" division —
+   * the Iranian banks + the named organizations — rides AFTER Brands in
+   * the level (its own category chip; the labels are the pack's data). */
+  catIran: "Iran Icons",
 } as const;
 
 /**

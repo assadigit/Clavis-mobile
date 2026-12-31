@@ -84,7 +84,7 @@ import { createRoot } from "react-dom/client";
 // brand round's dark-flip captures (?theme=dark) before RNW captures the
 // query (harness/src/theme-media.ts).
 import "./theme-media";
-import { Appearance, Pressable, View } from "react-native";
+import { Appearance, Image as RNImage, Pressable, ScrollView, View } from "react-native";
 
 // The harness stylesheet — Tailwind over the app's own class vocabulary.
 import "./harness.css";
@@ -113,6 +113,8 @@ import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorShe
 import { MarkdownView } from "../../packages/app/src/ui/MarkdownView";
 import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
 import { IconPickerSheet } from "../../packages/app/src/ui/IconPickerSheet";
+import { IRAN_LOOKUP } from "../../packages/app/src/ui/iran-pack";
+import { IranGlyph } from "../../packages/app/src/ui/TypeGlyph";
 import {
   FolderImportSheet,
   emptyFolderImportDraft,
@@ -337,6 +339,40 @@ function buildMdPerfDoc(kb: number): string {
  *  the commit (the desktop §217's "DOM settled before the clock stops").
  *  The driver (the session workspace's measure-md-mount.mjs, never
  *  committed) reads the attribute. */
+/* The 2027-01-01 round: the Iran pack's contact sheet (the identity-
+ * verification vehicle — every mark at the picker's cell size, on both
+ * wells, the fa label under each). */
+function IranContactSheet() {
+  const marks = useMemo(() => [...IRAN_LOOKUP.values()], []);
+  return (
+    <View className="flex-1 bg-canvas dark:bg-canvas-night">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 16, gap: 8 }}>
+        {marks.map((m) => (
+          <View key={m.slug} className="flex-row items-center gap-3">
+            <View className="h-14 w-14 items-center justify-center rounded-control border border-line bg-surface dark:border-line-night dark:bg-surface-night">
+              {m.png !== undefined ? (
+                <RNImage source={m.png} style={{ width: 28, height: 28 }} resizeMode="contain" />
+              ) : (
+                <IranGlyph slug={m.slug} large />
+              )}
+            </View>
+            <View className="h-14 w-14 items-center justify-center rounded-control border border-line bg-surface-night">
+              {m.png !== undefined ? (
+                <RNImage source={m.png} style={{ width: 28, height: 28 }} resizeMode="contain" />
+              ) : (
+                <IranGlyph slug={m.slug} large />
+              )}
+            </View>
+            <AppText className="text-detail text-ink dark:text-ink-night">
+              {m.slug} · {m.labelFa}
+            </AppText>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 function MdPerfStage({ kb }: { kb: number }) {
   const doc = useMemo(() => buildMdPerfDoc(kb), [kb]);
   const t0 = useMemo(() => performance.now(), [doc]);
@@ -1008,10 +1044,17 @@ function Harness() {
                   </View>
                 </View>
               </View>
+            ) : STAGE === "irancontact" ? (
+              /* The 2027-01-01 round: the Iran pack's OWN contact sheet —
+               * every mark at the picker's own cell size, light + dark
+               * rows (the dark half exercises the ink-flip), the fa label
+               * under each. The identity-verification vehicle (the VLM
+               * pass reads this one image); harness-only. */
+              <IranContactSheet />
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker|folderimport|scalesample
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker|folderimport|scalesample|irancontact
                 </p>
               </View>
             )}

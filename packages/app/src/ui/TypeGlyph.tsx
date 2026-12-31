@@ -32,7 +32,7 @@
  * extends ViewProps, so the hiding props ride the icon itself).
  */
 
-import { useColorScheme, View } from "react-native";
+import { Image, useColorScheme, View } from "react-native";
 import { Path, Svg } from "react-native-svg";
 import { AppText as Text } from "./AppText";
 import {
@@ -48,6 +48,7 @@ import {
 } from "./icons";
 import { ICON_LOOKUP, ICON_NAME_SET, resolveIconComponent } from "./icon-pack";
 import { BRAND_LOOKUP, resolveBrandIcon } from "./brand-pack";
+import { IRAN_LOOKUP, resolveIranIcon } from "./iran-pack";
 import { tokens } from "@clavis/tokens";
 import { useSc } from "../core/uiScale";
 
@@ -125,6 +126,80 @@ export function BrandGlyph({ slug, large, xl }: { slug: string; large?: boolean;
       {icon.paths.map((p, i) => (
         <Path key={i} d={p.d} fill={p.flip ? ink : "#" + p.fill} />
       ))}
+    </Svg>
+  );
+}
+
+/**
+ * The Iran glyph renderer (the 2027-01-01 round, the owner's "Iran
+ * Icons" division): the inline 24×24 <Svg> with the pack's flat path
+ * array — react-native-svg draws the bank + organization marks natively
+ * (the same runtime every Lucide mark and BrandGlyph rides). The pack
+ * shape mirrors brand-pack with ONE extension: a path may carry a
+ * STROKE (stroke-drawn logos keep their scaled width) — a path renders
+ * fill XOR stroke, never both.
+ *
+ * THE INK FLIPS (the BrandGlyph dark-flip rule, both edges): the
+ * generator flags each MONOCHROME mark with the theme it cannot read
+ * on — `flip: true` (a NEAR-BLACK mark: invisible on the dark well)
+ * renders the INK token on dark; `flip: "paper"` (a NEAR-WHITE mark,
+ * e.g. Cafe Bazaar's white glyph: invisible on the light well) renders
+ * the INK token on LIGHT and keeps its own white on dark. A MULTICOLOUR
+ * mark keeps its own fills in both themes (the logos read on both
+ * wells — the brand round's own answer for coloured marks).
+ *
+ * §180 ask 1's rule applies verbatim: the size rides EXPLICIT numeric
+ * props (no cssInterop for <Svg>), the class stays for the web render.
+ * Decorative only: hidden from accessibility, the entry's name is its
+ * accessible name.
+ */
+export function IranGlyph({ slug, large, xl }: { slug: string; large?: boolean; xl?: boolean }) {
+  const sc = useSc();
+  const icon = IRAN_LOOKUP.get(slug);
+  const dark = useColorScheme() === "dark";
+  const ink = dark ? tokens.dark.text : tokens.light.text;
+  if (icon === undefined) return null;
+  const size = xl ? 28 : large ? 24 : 22;
+  /* The raster fallback (the intricate emblems whose only vector
+   * sources are phototraces — Sepah, Tejarat, Keshavarzi, MCI, Tapsi:
+   * their own DESIGNED app icons): the bundled PNG through <Image> at
+   * the family's own size ladder. It cannot take the ink-flip — the
+   * recorded boundary (the walk tells); resizeMode contain keeps the
+   * logo's own aspect inside the square. */
+  if (icon.png !== undefined) {
+    return (
+      <Image
+        source={icon.png}
+        style={{ width: size, height: size }}
+        resizeMode="contain"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
+    );
+  }
+  /* The per-path paint: own fill, or the INK token on the theme the
+   * mark cannot read on. */
+  const paint = (p: { fill?: string; stroke?: string; flip: boolean | "paper" }): string => {
+    if (p.flip === true) return dark ? ink : "#" + (p.fill ?? p.stroke ?? "000000");
+    if (p.flip === "paper") return dark ? "#" + (p.fill ?? p.stroke ?? "ffffff") : ink;
+    return "#" + (p.fill ?? p.stroke ?? "000000");
+  };
+  return (
+    <Svg
+      viewBox="0 0 24 24"
+      width={xl ? 28 : large ? 24 : 22}
+      height={xl ? 28 : large ? 24 : 22}
+      className={sc(xl ? "h-7 w-7" : large ? "h-6 w-6" : "h-glyph w-glyph")}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {icon.paths.map((p, i) =>
+        p.fill !== undefined ? (
+          <Path key={i} d={p.d} fill={paint(p)} fillRule={p.fr} />
+        ) : (
+          <Path key={i} d={p.d} fill="none" stroke={paint(p)} strokeWidth={p.sw ?? 1} />
+        ),
+      )}
     </Svg>
   );
 }
@@ -215,8 +290,10 @@ export function EntryTile({
           ? "secret"
           : "text";
   /* The validation sets are the ONLY render gates — a stray name never
-     renders (the next step in the chain does). The brand gate comes
-     FIRST (the round's own chain order). */
+     renders (the next step in the chain does). The iran: gate comes
+     FIRST (the 2027-01-01 round's own chain order — disjoint from
+     brand: by prefix, so the two never collide), then the brand gate. */
+  const iranSlug = resolveIranIcon(iconName);
   const brandSlug = resolveBrandIcon(iconName);
   const mark = resolveIconGlyph(iconName);
   return (
@@ -232,7 +309,9 @@ export function EntryTile({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {brandSlug !== undefined ? (
+      {iranSlug !== undefined ? (
+        <IranGlyph slug={iranSlug} large={large} xl={xl} />
+      ) : brandSlug !== undefined ? (
         <BrandGlyph slug={brandSlug} large={large} xl={xl} />
       ) : mark !== undefined ? (
         <MarkGlyph Mark={mark} large={large} xl={xl} />

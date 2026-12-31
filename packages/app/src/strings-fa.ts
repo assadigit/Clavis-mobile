@@ -334,6 +334,9 @@ export const faIconPicker: Widen<typeof iconPicker> = {
   /* The brand round (v0.38.0): the Brands tab's fa label — the
      desktop's own word (its iconPicker block, one voice both clients). */
   catBrands: "برندها",
+  /* دورۀ ۲۰۲۷-۰۱-۰۱ (فرمان مالک): دستهٔ «نمادهای ایرانی» — بانک‌ها و
+   * سازمان‌های ایران، پس از «برندها». */
+  catIran: "نمادهای ایرانی",
 };
 
 /* ── the Settings surfaces beyond the chrome ── */
