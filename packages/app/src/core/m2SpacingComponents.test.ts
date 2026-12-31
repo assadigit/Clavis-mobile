@@ -211,7 +211,8 @@ describe("M2 — the spacing seats (source scans)", () => {
     /* Redesign "Comfortable" (SPEC §3/§4.2) — the supersession, recorded:
      * the 56dp min-h-14 rows grew to the 72dp min-h-row; the row Copy
      * became the 48dp soft-fill square (rounded-control, brandSoft). */
-    expect(entry).toContain("min-h-row flex-row items-center gap-3 rounded-card border px-4");
+    /* the ui-scale round's Phase-3 sweep re-aimed this pin BY NAME: the row's class list rides sc() and the 16dp horizontal padding moved to the scaled screen family (px-screen); the intent — the 72dp row + the card family — holds. */
+    expect(entry).toContain("min-h-row flex-row items-center gap-3 rounded-card border px-screen");
     expect(entry).toContain("h-touch w-touch items-center justify-center rounded-control bg-brandSoft");
     const tree = src("../ui/TreeList.tsx");
     expect(tree).toContain("min-h-row flex-row items-center gap-2 rounded-card border px-3");
@@ -263,12 +264,12 @@ describe("M2.c — the success-fill CTA family (the desktop's §161 Save idiom)"
 
   it("the Save seats: the editors' Save CTAs ride the success fill (create AND edit); New/import/copy CTAs stay brand", () => {
     const editor = src("../ui/EditorSheet.tsx");
-    expect(editor).toContain("bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night");
+    expect(editor).toContain("bg-successFill px-screen active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night"); /* the ui-scale sweep: the 16dp family → px-screen */
     expect(editor).toContain("text-onSuccess dark:text-onSuccess-night");
     // the editor's own New-folder CTA and the library's New buttons stay brand
-    expect(editor).toContain("border border-line bg-brand px-4");
+    expect(editor).toContain("border border-line bg-brand px-screen"); /* ui-scale sweep */
     const doc = src("../ui/DocumentEditorSheet.tsx");
-    expect(doc).toContain("bg-successFill px-4 active:bg-successFillStrong");
+    expect(doc).toContain("bg-successFill px-screen active:bg-successFillStrong"); /* ui-scale sweep */
     // the detail's Copy CTAs stay brand (a copy is not a save)
     const detail = src("../ui/EntryDetail.tsx");
     expect(detail).toContain("bg-brand");

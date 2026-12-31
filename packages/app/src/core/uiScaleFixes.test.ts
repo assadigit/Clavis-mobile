@@ -105,11 +105,14 @@ describe("Fix C — the toolbar (SPEC §6: the field capped, the pair anchored)"
     // gap-2 stays the minimum between the field and the pair.
     expect(home).toContain('className="flex-row items-center justify-between gap-2"');
     // The field's wrapper: flex-1 KEPT (SPEC §6's own words) with the cap.
-    expect(home).toContain('className="relative min-h-toolbar max-w-searchMax flex-1 justify-center"');
+    // (Phase 3's sweep re-aimed the pin BY NAME: the class list now rides
+    // sc() — the sized seats scale with the interface; the intent — flex-1
+    // kept, the searchMax cap, the unchanged non-sized neighbors — holds.)
+    expect(home).toContain('className={sc("relative min-h-toolbar max-w-searchMax flex-1 justify-center")}');
     // The pair rides one wrapper so justify-between cannot split it.
     expect(home).toContain('className="flex-row items-center gap-2"');
     // The pair's members stay the toolbar squares they were.
-    expect(home).toContain('className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    expect(home).toContain('className={sc("h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night")}');
   });
 
   it("the token: searchMax 208 exists in the layout record and the config classes derive from it", () => {
@@ -133,30 +136,39 @@ describe("Fix C — the toolbar (SPEC §6: the field capped, the pair anchored)"
     expect(harness).toContain('touch: "3rem"');
   });
 
-  it("the geometry: at 360 and 393 the field never exceeds 208, the pair never shrinks or crowds the field, and the row never overflows (en and fa are one arithmetic)", () => {
-    /* The paper arithmetic of the SPEC §6 rule, from the live tokens:
-     * row = width − 2×screenPadding; field = min(row − pair − gap, 208);
-     * the between-gap = row − field − pair − gap ≥ 0 at both widths and
+  it("the geometry: at 360 and 393 the field never exceeds 208, the pair never shrinks or crowds the field, and the row never overflows (en and fa are one arithmetic) — AT EVERY PRESET", () => {
+    /* The paper arithmetic of the SPEC §6 rule, from the live tokens —
+     * iterated over the three presets (the Phase-3 matrix's own rule: the
+     * toolbar rule holds at every density; the pair's squares ride the
+     * preset's own toolbar size): row = width − 2×screenPadding; field =
+     * min(row − pair − gap, 208); the between-gap ≥ 0 at both widths and
      * both locales (the row is direction-symmetric — justify-between
      * mirrors under RTL, so the fa arithmetic IS the en arithmetic). */
     const L = tokens.layout;
-    const pair = 2 * L.toolbar + L.rowGap; // sort + collapse + their inner gap
-    for (const width of [360, 393]) {
-      const row = width - 2 * L.screenPadding;
-      const field = Math.min(row - pair - L.rowGap, L.searchMax);
-      expect(field).toBeLessThanOrEqual(L.searchMax);
-      expect(field).toBeGreaterThan(0);
-      const betweenGap = row - field - pair - L.rowGap;
-      expect(betweenGap).toBeGreaterThanOrEqual(0);
-      // The pair's squares never shrink: they fit beside the capped field
-      // at BOTH widths with the floor gap honored.
-      expect(pair + L.rowGap + field).toBeLessThanOrEqual(row);
-      // The field at 393 no longer stretches to the row's end (the
-      // owner's audit row C measured 241 there before the fix).
-      expect(field).toBeLessThan(241);
+    for (const key of ["small", "normal", "large"] as const) {
+      const s = tokens.scales[key];
+      const pair = 2 * s.toolbar + L.rowGap; // sort + collapse + their inner gap
+      for (const width of [360, 393]) {
+        const row = width - 2 * s.screenPadding;
+        const field = Math.min(row - pair - L.rowGap, L.searchMax);
+        expect(field).toBeLessThanOrEqual(L.searchMax);
+        expect(field).toBeGreaterThan(0);
+        const betweenGap = row - field - pair - L.rowGap;
+        expect(betweenGap).toBeGreaterThanOrEqual(0);
+        // The pair's squares never shrink: they fit beside the capped
+        // field at BOTH widths with the floor gap honored.
+        expect(pair + L.rowGap + field).toBeLessThanOrEqual(row);
+      }
+      // At the 360 floor the full pair still fits with the floor gaps
+      // (never crowded — the field caps and the leftover widens instead):
+      expect(pair + 2 * L.rowGap).toBeLessThanOrEqual(360 - 2 * s.screenPadding);
     }
-    // At the 360 floor the cap still leaves the full pair its room:
-    expect(360 - 2 * L.screenPadding - pair - L.rowGap).toBeLessThanOrEqual(L.searchMax);
+    // The field at 393 (large, today's look) no longer stretches to the
+    // row's end (the owner's audit row C measured 241 there before the fix):
+    // the uncapped available was exactly 241; the cap holds it at 208.
+    const availableLarge = 393 - 2 * L.screenPadding - (2 * L.toolbar + L.rowGap) - L.rowGap;
+    expect(availableLarge).toBe(241);
+    expect(Math.min(availableLarge, L.searchMax)).toBe(L.searchMax);
   });
 });
 
@@ -183,7 +195,9 @@ describe("Fix D — the drag grips always on, the Reorder mode retired (SPEC §7
 
   it("the grip's ink rose from the whisper to full ink, at the glyph size — unmistakable (the spec's own words)", () => {
     const tree = src("../ui/TreeList.tsx");
-    expect(tree).toContain('className="h-glyph w-glyph text-ink dark:text-ink-night"');
+    // (Phase 3's sweep re-aimed the pin BY NAME — the grip's class list
+    // rides sc(); the intent — full ink, glyph size — holds.)
+    expect(tree).toContain('className={sc("h-glyph w-glyph text-ink dark:text-ink-night")}');
     expect(tree).not.toContain('className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"');
   });
 
@@ -229,14 +243,48 @@ describe("Fix D — the drag grips always on, the Reorder mode retired (SPEC §7
   });
 });
 
+describe("Phase 3 — the sweep + the matrix finds (SPEC §10)", () => {
+  it("the header row's Edit action shrinks with a truncating label (the matrix find: fa × font 1.3 × large — the last header action escaped the RTL start edge)", () => {
+    const detail = src("../ui/EntryDetail.tsx");
+    // The header EditAction: the button shrinks, the label truncates.
+    expect(detail).toContain('className="min-h-touch shrink items-center justify-center rounded-control px-3 active:opacity-80"');
+    expect(detail).toContain(
+      '<Text numberOfLines={1} className={sc("shrink text-button text-brand")}>{t.detail.edit}</Text>',
+    );
+    // The half-row action labels (Edit / Share / Export) truncate-shrink too.
+    expect(detail).toContain(
+      '<Text numberOfLines={1} className={sc("shrink text-button text-brand dark:text-brandNight")}>{t.detail.edit}</Text>',
+    );
+    expect(detail).toContain(
+      '<Text numberOfLines={1} className={sc("shrink text-button text-brand")}>{busy ? "…" : t.detail.share}</Text>',
+    );
+    expect(detail).toContain(
+      '<Text numberOfLines={1} className={sc("shrink text-button text-brand dark:text-brandNight")}>{t.exportRows.disclosure}</Text>',
+    );
+  });
+
+  it("the sweep: every sized seat rides sc() — the token lint's own rule (the phase's discipline, pinned at its gate)", () => {
+    /* The rule lives in tools/check-tokens.mjs (lint:tokens — the gate
+     * itself); this pin holds the MECHANISM: the sc helper is imported by
+     * every sized screen, and the shared field constant rides the marker. */
+    for (const f of ["../ui/LibraryHome.tsx", "../ui/EntryDetail.tsx", "../ui/SettingsScreen.tsx", "../ui/EditorSheet.tsx", "../ui/TreeList.tsx", "../ui/EntryRow.tsx"]) {
+      expect(src(f), `${f} imports useSc`).toContain('from "../core/uiScale"');
+    }
+    expect(src("../ui/EditorSheet.tsx")).toContain("ui-scale: consumed via sc()");
+    expect(src("../ui/LoginSheet.tsx")).toContain("ui-scale: consumed via sc()");
+  });
+});
+
 describe("Fix E — the GitHub row in About (SPEC §8)", () => {
   it("the row: menu height, the out-link affordance glyph, the clavis-mobile URL, the a11y label — the trash row's own idiom", () => {
     const settings = src("../ui/SettingsScreen.tsx");
     // The URL the spec names, verbatim.
     expect(settings).toContain('Linking.openURL("https://github.com/assadigit/clavis-mobile")');
     // The row's shape: the family's menu-height bordered row with the
-    // leading glyph seat.
-    expect(settings).toContain('className="min-h-menu flex-row items-center justify-between gap-3 border-t border-divider px-4 active:opacity-80 dark:border-divider-night"');
+    // leading glyph seat. (Phase 3's sweep re-aimed the pin BY NAME — the
+    // class list rides sc(); the intent — menu height, the family idiom —
+    // holds.)
+    expect(settings).toContain('className={sc("min-h-menu flex-row items-center justify-between gap-3 border-t border-divider px-screen active:opacity-80 dark:border-divider-night")}');
     expect(settings).toContain('<IcExternalLink');
     expect(settings).toContain("accessibilityLabel={t.settingsContent.aboutGithubA11y}");
     expect(settings).toContain("{t.settingsContent.aboutGithub}");

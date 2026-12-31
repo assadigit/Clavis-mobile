@@ -21,6 +21,7 @@ import { AppText as Text } from "./AppText";
 import type { DispatchFn } from "./EntryDetail";
 import { IcX } from "./icons";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /* ── (a) the export rows ────────────────────────────────────────────────── */
 
@@ -99,6 +100,7 @@ export function EntryExportRows({
    *  (the wiring passes row.kind === "group"). */
   isGroup: boolean;
 }) {
+  const sc = useSc();
   const t = useStrings();
   const [sharing, setSharing] = useState(false);
 
@@ -136,7 +138,7 @@ export function EntryExportRows({
 
   return (
     <View className="gap-2">
-      <Text className="text-detail text-ink dark:text-ink-night">
+      <Text className={sc("text-detail text-ink dark:text-ink-night")}>
         {t.exportRows.sectionTitle}
       </Text>
       {rows.map(([rowKey, what, label]) => (
@@ -146,9 +148,9 @@ export function EntryExportRows({
           accessibilityLabel={label}
           onPress={() => void run(what)}
           disabled={sharing}
-          className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          className={sc("min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
         >
-          <Text className="text-button text-ink dark:text-ink-night">{label}</Text>
+          <Text className={sc("text-button text-ink dark:text-ink-night")}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -177,6 +179,7 @@ export function OpenInBrowserRow({
   /** Opens the url through the openURL seam (the parent dispatches). */
   onOpen: (url: string) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   const url = value.trim();
   const low = url.toLowerCase();
@@ -188,9 +191,9 @@ export function OpenInBrowserRow({
       accessibilityRole="button"
       accessibilityLabel={t.openLink.aria(url)}
       onPress={() => onOpen(url)}
-      className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      className={sc("min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
     >
-      <Text className="text-button text-brand">{t.openLink.label}</Text>
+      <Text className={sc("text-button text-brand")}>{t.openLink.label}</Text>
     </Pressable>
   );
 }

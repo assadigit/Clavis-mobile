@@ -86,8 +86,12 @@ export function useUiScale(): UiScale {
 
 /** The scaled class families (exactly the config's perScale builds + the
  *  safelist patterns — never the unscaled touch/tab/radius/searchMax
- *  seats, and never Tailwind's own scale). */
-const SCALED = /^(?:text-(?:title|section|row|body|button|detail)|min-h-(?:toolbar|cta|row|menu|bar)|h-(?:toolbar|cta|tile|glyph|pill|bar)|w-(?:toolbar|tile|glyph|pill))$/;
+ *  seats, and never Tailwind's own scale). The screen padding family
+ *  (p-screen / px-screen / … — the §2 screen/card padding row) joins the
+ *  Phase-3 audit: the 16dp family (p-4/px-4/py-4) moved there; the
+ *  tighter 12dp inner family (p-3/px-3), the 24dp dialog frame (px-6)
+ *  and the gaps stay constants at every preset (like the radii). */
+const SCALED = /^(?:text-(?:title|section|row|body|button|detail)|min-h-(?:toolbar|cta|row|menu|bar)|h-(?:toolbar|cta|tile|glyph|pill|bar)|w-(?:toolbar|tile|glyph|pill)|(?:p|px|py|pt|pb|pl|pr)-screen)$/;
 const SUFFIX: Record<UiScale, string> = { small: "-sm", normal: "-nm", large: "-lg" };
 
 /** The pure rule: every scaled token in a class list gains the scale's

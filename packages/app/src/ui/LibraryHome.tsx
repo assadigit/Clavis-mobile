@@ -80,6 +80,7 @@ import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -162,6 +163,7 @@ export const LibraryHome = memo(function LibraryHome({
    *  DocumentEditorSheet lives at the shell). */
   onOpenDocEditor?: (row: LibraryRow) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   const SORT_LABELS: Record<SortMode, string> = {
     manual: t.sortMenu.manual,
@@ -669,7 +671,7 @@ export const LibraryHome = memo(function LibraryHome({
      * ancestor (the button otherwise anchors to the page's full scroll
      * height and floats below the fold in every capture). */
     <View className="relative flex-1">
-      <View className="flex-1 gap-3 px-4 py-4">
+      <View className={sc("flex-1 gap-3 px-screen py-screen")}>
         {/* header — §124: the title IS the vault chip (the active vault's
          *  name + chevron, the one-tap switcher surface; the Obsidian
          *  vault-profile position; the app name lives on the Welcome
@@ -745,7 +747,7 @@ export const LibraryHome = memo(function LibraryHome({
              * alone at the start edge — the field's geometry never jumps
              * on the first keystroke. */}
             <View className="flex-row items-center justify-between gap-2">
-              <View className="relative min-h-toolbar max-w-searchMax flex-1 justify-center">
+              <View className={sc("relative min-h-toolbar max-w-searchMax flex-1 justify-center")}>
                 <View
                   className="absolute start-3 top-0 bottom-0 justify-center"
                   accessibilityElementsHidden
@@ -760,7 +762,7 @@ export const LibraryHome = memo(function LibraryHome({
                   autoCorrect={false}
                   autoCapitalize="none"
                   returnKeyType="search"
-                  className="min-h-toolbar rounded-control border border-line bg-surface pl-10 pr-4 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+                  className={sc("min-h-toolbar rounded-control border border-line bg-surface pl-10 pr-screen text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night")}
                 />
               </View>
               {/* The eleven asks A2: the §126 scope hint is RETIRED here
@@ -784,10 +786,10 @@ export const LibraryHome = memo(function LibraryHome({
                     accessibilityRole="button"
                     accessibilityLabel={t.sortMenu.title}
                     onPress={() => setSortMenuOpen(true)}
-                    className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                    className={sc("h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night")}
                   >
                     <IcArrowDownUp
-                      className="h-glyph w-glyph text-brand dark:text-brandNight"
+                      className={sc("h-glyph w-glyph text-brand dark:text-brandNight")}
                       accessibilityElementsHidden
                     />
                   </Pressable>
@@ -796,10 +798,10 @@ export const LibraryHome = memo(function LibraryHome({
                       accessibilityRole="button"
                       accessibilityLabel={allCollapsed ? t.collapseMenu.expandAll : t.collapseMenu.collapseAll}
                       onPress={collapseAll}
-                      className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                      className={sc("h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night")}
                     >
                       <IcChevronsDownUp
-                        className="h-glyph w-glyph text-brand dark:text-brandNight"
+                        className={sc("h-glyph w-glyph text-brand dark:text-brandNight")}
                         accessibilityElementsHidden
                       />
                     </Pressable>
@@ -834,26 +836,26 @@ export const LibraryHome = memo(function LibraryHome({
             >
               {t.strings.welcome.title}
             </Text>
-            <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+            <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
               {t.strings.welcome.emptyHint}
             </Text>
             {model.readOnly ? null : (
-              <View className="gap-2 self-stretch px-4">
+              <View className={sc("gap-2 self-stretch px-screen")}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.newMenu.item}
                   onPress={() => onOpenEditor({ mode: "newItem" })}
-                  className="min-h-cta items-center justify-center rounded-control bg-brand px-4 active:opacity-80"
+                  className={sc("min-h-cta items-center justify-center rounded-control bg-brand px-screen active:opacity-80")}
                 >
-                  <Text className="text-button text-onBrand">{t.newMenu.item}</Text>
+                  <Text className={sc("text-button text-onBrand")}>{t.newMenu.item}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.newMenu.group}
                   onPress={() => onOpenEditor({ mode: "newGroup" })}
-                  className="min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className={sc("min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
                 >
-                  <Text className="text-base font-medium text-ink dark:text-ink-night">
+                  <Text className={sc("text-body font-medium text-ink dark:text-ink-night")}>
                     {t.newMenu.group}
                   </Text>
                 </Pressable>
@@ -931,13 +933,13 @@ export const LibraryHome = memo(function LibraryHome({
                   {/* The 2026-12-26 artist commission (IL-07): the searched
                       no-results gains the honest magnifier above the line. */}
                   <EmptyIllustration name="search" />
-                  <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+                  <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
                     {t.strings.search.noResults(dq)}
                   </Text>
                 </View>
               ) : (
                 <View className="flex-1 items-center justify-center gap-4 py-12">
-                  <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+                  <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
                     {t.library.noResultsPlain}
                   </Text>
                   {model.readOnly ? null : (
@@ -945,9 +947,9 @@ export const LibraryHome = memo(function LibraryHome({
                       accessibilityRole="button"
                       accessibilityLabel={t.newMenu.item}
                       onPress={() => onOpenEditor({ mode: "newItem" })}
-                      className="min-h-cta items-center justify-center rounded-control bg-brand px-4 active:opacity-80"
+                      className={sc("min-h-cta items-center justify-center rounded-control bg-brand px-screen active:opacity-80")}
                     >
-                      <Text className="text-button text-onBrand">{t.newMenu.item}</Text>
+                      <Text className={sc("text-button text-onBrand")}>{t.newMenu.item}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -970,10 +972,10 @@ export const LibraryHome = memo(function LibraryHome({
           accessibilityRole="button"
           accessibilityLabel={t.newMenu.title}
           onPress={() => setNewSheetOpen(true)}
-          className="absolute bottom-6 end-4 min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-5 active:opacity-80"
+          className={sc("absolute bottom-6 end-4 min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-5 active:opacity-80")}
         >
-          <IcPlus className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
-          <Text className="text-button text-onBrand">{t.newMenu.title}</Text>
+          <IcPlus className={sc("h-glyph w-glyph text-onBrand")} accessibilityElementsHidden />
+          <Text className={sc("text-button text-onBrand")}>{t.newMenu.title}</Text>
         </Pressable>
       ) : null}
       {/* §111.5: the long-press action card — the sheet's pattern
@@ -1056,10 +1058,10 @@ export const LibraryHome = memo(function LibraryHome({
             onPress={() => setSortMenuOpen(false)}
           />
           <View className="flex-1 items-center justify-center px-8">
-            <View className="w-full max-w-sm gap-2 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+            <View className={sc("w-full max-w-sm gap-2 rounded-xl border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
               <Text
                 accessibilityRole="header"
-                className="text-section text-ink dark:text-ink-night"
+                className={sc("text-section text-ink dark:text-ink-night")}
               >
                 {t.sortMenu.title}
               </Text>
@@ -1070,18 +1072,16 @@ export const LibraryHome = memo(function LibraryHome({
                   accessibilityLabel={SORT_LABELS[mode]}
                   accessibilityState={{ selected: sortMode === mode }}
                   onPress={() => pickSort(mode)}
-                  className={`min-h-menu flex-row items-center justify-between rounded-control border px-4 active:opacity-80 ${
+                  className={sc(`min-h-menu flex-row items-center justify-between rounded-control border px-screen active:opacity-80 ${
                     sortMode === mode
                       ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                       : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
-                  }`}
+                  }`)}
                 >
                   <Text
-                    className={
-                      sortMode === mode
+                    className={sc(sortMode === mode
                         ? "text-body font-medium text-brand"
-                        : "text-body text-ink dark:text-ink-night"
-                    }
+                        : "text-body text-ink dark:text-ink-night")}
                   >
                     {SORT_LABELS[mode]}
                   </Text>

@@ -23,6 +23,7 @@
 
 import { Modal, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
+import { useSc } from "../core/uiScale";
 
 export function ConfirmDialog({
   dark,
@@ -49,6 +50,7 @@ export function ConfirmDialog({
   /** The body: free-form children between the title and the buttons. */
   children: React.ReactNode;
 }) {
+  const sc = useSc();
   return (
     <Modal transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       {/* §87: the carrier must fill the Modal's root (flex-1, always). */}
@@ -65,7 +67,7 @@ export function ConfirmDialog({
           >
             <Text
               accessibilityRole="header"
-              className="text-section text-ink dark:text-ink-night"
+              className={sc("text-section text-ink dark:text-ink-night")}
             >
               {title}
             </Text>
@@ -76,9 +78,9 @@ export function ConfirmDialog({
                 accessibilityLabel={cancelLabel}
                 onPress={onCancel}
                 disabled={disabled}
-                className="min-h-toolbar flex-1 items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                className={sc("min-h-toolbar flex-1 items-center justify-center rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
               >
-                <Text className="text-button text-ink dark:text-ink-night">
+                <Text className={sc("text-button text-ink dark:text-ink-night")}>
                   {cancelLabel}
                 </Text>
               </Pressable>
@@ -89,11 +91,11 @@ export function ConfirmDialog({
                 accessibilityLabel={confirmLabel}
                 onPress={onConfirm}
                 disabled={disabled}
-                className={`min-h-toolbar flex-1 items-center justify-center rounded-control border border-dangerSoft bg-dangerSoft px-4 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night ${
+                className={sc(`min-h-toolbar flex-1 items-center justify-center rounded-control border border-dangerSoft bg-dangerSoft px-screen active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night ${
                   disabled ? "opacity-70" : ""
-                }`}
+                }`)}
               >
-                <Text className="text-button text-dangerText dark:text-dangerText-night">
+                <Text className={sc("text-button text-dangerText dark:text-dangerText-night")}>
                   {confirmLabel}
                 </Text>
               </Pressable>

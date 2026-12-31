@@ -28,6 +28,7 @@ import { onTogglePin } from "../core/pinToggle";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -53,6 +54,7 @@ export const FavoritesView = memo(function FavoritesView({
   /** After a favorite/delete from the action card — the model re-reads. */
   onModelChanged: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   const { toast, show, dismiss } = useToast();
@@ -137,10 +139,10 @@ export const FavoritesView = memo(function FavoritesView({
 
   return (
     <View className="flex-1">
-      <View className="flex-1 gap-4 px-4 py-4">
+      <View className={sc("flex-1 gap-4 px-screen py-screen")}>
         <Text
           accessibilityRole="header"
-          className="text-title text-ink dark:text-ink-night"
+          className={sc("text-title text-ink dark:text-ink-night")}
         >
           {t.favorites.title}
         </Text>
@@ -168,7 +170,7 @@ export const FavoritesView = memo(function FavoritesView({
              * above the existing hint. */
             <View className="flex-1 items-center justify-center gap-2 py-12">
               <EmptyIllustration name="favorites" />
-              <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+              <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
                 {t.favorites.emptyHint}
               </Text>
             </View>

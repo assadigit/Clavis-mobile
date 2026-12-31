@@ -23,6 +23,8 @@ function arg(name, def) {
 const WIDTHS = arg("widths", "360,393").split(",").map(Number);
 const LOCALES = arg("locales", "en,fa").split(",");
 const THEMES = arg("themes", "light,dark").split(",");
+const UISCALE = arg("uiscale", "large");
+const TOOLBAR_DP = { small: 48, normal: 48, large: 52 }[UISCALE] ?? 52;
 const BASE = "http://127.0.0.1:5183";
 
 function ab(...args) {
@@ -50,7 +52,7 @@ for (const width of WIDTHS) {
   ab("set", "viewport", String(width), "873");
   for (const locale of LOCALES) {
     for (const theme of THEMES) {
-      const q = `${BASE}/?stage=library${theme === "dark" ? "&theme=dark" : ""}${locale === "fa" ? "&locale=fa" : ""}`;
+      const q = `${BASE}/?stage=library&scale=${UISCALE}${theme === "dark" ? "&theme=dark" : ""}${locale === "fa" ? "&locale=fa" : ""}`;
       ab("open", q);
       ab("wait", "1500");
       const raw = ab("eval", MEASURE);
@@ -72,8 +74,8 @@ for (const width of WIDTHS) {
       const near = (a, b, eps = 1.5) => Math.abs(a - b) <= eps;
       // The field never exceeds the searchMax cap (208) — with rem rounding.
       checks.push(["field<=208", fieldR.width <= 208 + 1]);
-      // The controls never shrink: 52dp squares (the toolbar token).
-      checks.push(["buttons=52", buttons.length > 0 && buttons.every((b) => near(b.width, 52, 1.5) && near(b.height, 52, 1.5))]);
+      // The controls never shrink: the preset's own square (48 at small/normal, 52 at large).
+      checks.push(["buttons=dp", buttons.length > 0 && buttons.every((b) => near(b.width, TOOLBAR_DP, 1.5) && near(b.height, TOOLBAR_DP, 1.5))]);
       // The pair anchors the row's END edge: flush to one row edge, the
       // field flush to the other (direction-symmetric under RTL).
       const pairFlush = near(pairR.right, rowR.right) || near(pairR.left, rowR.left);

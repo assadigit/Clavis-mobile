@@ -29,8 +29,12 @@ import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { LibraryCategory } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 const INPUT_CLASS =
+  /* the ui-scale round: the shared field class list — every seat applies
+   * it through sc(INPUT_CLASS) so the sized seats scale.
+   * ui-scale: consumed via sc() */
   "min-h-toolbar rounded-control border border-line bg-surface px-3 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night";
 
 /** The field names — the desktop's own constants, so a login made on
@@ -53,6 +57,7 @@ export function LoginSheet({
   /** The save's toast (the shell's own show). */
   onSaved: (message: string) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -140,7 +145,7 @@ export function LoginSheet({
       >
         {/* ── item details ── */}
         <View className="gap-2">
-          <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.name}</Text>
+          <Text className={sc("text-detail font-medium text-ink dark:text-ink-night")}>{t.loginEditor.name}</Text>
           <View className="flex-row items-center gap-2">
             <TextInput
               value={name}
@@ -148,7 +153,7 @@ export function LoginSheet({
               editable={!saving}
               autoFocus
               placeholder={t.loginEditor.namePlaceholder}
-              className={`${INPUT_CLASS} flex-1`}
+              className={sc(`${INPUT_CLASS} flex-1`)}
             />
             {/* The icon trigger — the tile IS the live preview of the
              * draft's current mark (brand → lucide → emoji → the key). */}
@@ -174,24 +179,24 @@ export function LoginSheet({
           accessibilityRole="button"
           accessibilityLabel={t.loginEditor.folder}
           onPress={() => setFolderOpen(true)}
-          className={`${INPUT_CLASS} flex-row items-center justify-between`}
+          className={sc(`${INPUT_CLASS} flex-row items-center justify-between`)}
         >
-          <Text className="text-body text-ink dark:text-ink-night">
+          <Text className={sc("text-body text-ink dark:text-ink-night")}>
             {categoryId === null
               ? t.loginEditor.noFolder
               : (categories.find((c) => c.id === categoryId)?.name ?? t.loginEditor.noFolder)}
           </Text>
-          <IcChevronRight className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+          <IcChevronRight className={sc("h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")} accessibilityElementsHidden />
         </Pressable>
 
         {/* ── the credentials box ── */}
-        <View className="gap-2 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+        <View className={sc("gap-2 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
           <View className="flex-row items-center gap-2">
             <IcKey className="h-4 w-4 text-brand dark:text-brandNight" accessibilityElementsHidden />
-            <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.credentials}</Text>
+            <Text className={sc("text-detail font-medium text-ink dark:text-ink-night")}>{t.loginEditor.credentials}</Text>
           </View>
           <View className="gap-1">
-            <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.loginEditor.username}</Text>
+            <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.loginEditor.username}</Text>
             <TextInput
               value={username}
               onChangeText={setUsername}
@@ -199,11 +204,11 @@ export function LoginSheet({
               autoCapitalize="none"
               autoCorrect={false}
               placeholder={t.loginEditor.usernamePlaceholder}
-              className={INPUT_CLASS}
+              className={sc(INPUT_CLASS)}
             />
           </View>
           <View className="gap-1">
-            <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.loginEditor.password}</Text>
+            <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.loginEditor.password}</Text>
             <TextInput
               value={password}
               onChangeText={setPassword}
@@ -212,11 +217,11 @@ export function LoginSheet({
               autoCapitalize="none"
               autoCorrect={false}
               placeholder={t.loginEditor.passwordPlaceholder}
-              className={INPUT_CLASS}
+              className={sc(INPUT_CLASS)}
             />
           </View>
           <View className="gap-1">
-            <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKey}</Text>
+            <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.loginEditor.authKey}</Text>
             <TextInput
               value={authKey}
               onChangeText={setAuthKey}
@@ -224,7 +229,7 @@ export function LoginSheet({
               autoCapitalize="none"
               autoCorrect={false}
               placeholder={t.loginEditor.authKeyPlaceholder}
-              className={INPUT_CLASS}
+              className={sc(INPUT_CLASS)}
             />
             <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{t.loginEditor.authKeyNote}</Text>
           </View>
@@ -232,7 +237,7 @@ export function LoginSheet({
 
         {/* ── website rows ── */}
         <View className="gap-2">
-          <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.website}</Text>
+          <Text className={sc("text-detail font-medium text-ink dark:text-ink-night")}>{t.loginEditor.website}</Text>
           {sites.map((s, i) => (
             <View key={i} className="flex-row items-center gap-2">
               <TextInput
@@ -243,7 +248,7 @@ export function LoginSheet({
                 autoCorrect={false}
                 placeholder={t.loginEditor.websitePlaceholder}
                   onChangeText={(url) => setSites((rows) => rows.map((r, j) => (j === i ? { url } : r)))}
-                className={`${INPUT_CLASS} flex-1`}
+                className={sc(`${INPUT_CLASS} flex-1`)}
               />
               {sites.length > 1 ? (
                 <Pressable
@@ -264,17 +269,17 @@ export function LoginSheet({
             className="min-h-touch flex-row items-center justify-center gap-2 self-start rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
           >
             <IcPlus className="h-4 w-4 text-brand dark:text-brandNight" accessibilityElementsHidden />
-            <Text className="text-button text-brand dark:text-brandNight">{t.loginEditor.addWebsite}</Text>
+            <Text className={sc("text-button text-brand dark:text-brandNight")}>{t.loginEditor.addWebsite}</Text>
           </Pressable>
         </View>
 
         {/* ── additional options ── */}
         <View className="gap-2">
           <View className="flex-row items-center justify-between">
-            <Text className="text-detail font-medium text-ink dark:text-ink-night">{t.loginEditor.options}</Text>
+            <Text className={sc("text-detail font-medium text-ink dark:text-ink-night")}>{t.loginEditor.options}</Text>
           </View>
           <View className="flex-row items-center justify-between gap-3">
-            <Text className="flex-1 text-body text-ink dark:text-ink-night">{t.loginEditor.noteToggle}</Text>
+            <Text className={sc("flex-1 text-body text-ink dark:text-ink-night")}>{t.loginEditor.noteToggle}</Text>
             <TokenSwitch
               value={note !== ""}
               onValueChange={(on) => setNote(on ? " " : "")}
@@ -289,7 +294,7 @@ export function LoginSheet({
               editable={!saving}
               multiline
               placeholder={t.loginEditor.notePlaceholder}
-              className={INPUT_CLASS}
+              className={sc(INPUT_CLASS)}
             />
           ) : null}
         </View>
@@ -319,7 +324,7 @@ export function LoginSheet({
       statusBarTranslucent
     >
       <View className={dark ? "dark flex-1 bg-canvas dark:bg-canvas-night" : "flex-1 bg-canvas"}>
-        <View className="flex-row items-center justify-between gap-2 border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night">
+        <View className={sc("flex-row items-center justify-between gap-2 border-b border-divider px-screen pb-3 pt-12 dark:border-divider-night")}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.strings.editor.cancel}
@@ -327,9 +332,9 @@ export function LoginSheet({
             disabled={saving}
             className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
           >
-            <Text className="text-button text-brand dark:text-brandNight">{t.strings.editor.cancel}</Text>
+            <Text className={sc("text-button text-brand dark:text-brandNight")}>{t.strings.editor.cancel}</Text>
           </Pressable>
-          <Text accessibilityRole="header" className="text-section text-ink dark:text-ink-night">
+          <Text accessibilityRole="header" className={sc("text-section text-ink dark:text-ink-night")}>
             {t.loginEditor.title}
           </Text>
           <Pressable
@@ -337,11 +342,11 @@ export function LoginSheet({
             accessibilityLabel={t.loginEditor.save}
             disabled={!valid || saving}
             onPress={() => void save()}
-            className={`min-h-cta items-center justify-center rounded-control border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
+            className={sc(`min-h-cta items-center justify-center rounded-control border border-line bg-successFill px-screen active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
               valid && !saving ? "" : "opacity-70"
-            }`}
+            }`)}
           >
-            <Text className="text-button text-onSuccess dark:text-onSuccess-night">
+            <Text className={sc("text-button text-onSuccess dark:text-onSuccess-night")}>
               {saving ? "…" : t.loginEditor.save}
             </Text>
           </Pressable>
@@ -354,7 +359,7 @@ export function LoginSheet({
           className="min-h-touch items-center justify-center border-t border-divider active:opacity-80 dark:border-divider-night"
         >
           <IcX className="h-5 w-5 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
-          <Text className="ms-2 text-body text-ink dark:text-ink-night">{t.strings.editor.cancel}</Text>
+          <Text className={sc("ms-2 text-body text-ink dark:text-ink-night")}>{t.strings.editor.cancel}</Text>
         </Pressable>
         {/* docs/picker/SPEC.md §3/§4: the ONE picker sheet over the (still
          * mounted) form; the commit keeps the one-mark rule (a pick clears

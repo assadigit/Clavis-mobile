@@ -173,15 +173,73 @@ three ways.
 
 ## Phase 3 — the sweep + the matrix
 
-Status: **not started**.
+Status: **DONE** — 522 seats swept, the full matrix zero-clip, Large ≡
+today proven pixel-identical after the sweep, the lint rule armed.
 
-- [ ] Every sized named-class seat through `sc()`
-- [ ] The full matrix {360, 393} × {font 1, 1.3} × {en, fa} × {light, dark} ×
-      {small, normal, large} — zero clipping
-- [ ] The floor pins (no text under 13, no touch under 48, per preset)
-- [ ] The Small-exceeds-v0.46.4 pin + the side-by-side shot
-- [ ] `lint:tokens` rule: sized seats ride `sc()`
-- [ ] Gates ×7 · shots · the PROGRESS close · commit · push
+- [x] **The sweep**: every sized named-class seat rides `sc()` — the AST
+      codemod (the TypeScript compiler API; the workspace's own scripts
+      folder, never the repo's) wrapped **366 seats** (the text roles,
+      the heights/widths/tile/glyph/pill families) across 33 files with
+      the `useSc()` hook + import in every enclosing component (lowercase
+      arrow callbacks climb to their component's scope — a hook inside a
+      nested callback would be invalid). **The Tailwind-own-scale audit
+      (§4's own ask)**: the 16dp padding family (p-4/px-4/py-4/pt/pr/pb-4
+      — 129 seats) moved to the scaled `screen` family (`p-screen` etc.,
+      every axis derived from one entry per preset) and the raw
+      `text-base` seats (12) moved to the body role — another 156 seats
+      through the second codemod pass. NOT swept (the recorded judgment):
+      the tighter 12dp inner family (p-3/px-3), the 24dp dialog frame
+      (px-6), the gaps — constants at every preset like the radii. The
+      TypeGlyph variable-form seats (the `const cls` build) and the
+      lint-found house `INPUT_CLASS` constants (EditorSheet/LoginSheet)
+      swept by hand; SharedSheets' local ternary rides sc directly.
+- [x] **The lint rule** (`lint:tokens`, tools/check-tokens.mjs): sized
+      seats ride `sc()` — the sc()/scaleClasses() calls are stripped with
+      balanced parens over the whole comment-stripped file text, then any
+      scaled family in the remainder fails the gate; the `-sm/-nm/-lg`
+      suffixed classes may never appear in app source (the config's
+      vocabulary). The two module constants consumed only via sc() carry
+      the `ui-scale: consumed via sc()` marker (the seats are sc-wrapped
+      — the strip covers them). The gate caught three real unswept seats
+      (the INPUT_CLASS pair + the SharedSheets ternary) — all swept.
+- [x] **The full matrix** (harness/clip-audit-scale.mjs, the
+      redesign's clip measure): {360, 393} × {font 1, 1.3} × {en, fa} ×
+      {light, dark} × {small, normal, large} × 9 stages = **432 runs,
+      ALL CLIP-CLEAN** — after the matrix's two real finds were fixed:
+      (1) the half-row action labels (the detail pages' Edit | Share row
+      and the Export disclosure — at fa × font 1.3 × large the Farsi
+      words overflowed the flex-1 halves): the labels now
+      truncate-shrink (`numberOfLines={1}` + the `shrink` class); (2)
+      the DETAIL HEADER's Edit action (the last header action in RTL
+      escaped the start edge): the button shrinks with its truncating
+      label (the title already flex-1-truncates; the fixed touch boxes
+      keep their floor). Both pinned.
+- [x] **The floors per preset** (Phase 2's pins hold): no text under 13,
+      no touch under 48 at every preset — plus **Small-exceeds-v0.46.4**
+      (row 58 > 56, bottom bar 60 > 56, primary 50 > 48, touch 48 > 44,
+      and Small is a real step under Normal) and the §2 table verbatim.
+- [x] **The side-by-side shot** (the spec's §2 ask): the harness's new
+      `scalesample` stage renders the v0.46.4 pre-redesign rhythm (row
+      56 · touch 44 · primary 48 · body 16) beside the Small preset
+      (row 58 · touch 48 · primary 50 · body 14) —
+      `docs/ui-scale/shots/phase-3/phase3-side-by-side-{light,fa,dark}.png`,
+      the owner's own eyes instrument.
+- [x] **Large ≡ today after the whole sweep**: the `?scale=large`
+      library captures remain **MD5-IDENTICAL to the phase-1 baselines**
+      (en and fa) — every one of the 522 swept seats resolves to today's
+      exact classes at Large.
+- [x] **The toolbar at every preset** (measure-toolbar.mjs --uiscale):
+      field 208.0 / pair 48×48 (small, normal) and 52×52 (large) /
+      anchored + mirrored / gaps 8-57 — clean at 360 and 393, en and fa.
+- [x] Gates ×7 green at every phase commit (1155 → 1157: +2 pins — the
+      matrix finds + the sweep discipline) · 20 shots in
+      `docs/ui-scale/shots/phase-3/` (the three scales × library/
+      settings/detail/editor/doceditor, fa × the three scales, dark, the
+      side-by-side pair) · 26 pins re-aimed BY NAME through the sweep
+      (elevenAsksM2 ×3, m3Accessibility, ux174, ux178Queue ×3,
+      uxRound14 ×3, uxRound16 ×2, m1SemanticTokens ×5, m2Spacing ×5,
+      pickerSheet, uiScaleFixes/uiScale — every supersession recorded
+      where it landed).
 
 ## Session notes
 
@@ -201,3 +259,25 @@ Status: **not started**.
   pinned; the audit table's row C called the controls "fixed 52dp
   squares" which they never actually were (they were ~24dp wide since the
   redesign).
+- 2026-12-31 (session 1, Phases 2-3, the CLOSE): the scale foundation +
+  the full sweep landed — every phase committed, gated (typecheck ×4 ·
+  vitest 1157/1157 · ESLint · lint:tokens (now carrying the ui-scale
+  rule) · lint:jsx 45 files · contrast 66 AA + 5 · check:version
+  0.47.0/60), shot, and pushed. The round's §12 checklist: the setting
+  appears in Settings → Appearance (the harness proves the radiogroup +
+  the three choices); all three steps apply instantly (the provider
+  re-renders the sc() seats — the harness library row measures 58 at
+  Small) and survive a restart (the SecureStore item, pinned
+  round-trip); the floors hold at every preset (pinned); Small exceeds
+  the v0.46.4 seats (pinned + the side-by-side shot); Large ≡ today
+  (compiled bundle byte-equal + MD5-identical shots after the whole
+  sweep); the back chevron/grips/toolbar/GitHub fixes (Phase 1); all
+  seven gates pass. **The honest boundary — what still needs the phone:**
+  the device's rendering of the RTL chevron (the interop fix is proven
+  at the mechanism + harness level, but the §178 F9 class is honest —
+  the phone is the last mile), the grips' real-drag feel at the new
+  always-on posture, the actual browser open of the GitHub row, the
+  sc()-resolved classes under the device's NativeWind runtime (the
+  safelist compiled them into the real Android bundle — verified — but
+  the runtime resolution rides the owner's walk), and the keyboard-open
+  editor at each preset (the harness has no keyboard).

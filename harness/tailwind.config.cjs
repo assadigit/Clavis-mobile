@@ -75,6 +75,7 @@ module.exports = {
     { pattern: /^min-h-(?:toolbar|cta|row|menu|bar)-(?:sm|nm|lg)$/ },
     { pattern: /^h-(?:toolbar|cta|tile|glyph|pill|bar)-(?:sm|nm|lg)$/ },
     { pattern: /^w-(?:toolbar|tile|glyph|pill)-(?:sm|nm|lg)$/ },
+    { pattern: /^(?:p|px|py|pt|pb|pl|pr)-screen-(?:sm|nm|lg)$/ },
   ],
   theme: {
     extend: {
@@ -142,6 +143,14 @@ module.exports = {
        * perScale() builders over tokens.scales — here as one computed
        * table over the same literals (the parity pinned in
        * uiScale.test.ts). The safelist below matches the app's. */
+      /* The ui-scale round's Tailwind-own-scale audit: the 16dp padding
+       * family moves to the scaled `screen` family (12/14/16 — the §2
+       * screen/card padding row; Tailwind derives every axis variant). */
+      padding: {
+        "screen-sm": "0.75rem", // 12
+        "screen-nm": "0.875rem", // 14
+        "screen-lg": "1rem", // 16
+      },
       fontSize: {
         ...scaleFontSizes(),
         title: ["1.5rem", { lineHeight: "2.125rem", fontWeight: "600" }], // 24 / 600

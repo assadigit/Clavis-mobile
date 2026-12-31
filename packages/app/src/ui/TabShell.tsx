@@ -67,6 +67,7 @@ import { IcHistory, IcHome, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
 import type { UiScale } from "../core/uiScale";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The tabs (the library-UX round's Home / Favorites / Settings / Recent +
  *  the W5 Shared tab, §127 row 1 — the desktop sidebar's fifth surface,
@@ -591,10 +592,11 @@ type TabIcon = React.ComponentType<{
  * census at 360×740 needs the REAL bar in the DOM — the shell itself is
  * too heavy to stage; the export changes no behavior). */
 export function TabBar({ active, onTab }: { active: TabKind; onTab: (tab: TabKind) => void }) {
+  const sc = useSc();
   const t = useStrings();
 
   return (
-    <View className="min-h-bar flex-row items-center border-t border-line bg-surface dark:border-line-night dark:bg-surface-night">
+    <View className={sc("min-h-bar flex-row items-center border-t border-line bg-surface dark:border-line-night dark:bg-surface-night")}>
       <TabButton icon={IcHome} label={t.tabs.home} active={active === "home"} onPress={() => onTab("home")} />
       <TabButton
         icon={IcHistory}
@@ -630,13 +632,14 @@ function TabButton({
   active: boolean;
   onPress: () => void;
 }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      className="min-h-bar flex-1 items-center justify-center gap-1 py-2 active:opacity-80"
+      className={sc("min-h-bar flex-1 items-center justify-center gap-1 py-2 active:opacity-80")}
     >
       {/* Redesign "Comfortable" (SPEC §4.3): the active tab carries the
        * solid brand pill behind its 24dp icon (the reference's pill
@@ -644,9 +647,9 @@ function TabButton({
        * outside the pill, brand-coloured (brandNight in dark). The
        * inactive tab keeps the muted icon + label, pill-free. */}
       <View
-        className={`h-pill w-pill items-center justify-center rounded-full ${
+        className={sc(`h-pill w-pill items-center justify-center rounded-full ${
           active ? "bg-brand" : ""
-        }`}
+        }`)}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >

@@ -44,6 +44,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { mapTypedDigits } from "../core/farsiDigits";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The editor's two presentations of one document (the desktop's
  *  doc-mode-toggle.tsx DocMode) — the mode lives in the stored string. */
@@ -69,6 +70,7 @@ export function DocumentEditorSheet({
   /** A successful save — the caller toasts, refreshes, and closes. */
   onSaved: (message: string) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   /* The document is fetched ONCE on mount (getGroupDocument — the state
@@ -196,19 +198,19 @@ export function DocumentEditorSheet({
         <StatusBar style={dark ? "light" : "dark"} />
         <View className="flex-1 bg-canvas dark:bg-canvas-night">
           {/* header: Cancel | title | Save */}
-          <View className="flex-row items-center justify-between gap-2 border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night">
+          <View className={sc("flex-row items-center justify-between gap-2 border-b border-divider px-screen pb-3 pt-12 dark:border-divider-night")}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.strings.editor.cancel}
               onPress={requestClose}
               className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
             >
-              <Text className="text-base font-medium text-brand">{t.strings.editor.cancel}</Text>
+              <Text className={sc("text-body font-medium text-brand")}>{t.strings.editor.cancel}</Text>
             </Pressable>
             <Text
               accessibilityRole="header"
               numberOfLines={1}
-              className="flex-1 text-center text-section text-ink dark:text-ink-night"
+              className={sc("flex-1 text-center text-section text-ink dark:text-ink-night")}
             >
               {t.docEditor.title}
             </Text>
@@ -223,17 +225,17 @@ export function DocumentEditorSheet({
                * M3 (the D4 §189 floor, ported): 0.5→0.7 — the composited
                * label measured 2.07:1 at 0.5; 0.7 holds 2.86:1/3.66:1
                * (scripts/m3-disabled-dim.mjs). */
-              className={`min-h-cta items-center justify-center rounded-control border border-line bg-successFill px-4 active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
+              className={sc(`min-h-cta items-center justify-center rounded-control border border-line bg-successFill px-screen active:bg-successFillStrong active:opacity-90 dark:border-line-night dark:bg-successFill-night dark:active:bg-successFillStrong-night ${
                 canSave ? "" : "opacity-70"
-              }`}
+              }`)}
             >
-              <Text className="text-base font-medium text-onSuccess dark:text-onSuccess-night">{t.strings.editor.save}</Text>
+              <Text className={sc("text-body font-medium text-onSuccess dark:text-onSuccess-night")}>{t.strings.editor.save}</Text>
             </Pressable>
           </View>
 
           {draft === null ? (
-            <View className="flex-1 items-center justify-center px-4">
-              <Text className="text-base text-ink-muted dark:text-ink-muted-night">…</Text>
+            <View className={sc("flex-1 items-center justify-center px-screen")}>
+              <Text className={sc("text-body text-ink-muted dark:text-ink-muted-night")}>…</Text>
             </View>
           ) : (
             <>
@@ -242,7 +244,7 @@ export function DocumentEditorSheet({
               <View
                 accessibilityRole="radiogroup"
                 accessibilityLabel={t.richDoc.docModeAria}
-                className="flex-row gap-2 px-4 pt-3"
+                className={sc("flex-row gap-2 px-screen pt-3")}
               >
                 {modeOptions.map((opt) => (
                   <Pressable
@@ -259,11 +261,11 @@ export function DocumentEditorSheet({
                     }`}
                   >
                     <Text
-                      className={`text-detail font-medium ${
+                      className={sc(`text-detail font-medium ${
                         mode === opt.mode
                           ? "text-brand dark:text-brandNight"
                           : "text-ink dark:text-ink-night"
-                      }`}
+                      }`)}
                     >
                       {opt.label}
                     </Text>
@@ -287,7 +289,7 @@ export function DocumentEditorSheet({
                       accessibilityRole="alert"
                       className="rounded-card border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
                     >
-                      <Text className="text-detail text-dangerText dark:text-dangerText-night">{error}</Text>
+                      <Text className={sc("text-detail text-dangerText dark:text-dangerText-night")}>{error}</Text>
                     </View>
                   ) : null}
                   <View className="rounded-card border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night">
@@ -302,7 +304,7 @@ export function DocumentEditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
-                      className="min-h-80 items-start py-2 text-left text-base text-ink dark:text-ink-night"
+                      className={sc("min-h-80 items-start py-2 text-left text-body text-ink dark:text-ink-night")}
                     />
                   </View>
                   <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{stats}</Text>
@@ -324,7 +326,7 @@ export function DocumentEditorSheet({
                       accessibilityRole="alert"
                       className="rounded-card border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
                     >
-                      <Text className="text-detail text-dangerText dark:text-dangerText-night">{error}</Text>
+                      <Text className={sc("text-detail text-dangerText dark:text-dangerText-night")}>{error}</Text>
                     </View>
                   ) : null}
                   <RichDocEditor

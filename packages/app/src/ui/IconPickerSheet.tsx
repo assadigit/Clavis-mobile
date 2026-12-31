@@ -65,6 +65,7 @@ import { suggestMarks, type SuggestCatalog } from "../core/suggestMarks";
 import { ICON_CATEGORIES, ICON_NAME_SET } from "./icon-pack";
 import { BRAND_CATEGORIES, BRAND_LOOKUP, BRAND_NAME_SET, BRAND_PREFIX, brandSearch, resolveBrandIcon } from "./brand-pack";
 import { BrandGlyph, resolveIconGlyph } from "./TypeGlyph";
+import { useSc } from "../core/uiScale";
 
 export type PickerTab = "icon" | "emoji";
 
@@ -148,6 +149,7 @@ export function IconPickerSheet({
   /** The scrim, the ✕ and Android Back — close the sheet, no change. */
   onClose: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   const insets = useSafeAreaInsets();
   /* §89: the measured top-pin — a short category pins to the top of the
@@ -357,8 +359,8 @@ export function IconPickerSheet({
         className="absolute bottom-0 left-0 right-0 rounded-t-sheet border border-line bg-surface dark:border-line-night dark:bg-surface-night"
       >
         {/* the header: title | Remove (only when a mark is set) | ✕ */}
-        <View className="flex-row items-center gap-2 px-4 pt-3">
-          <Text accessibilityRole="header" className="flex-1 text-section text-ink dark:text-ink-night">
+        <View className={sc("flex-row items-center gap-2 px-screen pt-3")}>
+          <Text accessibilityRole="header" className={sc("flex-1 text-section text-ink dark:text-ink-night")}>
             {t.iconPicker.title}
           </Text>
           {icon !== "" || iconName !== "" ? (
@@ -368,7 +370,7 @@ export function IconPickerSheet({
               onPress={onRemove}
               className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
             >
-              <Text className="text-button text-brand dark:text-brandNight">{t.iconPicker.clear}</Text>
+              <Text className={sc("text-button text-brand dark:text-brandNight")}>{t.iconPicker.clear}</Text>
             </Pressable>
           ) : null}
           <Pressable
@@ -377,7 +379,7 @@ export function IconPickerSheet({
             onPress={onClose}
             className="h-touch w-touch items-center justify-center rounded-control active:opacity-80"
           >
-            <IcX className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+            <IcX className={sc("h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")} accessibilityElementsHidden />
           </Pressable>
         </View>
 
@@ -405,14 +407,12 @@ export function IconPickerSheet({
                   accessibilityLabel={label}
                   accessibilityState={{ selected: active }}
                   onPress={() => switchTab(kind)}
-                  className={`min-h-toolbar flex-1 items-center justify-center rounded-control active:opacity-80 ${
+                  className={sc(`min-h-toolbar flex-1 items-center justify-center rounded-control active:opacity-80 ${
                     active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
-                  }`}
+                  }`)}
                 >
                   <Text
-                    className={
-                      active ? "text-button text-brand dark:text-brandNight" : "text-button text-ink dark:text-ink-night"
-                    }
+                    className={sc(active ? "text-button text-brand dark:text-brandNight" : "text-button text-ink dark:text-ink-night")}
                   >
                     {label}
                   </Text>
@@ -426,7 +426,7 @@ export function IconPickerSheet({
          * chips so the results own the body */}
         <View className="mx-4 mt-3 justify-center">
           <IcSearch
-            className="absolute start-4 h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
+            className={sc("absolute start-4 h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")}
             accessibilityElementsHidden
           />
           <TextInput
@@ -437,7 +437,7 @@ export function IconPickerSheet({
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
-            className="min-h-toolbar rounded-control border border-line bg-surface ps-10 pe-4 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+            className={sc("min-h-toolbar rounded-control border border-line bg-surface ps-10 pe-4 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night")}
           />
         </View>
 
@@ -466,7 +466,7 @@ export function IconPickerSheet({
                  * hides when nothing matches) */}
                 {suggestedShown.length > 0 ? (
                   <View className="mt-3 gap-1">
-                    <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.iconPicker.suggested}</Text>
+                    <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.iconPicker.suggested}</Text>
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
@@ -484,7 +484,7 @@ export function IconPickerSheet({
                  * same cells as the grid (the row hides when empty) */}
                 {recentShown.length > 0 ? (
                   <View className="mt-3 gap-1">
-                    <Text className="text-detail text-ink-muted dark:text-ink-muted-night">{t.iconPicker.recent}</Text>
+                    <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.iconPicker.recent}</Text>
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
@@ -544,14 +544,14 @@ export function IconPickerSheet({
               /* SPEC §5: the empty result names the query and offers the
                * way back. */
               <View className="items-center gap-3 py-12">
-                <Text className="text-body text-ink-muted dark:text-ink-muted-night">{t.iconPicker.noMatch(query.trim())}</Text>
+                <Text className={sc("text-body text-ink-muted dark:text-ink-muted-night")}>{t.iconPicker.noMatch(query.trim())}</Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.iconPicker.clearSearch}
                   onPress={() => setQuery("")}
-                  className="min-h-touch items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className={sc("min-h-touch items-center justify-center rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
                 >
-                  <Text className="text-button text-brand dark:text-brandNight">{t.iconPicker.clearSearch}</Text>
+                  <Text className={sc("text-button text-brand dark:text-brandNight")}>{t.iconPicker.clearSearch}</Text>
                 </Pressable>
               </View>
             ) : undefined

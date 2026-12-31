@@ -169,22 +169,23 @@ describe("UX14 A3 → §178 U8 — the value card's edit affordance (the source 
     const editSeat = detail.slice(detail.indexOf("{/* copy — the primary action"), detail.indexOf("<ShareRow"));
     expect(editSeat).toContain("readOnly ? null : (");
     expect(editSeat).toContain("onPress={isShared ? () => setSharedSheet(\"edit\") : onEdit}");
-    expect(editSeat).toContain('className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"');
+    /* The ui-scale round's Phase-3 sweep re-aimed this pin BY NAME (sc() on the class list; the intent — the Edit seat's toolbar-height bordered shape — holds). */
+    expect(editSeat).toContain('className={sc("min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}');
     expect(editSeat).toContain("accessibilityLabel={t.detail.edit}");
-    expect(editSeat).toContain('<IcPencil className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />');
+    expect(editSeat).toContain('<IcPencil className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />');
     expect(editSeat).toContain("text-button text-brand");
   });
 
   it("the reveal stays IN-PLACE unmasking (one card, the content swaps — no container transform)", () => {
     const valueCard = detail.slice(detail.indexOf("the value block: masked by default"), detail.indexOf("the key label"));
     // ONE card wrapper renders both states (the content ternary swaps in place).
-    expect(valueCard).toContain('rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
+    expect(valueCard).toContain('rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night');
     /* UX16 A4 (§171) re-voiced the content arm in place: the ONE card
      * wrapper still renders every state (the content ternary swaps
      * ClampedPlain for the dots — no container transform); the shape
      * digits ride the shown text inside ClampedPlain (pinned by
      * uxRound16.test.ts's A4 describe). */
-    expect(valueCard).toContain('rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night');
+    expect(valueCard).toContain('rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night');
     expect(valueCard).toContain("{isFull ? (");
     expect(valueCard).toContain("<ClampedPlain text={row.value}");
     expect(valueCard).toContain("<ClampedPlain text={revealed}");
@@ -241,7 +242,7 @@ describe("UX14 A10 — the editor's custom-fields wrapper (the source scans)", (
   it("the whole section (label + empty line + rows + Add button) wraps in the bordered card family", () => {
     const sheet = src("../ui/EditorSheet.tsx");
     const block = sheet.slice(sheet.indexOf("UX Round 14 A10"), sheet.indexOf("UX Round 14 A10") + 6000);
-    expect(block).toContain("rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night");
+    expect(block).toContain("rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night");
     // the empty line lives INSIDE (customFieldsNone within the wrapper).
     expect(block.indexOf("customFieldsNone")).toBeGreaterThan(block.indexOf("rounded-card border border-line"));
     // the Add button lives INSIDE too (the wrapper closes after it).

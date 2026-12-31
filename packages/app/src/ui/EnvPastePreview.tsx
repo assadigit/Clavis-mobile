@@ -24,6 +24,7 @@ import type { ParsedCredential } from "@clavis/core";
 import { AppText as Text } from "./AppText";
 import { IcLayers } from "./icons";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 export function EnvPastePreview({
   creds,
@@ -34,20 +35,21 @@ export function EnvPastePreview({
   /** Non-blank, non-comment lines that did not parse. */
   bad: number;
 }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <View
       accessibilityLiveRegion="polite"
       className="flex-row flex-wrap items-center gap-1 rounded-control border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
     >
-      <IcLayers className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
+      <IcLayers className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
       {creds.length === 0 ? (
-        <Text className="flex-1 text-detail text-dangerText dark:text-dangerText-night">
+        <Text className={sc("flex-1 text-detail text-dangerText dark:text-dangerText-night")}>
           {t.groupPaste.envNoCredsBlocked}
         </Text>
       ) : (
         <View className="flex-1 flex-row flex-wrap items-center gap-1">
-          <Text className="text-detail font-medium text-ink dark:text-ink-night">
+          <Text className={sc("text-detail font-medium text-ink dark:text-ink-night")}>
             {t.groupPaste.envPreview(creds.length)}
           </Text>
           {creds.map((c) => (
@@ -64,7 +66,7 @@ export function EnvPastePreview({
             </View>
           ))}
           {bad > 0 ? (
-            <Text className="w-full text-detail text-dangerText dark:text-dangerText-night">
+            <Text className={sc("w-full text-detail text-dangerText dark:text-dangerText-night")}>
               {t.groupPaste.envBadLines(bad)}
             </Text>
           ) : null}

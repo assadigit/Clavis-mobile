@@ -28,6 +28,7 @@ import { CopyGlyph, EntryTile } from "./TypeGlyph";
 import { IcCheck } from "./icons";
 import { useStrings } from "../strings";
 import { shapeDigits } from "../core/farsiDigits";
+import { useSc } from "../core/uiScale";
 
 /**
  * The eleven asks A6 — the accent render: paints [start, end) RUNE ranges
@@ -131,6 +132,7 @@ export const EntryRow = memo(function EntryRow({
    *  preview. Recent / Favorites / search (no prop) keep the full meta. */
   inOwnFolder?: boolean;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   // The meta line — desktop row anatomy (entry-list-row.tsx), mobile-voiced:
@@ -171,11 +173,11 @@ export const EntryRow = memo(function EntryRow({
       accessibilityLabel={row.name}
       onPress={() => onOpen(row)}
       onLongPress={() => onLongPress(row)}
-      className={`min-h-row flex-row items-center gap-3 rounded-card border px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
+      className={sc(`min-h-row flex-row items-center gap-3 rounded-card border px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night ${
         highlight
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface"
-      }`}
+      }`)}
       /* §120: paddingStart — the row's lead-in indent follows the layout
        * direction (the tree's depth indent, mirrored under RTL). */
       style={padLeft ? { paddingStart: padLeft } : undefined}
@@ -185,7 +187,7 @@ export const EntryRow = memo(function EntryRow({
       <View className="min-w-0 flex-1 gap-1" style={dimmed ? { opacity: 0.6 } : undefined}>
         <View className="flex-row items-center gap-1.5">
           {match === undefined ? (
-            <Text numberOfLines={1} className="flex-shrink text-row text-ink dark:text-ink-night">
+            <Text numberOfLines={1} className={sc("flex-shrink text-row text-ink dark:text-ink-night")}>
               {row.name}
             </Text>
           ) : (
@@ -194,7 +196,7 @@ export const EntryRow = memo(function EntryRow({
               text={row.name}
               ranges={match.nameRanges}
               numberOfLines={1}
-              className="flex-shrink text-row text-ink dark:text-ink-night"
+              className={sc("flex-shrink text-row text-ink dark:text-ink-night")}
             />
           )}
           {row.shared ? (
@@ -213,7 +215,7 @@ export const EntryRow = memo(function EntryRow({
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={1} className="text-detail text-ink-muted dark:text-ink-muted-night">
+        <Text numberOfLines={1} className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
           {meta}
           {/* §59 + §139 A4 (the flip): the row preview honors the per-item
            * visibility level — a full item shows its value (the envelope
@@ -247,7 +249,7 @@ export const EntryRow = memo(function EntryRow({
          * (the W2 amendment's ceiling — the matched text never renders).
          * Absent match → the row stays two-line exactly as today. */}
         {match !== undefined && match.secretHit ? (
-          <Text numberOfLines={1} className="text-detail font-medium text-ink-muted dark:text-ink-muted-night">
+          <Text numberOfLines={1} className={sc("text-detail font-medium text-ink-muted dark:text-ink-muted-night")}>
             {t.quick.matchedInSecret}
           </Text>
         ) : match !== undefined && match.snippet !== null ? (
@@ -257,7 +259,7 @@ export const EntryRow = memo(function EntryRow({
             text={shapeDigits(match.snippet)}
             ranges={match.snippetRanges}
             numberOfLines={1}
-            className="text-detail text-ink-muted dark:text-ink-muted-night"
+            className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}
           />
         ) : null}
       </View>
@@ -277,7 +279,7 @@ export const EntryRow = memo(function EntryRow({
       >
         {copied ? (
           <IcCheck
-            className="h-glyph w-glyph text-success dark:text-success-night"
+            className={sc("h-glyph w-glyph text-success dark:text-success-night")}
             accessibilityElementsHidden
           />
         ) : (

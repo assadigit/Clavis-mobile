@@ -32,6 +32,7 @@ import { IcCheck, IcKey } from "./icons";
 import { Toast, useToast } from "./Toast";
 import { useStrings } from "../strings";
 import { shapeDigits } from "../core/farsiDigits";
+import { useSc } from "../core/uiScale";
 
 /* §176 P0-3: memoized — the keep-alive shell renders every
  *  visited tab; a hidden panel must not re-render its tree on
@@ -52,6 +53,7 @@ export const SharedView = memo(function SharedView({
    *  scan effect; the merged cluster disappears). */
   onModelChanged: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   /* null = the first scan is still running; [] = scanned and clean (the
@@ -129,52 +131,52 @@ export const SharedView = memo(function SharedView({
 
   return (
     <View className="flex-1">
-      <View className="flex-1 gap-3 px-4 py-4">
+      <View className={sc("flex-1 gap-3 px-screen py-screen")}>
         <Text
           accessibilityRole="header"
-          className="text-title text-ink dark:text-ink-night"
+          className={sc("text-title text-ink dark:text-ink-night")}
         >
           {t.sharedHome.title}
         </Text>
-        <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+        <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
           {t.sharedHome.lead}
           {sharedCount > 0 ? ` ${t.sharedHome.youHave(sharedCount)}` : null}
         </Text>
 
         <View accessibilityLabel={t.sharedHome.duplicatesAria} className="gap-2">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+            <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
               {t.sharedHome.duplicates}
             </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.sharedHome.scanAgain}
               onPress={scan}
-              className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className={sc("min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
             >
-              <Text className="text-button text-ink dark:text-ink-night">
+              <Text className={sc("text-button text-ink dark:text-ink-night")}>
                 {t.sharedHome.scanAgain}
               </Text>
             </Pressable>
           </View>
 
           {clusters === null ? (
-            <Text accessibilityRole="alert" className="text-detail text-ink-muted dark:text-ink-muted-night">
+            <Text accessibilityRole="alert" className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
               {t.sharedHome.scanning}
             </Text>
           ) : clusters.length === 0 ? (
             <View className="flex-row items-center gap-2 py-2">
               <IcCheck
-                className="h-glyph w-glyph text-brand dark:text-brandNight"
+                className={sc("h-glyph w-glyph text-brand dark:text-brandNight")}
                 accessibilityElementsHidden
               />
-              <Text className="flex-1 text-detail text-ink-muted dark:text-ink-muted-night">
+              <Text className={sc("flex-1 text-detail text-ink-muted dark:text-ink-muted-night")}>
                 {t.sharedHome.noDuplicates}
               </Text>
             </View>
           ) : (
             <View className="gap-2">
-              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+              <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
                 {t.sharedHome.foundLead(clusters.length)} {t.sharedHome.foundMid(clusters.length)}{" "}
                 {t.sharedHome.foundTail}
               </Text>
@@ -214,10 +216,11 @@ export const SharedView = memo(function SharedView({
  * "name" + keepAs, the group list, extraCopies(n) + trashTail,
  * matchingNote. */
 function MergeDialogBody({ cluster }: { cluster: SharedDuplicateCluster }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <View className="gap-3">
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedHome.theseHold(cluster.copies)} “{cluster.name}” {t.sharedHome.keepAs}
       </Text>
       <View className="gap-1">
@@ -227,17 +230,17 @@ function MergeDialogBody({ cluster }: { cluster: SharedDuplicateCluster }) {
             className="flex-row items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 dark:border-line-night dark:bg-surface-night"
           >
             <IcKey
-              className="h-glyph w-glyph text-brand dark:text-brandNight"
+              className={sc("h-glyph w-glyph text-brand dark:text-brandNight")}
               accessibilityElementsHidden
             />
-            <Text className="flex-1 text-detail text-ink dark:text-ink-night">{n}</Text>
+            <Text className={sc("flex-1 text-detail text-ink dark:text-ink-night")}>{n}</Text>
           </View>
         ))}
       </View>
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedHome.extraCopies(Math.max(cluster.copies - 1, 0))} {t.sharedHome.trashTail}
       </Text>
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedHome.matchingNote}
       </Text>
     </View>
@@ -247,10 +250,11 @@ function MergeDialogBody({ cluster }: { cluster: SharedDuplicateCluster }) {
 /** One member row's group chips — the notInGroup sentence when empty (the
  *  desktop's GroupChips, mobile-shaped; chip = the house pill voice). */
 function GroupChips({ names }: { names: string[] }) {
+  const sc = useSc();
   const t = useStrings();
   if (names.length === 0) {
     return (
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedHome.notInGroup}
       </Text>
     );
@@ -283,25 +287,26 @@ function ClusterCard({
   disabled: boolean;
   onMerge: (cluster: SharedDuplicateCluster) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <View
       accessibilityLabel={t.sharedHome.duplicateAria(cluster.name)}
-      className="gap-3 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
+      className={sc("gap-3 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}
     >
       <View className="flex-row flex-wrap items-center gap-2">
         <IcKey
-          className="h-glyph w-glyph text-brand dark:text-brandNight"
+          className={sc("h-glyph w-glyph text-brand dark:text-brandNight")}
           accessibilityElementsHidden
         />
-        <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
+        <Text numberOfLines={1} className={sc("text-row text-ink dark:text-ink-night")}>
           {cluster.name}
         </Text>
         {/* G3: valueLast4 only — the desktop's maskFromLast4 dots; absent
          *  hint = the bare dots (no last-4 is ever requested or rendered).
          *  A9: the display shape rides the fragment (the rune gate leaves
          *  a script-less last4 untouched). */}
-        <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+        <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
           {shapeDigits(maskFromLast4(cluster.valueLast4))}
         </Text>
         <View className="rounded-md bg-brandSoft px-2 py-0.5 dark:bg-brandSoft-night">
@@ -310,7 +315,7 @@ function ClusterCard({
           </Text>
         </View>
       </View>
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedHome.sameValueIn(cluster.groupNames.length)} {t.sharedHome.times(cluster.copies)}
       </Text>
       <View className="gap-1">
@@ -319,7 +324,7 @@ function ClusterCard({
             key={m.itemId}
             className="flex-row flex-wrap items-center justify-between gap-2"
           >
-            <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
+            <Text numberOfLines={1} className={sc("text-row text-ink dark:text-ink-night")}>
               {m.name}
             </Text>
             <GroupChips names={m.groupNames} />
@@ -332,11 +337,11 @@ function ClusterCard({
           accessibilityLabel={t.sharedHome.mergeInto}
           onPress={() => onMerge(cluster)}
           disabled={disabled}
-          className={`min-h-cta items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
+          className={sc(`min-h-cta items-center justify-center rounded-control border border-line bg-brand px-screen active:opacity-80 dark:border-line-night ${
             disabled ? "opacity-70" : ""
-          }`}
+          }`)}
         >
-          <Text className="text-button text-onBrand">{t.sharedHome.mergeInto}</Text>
+          <Text className={sc("text-button text-onBrand")}>{t.sharedHome.mergeInto}</Text>
         </Pressable>
       </View>
     </View>

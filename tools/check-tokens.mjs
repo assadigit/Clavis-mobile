@@ -96,9 +96,50 @@ function lineAllowed(line) {
   return ALLOWED_PATTERNS.some((re) => re.test(line));
 }
 
-if (!existsSync(join(ROOT, TOKEN_FILE))) {
-  console.error(`token lint: the token file ${TOKEN_FILE} is missing — D26 requires it.`);
-  process.exit(1);
+/* ── The ui-scale round's rule (docs/ui-scale/SPEC.md §4) ────────────────
+ * Sized seats ride sc(): every scaled class family (the text roles, the
+ * toolbar/cta/row/menu/bar heights + widths, the tile/glyph/pill sizes,
+ * the screen padding family, and the body role) may appear in app UI
+ * source ONLY inside an sc(...) call — a literal seat renders today's
+ * size at every preset and silently breaks the interface scale. The
+ * suffixed variants (-sm/-nm/-lg) may never appear in app source: they
+ * are the tokens package's and the Tailwind configs' vocabulary, spelled
+ * by sc() at runtime (the configs' safelist compiles them).
+ * The sc(...) calls are stripped with BALANCED parens over the WHOLE
+ * comment-stripped file text (a template's interpolation can span lines),
+ * then each match reports at its own line. */
+const SCALED_SEAT =
+  /(?:^|[^-\w])(?:text-(?:title|section|row|body|button|detail)|min-h-(?:toolbar|cta|row|menu|bar)|h-(?:toolbar|cta|tile|glyph|pill|bar)|w-(?:toolbar|tile|glyph|pill)|(?:p|px|py|pt|pb|pl|pr)-screen)(?![\w-])/g;
+/* Only the SCALED families with the scale suffixes — never Tailwind's own
+ * text-sm / max-w-sm / h-lg vocabulary. */
+const SUFFIXED_VARIANT =
+  /(?:^|[^-\w])(?:text-(?:title|section|row|body|button|detail)|min-h-(?:toolbar|cta|row|menu|bar)|h-(?:toolbar|cta|tile|glyph|pill|bar)|w-(?:toolbar|tile|glyph|pill)|(?:p|px|py|pt|pb|pl|pr)-screen)-(?:sm|nm|lg)(?![\w-])/;
+
+/** Strips every name(...) call's ARGUMENT (balanced parens, whole text). */
+function stripCalls(text, name) {
+  let out = text;
+  let from = 0;
+  for (;;) {
+    const idx = out.indexOf(`${name}(`, from);
+    if (idx === -1) break;
+    let depth = 0;
+    let end = -1;
+    for (let i = idx + name.length; i < out.length; i++) {
+      const ch = out[i];
+      if (ch === "(") depth++;
+      else if (ch === ")") {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end === -1) break;
+    out = out.slice(0, idx) + `${name}()` + out.slice(end + 1);
+    from = idx + name.length + 2;
+  }
+  return out;
 }
 
 const violations = [];
@@ -109,50 +150,80 @@ for (const dir of POLICED_DIRS) {
     const rel = relative(ROOT, file).split("\\").join("/");
     if (rel === TOKEN_FILE) continue; // the one file allowed to hold literals
     let inBlockComment = false;
-    readFileSync(file, "utf8")
-      .split("\n")
-      .forEach((rawLine, i) => {
-        const lineno = i + 1;
-        /* strip comments first (single pass over the line, toggling block state) */
-        let code = "";
-        let rest = rawLine;
-        while (rest.length > 0) {
-          if (inBlockComment) {
-            const end = rest.indexOf("*/");
-            if (end === -1) {
-              rest = "";
-            } else {
-              inBlockComment = false;
-              rest = rest.slice(end + 2);
-            }
+    const lines = readFileSync(file, "utf8").split("\n");
+    let uiScaleText = "";
+    lines.forEach((rawLine, i) => {
+      const lineno = i + 1;
+      /* strip comments first (single pass over the line, toggling block state) */
+      let code = "";
+      let rest = rawLine;
+      while (rest.length > 0) {
+        if (inBlockComment) {
+          const end = rest.indexOf("*/");
+          if (end === -1) {
+            rest = "";
           } else {
-            const start = rest.search(/\/\*|\/\//);
-            if (start === -1) {
-              code += rest;
-              rest = "";
-            } else if (rest[start] === "/" && rest[start + 1] === "/") {
-              rest = "";
-            } else {
-              code += rest.slice(0, start);
-              inBlockComment = true;
-              rest = rest.slice(start + 2);
-            }
+            inBlockComment = false;
+            rest = rest.slice(end + 2);
+          }
+        } else {
+          const start = rest.search(/\/\*|\/\//);
+          if (start === -1) {
+            code += rest;
+            rest = "";
+          } else if (rest[start] === "/" && rest[start + 1] === "/") {
+            rest = "";
+          } else {
+            code += rest.slice(0, start);
+            inBlockComment = true;
+            rest = rest.slice(start + 2);
           }
         }
-        const line = code.trim();
-        if (line === "") return;
+      }
+      uiScaleText += code + "\n";
+      const line = code.trim();
+      if (line === "") return;
 
-        if (HEX_RE.test(line)) {
-          if (!lineAllowed(line)) {
-            violations.push(`${rel}:${lineno}: hex color outside the token file: ${line}`);
-          }
-          return; // one report per line
+      if (HEX_RE.test(line)) {
+        if (!lineAllowed(line)) {
+          violations.push(`${rel}:${lineno}: hex color outside the token file: ${line}`);
         }
-        const m = line.match(UNIT_RE);
-        if (m && !lineAllowed(line)) {
-          violations.push(`${rel}:${lineno}: ${m[1]} literal outside the token file: ${line}`);
+        return; // one report per line
+      }
+      const m = line.match(UNIT_RE);
+      if (m && !lineAllowed(line)) {
+        violations.push(`${rel}:${lineno}: ${m[1]} literal outside the token file: ${line}`);
+      }
+    });
+    /* The ui-scale rule (app UI source only; the config derives the
+     * families and is exempt from the variant arm by path). */
+    if (rel.startsWith("packages/app/src/")) {
+      let stripped = stripCalls(uiScaleText, "sc");
+      stripped = stripCalls(stripped, "scaleClasses");
+      for (const re of [SCALED_SEAT, SUFFIXED_VARIANT]) {
+        let match;
+        while ((match = re.exec(stripped)) !== null) {
+          const upto = stripped.slice(0, match.index);
+          const lineno = upto.length - upto.replace(/\n/g, "").length + 1;
+          const lineText = (lines[lineno - 1] || "").trim();
+          /* The marker (a RAW-line comment, so the comment stripper never
+           * eats it): a shared class-list constant whose EVERY seat
+           * applies it through sc() — the declaration sits under the
+           * marker; its seats are sc()-wrapped, so the strip covers them. */
+          const markerNearby = [lineno - 1, lineno - 2, lineno - 3, lineno].some(
+            (k) => (lines[k - 1] || "").includes("ui-scale: consumed via sc()") || (lines[k] || "").includes("ui-scale: consumed via sc()"),
+          );
+          if (re === SCALED_SEAT && markerNearby) continue;
+          const which =
+            re === SCALED_SEAT
+              ? "a scaled size seat outside sc() — sized seats ride sc() (docs/ui-scale/SPEC.md §4)"
+              : "a -sm/-nm/-lg suffixed class in app source — the variants are the config's vocabulary, spelled by sc()";
+          if (re === SUFFIXED_VARIANT && rel === "packages/app/tailwind.config.ts") continue;
+          violations.push(`${rel}:${lineno}: ${which}: ${lineText}`);
+          break; // one report per file per rule
         }
-      });
+      }
+    }
   }
 }
 

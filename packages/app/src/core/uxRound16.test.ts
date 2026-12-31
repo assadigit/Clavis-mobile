@@ -523,7 +523,8 @@ describe("UX16 A5 — the envelope parity (the desktop's value-field rules)", ()
 describe("UX16 A6 — the detail header boundary (the measured hairline + spacing)", () => {
   it("DetailShell closes the header region: the canvas-tier hairline across the full width + the 12/12 rhythm (§187)", () => {
     const ui = src("../ui/EntryDetail.tsx");
-    expect(ui).toContain('className="flex-row items-center gap-2 px-4 pb-3 pt-4"');
+    /* the ui-scale sweep re-aimed this pin BY NAME (px-4→px-screen inside sc(); the intent — the header row's 16/12/12 rhythm — holds). */
+    expect(ui).toContain('className={sc("flex-row items-center gap-2 px-screen pb-3 pt-screen")}');
     expect(ui).toContain('className="border-t border-dividerCanvas dark:border-dividerCanvas-night"');
     // the content column's own top gap: 12 (the ScrollView's paddingTop)
     expect(ui).toContain("{ gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 12 }");
@@ -792,7 +793,8 @@ describe("UX16 A10 — the toolbar's real glyphs + the designed rows (§174 re-a
     expect(rich).toContain('className="flex-row gap-1"');
     expect((rich.match(/className="flex-row gap-1"/g) ?? []).length).toBe(3);
     expect(rich).toContain(
-      "className={`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80",
+      /* The ui-scale round's Phase-3 sweep re-aimed this pin BY NAME (sc() on the class list; the intent — the flex-1 48dp-lane boxes — holds). */
+      "className={sc(`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80",
     );
     /* the D28 floor is the box itself now (48 ≥ 44) — the hitSlop seat
      * retired with the compact 28dp box. */

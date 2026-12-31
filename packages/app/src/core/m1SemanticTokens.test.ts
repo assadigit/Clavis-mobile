@@ -172,15 +172,15 @@ describe("M1 — the slot map + the migrated seats (source scans)", () => {
      * quickSheet.test.ts). */
     // every migrated seat: border-divider + dark:border-divider-night
     const seats = [
-      ["../ui/ActionCard.tsx", "border-b border-divider px-4 py-3 dark:border-divider-night"],
-      ["../ui/EditorSheet.tsx", "border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night"],
-      ["../ui/DocumentEditorSheet.tsx", "border-b border-divider px-4 pb-3 pt-12 dark:border-divider-night"],
-      ["../ui/SettingsScreen.tsx", "border-t border-divider px-4 active:opacity-80 dark:border-divider-night"],
-      ["../ui/SettingsScreen.tsx", "border-b border-divider px-4 dark:border-divider-night"],
-      ["../ui/SettingsScreen.tsx", "border-b border-divider px-4 dark:border-divider-night"],
+      ["../ui/ActionCard.tsx", "border-b border-divider px-screen py-3 dark:border-divider-night"] /* the ui-scale sweep: px-4 → px-screen, inside sc() */,
+      ["../ui/EditorSheet.tsx", "border-b border-divider px-screen pb-3 pt-12 dark:border-divider-night"] /* ui-scale sweep */,
+      ["../ui/DocumentEditorSheet.tsx", "border-b border-divider px-screen pb-3 pt-12 dark:border-divider-night"] /* ui-scale sweep */,
+      ["../ui/SettingsScreen.tsx", "border-t border-divider px-screen active:opacity-80 dark:border-divider-night"] /* ui-scale sweep */,
+      ["../ui/SettingsScreen.tsx", "border-b border-divider px-screen dark:border-divider-night"], /* ui-scale sweep */
+      ["../ui/SettingsScreen.tsx", "border-b border-divider px-screen dark:border-divider-night"], /* ui-scale sweep */
       ["../ui/NewSheet.tsx", "border-t border-divider dark:border-divider-night"],
-      ["../ui/VaultSwitcher.tsx", "border-b border-divider px-4 py-3 dark:border-divider-night"],
-      ["../ui/VaultSwitcher.tsx", "border-b border-divider px-4 active:opacity-80 dark:border-divider-night"],
+      ["../ui/VaultSwitcher.tsx", "border-b border-divider px-screen py-3 dark:border-divider-night"] /* ui-scale sweep */,
+      ["../ui/VaultSwitcher.tsx", "border-b border-divider px-screen active:opacity-80 dark:border-divider-night"] /* ui-scale sweep */,
       ["../ui/VaultSwitcher.tsx", "border-t border-divider pt-2 dark:border-divider-night"],
     ] as const;
     for (const [file, marker] of seats) {

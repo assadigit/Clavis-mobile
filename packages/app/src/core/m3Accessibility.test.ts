@@ -168,7 +168,8 @@ describe("M3 — D28 touch floors (the five census findings, fixed)", () => {
 
   it("the rich-doc ToolButtons carry the 44 floor in the BOX itself (§174 — the owner's ask 4: 48dp flex-1 boxes filling full-width rows; superseded UX16 A10's hitSlop-around-28dp form, which superseded the min-h-touch box)", () => {
     const rich = src("../ui/RichDocEditor.tsx");
-    expect(rich).toContain("className={`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80");
+    /* The ui-scale round's Phase-3 sweep re-aimed this pin BY NAME: the tool button's class list rides sc() (the sized seats scale); the intent — the 48dp-flex-1 full-width box, the floor IN the box — holds. */
+    expect(rich).toContain("className={sc(`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80");
     /* 48 ≥ 44: the floor is the visual box — the hitSlop seat retired. */
     expect(rich).not.toContain("hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}");
   });

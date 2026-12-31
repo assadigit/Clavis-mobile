@@ -16,6 +16,7 @@
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { EntryTile } from "./TypeGlyph";
+import { useSc } from "../core/uiScale";
 
 /** The card's header row: the entry's tile (kind/secret/document/icon) and
  *  its name — what the actions below act on. */
@@ -36,10 +37,11 @@ export function ActionCardHeader({
   iconName?: string;
   name: string;
 }) {
+  const sc = useSc();
   return (
-    <View className="flex-row items-center gap-3 border-b border-divider px-4 py-3 dark:border-divider-night">
+    <View className={sc("flex-row items-center gap-3 border-b border-divider px-screen py-3 dark:border-divider-night")}>
       <EntryTile kind={kind} isSecret={isSecret} isDocument={isDocument} icon={icon} iconName={iconName} />
-      <Text numberOfLines={1} className="flex-1 text-section text-ink dark:text-ink-night">
+      <Text numberOfLines={1} className={sc("flex-1 text-section text-ink dark:text-ink-night")}>
         {name}
       </Text>
     </View>
@@ -56,19 +58,18 @@ export function ActionRow({
   destructive?: boolean;
   onPress: () => void;
 }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-menu flex-row items-center px-4 active:opacity-80"
+      className={sc("min-h-menu flex-row items-center px-screen active:opacity-80")}
     >
       <Text
-        className={
-          destructive
+        className={sc(destructive
             ? "text-button text-dangerText dark:text-dangerText-night"
-            : "text-button text-ink dark:text-ink-night"
-        }
+            : "text-button text-ink dark:text-ink-night")}
       >
         {label}
       </Text>

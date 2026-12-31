@@ -27,6 +27,7 @@ import { onTogglePin } from "../core/pinToggle";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The copy-feedback hold (§3.3's row ✓ window, ~1.4 s — Library parity). */
 const COPIED_FEEDBACK_MS = 1400;
@@ -106,6 +107,7 @@ export const RecentView = memo(function RecentView({
   /** After a favorite/delete from the action card — the model re-reads. */
   onModelChanged: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   const LABELS = bucketLabels(t);
 
@@ -229,7 +231,7 @@ export const RecentView = memo(function RecentView({
 
   return (
     <View className="flex-1">
-      <View className="flex-1 gap-4 px-4 py-4">
+      <View className={sc("flex-1 gap-4 px-screen py-screen")}>
         {/* the header row — the title + the A3 Clear action (right-aligned,
             confirm-first; hidden while the list is empty or the vault is
             read-only — a Clear with nothing to clear is noise, and a
@@ -237,7 +239,7 @@ export const RecentView = memo(function RecentView({
         <View className="min-h-touch flex-row items-center justify-between gap-2">
           <Text
             accessibilityRole="header"
-            className="text-title text-ink dark:text-ink-night"
+            className={sc("text-title text-ink dark:text-ink-night")}
           >
             {t.recentView.title}
           </Text>
@@ -248,7 +250,7 @@ export const RecentView = memo(function RecentView({
               onPress={() => setClearOpen(true)}
               className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
             >
-              <Text className="text-button text-dangerText dark:text-dangerText-night">
+              <Text className={sc("text-button text-dangerText dark:text-dangerText-night")}>
                 {t.recentView.clear}
               </Text>
             </Pressable>
@@ -284,7 +286,7 @@ export const RecentView = memo(function RecentView({
              * clock above the existing hint. */
             <View className="flex-1 items-center justify-center gap-2 py-12">
               <EmptyIllustration name="recent" />
-              <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+              <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
                 {t.recentView.emptyHint}
               </Text>
             </View>
@@ -304,7 +306,7 @@ export const RecentView = memo(function RecentView({
           onCancel={() => setClearOpen(false)}
           onConfirm={handleClearRecent}
         >
-          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+          <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
             {t.recentView.clearBody}
           </Text>
         </ConfirmDialog>

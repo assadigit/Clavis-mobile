@@ -47,6 +47,7 @@ import {
 } from "./icons";
 import { useStrings } from "../strings";
 import { escapeHtml } from "@clavis/core/src/store/richtext-sanitize";
+import { useSc } from "../core/uiScale";
 
 /* ─── the block model (the sanitizer's vocabulary, structured) ───────────── */
 
@@ -411,19 +412,20 @@ function ToolButton({
   pressedState?: boolean;
   onPress: () => void;
 }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={pressedState === undefined ? undefined : { selected: pressedState }}
       onPress={onPress}
-      className={`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80 ${
+      className={sc(`min-h-toolbar flex-1 items-center justify-center rounded-control border active:opacity-80 ${
         pressedState
           ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
           : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
-      }`}
+      }`)}
     >
-      <Icon className="h-glyph w-glyph text-ink dark:text-ink-night" accessibilityElementsHidden />
+      <Icon className={sc("h-glyph w-glyph text-ink dark:text-ink-night")} accessibilityElementsHidden />
     </Pressable>
   );
 }
@@ -445,6 +447,7 @@ export function RichDocEditor({
   /** richPlaceholder — shown while the document has no words. */
   placeholder?: string;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   /* One seeded block minimum, so an empty document can take a caret. */
@@ -747,7 +750,7 @@ export function RichDocEditor({
        * TextInput; the caret's line edits plain, the rest renders true). */}
       <View
         accessibilityLabel={ariaLabel}
-        className="min-h-80 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
+        className={sc("min-h-80 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}
       >
         {blocks.map((b, i) => {
           const focused = caret?.block === i;
@@ -757,7 +760,7 @@ export function RichDocEditor({
           return (
             <View key={b.id} className={`min-h-7 flex-row items-start ${b.list === "none" ? "pl-0" : "pl-6"}`}>
               {prefix === "" ? null : (
-                <Text className="min-h-7 pr-2 text-base text-ink dark:text-ink-night">{prefix}</Text>
+                <Text className={sc("min-h-7 pr-2 text-body text-ink dark:text-ink-night")}>{prefix}</Text>
               )}
               {focused ? (
                 <TextInput
@@ -799,7 +802,7 @@ export function RichDocEditor({
                   multiline
                   autoCorrect={false}
                   autoCapitalize="none"
-                  className={`min-h-7 flex-1 items-start py-0 text-left text-base text-ink dark:text-ink-night ${ALIGN_CLASS[b.align]}`}
+                  className={sc(`min-h-7 flex-1 items-start py-0 text-left text-body text-ink dark:text-ink-night ${ALIGN_CLASS[b.align]}`)}
                 />
               ) : (
                 <Pressable
@@ -821,11 +824,11 @@ export function RichDocEditor({
                   className="min-h-7 flex-1"
                 >
                   {text === "" && docEmpty && i === 0 ? (
-                    <Text className="min-h-7 text-base text-ink-muted dark:text-ink-muted-night">
+                    <Text className={sc("min-h-7 text-body text-ink-muted dark:text-ink-muted-night")}>
                       {placeholder ?? ""}
                     </Text>
                   ) : (
-                    <Text className={`min-h-7 text-base text-ink dark:text-ink-night ${ALIGN_CLASS[b.align]}`}>
+                    <Text className={sc(`min-h-7 text-body text-ink dark:text-ink-night ${ALIGN_CLASS[b.align]}`)}>
                       {b.runs.map((r, k) => (
                         <Text key={k} className={runClasses(r.flags)}>
                           {r.text}

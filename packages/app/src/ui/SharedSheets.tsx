@@ -36,6 +36,7 @@
 import { Modal, Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The shared body's group list (SharedView's chip voice): every group
  *  that uses the item, in the model's own order, name-only. */
@@ -63,12 +64,16 @@ function SheetRow({
    *  "danger" = the pastel danger fill (the destructive voice). */
   variant?: "quiet" | "brand" | "danger";
 }) {
-  const labelClass =
+  const sc = useSc();
+  /* The ui-scale round: the ternary rides sc directly — the sized seat
+   * scales with the interface. */
+  const labelClass = sc(
     variant === "brand"
       ? "text-button text-onBrand"
       : variant === "danger"
         ? "text-button text-dangerText dark:text-dangerText-night"
-        : "text-button text-ink dark:text-ink-night";
+        : "text-button text-ink dark:text-ink-night",
+  );
   const fillClass =
     variant === "brand"
       ? "bg-brand active:opacity-80"
@@ -80,7 +85,7 @@ function SheetRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`min-h-toolbar items-center justify-center rounded-control px-4 ${fillClass}`}
+      className={sc(`min-h-toolbar items-center justify-center rounded-control px-screen ${fillClass}`)}
     >
       <Text className={labelClass}>{label}</Text>
     </Pressable>
@@ -104,6 +109,7 @@ function SharedSheetCard({
   rows: React.ReactNode;
   onClose: () => void;
 }) {
+  const sc = useSc();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {/* §87: the carrier must fill the Modal's root (flex-1, always). */}
@@ -120,7 +126,7 @@ function SharedSheetCard({
           >
             <Text
               accessibilityRole="header"
-              className="text-section text-ink dark:text-ink-night"
+              className={sc("text-section text-ink dark:text-ink-night")}
             >
               {title}
             </Text>
@@ -154,6 +160,7 @@ export function SharedEditSheet({
   onUpdateEverywhere: () => void;
   onOnlyForGroup: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <SharedSheetCard
@@ -177,7 +184,7 @@ export function SharedEditSheet({
         </>
       }
     >
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedSheets.editBody}
       </Text>
       <GroupChips groups={groups} />
@@ -211,6 +218,7 @@ export function SharedDeleteSheet({
   onDeleteEverywhere: () => void;
   onRemoveOnly: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <SharedSheetCard
@@ -231,11 +239,11 @@ export function SharedDeleteSheet({
         </>
       }
     >
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedSheets.deleteBodyLead(name)}
       </Text>
       <GroupChips groups={groups} />
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.sharedSheets.deleteBodyTail}
       </Text>
     </SharedSheetCard>

@@ -843,10 +843,68 @@ function Harness() {
                 getModel={getModel}
                 version={version}
               />
+            ) : STAGE === "scalesample" ? (
+              /* The ui-scale round (SPEC §2's own ask): the owner's-eye
+               * side-by-side — the v0.46.4 pre-redesign rhythm vs the
+               * Small preset, one instrument. The v0.46.4 column rides
+               * Tailwind's OWN scale classes at the recorded rhythm
+               * (row 56 = min-h-14, touch 44 = h-11, primary 48 =
+               * min-h-12, body 16 = text-base, detail 13 = text-sm);
+               * the Small column rides the sc()-suffixed preset classes.
+               * ?scale= drives the provider; the Small column's classes
+               * are spelled with the -sm suffixes so the sample is honest
+               * at any provider scale. */
+              <View className="flex-1 gap-4 bg-canvas px-4 py-4 dark:bg-canvas-night">
+                <AppText className="text-title text-ink dark:text-ink-night">The density rhythm</AppText>
+                <View className="gap-1 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+                  <AppText className="text-detail text-ink-muted dark:text-ink-muted-night">
+                    v0.46.4 — the pre-redesign rhythm (row 56 · touch 44 · primary 48 · body 16)
+                  </AppText>
+                  <View className="min-h-14 flex-row items-center gap-3 rounded-card border border-line bg-surface px-3 dark:border-line-night dark:bg-surface-night">
+                    <View className="h-11 w-11 items-center justify-center rounded-control bg-well dark:bg-well-night">
+                      <AppText className="text-base text-ink dark:text-ink-night">Aa</AppText>
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <AppText numberOfLines={1} className="text-base text-ink dark:text-ink-night">
+                        Example item — row height 56
+                      </AppText>
+                      <AppText numberOfLines={1} className="text-sm text-ink-muted dark:text-ink-muted-night">
+                        Detail line — 13
+                      </AppText>
+                    </View>
+                    <View className="h-11 w-11 items-center justify-center rounded-control bg-brandSoft dark:bg-brandSoft-night" />
+                  </View>
+                  <View className="min-h-12 items-center justify-center rounded-control bg-brand active:opacity-80">
+                    <AppText className="text-base text-onBrand">Primary — 48</AppText>
+                  </View>
+                </View>
+                <View className="gap-1 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+                  <AppText className="text-detail text-ink-muted dark:text-ink-muted-night">
+                    Small — the smallest preset (row 58 · touch 48 · primary 50 · body 14)
+                  </AppText>
+                  <View className="min-h-row-sm flex-row items-center gap-3 rounded-card border border-line bg-surface px-3 dark:border-line-night dark:bg-surface-night">
+                    <View className="h-tile-sm w-tile-sm items-center justify-center rounded-control bg-well dark:bg-well-night">
+                      <AppText className="text-body-sm text-ink dark:text-ink-night">Aa</AppText>
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <AppText numberOfLines={1} className="text-row-sm text-ink dark:text-ink-night">
+                        Example item — row height 58
+                      </AppText>
+                      <AppText numberOfLines={1} className="text-detail-sm text-ink-muted dark:text-ink-muted-night">
+                        Detail line — 13
+                      </AppText>
+                    </View>
+                    <View className="min-h-touch min-w-touch items-center justify-center rounded-control bg-brandSoft dark:bg-brandSoft-night" />
+                  </View>
+                  <View className="min-h-cta-sm items-center justify-center rounded-control bg-brand active:opacity-80">
+                    <AppText className="text-button-sm text-onBrand">Primary — 50</AppText>
+                  </View>
+                </View>
+              </View>
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker|folderimport
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker|folderimport|scalesample
                 </p>
               </View>
             )}

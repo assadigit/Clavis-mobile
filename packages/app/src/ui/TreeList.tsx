@@ -73,6 +73,7 @@ import {
 import { useStrings } from "../strings";
 import type { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { perfMark } from "../core/perf";
+import { useSc } from "../core/uiScale";
 
 /** Long-press hold that arms a drag (§126 W3: the Android long-press
  *  beat — 350 was the Quick sheet's drill, 250 is the platform's). */
@@ -228,6 +229,7 @@ function DragGrip({
   onDragMove: (pageX: number, pageY: number) => void;
   onDragEnd: (completed: boolean) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -308,7 +310,7 @@ function DragGrip({
           button role + the t.tree.dragGrip label stay (the screen-reader
           path the reorder mode used to own alone). */}
       <IcGripVertical
-        className="h-glyph w-glyph text-ink dark:text-ink-night"
+        className={sc("h-glyph w-glyph text-ink dark:text-ink-night")}
         accessibilityElementsHidden
       />
     </View>
@@ -372,6 +374,7 @@ const TreeRowItem = memo(function TreeRowItem({
   onDragMove,
   onDragEnd,
 }: RowRenderInputs) {
+  const sc = useSc();
   const gapKey = hoverKeys.gapKey;
   const afterKey = hoverKeys.afterKey;
   const showInsert = gapKey !== null && hoverKeys.insertHover === gapKey;
@@ -387,11 +390,11 @@ const TreeRowItem = memo(function TreeRowItem({
           accessibilityLabel={item.name}
           onPress={() => onToggle(item.id)}
           onLongPress={() => (readOnly ? undefined : onOpenSubfolder({ id: item.id, name: item.name }))}
-          className={`min-h-row flex-row items-center gap-2 rounded-card border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
+          className={sc(`min-h-row flex-row items-center gap-2 rounded-card border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
             highlight
               ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
               : "border-line bg-surface"
-          }`}
+          }`)}
           style={{
             paddingStart: 12 + item.depth * INDENT_PER_LEVEL,
             ...(collapsedToSpacer ? { opacity: 0.25, transform: [{ scale: 0.9 }] } : undefined),
@@ -421,10 +424,10 @@ const TreeRowItem = memo(function TreeRowItem({
           </View>
           <EntryTile kind="category" isSecret={false} />
           <View className="min-w-0 flex-1 gap-0.5">
-            <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
+            <Text numberOfLines={1} className={sc("text-row text-ink dark:text-ink-night")}>
               {item.name}
             </Text>
-            <Text numberOfLines={1} className="text-detail text-ink-muted dark:text-ink-muted-night">
+            <Text numberOfLines={1} className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
               {t.tree.folderCount(item.count)}
             </Text>
           </View>
@@ -512,6 +515,7 @@ const TreeRowItem = memo(function TreeRowItem({
 const MemoRow = TreeRowItem;
 
 export function TreeList(props: TreeListProps) {
+  const sc = useSc();
   const t = useStrings();
   /* M1: the folder import's seam to App's flow — the action card's
    * "Import files…" row opens the App-held draft through the context (the
@@ -1202,11 +1206,11 @@ export function TreeList(props: TreeListProps) {
           dragState !== null ? (
             <View
               ref={registerRow("root-drop")}
-              className={`items-center justify-center rounded-lg border px-3 py-4 ${
+              className={sc(`items-center justify-center rounded-lg border px-3 py-screen ${
                 highlightOf("root-drop")
                   ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
                   : "border-dashed border-line bg-surface dark:border-line-night dark:bg-surface-night"
-              }`}
+              }`)}
             >
               <Text className="text-sm text-ink-muted dark:text-ink-muted-night">
                 {t.tree.rootDrop}
@@ -1219,7 +1223,7 @@ export function TreeList(props: TreeListProps) {
            * empty gains the vault art above the line. */
           <View className="flex-1 items-center justify-center gap-4 py-12">
             <EmptyIllustration name="all" />
-            <Text className="text-base text-center text-ink-muted dark:text-ink-muted-night">
+            <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
               {t.library.noResultsPlain}
             </Text>
           </View>
@@ -1238,8 +1242,8 @@ export function TreeList(props: TreeListProps) {
          *  native root — descendant-scoped dark variants need it). */}
         <View className={dark ? "dark flex-1" : "flex-1"}>
         <View className="flex-1 items-center justify-center bg-scrim px-8 dark:bg-scrim-night">
-          <View className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-            <Text className="text-base font-semibold text-ink dark:text-ink-night">
+          <View className={sc("w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
+            <Text className={sc("text-body font-semibold text-ink dark:text-ink-night")}>
               {subfolderOf !== null ? t.tree.newSubfolderTitle(subfolderOf.name) : ""}
             </Text>
             <TextInput
@@ -1251,24 +1255,24 @@ export function TreeList(props: TreeListProps) {
               autoCapitalize="none"
               returnKeyType="done"
               onSubmitEditing={createSubfolder}
-              className="min-h-12 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+              className={sc("min-h-12 rounded-lg border border-line bg-surface px-3 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night")}
             />
             <View className="flex-row justify-end gap-2">
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.tree.subfolderCancel}
                 onPress={() => setSubfolderOf(null)}
-                className="min-h-touch items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                className={sc("min-h-touch items-center justify-center rounded-lg border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
               >
-                <Text className="text-base text-ink dark:text-ink-night">{t.tree.subfolderCancel}</Text>
+                <Text className={sc("text-body text-ink dark:text-ink-night")}>{t.tree.subfolderCancel}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.tree.subfolderCreate}
                 onPress={createSubfolder}
-                className="min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                className={sc("min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
               >
-                <Text className="text-base font-medium text-onBrand">{t.tree.subfolderCreate}</Text>
+                <Text className={sc("text-body font-medium text-onBrand")}>{t.tree.subfolderCreate}</Text>
               </Pressable>
             </View>
             </View>
@@ -1352,8 +1356,8 @@ export function TreeList(props: TreeListProps) {
       >
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <View className="flex-1 items-center justify-center bg-scrim px-8 dark:bg-scrim-night">
-            <View className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-              <Text className="text-base font-semibold text-ink dark:text-ink-night">
+            <View className={sc("w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
+              <Text className={sc("text-body font-semibold text-ink dark:text-ink-night")}>
                 {t.folders.renameTitle}
               </Text>
               <TextInput
@@ -1364,16 +1368,16 @@ export function TreeList(props: TreeListProps) {
                 autoCapitalize="none"
                 returnKeyType="done"
                 onSubmitEditing={renameFolder}
-                className="min-h-12 rounded-lg border border-line bg-surface px-3 text-base text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night"
+                className={sc("min-h-12 rounded-lg border border-line bg-surface px-3 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night")}
               />
               <View className="flex-row justify-end gap-2">
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.tree.subfolderCancel}
                   onPress={() => setRenaming(null)}
-                  className="min-h-touch items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className={sc("min-h-touch items-center justify-center rounded-lg border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
                 >
-                  <Text className="text-base text-ink dark:text-ink-night">
+                  <Text className={sc("text-body text-ink dark:text-ink-night")}>
                     {t.tree.subfolderCancel}
                   </Text>
                 </Pressable>
@@ -1381,9 +1385,9 @@ export function TreeList(props: TreeListProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t.folders.rename}
                   onPress={renameFolder}
-                  className="min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                  className={sc("min-h-touch items-center justify-center rounded-lg border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
                 >
-                  <Text className="text-base font-medium text-onBrand">{t.folders.rename}</Text>
+                  <Text className={sc("text-body font-medium text-onBrand")}>{t.folders.rename}</Text>
                 </Pressable>
               </View>
             </View>
@@ -1402,7 +1406,7 @@ export function TreeList(props: TreeListProps) {
           onConfirm={deleteFolder}
         >
           <View className="gap-2">
-            <Text className="text-base text-ink dark:text-ink-night">
+            <Text className={sc("text-body text-ink dark:text-ink-night")}>
               {deletingFolder.name}
             </Text>
             <Text className="text-sm text-ink-muted dark:text-ink-muted-night">

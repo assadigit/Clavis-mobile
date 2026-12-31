@@ -61,7 +61,8 @@ describe("picker sheet — the ONE component (SPEC §3)", () => {
 
   it("the layout: 16dp side padding on every fixed block, 12dp between blocks, tokens only", () => {
     const sheet = src(SHEET);
-    expect(sheet).toContain('className="flex-row items-center gap-2 px-4 pt-3"');
+    /* the ui-scale sweep re-aimed this pin BY NAME: the 16dp side padding rides the scaled screen family (px-screen inside sc()); the intent — 16dp sides, 12dp between, tokens only — holds. */
+    expect(sheet).toContain('className={sc("flex-row items-center gap-2 px-screen pt-3")}');
     expect(sheet).toContain("mx-4 mt-3 flex-row gap-1 rounded-control");
     expect(sheet).toContain('className="mx-4 mt-3 justify-center"');
     expect(sheet).toContain("contentContainerStyle={[{ paddingHorizontal: 16, paddingBottom: 16 }, top.contentContainerStyle]}");

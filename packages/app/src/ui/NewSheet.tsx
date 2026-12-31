@@ -14,6 +14,7 @@ import { AppText as Text } from "./AppText";
 import type { EditorTarget } from "./EditorSheet";
 import { EntryTile } from "./TypeGlyph";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 export function NewSheet({
   visible,
@@ -26,6 +27,7 @@ export function NewSheet({
   onClose: () => void;
   onPick: (target: EditorTarget) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   const rows: ReadonlyArray<{
@@ -58,13 +60,13 @@ export function NewSheet({
                 accessibilityRole="button"
                 accessibilityLabel={row.label}
                 onPress={() => onPick(row.target)}
-                className={`min-h-menu flex-row items-center gap-4 px-4 active:opacity-80 ${
+                className={sc(`min-h-menu flex-row items-center gap-4 px-screen active:opacity-80 ${
                   index > 0 ? "border-t border-divider dark:border-divider-night" : ""
-                }`}
+                }`)}
               >
                 <EntryTile kind={row.kind} isSecret={row.isSecret === true} />
-                <Text className="flex-1 text-body text-ink dark:text-ink-night">{row.label}</Text>
-                <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                <Text className={sc("flex-1 text-body text-ink dark:text-ink-night")}>{row.label}</Text>
+                <Text className={sc("text-body text-ink-muted dark:text-ink-muted-night")}>›</Text>
               </Pressable>
             ))}
           </View>

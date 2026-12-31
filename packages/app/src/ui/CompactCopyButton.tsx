@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable } from "react-native";
 import { IcCheck, IcCopy } from "./icons";
+import { useSc } from "../core/uiScale";
 
 /** The ✓ beat's window (QuickSheet's COPIED_FEEDBACK_MS, desktop parity). */
 const COPIED_BEAT_MS = 1400;
@@ -33,6 +34,7 @@ export function CompactCopyButton({
   /** §137: an empty payload copies nothing — disabled, never a phantom. */
   disabled?: boolean;
 }) {
+  const sc = useSc();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -68,9 +70,9 @@ export function CompactCopyButton({
       }`}
     >
       {copied ? (
-        <IcCheck className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
+        <IcCheck className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
       ) : (
-        <IcCopy className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
+        <IcCopy className={sc("h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")} accessibilityElementsHidden />
       )}
     </Pressable>
   );

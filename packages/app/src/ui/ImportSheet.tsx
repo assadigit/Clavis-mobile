@@ -28,6 +28,7 @@ import { AppText as Text } from "./AppText";
 import { parseImportPreview, parseImportSummary, type ImportDraft, type ImportSummary } from "../core/backupImport";
 import type { DispatchFn } from "./EntryDetail";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The live world's counts — the Replace warning names what is replaced. */
 export interface ImportSheetProps {
@@ -55,6 +56,7 @@ export function ImportSheet({
   onDismiss,
   onApplied,
 }: ImportSheetProps) {
+  const sc = useSc();
   const t = useStrings();
 
   const [applying, setApplying] = useState(false);
@@ -139,9 +141,9 @@ export function ImportSheet({
         accessibilityRole="button"
         accessibilityLabel={t.dataTools.done}
         onPress={close}
-        className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+        className={sc("min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
       >
-        <Text className="text-button text-onBrand">{t.dataTools.done}</Text>
+        <Text className={sc("text-button text-onBrand")}>{t.dataTools.done}</Text>
       </Pressable>
     );
   } else {
@@ -169,7 +171,7 @@ export function ImportSheet({
           </Text>
         </View>
         {applyError !== null ? (
-          <Text accessibilityRole="alert" className="text-detail text-dangerText dark:text-dangerText-night">
+          <Text accessibilityRole="alert" className={sc("text-detail text-dangerText dark:text-dangerText-night")}>
             {applyError}
           </Text>
         ) : null}
@@ -183,9 +185,9 @@ export function ImportSheet({
           accessibilityLabel={t.dataTools.merge}
           onPress={() => apply("merge")}
           disabled={applying}
-          className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+          className={sc("min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night")}
         >
-          <Text className="text-button text-brand">{t.dataTools.merge}</Text>
+          <Text className={sc("text-button text-brand")}>{t.dataTools.merge}</Text>
         </Pressable>
         {preview.fragment === null ? (
           <Pressable
@@ -193,9 +195,9 @@ export function ImportSheet({
             accessibilityLabel={t.dataTools.replace}
             onPress={() => apply("replace")}
             disabled={applying}
-            className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-danger px-3 active:opacity-80 dark:border-line-night"
+            className={sc("min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-danger px-3 active:opacity-80 dark:border-line-night")}
           >
-            <Text className="text-button text-onBrand">{t.dataTools.replace}</Text>
+            <Text className={sc("text-button text-onBrand")}>{t.dataTools.replace}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -213,12 +215,12 @@ export function ImportSheet({
           onPress={close}
         />
         <View className="flex-1 items-center justify-center px-6">
-          <View className="w-full max-w-md gap-4 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <View className={sc("w-full max-w-md gap-4 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
             <View className="gap-1">
               <Text
                 accessibilityRole="header"
                 numberOfLines={1}
-                className="text-section text-ink dark:text-ink-night"
+                className={sc("text-section text-ink dark:text-ink-night")}
               >
                 {t.dataTools.importTitle}
               </Text>
@@ -230,7 +232,7 @@ export function ImportSheet({
             </View>
             {body}
             {applying ? (
-              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>
+              <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>…</Text>
             ) : (
               actions
             )}
@@ -244,18 +246,20 @@ export function ImportSheet({
 /* ── the pieces ─────────────────────────────────────────────────────────── */
 
 function SheetText({ text }: { text: string }) {
-  return <Text className="text-body text-ink dark:text-ink-night">{text}</Text>;
+  const sc = useSc();
+  return <Text className={sc("text-body text-ink dark:text-ink-night")}>{text}</Text>;
 }
 
 function CancelButton({ onPress, label }: { onPress: () => void; label: string }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-menu items-center justify-center rounded-control px-4 active:opacity-80"
+      className={sc("min-h-menu items-center justify-center rounded-control px-screen active:opacity-80")}
     >
-      <Text className="text-button text-brand">{label}</Text>
+      <Text className={sc("text-button text-brand")}>{label}</Text>
     </Pressable>
   );
 }

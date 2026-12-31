@@ -14,6 +14,7 @@
 import { View } from "react-native";
 import { AppText as Text } from "./AppText";
 import type { RichBlock } from "./RichDocEditor";
+import { useSc } from "../core/uiScale";
 
 const ALIGN_CLASS: Record<RichBlock["align"], string> = {
   left: "text-left",
@@ -50,6 +51,7 @@ function listPrefix(blocks: readonly RichBlock[], i: number): string {
 }
 
 export function RichBlocksView({ blocks }: { blocks: readonly RichBlock[] }) {
+  const sc = useSc();
   return (
     <View className="gap-1">
       {blocks.map((b, i) => {
@@ -57,9 +59,9 @@ export function RichBlocksView({ blocks }: { blocks: readonly RichBlock[] }) {
         return (
           <View key={b.id} className={`min-h-7 flex-row items-start ${b.list === "none" ? "pl-0" : "pl-6"}`}>
             {prefix === "" ? null : (
-              <Text className="min-h-7 pr-2 text-body text-ink dark:text-ink-night">{prefix}</Text>
+              <Text className={sc("min-h-7 pr-2 text-body text-ink dark:text-ink-night")}>{prefix}</Text>
             )}
-            <Text className={`min-h-7 flex-1 text-body text-ink dark:text-ink-night ${ALIGN_CLASS[b.align]}`}>
+            <Text className={sc(`min-h-7 flex-1 text-body text-ink dark:text-ink-night ${ALIGN_CLASS[b.align]}`)}>
               {b.runs.map((r, k) => (
                 <Text key={k} className={runClasses(r.flags)}>
                   {r.text}

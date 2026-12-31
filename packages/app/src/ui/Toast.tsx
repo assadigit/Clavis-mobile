@@ -29,6 +29,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { IcCheck, IcX } from "./icons";
+import { useSc } from "../core/uiScale";
 
 /** The toast hold (desktop toast voice, §5.4 — 2.5 s on a phone). */
 const TOAST_MS = 2500;
@@ -60,6 +61,7 @@ export function setToastCloseLabel(label: string): void {
 /** The transient copy/delete feedback (§5.4's toast voice, bottom-anchored;
  *  deletes carry §5.7's Undo action). */
 export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismiss: () => void }) {
+  const sc = useSc();
   if (toast === null) {
     return null;
   }
@@ -83,17 +85,17 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
           className="h-9 w-9 items-center justify-center rounded-lg active:opacity-80"
         >
           <IcX
-            className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
+            className={sc("h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")}
             accessibilityElementsHidden
           />
         </Pressable>
         {toast.check === true ? (
           <IcCheck
-            className="h-glyph w-glyph text-success dark:text-success-night"
+            className={sc("h-glyph w-glyph text-success dark:text-success-night")}
             accessibilityElementsHidden
           />
         ) : null}
-        <Text className="flex-1 text-body text-ink dark:text-ink-night">{toast.text}</Text>
+        <Text className={sc("flex-1 text-body text-ink dark:text-ink-night")}>{toast.text}</Text>
         {toast.actionLabel !== null && toast.onAction !== null ? (
           <Pressable
             accessibilityRole="button"
@@ -104,7 +106,7 @@ export function Toast({ toast, onDismiss }: { toast: ToastState | null; onDismis
             }}
             className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
           >
-            <Text className="text-button text-brand dark:text-brandNight">{toast.actionLabel}</Text>
+            <Text className={sc("text-button text-brand dark:text-brandNight")}>{toast.actionLabel}</Text>
           </Pressable>
         ) : null}
       </View>

@@ -225,6 +225,14 @@ const scaleWidth = {
   ...perScale(["glyph"], (s) => s.glyph, rem),
   ...perScale(["pill"], (s) => s.tabPillWidth, rem),
 };
+/* The ui-scale round's Tailwind-own-scale audit (SPEC §4): the 16dp
+ * padding family (p-4/px-4/py-4… — the screen/card padding §2 row:
+ * 12/14/16) moves to the scaled `screen` family. Tailwind derives every
+ * axis variant (p-/px-/py-/pt-/pb-/pl-/pr-screen-*) from the padding
+ * scale, so one entry per preset carries all axes. NOT scaled: the
+ * tighter 12dp inner family (p-3/px-3), the 24dp dialog frame (px-6),
+ * the gaps — constants at every preset like the radii. */
+const scalePadding = perScale(["screen"], (s) => s.screenPadding, rem);
 
 const config: Config = {
   content: ["./index.ts", "./src/**/*.{ts,tsx}"],
@@ -240,10 +248,18 @@ const config: Config = {
     { pattern: /^min-h-(?:toolbar|cta|row|menu|bar)-(?:sm|nm|lg)$/ },
     { pattern: /^h-(?:toolbar|cta|tile|glyph|pill|bar)-(?:sm|nm|lg)$/ },
     { pattern: /^w-(?:toolbar|tile|glyph|pill)-(?:sm|nm|lg)$/ },
+    /* The screen padding family's every axis (the audit's sweep). */
+    { pattern: /^(?:p|px|py|pt|pb|pl|pr)-screen-(?:sm|nm|lg)$/ },
   ],
   theme: {
     extend: {
       colors: resolveColors(),
+      /* The scaled screen padding family (12/14/16 per preset — the
+       * §2 table's screen/card padding row; Tailwind derives every axis
+       * variant from these entries). */
+      padding: {
+        ...scalePadding,
+      },
       fontSize: {
         ...scaleFontSize,
         title: role(T.textTitle, T.weightSemiBold),

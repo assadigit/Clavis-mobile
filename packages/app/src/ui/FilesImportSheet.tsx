@@ -40,6 +40,7 @@ import { IcFileText } from "./icons";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { appStringsFor, useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The desktop's FileChoice (choice-pair.tsx): one conflict's resolution. */
 export type FileChoice = "reuse" | "keepBoth";
@@ -246,6 +247,7 @@ export function FilesImportSheet({
   onApplied,
   onClose,
 }: FilesImportSheetProps) {
+  const sc = useSc();
   const t = useStrings();
   const [picking, setPicking] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -336,9 +338,9 @@ export function FilesImportSheet({
         accessibilityRole="button"
         accessibilityLabel={t.importFiles.importMarkdown}
         onPress={pick}
-        className="min-h-cta items-center justify-center self-stretch rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+        className={sc("min-h-cta items-center justify-center self-stretch rounded-control border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
       >
-        <Text className="text-button text-onBrand">{t.importFiles.importMarkdown}</Text>
+        <Text className={sc("text-button text-onBrand")}>{t.importFiles.importMarkdown}</Text>
       </Pressable>
     );
   } else if (draft.parsedCount === 0) {
@@ -352,9 +354,9 @@ export function FilesImportSheet({
           accessibilityRole="button"
           accessibilityLabel={t.importFiles.importMarkdown}
           onPress={pick}
-          className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+          className={sc("min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
         >
-          <Text className="text-button text-onBrand">{t.importFiles.importMarkdown}</Text>
+          <Text className={sc("text-button text-onBrand")}>{t.importFiles.importMarkdown}</Text>
         </Pressable>
       </View>
     );
@@ -368,7 +370,7 @@ export function FilesImportSheet({
             <View className="flex-row items-center justify-between gap-3">
               <Text
                 accessibilityLabel={t.importFiles.conflictsAria}
-                className="flex-1 text-body text-ink dark:text-ink-night"
+                className={sc("flex-1 text-body text-ink dark:text-ink-night")}
               >
                 {t.importFiles.forEveryConflict}
               </Text>
@@ -386,7 +388,7 @@ export function FilesImportSheet({
                   />
                   <Text
                     numberOfLines={1}
-                    className="flex-1 text-detail font-medium text-ink dark:text-ink-night"
+                    className={sc("flex-1 text-detail font-medium text-ink dark:text-ink-night")}
                   >
                     {draft.files[fileIndex]?.name ?? t.importFiles.fileLabel(fileIndex + 1)}
                   </Text>
@@ -402,7 +404,7 @@ export function FilesImportSheet({
                         <View className="min-w-0 flex-1 gap-0.5">
                           <Text
                             numberOfLines={1}
-                            className="text-detail font-medium text-ink dark:text-ink-night"
+                            className={sc("text-detail font-medium text-ink dark:text-ink-night")}
                           >
                             {`“${c.name}”`}
                           </Text>
@@ -434,9 +436,9 @@ export function FilesImportSheet({
           accessibilityRole="button"
           accessibilityLabel={t.importFiles.importNFiles(draft.parsedCount)}
           onPress={apply}
-          className="min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+          className={sc("min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
         >
-          <Text className="text-button text-onBrand">
+          <Text className={sc("text-button text-onBrand")}>
             {t.importFiles.importNFiles(draft.parsedCount)}
           </Text>
         </Pressable>
@@ -455,11 +457,11 @@ export function FilesImportSheet({
           onPress={close}
         />
         <View className="flex-1 items-center justify-center px-6">
-          <View className="max-h-full w-full max-w-md gap-4 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <View className={sc("max-h-full w-full max-w-md gap-4 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
             <Text
               accessibilityRole="header"
               numberOfLines={1}
-              className="text-section text-ink dark:text-ink-night"
+              className={sc("text-section text-ink dark:text-ink-night")}
             >
               {draft.conflicts.length > 0 ? t.importFiles.conflictsTitle : t.importFiles.importMarkdown}
             </Text>
@@ -473,7 +475,7 @@ export function FilesImportSheet({
               <View className="gap-3">{body}</View>
             </ScrollView>
             {picking || applying ? (
-              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>
+              <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>…</Text>
             ) : (
               actions
             )}
@@ -488,18 +490,20 @@ export function FilesImportSheet({
 /* ── the pieces ─────────────────────────────────────────────────────────── */
 
 function SheetText({ text }: { text: string }) {
-  return <Text className="text-body text-ink dark:text-ink-night">{text}</Text>;
+  const sc = useSc();
+  return <Text className={sc("text-body text-ink dark:text-ink-night")}>{text}</Text>;
 }
 
 function CancelButton({ onPress, label }: { onPress: () => void; label: string }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-menu items-center justify-center rounded-control px-4 active:opacity-80"
+      className={sc("min-h-menu items-center justify-center rounded-control px-screen active:opacity-80")}
     >
-      <Text className="text-button text-brand">{label}</Text>
+      <Text className={sc("text-button text-brand")}>{label}</Text>
     </Pressable>
   );
 }
@@ -515,6 +519,7 @@ function ChoicePair({
   value: FileChoice;
   onChange: (choice: FileChoice) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <View className="flex-row gap-1">
@@ -539,11 +544,9 @@ function ChoicePair({
             }`}
           >
             <Text
-              className={
-                active
+              className={sc(active
                   ? "text-detail font-medium text-brand dark:text-brandNight"
-                  : "text-detail text-ink dark:text-ink-night"
-              }
+                  : "text-detail text-ink dark:text-ink-night")}
             >
               {opt.label}
             </Text>

@@ -15,8 +15,10 @@ import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStrings } from "../strings";
 import { RetryButton } from "./RetryButton";
+import { useSc } from "../core/uiScale";
 
 export function LoadFailedScreen({ onRetry }: { onRetry: () => void }) {
+  const sc = useSc();
   const t = useStrings();
 
   return (
@@ -25,11 +27,11 @@ export function LoadFailedScreen({ onRetry }: { onRetry: () => void }) {
         <View className="max-w-md gap-2">
           <Text
             accessibilityRole="header"
-            className="text-title text-center text-ink dark:text-ink-night"
+            className={sc("text-title text-center text-ink dark:text-ink-night")}
           >
             {t.strings.load.failed}
           </Text>
-          <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+          <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
             {t.strings.load.failedShort}
           </Text>
         </View>

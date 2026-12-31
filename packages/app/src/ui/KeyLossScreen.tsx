@@ -19,6 +19,7 @@ import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 export function KeyLossScreen({
   busy,
@@ -31,6 +32,7 @@ export function KeyLossScreen({
   onStartFresh: () => void;
   onImportBackup: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   return (
@@ -39,11 +41,11 @@ export function KeyLossScreen({
         <View className="max-w-md gap-2">
           <Text
             accessibilityRole="header"
-            className="text-title text-center text-ink dark:text-ink-night"
+            className={sc("text-title text-center text-ink dark:text-ink-night")}
           >
             {t.strings.keyloss.title}
           </Text>
-          <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+          <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
             {t.strings.keyloss.body}
           </Text>
         </View>
@@ -54,9 +56,9 @@ export function KeyLossScreen({
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onImportBackup}
-            className="min-h-cta items-center justify-center rounded-control bg-brand px-8 active:opacity-80"
+            className={sc("min-h-cta items-center justify-center rounded-control bg-brand px-8 active:opacity-80")}
           >
-            <Text className="text-base font-medium text-onBrand">{t.strings.keyloss.import}</Text>
+            <Text className={sc("text-body font-medium text-onBrand")}>{t.strings.keyloss.import}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -64,9 +66,9 @@ export function KeyLossScreen({
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={onStartFresh}
-            className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            className={sc("min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-8 active:opacity-80 dark:border-line-night dark:bg-surface-night")}
           >
-            <Text className="text-base font-medium text-ink dark:text-ink-night">
+            <Text className={sc("text-body font-medium text-ink dark:text-ink-night")}>
               {t.strings.keyloss.newVault}
             </Text>
           </Pressable>
@@ -74,9 +76,9 @@ export function KeyLossScreen({
         {error !== null ? (
           <View
             accessibilityRole="alert"
-            className="w-full max-w-sm rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night"
+            className={sc("w-full max-w-sm rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}
           >
-            <Text className="text-detail text-center text-ink dark:text-ink-night">{error}</Text>
+            <Text className={sc("text-detail text-center text-ink dark:text-ink-night")}>{error}</Text>
           </View>
         ) : null}
       </View>

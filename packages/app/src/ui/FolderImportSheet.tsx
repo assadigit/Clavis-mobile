@@ -52,6 +52,7 @@ import { IcCheck, IcFileText } from "./icons";
 import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { type AppStrings, useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The wire shape of one review row — the core contract's FolderImportRow
  *  (packages/core/src/store/folderimport.ts; the Go tags spelled as the
@@ -288,6 +289,7 @@ export function FolderImportSheet({
   onApplied,
   onClose,
 }: FolderImportSheetProps) {
+  const sc = useSc();
   const t = useStrings();
   const [picking, setPicking] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -402,16 +404,16 @@ export function FolderImportSheet({
         accessibilityRole="button"
         accessibilityLabel={t.folderImport.pickButton}
         onPress={pick}
-        className="min-h-cta items-center justify-center self-stretch rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+        className={sc("min-h-cta items-center justify-center self-stretch rounded-control border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
       >
-        <Text className="text-button text-onBrand">{t.folderImport.pickButton}</Text>
+        <Text className={sc("text-button text-onBrand")}>{t.folderImport.pickButton}</Text>
       </Pressable>
     );
   } else if (draft.preview === null) {
     // The preview is on its way — the loading "…" line, no pick button;
     // the Import pair stays visible but locked (the desktop's own loading
     // footer shape).
-    body = <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>;
+    body = <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>…</Text>;
     actions = flowActions;
   } else {
     // The review: the apply-to-all pair (only when there are duplicates),
@@ -432,7 +434,7 @@ export function FolderImportSheet({
               onPress={() => onDraftChange({ ...draft, applyAll: !draft.applyAll })}
               className="min-h-touch flex-row items-center gap-3 active:opacity-80"
             >
-              <View className="h-glyph w-glyph items-center justify-center rounded-lg border border-line dark:border-line-night">
+              <View className={sc("h-glyph w-glyph items-center justify-center rounded-lg border border-line dark:border-line-night")}>
                 {draft.applyAll ? (
                   <IcCheck
                     className="h-4 w-4 text-brand dark:text-brandNight"
@@ -440,7 +442,7 @@ export function FolderImportSheet({
                   />
                 ) : null}
               </View>
-              <Text className="flex-1 text-detail text-ink dark:text-ink-night">
+              <Text className={sc("flex-1 text-detail text-ink dark:text-ink-night")}>
                 {t.folderImport.forEvery}
               </Text>
             </Pressable>
@@ -468,7 +470,7 @@ export function FolderImportSheet({
               />
               <Text
                 numberOfLines={1}
-                className="flex-1 text-detail font-medium text-ink dark:text-ink-night"
+                className={sc("flex-1 text-detail font-medium text-ink dark:text-ink-night")}
               >
                 {row.name}
               </Text>
@@ -503,7 +505,7 @@ export function FolderImportSheet({
               draft.applyAll ? (
                 /* Locked to the global choice: the muted word of what the
                  * engine will actually take with this row. */
-                <Text className="self-end text-detail text-ink-muted dark:text-ink-muted-night">
+                <Text className={sc("self-end text-detail text-ink-muted dark:text-ink-muted-night")}>
                   {choiceWord(t, effectiveChoice(row))}
                 </Text>
               ) : (
@@ -517,16 +519,16 @@ export function FolderImportSheet({
           </View>
         ))}
         {importable === 0 ? (
-          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+          <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
             {t.folderImport.nothingImportable}
           </Text>
         ) : null}
         {/* The engine's limits and the two recorded §213 edges, worded
          * once, quietly, at the bottom of the sheet. */}
-        <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+        <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
           {t.folderImport.limitsNote}
         </Text>
-        <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+        <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
           {`${t.folderImport.keepBothHint} ${t.folderImport.replaceHint}`}
         </Text>
       </View>
@@ -545,11 +547,11 @@ export function FolderImportSheet({
           onPress={close}
         />
         <View className="flex-1 items-center justify-center px-6">
-          <View className="max-h-full w-full max-w-md gap-4 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+          <View className={sc("max-h-full w-full max-w-md gap-4 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
             <Text
               accessibilityRole="header"
               numberOfLines={1}
-              className="text-section text-ink dark:text-ink-night"
+              className={sc("text-section text-ink dark:text-ink-night")}
             >
               {t.folderImport.title(draft.folder.name)}
             </Text>
@@ -563,7 +565,7 @@ export function FolderImportSheet({
               <View className="gap-3">{body}</View>
             </ScrollView>
             {picking || applying ? (
-              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>
+              <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>…</Text>
             ) : (
               actions
             )}
@@ -578,18 +580,20 @@ export function FolderImportSheet({
 /* ── the pieces ─────────────────────────────────────────────────────────── */
 
 function SheetText({ text }: { text: string }) {
-  return <Text className="text-body text-ink dark:text-ink-night">{text}</Text>;
+  const sc = useSc();
+  return <Text className={sc("text-body text-ink dark:text-ink-night")}>{text}</Text>;
 }
 
 function CancelButton({ onPress, label }: { onPress: () => void; label: string }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="min-h-menu items-center justify-center rounded-control px-4 active:opacity-80"
+      className={sc("min-h-menu items-center justify-center rounded-control px-screen active:opacity-80")}
     >
-      <Text className="text-button text-brand">{label}</Text>
+      <Text className={sc("text-button text-brand")}>{label}</Text>
     </Pressable>
   );
 }
@@ -607,6 +611,7 @@ function ImportFilesButton({
   onPress: () => void;
   disabled: boolean;
 }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
@@ -614,11 +619,11 @@ function ImportFilesButton({
       accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
-      className={`min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
+      className={sc(`min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-screen active:opacity-80 dark:border-line-night ${
         disabled ? "opacity-70" : ""
-      }`}
+      }`)}
     >
-      <Text className="text-button text-onBrand">{label}</Text>
+      <Text className={sc("text-button text-onBrand")}>{label}</Text>
     </Pressable>
   );
 }
@@ -656,6 +661,7 @@ function ChoiceButtons({
   value: string;
   onChange: (choice: string) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <View className="flex-row gap-1">
@@ -676,11 +682,9 @@ function ChoiceButtons({
             }`}
           >
             <Text
-              className={
-                active
+              className={sc(active
                   ? "text-detail font-medium text-brand dark:text-brandNight"
-                  : "text-detail text-ink dark:text-ink-night"
-              }
+                  : "text-detail text-ink dark:text-ink-night")}
             >
               {label}
             </Text>

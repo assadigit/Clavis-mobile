@@ -51,6 +51,7 @@ import { IcChevronDown } from "./icons";
 import type { VaultEntry } from "../core/vaults";
 import { switcherNext, writeRefusal, type SwitcherSurface, type WriteError } from "../core/vaultSwitcherModel";
 import { useStrings } from "../strings";
+import { useSc } from "../core/uiScale";
 
 /** The verbs' sync outcome (vaults.ts's VaultWriteOutcome, structural —
  *  the sheet never imports the expo-wired registry module for values). */
@@ -60,6 +61,7 @@ export type VerbOutcome = { readonly ok: true } | { readonly ok: false; readonly
 
 /** The active vault's name + chevron — the header's one-tap surface. */
 export function VaultChip({ name, onOpen }: { name: string; onOpen: () => void }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <Pressable
@@ -72,7 +74,7 @@ export function VaultChip({ name, onOpen }: { name: string; onOpen: () => void }
     >
       <Text
         accessibilityRole="header"
-        className="max-w-64 text-title text-ink dark:text-ink-night"
+        className={sc("max-w-64 text-title text-ink dark:text-ink-night")}
         numberOfLines={1}
       >
         {name}
@@ -122,6 +124,7 @@ export function VaultSwitcher({
    *  (unrecoverable); refuses the active and the last vault. */
   onDelete: (id: string) => VerbOutcome;
 }) {
+  const sc = useSc();
   const t = useStrings();
   /* The sheet's own back-stack (vaultSwitcherModel's seam). A fresh mount
    * per open (the parent conditionally mounts), so the state never leaks
@@ -220,10 +223,10 @@ export function VaultSwitcher({
           {/* ── the LIST: vaults + New vault… + Manage vaults… ── */}
           {surface === "list" ? (
             <View className="w-full max-w-sm overflow-hidden rounded-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
-              <View className="border-b border-divider px-4 py-3 dark:border-divider-night">
+              <View className={sc("border-b border-divider px-screen py-3 dark:border-divider-night")}>
                 <Text
                   accessibilityRole="header"
-                  className="text-base font-semibold text-ink dark:text-ink-night"
+                  className={sc("text-body font-semibold text-ink dark:text-ink-night")}
                 >
                   {t.vaults.label}
                 </Text>
@@ -244,10 +247,10 @@ export function VaultSwitcher({
                       }
                       onSwitch(entry.id);
                     }}
-                    className="min-h-12 flex-row items-center gap-3 border-b border-divider px-4 active:opacity-80 dark:border-divider-night"
+                    className={sc("min-h-12 flex-row items-center gap-3 border-b border-divider px-screen active:opacity-80 dark:border-divider-night")}
                   >
                     <Text
-                      className="flex-1 text-base text-ink dark:text-ink-night"
+                      className={sc("flex-1 text-body text-ink dark:text-ink-night")}
                       numberOfLines={1}
                     >
                       {entry.name}
@@ -259,7 +262,7 @@ export function VaultSwitcher({
                         </Text>
                       </View>
                     ) : (
-                      <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                      <Text className={sc("text-body text-ink-muted dark:text-ink-muted-night")}>›</Text>
                     )}
                   </Pressable>
                 );
@@ -273,28 +276,28 @@ export function VaultSwitcher({
                   setDraftName("");
                   go("create");
                 }}
-                className="min-h-12 flex-row items-center gap-3 border-b border-divider px-4 active:opacity-80 dark:border-divider-night"
+                className={sc("min-h-12 flex-row items-center gap-3 border-b border-divider px-screen active:opacity-80 dark:border-divider-night")}
               >
-                <Text className="flex-1 text-base font-medium text-brand dark:text-brandNight">
+                <Text className={sc("flex-1 text-body font-medium text-brand dark:text-brandNight")}>
                   {t.vaults.new}
                 </Text>
-                <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                <Text className={sc("text-body text-ink-muted dark:text-ink-muted-night")}>›</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.vaults.manage}
                 onPress={() => go("manage")}
-                className="min-h-12 flex-row items-center gap-3 px-4 active:opacity-80"
+                className={sc("min-h-12 flex-row items-center gap-3 px-screen active:opacity-80")}
               >
-                <Text className="flex-1 text-base text-ink dark:text-ink-night">{t.vaults.manage}</Text>
-                <Text className="text-base text-ink-muted dark:text-ink-muted-night">›</Text>
+                <Text className={sc("flex-1 text-body text-ink dark:text-ink-night")}>{t.vaults.manage}</Text>
+                <Text className={sc("text-body text-ink-muted dark:text-ink-muted-night")}>›</Text>
               </Pressable>
             </View>
           ) : null}
 
           {/* ── the CREATE dialog (New vault…) ── */}
           {surface === "create" ? (
-            <View className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+            <View className={sc("w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
               <Text
                 accessibilityRole="header"
                 className="text-lg font-semibold text-ink dark:text-ink-night"
@@ -313,7 +316,7 @@ export function VaultSwitcher({
                   setRefusal(null);
                 }}
                 autoCorrect={false}
-                className="min-h-12 rounded-lg border border-line bg-canvas px-3 text-base text-ink dark:border-line-night dark:bg-canvas-night dark:text-ink-night"
+                className={sc("min-h-12 rounded-lg border border-line bg-canvas px-3 text-body text-ink dark:border-line-night dark:bg-canvas-night dark:text-ink-night")}
               />
               {refusalText() !== null ? (
                 <Text
@@ -328,9 +331,9 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.done}
                   onPress={back}
-                  className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className={sc("min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
                 >
-                  <Text className="text-base font-medium text-ink dark:text-ink-night">
+                  <Text className={sc("text-body font-medium text-ink dark:text-ink-night")}>
                     {t.vaults.done}
                   </Text>
                 </Pressable>
@@ -340,9 +343,9 @@ export function VaultSwitcher({
                   accessibilityState={{ disabled: busy }}
                   disabled={busy}
                   onPress={() => submitName(null)}
-                  className={`min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${busy ? "opacity-70" : ""}`}
+                  className={sc(`min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-brand px-screen active:opacity-80 dark:border-line-night ${busy ? "opacity-70" : ""}`)}
                 >
-                  <Text className="text-base font-medium text-onBrand">{t.vaults.createButton}</Text>
+                  <Text className={sc("text-body font-medium text-onBrand")}>{t.vaults.createButton}</Text>
                 </Pressable>
               </View>
             </View>
@@ -350,7 +353,7 @@ export function VaultSwitcher({
 
           {/* ── the MANAGE page (rename / remove per vault, Done) ── */}
           {surface === "manage" ? (
-            <View className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+            <View className={sc("w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
               <View className="flex-row items-center justify-between gap-2">
                 <Text
                   accessibilityRole="header"
@@ -362,9 +365,9 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.done}
                   onPress={close}
-                  className="min-h-touch items-center justify-center rounded-lg px-4 active:opacity-80"
+                  className={sc("min-h-touch items-center justify-center rounded-lg px-screen active:opacity-80")}
                 >
-                  <Text className="text-base font-medium text-brand dark:text-brandNight">
+                  <Text className={sc("text-body font-medium text-brand dark:text-brandNight")}>
                     {t.vaults.done}
                   </Text>
                 </Pressable>
@@ -383,7 +386,7 @@ export function VaultSwitcher({
                   <View key={entry.id} className="gap-2 border-t border-divider pt-2 dark:border-divider-night">
                     <View className="flex-row items-center gap-2">
                       <Text
-                        className="flex-1 text-base text-ink dark:text-ink-night"
+                        className={sc("flex-1 text-body text-ink dark:text-ink-night")}
                         numberOfLines={1}
                       >
                         {entry.name}
@@ -442,7 +445,7 @@ export function VaultSwitcher({
 
           {/* ── the RENAME dialog (asked from Manage) ── */}
           {surface === "rename" && targetId !== null ? (
-            <View className="w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+            <View className={sc("w-full max-w-sm gap-3 rounded-xl border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
               <Text
                 accessibilityRole="header"
                 className="text-lg font-semibold text-ink dark:text-ink-night"
@@ -460,7 +463,7 @@ export function VaultSwitcher({
                   setRefusal(null);
                 }}
                 autoCorrect={false}
-                className="min-h-12 rounded-lg border border-line bg-canvas px-3 text-base text-ink dark:border-line-night dark:bg-canvas-night dark:text-ink-night"
+                className={sc("min-h-12 rounded-lg border border-line bg-canvas px-3 text-body text-ink dark:border-line-night dark:bg-canvas-night dark:text-ink-night")}
               />
               {refusalText() !== null ? (
                 <Text
@@ -475,9 +478,9 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.done}
                   onPress={back}
-                  className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  className={sc("min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
                 >
-                  <Text className="text-base font-medium text-ink dark:text-ink-night">
+                  <Text className={sc("text-body font-medium text-ink dark:text-ink-night")}>
                     {t.vaults.done}
                   </Text>
                 </Pressable>
@@ -485,9 +488,9 @@ export function VaultSwitcher({
                   accessibilityRole="button"
                   accessibilityLabel={t.vaults.renameButton}
                   onPress={() => submitName(targetId)}
-                  className="min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+                  className={sc("min-h-touch flex-1 items-center justify-center rounded-lg border border-line bg-brand px-screen active:opacity-80 dark:border-line-night")}
                 >
-                  <Text className="text-base font-medium text-onBrand">{t.vaults.renameButton}</Text>
+                  <Text className={sc("text-body font-medium text-onBrand")}>{t.vaults.renameButton}</Text>
                 </Pressable>
               </View>
             </View>

@@ -31,6 +31,7 @@ import { Toast, useToast } from "./Toast";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
 import type { LibraryModel, TrashRow } from "../core/libraryModel";
+import { useSc } from "../core/uiScale";
 
 /* §176 P0-3: memoized — the keep-alive shell renders every
  *  visited tab; a hidden panel must not re-render its tree on
@@ -50,6 +51,7 @@ export const TrashView = memo(function TrashView({
   /** §178 U7: the confirm dialog's carrier carries the dark class. */
   dark?: boolean;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   const top = useTopAlignedScroll();
@@ -115,14 +117,14 @@ export const TrashView = memo(function TrashView({
   const [emptyConfirmOpen, setEmptyConfirmOpen] = useState(false);
 
   return (
-    <View className="flex-1 gap-3 px-4 py-4">
+    <View className={sc("flex-1 gap-3 px-screen py-screen")}>
       {/* header: the title + Empty trash (§178 U7: the confirm-first
        *  destructive pattern — the Clear-recent precedent; the verb runs
        *  on the confirm side only). */}
       <View className="min-h-touch flex-row items-center justify-between">
         <Text
           accessibilityRole="header"
-          className="text-title text-ink dark:text-ink-night"
+          className={sc("text-title text-ink dark:text-ink-night")}
         >
           {t.trashView.title}
         </Text>
@@ -133,7 +135,7 @@ export const TrashView = memo(function TrashView({
             onPress={() => setEmptyConfirmOpen(true)}
             className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
           >
-            <Text className="text-button text-dangerText dark:text-dangerText-night">
+            <Text className={sc("text-button text-dangerText dark:text-dangerText-night")}>
               {t.trashView.emptyTrash}
             </Text>
           </Pressable>
@@ -161,7 +163,7 @@ export const TrashView = memo(function TrashView({
            * above the existing hint. */
           <View className="flex-1 items-center justify-center gap-1 py-12">
             <EmptyIllustration name="trash" />
-            <Text className="text-body text-center text-ink-muted dark:text-ink-muted-night">
+            <Text className={sc("text-body text-center text-ink-muted dark:text-ink-muted-night")}>
               {t.trashView.emptyHint}
             </Text>
           </View>
@@ -183,7 +185,7 @@ export const TrashView = memo(function TrashView({
             empty();
           }}
         >
-          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+          <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
             {t.trashView.emptyTrashBody}
           </Text>
         </ConfirmDialog>
@@ -208,19 +210,20 @@ function TrashRowCard({
   onRestore: () => void;
   onPurge: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   // The ISO date (YYYY-MM-DD) — stable, Latin digits (§88's numerals rule).
   const deletedOn = row.deletedAt.slice(0, 10);
   const meta = `${row.kind === "group" ? t.trashView.kindGroup : t.trashView.kindItem} · ${t.trashView.deletedOn(deletedOn)}`;
   return (
-    <View className="min-h-row flex-row items-center gap-3 rounded-card border border-line bg-surface px-4 dark:border-line-night dark:bg-surface-night">
+    <View className={sc("min-h-row flex-row items-center gap-3 rounded-card border border-line bg-surface px-screen dark:border-line-night dark:bg-surface-night")}>
       <EntryTile kind={row.kind} isSecret={row.isSecret} isDocument={row.isDocument} icon={row.icon} iconName={row.iconName} />
       <View className="min-w-0 flex-1 gap-1">
-        <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
+        <Text numberOfLines={1} className={sc("text-row text-ink dark:text-ink-night")}>
           {row.name}
         </Text>
-        <Text numberOfLines={1} className="text-detail text-ink-muted dark:text-ink-muted-night">
+        <Text numberOfLines={1} className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
           {meta}
           {row.categoryName !== "" ? ` · ${row.categoryName}` : ""}
         </Text>
@@ -233,7 +236,7 @@ function TrashRowCard({
             onPress={onRestore}
             className="min-h-touch items-center justify-center rounded-control border border-line px-3 active:opacity-80 dark:border-line-night"
           >
-            <Text className="text-detail text-brand">{t.trashView.restore}</Text>
+            <Text className={sc("text-detail text-brand")}>{t.trashView.restore}</Text>
           </Pressable>
           {/* §178 U6 (the report: "delete forever button needs a red
            *  button, currently it lacks it. only says delete forever"):
@@ -248,7 +251,7 @@ function TrashRowCard({
             onPress={onPurge}
             className="min-h-touch items-center justify-center rounded-control border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
           >
-            <Text className="text-detail text-dangerText dark:text-dangerText-night">
+            <Text className={sc("text-detail text-dangerText dark:text-dangerText-night")}>
               {t.trashView.deleteForever}
             </Text>
           </Pressable>

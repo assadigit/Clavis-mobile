@@ -243,8 +243,10 @@ describe("the Settings control — the Theme switch's own shape and a11y", () =>
     expect(settings).toContain("accessibilityLabel={t.settingsContent.uiSize}");
     expect(settings).toContain("onPress={() => onUiScaleChange(choice.value)}");
     // The Theme control's own segmented shape (the same row classes).
+    // (Phase 3's sweep re-aimed the pin BY NAME: the theme control's class
+    // list rides sc() with the sized seat; the shape comparison holds.)
     expect(settings).toContain(
-      "className={`min-h-toolbar flex-1 items-center justify-center rounded-control active:opacity-80 ${",
+      "className={sc(`min-h-toolbar flex-1 items-center justify-center rounded-control active:opacity-80 ${",
     );
   });
   it("the words, both languages (§9)", () => {

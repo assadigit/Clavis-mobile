@@ -60,6 +60,7 @@ import { appStringsFor, useStrings } from "../strings";
 import { mirrorLocale } from "../core/locale";
 import { shapeDigits } from "../core/farsiDigits";
 import { SharedDeleteSheet, SharedEditSheet } from "./SharedSheets";
+import { useSc } from "../core/uiScale";
 
 /** The dispatch seam (session.dispatch — §9.2). */
 export type DispatchFn = (action: string, payload: Record<string, unknown>) => Record<string, unknown>;
@@ -152,6 +153,7 @@ function DetailShell({
   nameAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   /* §89: the measured top-pin — the shell's scroll frame measured and
@@ -165,7 +167,7 @@ function DetailShell({
   const top = useTopAlignedScroll();
   return (
     <View className="flex-1">
-      <View className="flex-row items-center gap-2 px-4 pb-3 pt-4">
+      <View className={sc("flex-row items-center gap-2 px-screen pb-3 pt-screen")}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.detail.back}
@@ -296,6 +298,7 @@ function HeaderIdentityTile({
 /* ── §86: the header's Edit action + the favorite star ──────────────────── */
 
 function EditAction({ onPress }: { onPress: () => void }) {
+  const sc = useSc();
   const t = useStrings();
 
   return (
@@ -303,9 +306,15 @@ function EditAction({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={t.detail.edit}
       onPress={onPress}
-      className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
+      /* The ui-scale round's matrix find (fa × font 1.3): the header row
+       * (chevron + tile + title + copy + star + Edit) overflows its end
+       * at the extreme font scale — the LAST action escapes the edge in
+       * RTL. The button now SHRINKS with its label truncating (the title
+       * already flex-1-truncates; the fixed touch boxes keep their floor).
+       * The height floor is untouched. */
+      className="min-h-touch shrink items-center justify-center rounded-control px-3 active:opacity-80"
     >
-      <Text className="text-button text-brand">{t.detail.edit}</Text>
+      <Text numberOfLines={1} className={sc("shrink text-button text-brand")}>{t.detail.edit}</Text>
     </Pressable>
   );
 }
@@ -374,14 +383,15 @@ function DeleteZone({
    *  the trailing button rides under it (never squeezed into a half). */
   trailing?: React.ReactNode;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   const [confirming, setConfirming] = useState(false);
   if (confirmInline && confirming) {
     return (
       <View className="gap-2">
-        <View className="gap-2 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-          <Text className="text-row text-ink dark:text-ink-night">
+        <View className={sc("gap-2 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
+          <Text className={sc("text-row text-ink dark:text-ink-night")}>
             {t.detail.deleteConfirmTitle(name)}
           </Text>
           <View className="flex-row gap-2">
@@ -389,9 +399,9 @@ function DeleteZone({
               accessibilityRole="button"
               accessibilityLabel={t.strings.editor.cancel}
               onPress={() => setConfirming(false)}
-              className="min-h-toolbar flex-1 items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className={sc("min-h-toolbar flex-1 items-center justify-center rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
             >
-              <Text className="text-button text-ink dark:text-ink-night">
+              <Text className={sc("text-button text-ink dark:text-ink-night")}>
                 {t.strings.editor.cancel}
               </Text>
             </Pressable>
@@ -399,10 +409,10 @@ function DeleteZone({
               accessibilityRole="button"
               accessibilityLabel={t.detail.deleteAction}
               onPress={onDelete}
-              className="min-h-toolbar flex-1 flex-row items-center justify-center gap-2 rounded-control border border-dangerSoft bg-dangerSoft px-4 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
+              className={sc("min-h-toolbar flex-1 flex-row items-center justify-center gap-2 rounded-control border border-dangerSoft bg-dangerSoft px-screen active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night")}
             >
-              <IcTrash2 className="h-glyph w-glyph text-dangerText dark:text-dangerText-night" accessibilityElementsHidden />
-              <Text className="text-button text-dangerText dark:text-dangerText-night">
+              <IcTrash2 className={sc("h-glyph w-glyph text-dangerText dark:text-dangerText-night")} accessibilityElementsHidden />
+              <Text className={sc("text-button text-dangerText dark:text-dangerText-night")}>
                 {t.detail.deleteAction}
               </Text>
             </Pressable>
@@ -426,10 +436,10 @@ function DeleteZone({
             onDelete();
           }
         }}
-        className="min-h-toolbar flex-1 flex-row items-center justify-center gap-2 rounded-control border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night"
+        className={sc("min-h-toolbar flex-1 flex-row items-center justify-center gap-2 rounded-control border border-dangerSoft bg-dangerSoft px-3 active:opacity-80 dark:border-dangerSoft-night dark:bg-dangerSoft-night")}
       >
-        <IcTrash2 className="h-glyph w-glyph text-dangerText dark:text-dangerText-night" accessibilityElementsHidden />
-        <Text className="text-button text-dangerText dark:text-dangerText-night">
+        <IcTrash2 className={sc("h-glyph w-glyph text-dangerText dark:text-dangerText-night")} accessibilityElementsHidden />
+        <Text className={sc("text-button text-dangerText dark:text-dangerText-night")}>
           {t.detail.deleteAction}
         </Text>
       </Pressable>
@@ -462,6 +472,7 @@ function ShareRow({
   sheetTitle: string;
   showToast: (text: string, opts?: ShowToastOpts) => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   const [busy, setBusy] = useState(false);
@@ -489,13 +500,13 @@ function ShareRow({
       accessibilityLabel={t.detail.share}
       onPress={() => void run()}
       disabled={busy}
-      className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      className={sc("min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
     >
       {/* §139 A5: the share glyph beside the label — the owner's "add icon,
        * not just pure text"; the mark is chrome, hidden from a11y (the
        * label carries the meaning). */}
-      <IcShare2 className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
-      <Text className="text-button text-brand">{busy ? "…" : t.detail.share}</Text>
+      <IcShare2 className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
+      <Text numberOfLines={1} className={sc("shrink text-button text-brand")}>{busy ? "…" : t.detail.share}</Text>
     </Pressable>
   );
 }
@@ -546,6 +557,7 @@ function ExportDisclosure({
   open: boolean;
   onToggle: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
   return (
     <Pressable
@@ -556,10 +568,10 @@ function ExportDisclosure({
       /* §180 ask 10: the Export half — the Download glyph beside the word,
        * the chevron speaking the open state; the caller wraps it in the
        * flex-1 half of the bottom row. */
-      className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      className={sc("min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night")}
     >
-      <IcDownload className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
-      <Text className="text-button text-brand dark:text-brandNight">{t.exportRows.disclosure}</Text>
+      <IcDownload className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
+      <Text numberOfLines={1} className={sc("shrink text-button text-brand dark:text-brandNight")}>{t.exportRows.disclosure}</Text>
       {open ? (
         <IcChevronDown className="h-4 w-4 text-ink-muted dark:text-ink-muted-night" accessibilityElementsHidden />
       ) : (
@@ -577,6 +589,7 @@ function ExportDisclosure({
  * model refresh and the toast ride the house idiom.
  */
 function DuplicateRow({ onPress }: { onPress: () => void }) {
+  const sc = useSc();
   const t = useStrings();
 
   return (
@@ -584,9 +597,9 @@ function DuplicateRow({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={t.duplicate.actionLabel}
       onPress={onPress}
-      className="min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+      className={sc("min-h-toolbar items-center justify-center rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
     >
-      <Text className="text-button text-brand dark:text-brandNight">
+      <Text className={sc("text-button text-brand dark:text-brandNight")}>
         {t.duplicate.actionLabel}
       </Text>
     </Pressable>
@@ -597,6 +610,7 @@ function DuplicateRow({ onPress }: { onPress: () => void }) {
 
 /** The A4 buttons' shared shape (the Reveal action's own quiet voice). */
 function ClampButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const sc = useSc();
   return (
     <Pressable
       accessibilityRole="button"
@@ -604,7 +618,7 @@ function ClampButton({ label, onPress }: { label: string; onPress: () => void })
       onPress={onPress}
       className="min-h-touch self-start items-center justify-center rounded-control px-3 active:opacity-80"
     >
-      <Text className="text-button text-brand dark:text-brandNight">{label}</Text>
+      <Text className={sc("text-button text-brand dark:text-brandNight")}>{label}</Text>
     </Pressable>
   );
 }
@@ -616,18 +630,19 @@ function ClampButton({ label, onPress }: { label: string; onPress: () => void })
  * renders the ORIGINAL string — head + tail is byte-exact by construction).
  */
 function ClampedPlain({ text, viewFull, showLess }: { text: string; viewFull: string; showLess: string }) {
+  const sc = useSc();
   const [expanded, setExpanded] = useState(false);
   const split = splitFirstParagraph(text);
   if (split === null) {
     return (
-      <Text selectable className="text-body text-ink dark:text-ink-night">
+      <Text selectable className={sc("text-body text-ink dark:text-ink-night")}>
         {shapeDigits(text)}
       </Text>
     );
   }
   return (
     <View className="gap-1">
-      <Text selectable className="text-body text-ink dark:text-ink-night">
+      <Text selectable className={sc("text-body text-ink dark:text-ink-night")}>
         {shapeDigits(expanded ? text : split.head)}
       </Text>
       <ClampButton label={expanded ? showLess : viewFull} onPress={() => setExpanded((v) => !v)} />
@@ -699,6 +714,7 @@ export function ItemDetail({
    *  TreeList onModelChanged idiom). */
   onModelChanged?: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   /* W5 A3: the shared gate — >= 2 groups hold this item (the desktop's
@@ -966,7 +982,7 @@ export function ItemDetail({
         ))}
         {row.note !== "" ? (
           <View className="flex-row items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 dark:border-line-night dark:bg-surface-night">
-            <IcStickyNote className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
+            <IcStickyNote className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
             <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{t.detail.note}</Text>
           </View>
         ) : null}
@@ -980,10 +996,10 @@ export function ItemDetail({
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyValue}
         onPress={copy}
-        className="min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-4 active:opacity-80"
+        className={sc("min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-screen active:opacity-80")}
       >
-        <IcCopy className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
-        <Text className="text-button text-onBrand">{t.detail.copyValue}</Text>
+        <IcCopy className={sc("h-glyph w-glyph text-onBrand")} accessibilityElementsHidden />
+        <Text className={sc("text-button text-onBrand")}>{t.detail.copyValue}</Text>
       </Pressable>
 
       {/* §178 U8 → §180 ask 10: the uniform edit affordance rides the
@@ -1003,10 +1019,10 @@ export function ItemDetail({
               accessibilityRole="button"
               accessibilityLabel={t.detail.edit}
               onPress={isShared ? () => setSharedSheet("edit") : onEdit}
-              className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className={sc("min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
             >
-              <IcPencil className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
-              <Text className="text-button text-brand dark:text-brandNight">{t.detail.edit}</Text>
+              <IcPencil className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
+              <Text numberOfLines={1} className={sc("shrink text-button text-brand dark:text-brandNight")}>{t.detail.edit}</Text>
             </Pressable>
           </View>
         )}
@@ -1046,9 +1062,9 @@ export function ItemDetail({
        * full-width labeled button the document side speaks, riding UNDER
        * this content card (immediately below); read-only vaults never see
        * either (the §86 rule — the header's Edit already hides there). */}
-      <View className="gap-2 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+      <View className={sc("gap-2 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
         <View className="flex-row items-center justify-between gap-2">
-          <Text className="text-detail text-ink dark:text-ink-night">
+          <Text className={sc("text-detail text-ink dark:text-ink-night")}>
             {t.detail.value}
           </Text>
           <View className="flex-row items-center gap-1">
@@ -1059,7 +1075,7 @@ export function ItemDetail({
                 onPress={toggleReveal}
                 className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
               >
-                <Text className="text-button text-brand">
+                <Text className={sc("text-button text-brand")}>
                   {revealed !== null ? t.detail.hide : t.detail.reveal}
                 </Text>
               </Pressable>
@@ -1097,7 +1113,7 @@ export function ItemDetail({
             <ClampedPlain text={revealed} viewFull={t.detail.viewFull} showLess={t.detail.showLess} />
           )
         ) : (
-          <Text selectable={false} className="text-body text-ink dark:text-ink-night">
+          <Text selectable={false} className={sc("text-body text-ink dark:text-ink-night")}>
             {row.valueLast4 !== "" ? `••••• ${row.valueLast4}` : "••••••••"}
           </Text>
         )}
@@ -1105,18 +1121,18 @@ export function ItemDetail({
 
       {/* the key label (a name for the value — "password", "api_key", …) */}
       {row.key !== "" ? (
-        <View className="gap-1 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-          <Text className="text-detail text-ink dark:text-ink-night">{t.detail.key}</Text>
-          <Text className="text-body text-ink dark:text-ink-night">{row.key}</Text>
+        <View className={sc("gap-1 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
+          <Text className={sc("text-detail text-ink dark:text-ink-night")}>{t.detail.key}</Text>
+          <Text className={sc("text-body text-ink dark:text-ink-night")}>{row.key}</Text>
         </View>
       ) : null}
 
       {/* the note (metadata — never redacted) */}
       {row.note !== "" ? (
-        <View className="gap-1 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
-          <Text className="text-detail text-ink dark:text-ink-night">{t.detail.note}</Text>
+        <View className={sc("gap-1 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
+          <Text className={sc("text-detail text-ink dark:text-ink-night")}>{t.detail.note}</Text>
           {/* A9: the display shape rides the note (content-bearing). */}
-          <Text className="text-body text-ink dark:text-ink-night">{shapeDigits(row.note)}</Text>
+          <Text className={sc("text-body text-ink dark:text-ink-night")}>{shapeDigits(row.note)}</Text>
         </View>
       ) : null}
 
@@ -1127,9 +1143,9 @@ export function ItemDetail({
        * Reveal for full items (the value is already in the open there).
        * No per-field last4 hints (the collapsed spec's own rule). */}
       {row.fieldsCount > 0 ? (
-        <View className="gap-3 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+        <View className={sc("gap-3 rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-detail text-ink dark:text-ink-night">{t.detail.fields}</Text>
+            <Text className={sc("text-detail text-ink dark:text-ink-night")}>{t.detail.fields}</Text>
             {isFull ? (
               <Pressable
                 accessibilityRole="button"
@@ -1137,7 +1153,7 @@ export function ItemDetail({
                 onPress={toggleFieldReveal}
                 className="min-h-touch items-center justify-center rounded-control px-3 active:opacity-80"
               >
-                <Text className="text-button text-brand">
+                <Text className={sc("text-button text-brand")}>
                   {revealedFields !== null ? t.detail.hide : t.detail.reveal}
                 </Text>
               </Pressable>
@@ -1151,7 +1167,7 @@ export function ItemDetail({
              * refuses: disabled, the label stays honest. */
             <View key={`${name}-${i}`} className="flex-row items-center gap-2">
               <View className="flex-1 gap-1">
-                <Text className="text-detail text-ink dark:text-ink-night">
+                <Text className={sc("text-detail text-ink dark:text-ink-night")}>
                   {/* §174 (ask 9): the field's own emoji rides beside the
                    *  name when one is set ("" renders nothing — the
                    *  pre-§174 rows are unchanged). */}
@@ -1160,7 +1176,7 @@ export function ItemDetail({
                 </Text>
                 <Text
                   selectable={revealedFields !== null}
-                  className="text-body text-ink dark:text-ink-night"
+                  className={sc("text-body text-ink dark:text-ink-night")}
                 >
                   {/* A9: the display shape rides the revealed field
                    * values (content-bearing); the dots pass the gate. */}
@@ -1304,6 +1320,7 @@ export function GroupDetail({
   /** The library-UX round: open the whole-document editor (§40 groups). */
   onEditDocument?: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   const copy = () => {
@@ -1362,10 +1379,10 @@ export function GroupDetail({
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyAllMarkdown}
         onPress={copy}
-        className="min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-4 active:opacity-80"
+        className={sc("min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-screen active:opacity-80")}
       >
-        <IcCopy className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
-        <Text className="text-button text-onBrand">{t.detail.copyAllMarkdown}</Text>
+        <IcCopy className={sc("h-glyph w-glyph text-onBrand")} accessibilityElementsHidden />
+        <Text className={sc("text-button text-onBrand")}>{t.detail.copyAllMarkdown}</Text>
       </Pressable>
 
       {/* §180 ask 10: the group's Edit joins the action stack (Copy → Edit →
@@ -1380,10 +1397,10 @@ export function GroupDetail({
               accessibilityRole="button"
               accessibilityLabel={t.detail.edit}
               onPress={onEdit}
-              className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className={sc("min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
             >
-              <IcPencil className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
-              <Text className="text-button text-brand dark:text-brandNight">{t.detail.edit}</Text>
+              <IcPencil className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
+              <Text numberOfLines={1} className={sc("shrink text-button text-brand dark:text-brandNight")}>{t.detail.edit}</Text>
             </Pressable>
           </View>
         )}
@@ -1402,7 +1419,7 @@ export function GroupDetail({
        *  listed in the desktop's recessed well */}
       <View className="gap-2 rounded-card border border-wellLine bg-well p-2 dark:border-wellLine-night dark:bg-well-night">
         <View className="flex-row items-center justify-between gap-2 px-2 pt-1">
-          <Text className="text-detail text-ink dark:text-ink-night">
+          <Text className={sc("text-detail text-ink dark:text-ink-night")}>
             {t.detail.members}
           </Text>
           {readOnly ? null : (
@@ -1413,7 +1430,7 @@ export function GroupDetail({
               /* M3 (D28): the 36dp circle grows to the 44 floor. */
               className="min-h-touch min-w-touch items-center justify-center rounded-control bg-brand px-3 active:opacity-80"
             >
-              <IcPlus className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
+              <IcPlus className={sc("h-glyph w-glyph text-onBrand")} accessibilityElementsHidden />
             </Pressable>
           )}
         </View>
@@ -1423,11 +1440,11 @@ export function GroupDetail({
             accessibilityRole="button"
             accessibilityLabel={member.name}
             onPress={() => onOpenItem(member.id)}
-            className="min-h-row flex-row items-center gap-3 rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+            className={sc("min-h-row flex-row items-center gap-3 rounded-control border border-line bg-surface px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night")}
           >
             <EntryTile kind={member.kind} isSecret={member.isSecret} icon={member.icon} iconName={member.iconName} />
             <View className="min-w-0 flex-1 gap-1">
-              <Text numberOfLines={1} className="text-row text-ink dark:text-ink-night">
+              <Text numberOfLines={1} className={sc("text-row text-ink dark:text-ink-night")}>
                 {member.name}
               </Text>
               {/* §59 + §139 A4 (the flip): the member row honors the item's
@@ -1435,7 +1452,7 @@ export function GroupDetail({
                  carries it), and under the A4 flip ABSENT visibility reads
                  full; a partial shows the dots + gated hint; the spelled
                  "masked" level keeps today's key · hint meta. */}
-              <Text numberOfLines={1} className="text-detail text-ink-muted dark:text-ink-muted-night">
+              <Text numberOfLines={1} className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
                 {member.key !== "" ? `${member.key} · ` : ""}
                 {member.visibility === "masked"
                   ? member.valueLast4 !== ""
@@ -1466,7 +1483,7 @@ export function GroupDetail({
           </Pressable>
         ))}
         {members.length === 0 ? (
-          <Text className="px-2 pb-2 text-detail text-ink-muted dark:text-ink-muted-night">
+          <Text className={sc("px-2 pb-2 text-detail text-ink-muted dark:text-ink-muted-night")}>
             {t.library.noResultsPlain}
           </Text>
         ) : null}
@@ -1535,6 +1552,7 @@ function DocumentGroupDetail({
   /** The library-UX round: open the whole-document editor. */
   onEditDocument?: () => void;
 }) {
+  const sc = useSc();
   const t = useStrings();
 
   // The document is fetched ON DEMAND (getGroupDocument — the state snapshot
@@ -1584,7 +1602,7 @@ function DocumentGroupDetail({
         ))}
       </View>
 
-      <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+      <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
         {t.strings.doc.stats(row.docChars ?? 0, row.docLines ?? 0)}
       </Text>
 
@@ -1592,10 +1610,10 @@ function DocumentGroupDetail({
         accessibilityRole="button"
         accessibilityLabel={t.detail.copyDocument}
         onPress={copy}
-        className="min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-4 active:opacity-80"
+        className={sc("min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-screen active:opacity-80")}
       >
-        <IcCopy className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
-        <Text className="text-button text-onBrand">{t.detail.copyDocument}</Text>
+        <IcCopy className={sc("h-glyph w-glyph text-onBrand")} accessibilityElementsHidden />
+        <Text className={sc("text-button text-onBrand")}>{t.detail.copyDocument}</Text>
       </Pressable>
 
       {/* The library-UX round: the whole-document editor's entry point
@@ -1611,10 +1629,10 @@ function DocumentGroupDetail({
               accessibilityRole="button"
               accessibilityLabel={t.detail.editDocument}
               onPress={onEditDocument}
-              className="min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className={sc("min-h-toolbar flex-row items-center justify-center gap-2 rounded-control border border-line bg-surface px-screen active:opacity-80 dark:border-line-night dark:bg-surface-night")}
             >
-              <IcPencil className="h-glyph w-glyph text-brand dark:text-brandNight" accessibilityElementsHidden />
-              <Text className="text-button text-brand dark:text-brandNight">
+              <IcPencil className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
+              <Text numberOfLines={1} className={sc("shrink text-button text-brand dark:text-brandNight")}>
                 {t.detail.editDocument}
               </Text>
             </Pressable>
@@ -1631,9 +1649,9 @@ function DocumentGroupDetail({
         </View>
       </View>
 
-      <View className="rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+      <View className={sc("rounded-card border border-line bg-surface p-screen dark:border-line-night dark:bg-surface-night")}>
         {document === null ? (
-          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>
+          <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>…</Text>
         ) : IsRichDocument(document) ? (
           /* UX Round 16 A4 (§171): the one-paragraph rule, rich half — the
            * FIRST BLOCK renders (in the composer's own idle voice) + View
