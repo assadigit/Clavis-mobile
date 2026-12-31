@@ -14,11 +14,14 @@
  * level" strip renders at the list's foot only while dragging — and the
  * void below the rows hit-tests to it too (the desktop's empty-area rule).
  * Read-only hides every grip (§114: the affordances agree with the
- * dispatches). A folder long-press opens the three-action card (the W5
- * parity round, §127 row 2): New subfolder (`createCategory {name,
- * parentId}`, the §118 flow preserved), Rename (`renameCategory {id,
- * name}`, a prefilled inline dialog) and Delete (`deleteCategory {id}`,
- * behind a confirm — the desktop sidebar's own three rows).
+ * dispatches). A folder long-press opens the action card (the W5 parity
+ * round, §127 row 2): Import files… (M1 — the desktop right-click item's
+ * direct twin, opening App's FolderImportSheet through the context; the
+ * tree has no header on mobile, the tree IS the home), New subfolder
+ * (`createCategory {name, parentId}`, the §118 flow preserved), Rename
+ * (`renameCategory {id, name}`, a prefilled inline dialog) and Delete
+ * (`deleteCategory {id}`, behind a confirm — the desktop sidebar's own
+ * rows).
  *
  * The library-UX round lands the touch-drag repairs: the FOLDER rows
  * indent by their tree depth (subfolders read as subfolders at last), the
@@ -46,6 +49,7 @@ import { ActionCardHeader, ActionRow } from "./ActionCard";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
+import { useFolderImport } from "./FolderImportSheet";
 import { EntryTile } from "./TypeGlyph";
 import { IcChevronDown, IcChevronRight, IcGripVertical } from "./icons";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
@@ -516,6 +520,11 @@ const MemoRow = TreeRowItem;
 
 export function TreeList(props: TreeListProps) {
   const t = useStrings();
+  /* M1: the folder import's seam to App's flow — the action card's
+   * "Import files…" row opens the App-held draft through the context (the
+   * FilesImportContext pattern; the provider mounts at App, above the
+   * shell, so it survives the picker's background cycle). */
+  const folderImport = useFolderImport();
 
   const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed, reorderMode } = props;
 
@@ -1274,10 +1283,14 @@ export function TreeList(props: TreeListProps) {
           </View>
         </View>
       </Modal>
-      {/* §127 row 2: the folder's three-action card — the desktop sidebar
-       *  menu's rows (New subfolder / Rename / Delete), mobile-shaped as the
-       *  house centered card (the subfolder sheet's own look; New subfolder
-       *  hands the target over to the §118 sheet, preserving that flow). */}
+      {/* §127 row 2: the folder's action card — the desktop sidebar menu's
+       *  rows (Import files… / New subfolder / Rename / Delete), mobile-shaped
+       *  as the house centered card (the subfolder sheet's own look; New
+       *  subfolder hands the target over to the §118 sheet, preserving that
+       *  flow). M1: "Import files…" LEADS the card — the desktop right-click
+       *  item's direct twin, reaching App's folder-import flow through the
+       *  context; the card is already readOnly-gated (the long-press above),
+       *  so the row needs no gate of its own. */}
       <Modal
         transparent
         animationType="fade"
@@ -1296,6 +1309,14 @@ export function TreeList(props: TreeListProps) {
                 <>
                   <ActionCardHeader kind="category" isSecret={false} icon="" name={folderCard.name} />
                   <View className="pb-2">
+                    <ActionRow
+                      label={t.folderImport.contextImportFiles}
+                      onPress={() => {
+                        const target = folderCard;
+                        setFolderCard(null);
+                        folderImport.start({ id: target.id, name: target.name });
+                      }}
+                    />
                     <ActionRow
                       label={t.folders.newSubfolder}
                       onPress={() => {

@@ -71,6 +71,16 @@ import {
   type FilesImportApi,
   type FilesImportDraft,
 } from "./ui/FilesImportSheet";
+import {
+  emptyFolderImportDraft,
+  FolderImportContext,
+  FolderImportSheet,
+  parseFolderImportPreview,
+  toFolderImportFiles,
+  type FolderImportApi,
+  type FolderImportDraft,
+  type FolderImportSummaryUI,
+} from "./ui/FolderImportSheet";
 import { Toast, useToast } from "./ui/Toast";
 import {
   ensureVaultLayout,
@@ -161,6 +171,17 @@ export default function App() {
    *  the §113 boot-suppression guard (the state half is unneeded: the sheet
    *  shows its own "…" while picking). */
   const filesImportBusyRef = useRef(false);
+  /** M1 (the desktop S3 wiring's mobile twin): the folder import draft —
+   *  App-held like the files draft (§83: the picker backgrounds the app, the
+   *  shell and every screen unmount — the picked files, the review rows and
+   *  every choice must survive the cycle; the sheet renders as an App-level
+   *  modal over whatever phase is up, the draft never losing its folder).
+   *  Null = no flow in flight. */
+  const [folderImportDraft, setFolderImportDraft] = useState<FolderImportDraft | null>(null);
+  /** M1: true while the folder pick runs — the ref carries the §113
+   *  boot-suppression guard (the applySwitch reboot branch below), exactly
+   *  the filesImportBusyRef seam. */
+  const folderImportBusyRef = useRef(false);
   /* W5 A6: the applied import's success toast — App-level so it outlives
    *  the sheet's unmount (the close rides the same commit). */
   const { toast: filesToast, show: showFilesToast, dismiss: dismissFilesToast } = useToast();
@@ -531,7 +552,8 @@ export default function App() {
         if (
           !bootstrapBusyRef.current &&
           !settingsImportBusyRef.current &&
-          !filesImportBusyRef.current
+          !filesImportBusyRef.current &&
+          !folderImportBusyRef.current
         ) {
           void boot();
         }
@@ -862,6 +884,133 @@ export default function App() {
     [handleFilesImportStart],
   );
 
+  /* ── M1: the folder import (the desktop S3 wiring's mobile twin — the
+   *   folder's action-card row, "Import files…") ─────────────────────────── */
+
+  /**
+   * The guarded pick — handleFilesImportPick's folder-shaped twin. §83's
+   * rule in full: the picker backgrounds the app (the session drops, the
+   * shell unmounts), so this flow owns the return (reopenAfterPicker) and
+   * the draft settles HERE, folder intact (the draft is App's; it never
+   * loses its folder — every settle spreads `...d`). A cancelled pick is
+   * NOT an error — home again, no draft change, no toast. A failed
+   * pick/read lands as the draft's pickError. The preview rides the LIVE
+   * draft's folder id; a null preview (the envelope carried an error — e.g.
+   * an unknown folder) settles pickError with the house one-sentence
+   * recovery voice, never a fabricated review. G3 (the envelope law): the
+   * real file text crosses the service boundary only through
+   * importFolderPreview/importFolderApply — the draft carries names and
+   * the review's rows.
+   */
+  const handleFolderImportPick = useCallback(async (): Promise<void> => {
+    if (folderImportBusyRef.current || bootstrapBusyRef.current) {
+      return;
+    }
+    const folder = folderImportDraft?.folder;
+    if (folder === undefined) {
+      return; // no flow in flight (the sheet calls this only while open)
+    }
+    folderImportBusyRef.current = true;
+    try {
+      const picked = await pickImportFiles();
+      if (picked.kind === "cancelled") {
+        return; // home again — no draft change, no toast
+      }
+      if (!(await reopenAfterPicker())) {
+        return; // a terminal screen owns the app now
+      }
+      if (picked.kind === "failed") {
+        setFolderImportDraft((d) =>
+          d === null ? d : { ...d, pickError: picked.error, files: [], preview: null },
+        );
+        return;
+      }
+      const wire = toFolderImportFiles(picked.files);
+      try {
+        const r =
+          sessionRef.current?.dispatch("importFolderPreview", {
+            folderId: folder.id,
+            files: wire,
+          }) ?? null;
+        const preview = parseFolderImportPreview(r ?? {});
+        if (preview === null) {
+          // The envelope carried an error (e.g. an unknown folder) — the
+          // house one-sentence recovery voice, never a fabricated review.
+          setFolderImportDraft((d) =>
+            d === null
+              ? d
+              : {
+                  ...d,
+                  pickError: appStringsFor(locale).importFlow.readFailed,
+                  files: [],
+                  preview: null,
+                },
+          );
+          return;
+        }
+        setFolderImportDraft((d) =>
+          d === null
+            ? d
+            : {
+                ...d,
+                files: picked.files,
+                pickError: null,
+                preview,
+                applyAll: false,
+                globalChoice: "skip",
+                choices: {},
+              },
+        );
+      } catch {
+        // The dispatch itself refused to run — treat it as the pick's own
+        // read failure (the house one-sentence recovery voice).
+        setFolderImportDraft((d) =>
+          d === null
+            ? d
+            : {
+                ...d,
+                pickError: appStringsFor(locale).importFlow.readFailed,
+                files: [],
+                preview: null,
+              },
+        );
+      }
+    } finally {
+      folderImportBusyRef.current = false;
+    }
+  }, [folderImportDraft, locale, reopenAfterPicker]);
+
+  /** The folder card's row: open the sheet at its empty state for that
+   *  folder, then let the sheet's pick button drive (the FilesImportSheet
+   *  idiom — the explainer + the pick button render INSIDE the sheet). */
+  const handleFolderImportStart = useCallback((folder: { id: string; name: string }) => {
+    setFolderImportDraft(emptyFolderImportDraft(folder));
+  }, []);
+
+  /** The applied import: close, toast the summary (added/replaced/skipped —
+   *  the desktop's own sentence, the check glyph riding the copy
+   *  confirmation voice), re-read the model — the App re-render re-seats
+   *  getModel, every tab follows (the §86 idiom). */
+  const handleFolderImportApplied = useCallback(
+    (summary: FolderImportSummaryUI) => {
+      setFolderImportDraft(null);
+      showFilesToast(
+        appStringsFor(locale).folderImport.importedToast(
+          summary.added,
+          summary.replaced,
+          summary.skipped,
+        ),
+        { check: true },
+      );
+    },
+    [locale, showFilesToast],
+  );
+
+  const folderImportApi = useMemo<FolderImportApi>(
+    () => ({ start: handleFolderImportStart }),
+    [handleFolderImportStart],
+  );
+
   /* ── §124: the vault switcher's verbs (the multi-vault round) ────────── */
 
   /** The registry's name for an id (the switched notice's sentence). */
@@ -1070,6 +1219,10 @@ export default function App() {
          * pages read it through useSharedModule — one device-wide truth). */}
         <SharedModuleProvider on={sharedModuleOn(sharedModulePref)}>
         <FilesImportContext.Provider value={filesImportApi}>
+        {/* M1: the folder import's own seam — the folder card's "Import
+         * files…" row (deep inside the tree) reaches App's flow through
+         * the context, exactly the FilesImportContext pattern. */}
+        <FolderImportContext.Provider value={folderImportApi}>
         <View className={dark ? "dark flex-1" : "flex-1"}>
           <View className="flex-1 bg-canvas dark:bg-canvas-night">
             <StatusBar style={dark ? "light" : "dark"} />
@@ -1174,10 +1327,36 @@ export default function App() {
             onClose={() => setFilesImportDraft(null)}
           />
         ) : null}
+        {/* M1: the folder import review sheet — the FilesImportSheet's own
+         *  mount pattern (conditional per draft, the EditorSheet pattern;
+         *  the dispatch reaches the LIVE session — the flow reopens it).
+         *  readOnly rides the live model's own flag (LibraryModel.readOnly
+         *  — the store's read-only truth LibraryHome passes the tree); the
+         *  mid-pick sessionless window answers false, and no Import button
+         *  renders then anyway (the draft holds no preview mid-pick). */}
+        {folderImportDraft !== null ? (
+          <FolderImportSheet
+            draft={folderImportDraft}
+            dispatch={(action, payload) => {
+              const s = sessionRef.current;
+              if (s === null) {
+                return { ok: false, error: "no session" };
+              }
+              return s.dispatch(action, payload);
+            }}
+            dark={dark}
+            readOnly={session !== null ? getModel().readOnly : false}
+            onPick={handleFolderImportPick}
+            onDraftChange={setFolderImportDraft}
+            onApplied={handleFolderImportApplied}
+            onClose={() => setFolderImportDraft(null)}
+          />
+        ) : null}
         {/* W5 A6: the applied import's summary toast — App-level (it
          *  outlives the sheet's unmount; the check mark rides the copy
          *  confirmation voice). */}
         <Toast toast={filesToast} onDismiss={dismissFilesToast} />
+        </FolderImportContext.Provider>
         </FilesImportContext.Provider>
         </SharedModuleProvider>
       </StringsContext.Provider>
