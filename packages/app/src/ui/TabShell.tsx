@@ -65,6 +65,7 @@ import { TrashView } from "./TrashView";
 import { VaultSwitcher } from "./VaultSwitcher";
 import { IcHistory, IcHome, IcSettings, IcStar } from "./icons";
 import type { ThemePref } from "../core/theme";
+import type { UiScale } from "../core/uiScale";
 import { useStrings } from "../strings";
 
 /** The tabs (the library-UX round's Home / Favorites / Settings / Recent +
@@ -80,6 +81,8 @@ export function TabShell({
   onDismissImportNotice,
   themePref,
   onThemeChange,
+  uiScale,
+  onUiScaleChange,
   onExport,
   importDraft,
   onImportStart,
@@ -108,6 +111,11 @@ export function TabShell({
   /** §86: the persisted Appearance choice (theme.ts). */
   themePref: ThemePref;
   onThemeChange: (pref: ThemePref) => void;
+  /** The ui-scale round (docs/ui-scale/SPEC.md §3): the interface scale
+   *  (uiScale.ts — Small/Normal/Large), threaded to Settings the theme's
+   *  own way. */
+  uiScale: UiScale;
+  onUiScaleChange: (scale: UiScale) => void;
   /** §86: Data tools — the export+share flow (backupExport.ts). */
   onExport: () => Promise<ExportOutcome>;
   /** §113: the in-Settings import draft — held at App (§83: the picker
@@ -439,6 +447,8 @@ export function TabShell({
                 dispatch={dispatch}
                 themePref={themePref}
                 onThemeChange={onThemeChange}
+                uiScale={uiScale}
+                onUiScaleChange={onUiScaleChange}
                 onExport={onExport}
                 onImportStart={onImportStart}
                 importBusy={importBusy}

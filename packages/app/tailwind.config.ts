@@ -161,14 +161,91 @@ const role = (size: number, weight: number): Role => [
   { lineHeight: rem(Math.round(size * T.leadingComfortable)), fontWeight: String(weight) },
 ];
 
+/* ── The ui-scale round (docs/ui-scale/SPEC.md §4): the per-scale class
+ * families. Every sized named-class seat can speak its density through a
+ * -sm / -nm / -lg suffix (Small / Normal / Large — the spec's own suffix
+ * names). All three variants are LITERALS here in the config (nothing
+ * invented at runtime); the SAFELIST below guarantees they compile even
+ * though a sc() call site returns them dynamically — Tailwind's content
+ * scanner never sees a computed string, so the safelist is the compile
+ * guarantee. The families that do NOT scale: the touch floor (48 at every
+ * preset — D28), the tab label (13 at every preset), the radii (the
+ * identity), and searchMax (a width cap, not a density).
+ * The -lg variants duplicate the base classes' values exactly (Large ≡
+ * today, the round's own equivalence pin). ── */
+type ScaleRecord = (typeof tokens.scales)[keyof typeof tokens.scales];
+const SCALE_KEYS = ["small", "normal", "large"] as const;
+const SCALE_SUFFIX: Record<(typeof SCALE_KEYS)[number], string> = {
+  small: "sm",
+  normal: "nm",
+  large: "lg",
+};
+/** Builds `{ name-sm: make(pick(small)), name-nm: …, name-lg: … }`. */
+function perScale<V>(
+  names: ReadonlyArray<string>,
+  pick: (scale: ScaleRecord) => number,
+  make: (dp: number) => V,
+): Record<string, V> {
+  const out: Record<string, V> = {};
+  for (const key of SCALE_KEYS) {
+    const value = pick(tokens.scales[key]);
+    for (const name of names) {
+      out[`${name}-${SCALE_SUFFIX[key]}`] = make(value);
+    }
+  }
+  return out;
+}
+
+const scaleFontSize = {
+  ...perScale(["title"], (s) => s.textTitle, (dp) => role(dp, T.weightSemiBold)),
+  ...perScale(["section"], (s) => s.textSection, (dp) => role(dp, T.weightSemiBold)),
+  ...perScale(["row"], (s) => s.textRow, (dp) => role(dp, T.weightMedium)),
+  ...perScale(["body"], (s) => s.textBody, (dp) => role(dp, T.weightRegular)),
+  ...perScale(["button"], (s) => s.textBody, (dp) => role(dp, T.buttonWeight)),
+  ...perScale(["detail"], (s) => s.textDetail, (dp) => role(dp, T.weightRegular)),
+};
+const scaleMinHeight = {
+  ...perScale(["toolbar"], (s) => s.toolbar, rem),
+  ...perScale(["cta"], (s) => s.buttonPrimary, rem),
+  ...perScale(["row"], (s) => s.row, rem),
+  ...perScale(["menu"], (s) => s.menu, rem),
+  ...perScale(["bar"], (s) => s.bottomBar, rem),
+};
+const scaleHeight = {
+  ...perScale(["toolbar"], (s) => s.toolbar, rem),
+  ...perScale(["cta"], (s) => s.buttonPrimary, rem),
+  ...perScale(["tile"], (s) => s.tile, rem),
+  ...perScale(["glyph"], (s) => s.glyph, rem),
+  ...perScale(["pill"], (s) => s.tabPillHeight, rem),
+  ...perScale(["bar"], (s) => s.bottomBar, rem),
+};
+const scaleWidth = {
+  ...perScale(["toolbar"], (s) => s.toolbar, rem),
+  ...perScale(["tile"], (s) => s.tile, rem),
+  ...perScale(["glyph"], (s) => s.glyph, rem),
+  ...perScale(["pill"], (s) => s.tabPillWidth, rem),
+};
+
 const config: Config = {
   content: ["./index.ts", "./src/**/*.{ts,tsx}"],
   presets: [require("nativewind/preset")],
   darkMode: "class",
+  /* The ui-scale round (SPEC §4): the sc() helper returns the suffixed
+   * classes at RUNTIME, so the content scanner cannot see them — the
+   * safelist is what compiles every variant into the stylesheet from
+   * birth. The patterns name exactly the families perScale builds above
+   * (never the unscaled touch/tab/radius/searchMax seats). */
+  safelist: [
+    { pattern: /^text-(?:title|section|row|body|button|detail)-(?:sm|nm|lg)$/ },
+    { pattern: /^min-h-(?:toolbar|cta|row|menu|bar)-(?:sm|nm|lg)$/ },
+    { pattern: /^h-(?:toolbar|cta|tile|glyph|pill|bar)-(?:sm|nm|lg)$/ },
+    { pattern: /^w-(?:toolbar|tile|glyph|pill)-(?:sm|nm|lg)$/ },
+  ],
   theme: {
     extend: {
       colors: resolveColors(),
       fontSize: {
+        ...scaleFontSize,
         title: role(T.textTitle, T.weightSemiBold),
         section: role(T.textSection, T.weightSemiBold),
         row: role(T.textRow, T.weightMedium),
@@ -178,6 +255,7 @@ const config: Config = {
         tab: role(T.textSm, T.weightMedium),
       },
       minHeight: {
+        ...scaleMinHeight,
         touch: rem(L.touch),
         toolbar: rem(L.toolbar),
         cta: rem(L.buttonPrimary),
@@ -198,6 +276,7 @@ const config: Config = {
         touch: rem(L.touch),
       },
       height: {
+        ...scaleHeight,
         touch: rem(L.touch),
         toolbar: rem(L.toolbar),
         cta: rem(L.buttonPrimary),
@@ -207,6 +286,7 @@ const config: Config = {
         bar: rem(L.bottomBar),
       },
       width: {
+        ...scaleWidth,
         touch: rem(L.touch),
         /* The ui-scale round (SPEC §6, Fix C): `w-toolbar` existed in app
          * source since the redesign but was a PHANTOM — the width scale

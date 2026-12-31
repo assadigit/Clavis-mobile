@@ -413,6 +413,14 @@ export const settingsContent = {
   themeSystem: "System",
   themeLight: "Light",
   themeDark: "Dark",
+  /* The ui-scale round (docs/ui-scale/SPEC.md §3): the Interface size row
+   * — the label, the helper line, and the three choices. The spec's own
+   * Farsi label wording is «اندازهٔ نمایش». */
+  uiSize: "Interface size",
+  uiSizeHelper: "Makes everything smaller or larger.",
+  uiSizeSmall: "Small",
+  uiSizeNormal: "Normal",
+  uiSizeLarge: "Large",
   vault: "Vault",
   dataTools: "Data tools",
   /* §111.2 (the §113 build): the export row is re-voiced as Share backup

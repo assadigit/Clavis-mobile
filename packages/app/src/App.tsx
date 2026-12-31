@@ -104,6 +104,7 @@ import {
 } from "./core/uiState";
 import { loadFaNumerals, loadLocale, saveFaNumerals, saveLocale, setMirrorFaNumerals, setMirrorLocale } from "./core/locale";
 import { effectiveDark, loadThemePref, saveThemePref, type ThemePref } from "./core/theme";
+import { loadUiScale, saveUiScale, UiScaleContext, type UiScale } from "./core/uiScale";
 import { loadSharedModule, saveSharedModule, sharedModuleOn, type SharedModulePref } from "./core/sharedModulePref";
 import { SharedModuleProvider } from "./ui/sharedModule";
 import { KeyLossScreen } from "./ui/KeyLossScreen";
@@ -189,6 +190,12 @@ export default function App() {
    *  app-locally; "system" is the pre-§86 behavior). Until the stored
    *  preference loads, "system" is the safe default. */
   const [themePref, setThemePref] = useState<ThemePref>("system");
+  /* The ui-scale round (docs/ui-scale/SPEC.md §3): the interface scale
+   * (uiScale.ts — Small/Normal/Large, persisted app-locally like the
+   * theme). Normal is the spec's chosen default (Large ≡ today's look,
+   * kept exactly; anyone who wants today's density picks Large). Until
+   * the stored preference loads, Normal is the honest boot default. */
+  const [uiScale, setUiScaleState] = useState<UiScale>("normal");
   /* §180 ask 4 (the v0.46.3 device report): the Shared-credentials module
    * switch — per-device (the sortPref seam), ON until the stored choice
    * lands (every prior version's behavior is the safe default). */
@@ -240,6 +247,9 @@ export default function App() {
 
   useEffect(() => {
     void loadThemePref().then(setThemePref);
+    // The ui-scale round: the interface scale loads beside the theme
+    // (per-device, never the vault — the theme's own seam).
+    void loadUiScale().then(setUiScaleState);
     // §180 ask 4: the Shared-credentials module switch loads beside the
     // theme (per-device, never the vault).
     void loadSharedModule().then(setSharedModulePref);
@@ -320,6 +330,14 @@ export default function App() {
   const handleThemeChange = useCallback((pref: ThemePref) => {
     setThemePref(pref);
     void saveThemePref(pref);
+  }, []);
+  /** The ui-scale round (SPEC §3): the Interface size choice — set,
+   *  persist, and the tree re-renders with the scaled class variants
+   *  (the sc() seats resolve per-render from the context; no restart,
+   *  like the theme). */
+  const handleUiScaleChange = useCallback((scale: UiScale) => {
+    setUiScaleState(scale);
+    void saveUiScale(scale);
   }, []);
   /* §180 ask 4: the module switch flips live (the Settings row, the shared
    * marks on items) and persists per-device; a write failure keeps the
@@ -1215,6 +1233,13 @@ export default function App() {
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <LocaleContext.Provider value={localeValue}>
       <StringsContext.Provider value={appStringsFor(locale)}>
+        {/* The ui-scale round (SPEC §4): the scale's ONE provider, on the
+         *  app root — a React context flows through an RN Modal's content
+         *  (the same React tree), so every Modal-mounted seat resolves sc()
+         *  from here; the belt-and-braces the theme's dark CLASS needed
+         *  does not apply (that was a NativeWind class-carrier concern —
+         *  sc()'s strings are complete), proven in the harness. */}
+        <UiScaleContext.Provider value={uiScale}>
         {/* §180 ask 4: the module flag for every item surface (the detail
          * pages read it through useSharedModule — one device-wide truth). */}
         <SharedModuleProvider on={sharedModuleOn(sharedModulePref)}>
@@ -1269,6 +1294,8 @@ export default function App() {
                 onDismissImportNotice={() => setImportNotice(null)}
                 themePref={themePref}
                 onThemeChange={handleThemeChange}
+                uiScale={uiScale}
+                onUiScaleChange={handleUiScaleChange}
                 onExport={() =>
                   session !== null
                     ? exportAndShareBackup(session)
@@ -1359,6 +1386,7 @@ export default function App() {
         </FolderImportContext.Provider>
         </FilesImportContext.Provider>
         </SharedModuleProvider>
+        </UiScaleContext.Provider>
       </StringsContext.Provider>
     </LocaleContext.Provider>
     </SafeAreaProvider>

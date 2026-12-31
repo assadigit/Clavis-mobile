@@ -18,13 +18,64 @@
  * M2.c regeneration: the success-fill CTA family joins (successFill/
  * successFillStrong/onSuccess + their -night twins — the Save CTAs' green
  * fills, the §164 deferral's seats).
+ *
+ * The ui-scale round (docs/ui-scale/SPEC.md §4): the per-scale families
+ * (-sm / -nm / -lg) + the SAFELIST mirrored from the app config — the
+ * sc() helper's dynamic strings never meet the content scanner, so the
+ * safelist is the compile guarantee here too.
  */
+
+/* The per-scale builders over the spec's §2 table (the same literals the
+ * app config reads from tokens.scales; the parity is pinned in
+ * packages/app/src/core/uiScale.test.ts against @clavis/tokens). */
+const SCALES = ["small", "normal", "large"];
+const SUFFIX = { small: "sm", normal: "nm", large: "lg" };
+const rem = (dp) => `${dp / 16}rem`;
+/** `{name-sm: rem(v.sm), name-nm: …, name-lg: …}` per named family. */
+function scaleSizes(names, values) {
+  const out = {};
+  names.forEach((name, i) => {
+    for (const s of SCALES) out[`${name}-${SUFFIX[s]}`] = rem(values[s][i]);
+  });
+  return out;
+}
+/** The type roles: size + the ≈1.4 line-height + the family's weight. */
+function scaleFontSizes() {
+  const families = [
+    { name: "title", weight: "600", sizes: { small: 20, normal: 22, large: 24 } },
+    { name: "section", weight: "600", sizes: { small: 18, normal: 19, large: 20 } },
+    { name: "row", weight: "500", sizes: { small: 16, normal: 16, large: 17 } },
+    { name: "body", weight: "400", sizes: { small: 14, normal: 15, large: 16 } },
+    { name: "button", weight: "600", sizes: { small: 14, normal: 15, large: 16 } },
+    { name: "detail", weight: "400", sizes: { small: 13, normal: 14, large: 14 } },
+  ];
+  const out = {};
+  for (const f of families) {
+    for (const s of SCALES) {
+      const size = f.sizes[s];
+      out[`${f.name}-${SUFFIX[s]}`] = [
+        rem(size),
+        { lineHeight: rem(Math.round(size * 1.4)), fontWeight: f.weight },
+      ];
+    }
+  }
+  return out;
+}
+
 module.exports = {
   content: [
     "../packages/app/src/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
   ],
   darkMode: "class",
+  /* The ui-scale round: the safelist mirror (the app config's own note —
+   * sc()'s dynamic strings need the compile guarantee). */
+  safelist: [
+    { pattern: /^text-(?:title|section|row|body|button|detail)-(?:sm|nm|lg)$/ },
+    { pattern: /^min-h-(?:toolbar|cta|row|menu|bar)-(?:sm|nm|lg)$/ },
+    { pattern: /^h-(?:toolbar|cta|tile|glyph|pill|bar)-(?:sm|nm|lg)$/ },
+    { pattern: /^w-(?:toolbar|tile|glyph|pill)-(?:sm|nm|lg)$/ },
+  ],
   theme: {
     extend: {
       colors: {
@@ -85,8 +136,14 @@ module.exports = {
       /* Redesign "Comfortable" (docs/redesign/SPEC.md §3) — the named size
        * classes, mirrored from packages/app/tailwind.config.ts (which derives
        * them from tokens.typography / layout / shape at the 16 dp rem). The
-       * browser root is the same 16 px, so device and harness agree. */
+       * browser root is the same 16 px, so device and harness agree.
+       * The ui-scale round (docs/ui-scale/SPEC.md §4): the per-scale
+       * families (-sm / -nm / -lg) mirrored from the app config's
+       * perScale() builders over tokens.scales — here as one computed
+       * table over the same literals (the parity pinned in
+       * uiScale.test.ts). The safelist below matches the app's. */
       fontSize: {
+        ...scaleFontSizes(),
         title: ["1.5rem", { lineHeight: "2.125rem", fontWeight: "600" }], // 24 / 600
         section: ["1.25rem", { lineHeight: "1.75rem", fontWeight: "600" }], // 20 / 600
         row: ["1.0625rem", { lineHeight: "1.5rem", fontWeight: "500" }], // 17 / 500
@@ -96,6 +153,11 @@ module.exports = {
         tab: ["0.8125rem", { lineHeight: "1.125rem", fontWeight: "500" }], // 13 / 500
       },
       minHeight: {
+        ...scaleSizes(["toolbar", "cta", "row", "menu", "bar"], {
+          small: [48, 50, 58, 50, 60],
+          normal: [48, 52, 64, 52, 64],
+          large: [52, 56, 72, 56, 72],
+        }),
         touch: "3rem", // 48 — the touch floor
         toolbar: "3.25rem", // 52 — search, toolbar and secondary buttons
         cta: "3.5rem", // 56 — the primary button
@@ -109,6 +171,11 @@ module.exports = {
         touch: "3rem", // 48
       },
       height: {
+        ...scaleSizes(["toolbar", "cta", "tile", "glyph", "pill", "bar"], {
+          small: [48, 50, 36, 18, 24, 60],
+          normal: [48, 52, 40, 20, 28, 64],
+          large: [52, 56, 44, 22, 32, 72],
+        }),
         touch: "3rem", toolbar: "3.25rem", cta: "3.5rem",
         tile: "2.75rem", // 44
         glyph: "1.375rem", // 22
@@ -116,6 +183,11 @@ module.exports = {
         bar: "4.5rem",
       },
       width: {
+        ...scaleSizes(["toolbar", "tile", "glyph", "pill"], {
+          small: [48, 36, 18, 48],
+          normal: [48, 40, 20, 56],
+          large: [52, 44, 22, 64],
+        }),
         touch: "3rem", tile: "2.75rem", glyph: "1.375rem",
         /* The ui-scale round (Fix C): the phantom `w-toolbar` made real
          * (the app config's own find — the width scale lacked the entry,

@@ -339,6 +339,13 @@ export const faSettingsContent: Widen<typeof settingsContent> = {
   themeSystem: "سیستم",
   themeLight: "روشن",
   themeDark: "تاریک",
+  /* The ui-scale round (SPEC §3): the Interface size row (the en mirror).
+   * The spec's own wording: «اندازهٔ نمایش» + the helper. */
+  uiSize: "اندازهٔ نمایش",
+  uiSizeHelper: "همه‌چیز را کوچک‌تر یا بزرگ‌تر می‌کند.",
+  uiSizeSmall: "کوچک",
+  uiSizeNormal: "معمولی",
+  uiSizeLarge: "بزرگ",
   vault: "گاوصندوق",
   dataTools: "ابزارهای داده",
   about: "درباره",

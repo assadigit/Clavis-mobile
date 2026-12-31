@@ -459,4 +459,85 @@ export const tokens = {
     toast: 150,
     ease: [0.2, 0, 0, 1],
   },
+
+  /* ---- The interface-scale presets (the ui-scale round,
+     docs/ui-scale/SPEC.md §2, 2026-12-31): THREE density columns —
+     Small / Normal (the new default) / Large — where the top-level values
+     above stay ≡ the Large column so every existing pin holds (Large IS
+     today's v0.46.7 look, kept exactly; the desktop's own steps differ by
+     design — this is the mobile's own spec). The rules that hold at every
+     preset: no touch target under 48 (D28), no text under 13, text holders
+     keep min-heights never fixed heights (Android font scaling stays
+     enabled), and the shape radii never scale (card 16 / control 14 /
+     sheet 24 — the identity, not the density).
+     Small stays larger than the pre-redesign v0.46.4 rhythm by
+     construction: every density seat exceeds it (row 58 > 56, bottom bar
+     60 > 56, primary 50 > 48, touch 48 = 48 with nothing under 13).
+     The seats that do NOT scale: the touch floor (48 at every preset),
+     the tab label (13 at every preset), the radii, and the search cap
+     (searchMax — a width constraint, not a density). ---- */
+  scales: {
+    small: {
+      row: 58,
+      toolbar: 48,
+      buttonPrimary: 50,
+      menu: 50,
+      bottomBar: 60,
+      tile: 36,
+      glyph: 18,
+      tabPillWidth: 48,
+      tabPillHeight: 24,
+      touch: 48,
+      textTitle: 20,
+      textSection: 18,
+      textRow: 16,
+      textBody: 14,
+      textDetail: 13,
+      textTab: 13,
+      screenPadding: 12,
+      cardPadding: 12,
+    },
+    normal: {
+      row: 64,
+      toolbar: 48,
+      buttonPrimary: 52,
+      menu: 52,
+      bottomBar: 64,
+      tile: 40,
+      glyph: 20,
+      tabPillWidth: 56,
+      tabPillHeight: 28,
+      touch: 48,
+      textTitle: 22,
+      textSection: 19,
+      textRow: 16,
+      textBody: 15,
+      textDetail: 14,
+      textTab: 13,
+      screenPadding: 14,
+      cardPadding: 14,
+    },
+    /* Large ≡ today: every value identical to the top-level tokens
+       (the round's own equivalence pin proves it seat by seat). */
+    large: {
+      row: 72,
+      toolbar: 52,
+      buttonPrimary: 56,
+      menu: 56,
+      bottomBar: 72,
+      tile: 44,
+      glyph: 22,
+      tabPillWidth: 64,
+      tabPillHeight: 32,
+      touch: 48,
+      textTitle: 24,
+      textSection: 20,
+      textRow: 17,
+      textBody: 16,
+      textDetail: 14,
+      textTab: 13,
+      screenPadding: 16,
+      cardPadding: 16,
+    },
+  },
 } as const;

@@ -63,6 +63,7 @@ import { TokenSwitch } from "./TokenSwitch";
 import { IcChevronRight, IcExternalLink, IcLayers, IcTrash2 } from "./icons";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { ThemePref } from "../core/theme";
+import type { UiScale } from "../core/uiScale";
 import { appName, useLocale, useStrings, type Locale } from "../strings";
 
 /** One settings section: the uppercase micro header + its card. */
@@ -88,6 +89,8 @@ export const SettingsScreen = memo(function SettingsScreen({
   dispatch,
   themePref,
   onThemeChange,
+  uiScale,
+  onUiScaleChange,
   onExport,
   onImportStart,
   importBusy,
@@ -107,6 +110,11 @@ export const SettingsScreen = memo(function SettingsScreen({
   /** §86: the persisted Appearance choice (theme.ts). */
   themePref: ThemePref;
   onThemeChange: (pref: ThemePref) => void;
+  /** The ui-scale round (docs/ui-scale/SPEC.md §3): the interface scale
+   *  (uiScale.ts — Small/Normal/Large; Normal the default) + its choice
+   *  verb, threaded the theme's own way. */
+  uiScale: UiScale;
+  onUiScaleChange: (scale: UiScale) => void;
   /** §86: Data tools — the export+share flow (backupExport.ts). */
   onExport: () => Promise<ExportOutcome>;
   /** §113: starts App's import flow (the document picker → the shell's
@@ -284,6 +292,15 @@ export const SettingsScreen = memo(function SettingsScreen({
   ];
   const localeNeedsRestart = locale !== bootLocale;
 
+  /* The ui-scale round (SPEC §3): the Interface size choices — the
+   * Theme switch's own picker pattern (the same three-way shape, the
+   * same a11y: radiogroup + radio + the selected state). */
+  const uiScaleChoices: ReadonlyArray<{ label: string; value: UiScale }> = [
+    { label: t.settingsContent.uiSizeSmall, value: "small" },
+    { label: t.settingsContent.uiSizeNormal, value: "normal" },
+    { label: t.settingsContent.uiSizeLarge, value: "large" },
+  ];
+
   const liveItems = model.rows.filter((r) => r.kind === "item").length;
   const liveGroups = model.rows.filter((r) => r.kind === "group").length;
 
@@ -337,6 +354,47 @@ export const SettingsScreen = memo(function SettingsScreen({
                   </Pressable>
                 );
               })}
+            </View>
+            {/* The ui-scale round (docs/ui-scale/SPEC.md §3): the Interface
+             * size row — the helper line + the three-way segmented control,
+             * the Theme switch's own shape and a11y (radiogroup + radio +
+             * the selected state), applying instantly like the theme (the
+             * provider re-renders the sc() seats; no restart). */}
+            <View className="px-4 pb-4 pt-1">
+              <Text className="pb-2 text-detail text-ink-muted dark:text-ink-muted-night">
+                {t.settingsContent.uiSizeHelper}
+              </Text>
+              <View
+                className="flex-row gap-1 rounded-control border border-line bg-surface p-1 dark:border-line-night dark:bg-surface-night"
+                accessibilityRole="radiogroup"
+                accessibilityLabel={t.settingsContent.uiSize}
+              >
+                {uiScaleChoices.map((choice) => {
+                  const active = uiScale === choice.value;
+                  return (
+                    <Pressable
+                      key={choice.value}
+                      accessibilityRole="radio"
+                      accessibilityLabel={choice.label}
+                      accessibilityState={{ selected: active }}
+                      onPress={() => onUiScaleChange(choice.value)}
+                      className={`min-h-toolbar flex-1 items-center justify-center rounded-control active:opacity-80 ${
+                        active ? "bg-brandSoft dark:bg-brandSoft-night" : ""
+                      }`}
+                    >
+                      <Text
+                        className={
+                          active
+                            ? "text-button text-brand dark:text-brandNight"
+                            : "text-button text-ink dark:text-ink-night"
+                        }
+                      >
+                        {choice.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           </Section>
 

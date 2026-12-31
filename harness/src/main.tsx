@@ -118,6 +118,7 @@ import {
   type PickedFile,
 } from "../../packages/app/src/ui/FolderImportSheet";
 import { seed as seedSecureStore } from "expo-secure-store";
+import { UiScaleContext, type UiScale } from "../../packages/app/src/core/uiScale";
 import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
 import { WelcomeScreen } from "../../packages/app/src/ui/WelcomeScreen";
 import { KeyLossScreen } from "../../packages/app/src/ui/KeyLossScreen";
@@ -313,6 +314,14 @@ setMirrorLocale(LOCALE);
 if (LOCALE === "fa") {
   document.documentElement.dir = "rtl";
 }
+/* The ui-scale round (docs/ui-scale/SPEC.md): the interface scale the
+ * stage renders under — ?scale=small|normal|large (the provider the app
+ * rides from App.tsx; the default normal is the spec's own default). */
+const UI_SCALE_PARAM = params.get("scale");
+const UI_SCALE: UiScale =
+  UI_SCALE_PARAM === "small" || UI_SCALE_PARAM === "normal" || UI_SCALE_PARAM === "large"
+    ? UI_SCALE_PARAM
+    : "normal";
 /** The editor stage's row (?item= — fake-item-4 default; fake-item-1 has NO
  *  fields, the compact empty state's capture fixture). */
 const EDIT_ITEM = params.get("item") ?? "fake-item-4";
@@ -376,6 +385,7 @@ function Harness() {
   };
 
   return (
+    <UiScaleContext.Provider value={UI_SCALE}>
     <LocaleContext.Provider
       value={{
         locale: LOCALE,
@@ -515,6 +525,11 @@ function Harness() {
                 dispatch={dispatch}
                 themePref="system"
                 onThemeChange={() => undefined}
+                /* The ui-scale round: FAKE state over the URL's scale — the
+                 * control renders the live preset and taps are no-ops (the
+                 * capture driver sets ?scale=). */
+                uiScale={UI_SCALE}
+                onUiScaleChange={() => undefined}
                 onExport={() => Promise.resolve({ ok: true, fileName: "fake-backup.json" })}
                 onImportStart={() => undefined}
                 importBusy={false}
@@ -867,6 +882,7 @@ function Harness() {
         </View>
       </StringsContext.Provider>
     </LocaleContext.Provider>
+    </UiScaleContext.Provider>
   );
 }
 

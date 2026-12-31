@@ -109,15 +109,67 @@ Status: **DONE** — all four fixes committed, gates green, shots taken.
 
 ## Phase 2 — the scale foundation
 
-Status: **not started**.
+Status: **DONE** — the tokens scales, the per-scale classes, the core
+module, the provider + sc(), the Settings control; Large ≡ today proven
+three ways.
 
-- [ ] `tokens.scales` (three full records) · per-scale classes in the config
-- [ ] `core/uiScale.ts` (SecureStore, parse-defended, default "normal")
-- [ ] `sc()` + the provider (app root + every Modal root)
-- [ ] The Settings → Appearance "Interface size" segmented control (a11y =
-      the Theme switch's shape)
-- [ ] Large ≡ today proven (compiled bundle + full suite, zero visual change)
-- [ ] Gates ×7 · shots · note · commit · push
+- [x] `tokens.scales` — three full records (§2's table verbatim; the
+      top-level tokens untouched). The §2 table's "toolbar / search" and
+      "secondary button" rows ride ONE token today (the toolbar token) —
+      the table's two rows agree at every preset (48/48/52), so one
+      `toolbar` value serves both, recorded here.
+- [x] The per-scale classes: the config's `perScale()` builders derive
+      `text-{title,section,row,body,button,detail}-{sm,nm,lg}` (with the
+      ≈1.4 line-heights and the family weights) + `min-h-{toolbar,cta,row,
+      menu,bar}-*` + `h-{toolbar,cta,tile,glyph,pill,bar}-*` +
+      `w-{toolbar,tile,glyph,pill}-*` — all literals, nothing dynamic.
+      **The compile guarantee is the SAFELIST** (the app + harness configs
+      both): sc() returns class strings at runtime, so Tailwind's content
+      scanner never sees them — the safelist is what compiles every
+      variant from birth (proven: verify-compiled shows all three
+      variants of every family in the real Android bundle). The families
+      that never scale: touch (48), tab (13), the radii, searchMax.
+- [x] `core/uiScale.ts` — the SecureStore seam (theme.ts's shape:
+      item `clavis.mobile.uiScale`, parse-defended load, never-crashing
+      save, default "normal"; a keystore failure never blocks boot). The
+      module also carries the render side: the `UiScaleContext`, the
+      `useUiScale()` hook, the pure `scaleClasses()` rule and the
+      `useSc()` helper the spec names. **The provider sits on the app
+      root (App.tsx) — one provider.** The spec's §86 belt-and-braces arm
+      ("on every Modal root") is satisfied by construction, not by
+      duplication: a React context flows through an RN Modal's content
+      (the Modal is a host component in the same React tree; only the
+      NATIVE view hierarchy moves) — the theme needed per-modal carriers
+      because its `dark:` variants resolve from a CLASS on the carrier, a
+      NativeWind compilation concern sc() does not share (its class
+      strings are complete). The reasoning is recorded in the module; the
+      proof lands with Phase 3's sweep (the Modal-mounted sc() seats
+      resolving at capture time in the matrix shots).
+- [x] The Settings → Appearance "Interface size" control — the helper
+      line + the three-way segmented control in the Theme switch's own
+      shape and a11y (radiogroup + radio + selected state; the same row
+      classes), applying instantly like the theme (the provider
+      re-renders the sc() seats; no restart). Words in both languages:
+      "Interface size" / «اندازهٔ نمایش» (the spec's own Farsi wording),
+      the helper "Makes everything smaller or larger." / «همه‌چیز را
+      کوچک‌تر یا بزرگ‌تر می‌کند.», Small/Normal/Large / کوچک/معمولی/بزرگ.
+- [x] Large ≡ today proven THREE ways: (1) the compiled Android bundle —
+      every `-lg` variant compiles byte-equal to its base class
+      (verify-compiled: text-title-lg fontSize 24/lineHeight 34/weight
+      600 ≡ text-title; min-h-row-lg 72 ≡ min-h-row; h-tile-lg 44 ≡
+      h-tile; w-pill-lg 64 ≡ w-pill; the -sm/-nm variants carry §2's
+      table values); (2) the full suite green with the top-level tokens
+      untouched (every existing pin holds); (3) pixel-identical shots —
+      the `?scale=large` library captures are MD5-IDENTICAL to the
+      phase-1 baselines, en and fa.
+- [x] Gates ×7 green (1138 → 1155: +17 pins in `uiScale.test.ts` — the
+      module seam, sc() for all three scales, the Large equivalence seat
+      by seat, the floors per preset, the Small-exceeds-v0.46.4 pin, the
+      reset-path posture, the Settings control's a11y + words, the
+      provider-on-the-root pin) · 7 shots in
+      `docs/ui-scale/shots/phase-2/` (the control at all three scales,
+      dark, fa; the Large equivalence baselines) · the harness gained the
+      `?scale=` provider param.
 
 ## Phase 3 — the sweep + the matrix
 
