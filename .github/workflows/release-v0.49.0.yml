@@ -1,0 +1,111 @@
+# release-v0.49.0.yml — the M2 lane (docs/specs/markdown-import-and-preview.md
+# §7 M2, the styled Markdown view; the round built on main fc0eda3 → 654d24d;
+# the owner's release order — "A — Release it" at the 2027-01-01 session,
+# after the round's plain-language summary and the A/B ask). What flies on
+# top of v0.48.0 (the interface scale + the four fixes): the styled
+# Markdown view — a document that looks like Markdown (a heading, or a
+# fenced code block, or two different signs among list/bold/quote/table/
+# link — the desktop's detection rules verbatim, core/markdownDetect.ts)
+# renders STYLED: a [Preview | Source] pair above the content card on the
+# document screen (Preview the default, the WHOLE document, no clamp), and
+# an [Edit | Preview] pair in the document editor (Preview the default,
+# the current unsaved draft styled; switching never changes or saves — D2;
+# the mode pair only in Edit; the fallback when the draft stops being
+# Markdown). Every §6 rule: XML-style tags stay VISIBLE AS TEXT (no
+# rehype-raw exists on mobile at all — the pinned remark stack parses to
+# mdast and the renderer prints the html nodes' raw values), single line
+# breaks show as breaks (remark-breaks, parse → runSync — the §189 find),
+# NO network (images show their alt words; links show their address;
+# nothing navigates — no Image, no anchor, no Linking anywhere in the
+# renderer), Persian/English per-block direction (first-strong; code and
+# front matter always LTR), the tested size limit 100 KB mirrored from the
+# desktop §217 (over-limit opens Source with a "Show preview" affordance —
+# one control), the storage contract byte-exact (styling is display only;
+# Copy returns the original). The engine verified on Hermes BEFORE the
+# build (DECISIONS §189: the stack executes under a real Hermes
+# interpreter with output byte-identical to node's; the exact RN 0.88
+# shipping engine byte-compiles both the libs and the real app bundle).
+# The round's own find, fixed: a PHANTOM CSS class grown by the Tailwind
+# scanner from a regex character class in the new source killed the first
+# real Android bundle build — fixed at the root (the Set-walk delimiter
+# check); the real bundle + the shipping-engine bytecode both verified
+# after (the lesson: only the real bundle build catches that class). The
+# suite 1157 → 1203 (+46: 36 detection + 10 renderer); the full clip
+# matrix {360,393} × {font 1,1.3} × {en,fa} × {light,dark} ×
+# {small,normal,large} × 12 stages = 576 runs clean (the new surfaces
+# respect the interface scale — every sized seat rides sc()); the
+# independent review APPROVED WITH FINDINGS, no blockers (§190). The
+# conductor, unchanged: checkout → bun → JDK 21 → build-all.sh (seven
+# gates + prebuild + APK, guards SAY 0.49.0/62) → create-release.py (the
+# annotated tag + Release + APK asset) → report-status.py. The §186
+# lessons baked in from birth: ALL the deploy arguments re-aimed to this
+# lane (one --tag-message, the v0.49.0 record), the --facts argument and
+# the report step kept whole. The arming push: this file's landing IS the
+# trigger; the v0.48.0 copy's push trigger retires the same push
+# (workflow_dispatch-only) — the §125/§129/§137 house convention.
+
+name: release-v0.49.0
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.49.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.49.0 \
+            --title "Clavis Mobile v0.49.0 — the styled Markdown view (Markdown documents render with headings, lists, code blocks and tables: Preview | Source on the document screen, Edit | Preview in the editor; XML-style tags always stay visible as text; no network; Persian/English per-block direction; documents over 100 KB open in Source with a Show preview button)" \
+            --notes-file docs/releases/v0.49.0-release-notes.md \
+            --tag-message "v0.49.0 — the M2 round, the styled Markdown view, the owner's release order (docs/specs/markdown-import-and-preview.md §7 M2; DECISIONS §189 the Hermes probe + the pins + the contracts, §190 the build + the review). The same parse family the desktop rode (unified 11.0.5 + remark-parse 11.0.0 + remark-gfm 4.0.1 + remark-breaks 4.0.0 — exact pins, every release ≥14 days old; NOT react-markdown: the mobile arm draws with React Native components, no WebView), verified on Hermes BEFORE the build: the stack executes under a real Hermes interpreter with output byte-identical to node's, and the exact RN 0.88 shipping engine byte-compiles both the libraries and the real app bundle. The detection (core/markdownDetect.ts, the desktop's rules verbatim + its 31 mirrored test cases + 5 seam tests): a document that is not rich, not a KEY=value block, and carries a heading or a fenced code block — or two different signs among list/bold/quote/table/link — is Markdown; the leading --- front matter splits for the quiet Properties box. The renderer (ui/MarkdownView.tsx): headings on the type roles, marks as nested runs, ordered + task lists, quotes on logical start-edge borders, tables as sideways-scrolling grids, fenced code always-LTR monospace with its own byte-exact copy affordance, XML-style tags printed VERBATIM (the html nodes' raw values — no rehype-raw exists on mobile at all, prompts stay visible by construction), [image: alt] stand-ins, links showing their address once, single line breaks as breaks (parse → runSync, the §189 find that remark-breaks is a TRANSFORM), per-block dir=auto (first-strong; the dir prop reaches the web only), every sized seat rides sc() (the ui-scale rule), tokens only. The wiring: [Preview | Source] above the content card (Preview the default, the whole document, no clamp; Source today's card; over-limit opens Source with the preview half itself labeled Show preview — one control), [Edit | Preview] in the editor (Preview the default, the unsaved draft styled, the mode pair only in Edit, the fallback when the draft stops being Markdown, the dirty guard + canSave untouched); plain text and rich documents byte-identical to today; a .env-style block is never styled. The tested size 100 KB mirrored from the desktop §217 (UTF-8 bytes; the mount measured: ~0.7 s at 100 KB in the harness vehicle, a clean linear curve to ~2.3 s at 400 KB). The round's own find, fixed at the root: a PHANTOM CSS class grown by the Tailwind content scanner from a regex character class in the new source killed the first real Android bundle build (the ui-scale round's phantom-class family, this time seeded by a regex — the web harness can never catch this class; only the real bundle build can; the lesson is the round's own precedent) — after the fix the real bundle built (runtime rem = 16) and the shipping engine byte-compiled the full app (exit 0, 4.6 MB bytecode). The suite 1157 → 1203 (+46 pins, never a deletion); the full clip matrix {360,393} × {small,normal,large} × {font 1,1.3} × {en,fa} × {light,dark} × 12 stages = 576 runs ALL CLIP-CLEAN; the independent review APPROVED WITH FINDINGS, no blockers (its own evidence: the gates re-run, the probe re-run from scratch, the rules driven live, the matrix re-run, the bundle re-verified, the parity compared, the shots pixel-compared — zero differing pixels). The seven gates + the D52 five-place stamp 0.49.0/62 verified on the exact stamped tree." \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
