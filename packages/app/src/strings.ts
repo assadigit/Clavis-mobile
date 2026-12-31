@@ -123,11 +123,11 @@ export const detail = {
    * (always visible); the values are secret-class and show only through
    * the detail's on-demand read (the same getValue that reveals the value). */
   fields: "Custom fields",
-  /* §137 M3 (ask 15 — the desktop's U48 mirror, its wording verbatim):
-   * the heading's own copy affordance beside the title, copying the item's
-   * NAME (a name is never secret-class). */
-  copyNameAria: (name: string) => `Copy ${name}`,
-  copiedNameAria: (name: string) => `Copied ${name}`,
+  /* The 2027-01-01 round (the owner's order): §137 M3's heading copy —
+   * copyNameAria/copiedNameAria — RETIRES with its button (the freed
+   * space feeds the bigger detail identity tile). The item's name still
+   * copies from the row list and the editor. The pair is gone from BOTH
+   * tables (en+fa) so the key-tree walk stays the truth. */
   used: (n: number) => `Used ${n} ${n === 1 ? "time" : "times"}`,
   neverUsed: "Not used yet",
   edit: "Edit",

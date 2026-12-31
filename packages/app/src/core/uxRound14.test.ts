@@ -107,26 +107,28 @@ describe("UX14 A1 → UX16 — the copy family keeps the flat bordered language 
     expect(glyphs).toContain("export function CopyGlyph({ large }: { large?: boolean })");
     /* Redesign "Comfortable" (SPEC §4.2/§3) — the supersession, recorded:
      * the copy seats ride the 22dp glyph (h-glyph); the tile marks ride the
-     * 24/22 ladder (large h-6 in the 40dp header well, small h-glyph in the
-     * 44dp row tile). */
+     * 28/24/22 ladder (2027-01-01 re-aim: the xl tier — h-7 in the 56dp
+     * detail-header well, large h-6 in the 40dp editor well, h-glyph in
+     * the row tile). */
     expect(glyphs).toContain("${large ? \"h-glyph w-glyph\" : \"h-4 w-4\"}");
-    expect(glyphs).toContain("${large ? \"h-6 w-6\" : \"h-glyph w-glyph\"}");
+    expect(glyphs).toContain("${xl ? \"h-7 w-7\" : large ? \"h-6 w-6\" : \"h-glyph w-glyph\"}");
   });
 });
 
 /* ── A2 — the header identity tile ──────────────────────────────────────── */
 
 describe("UX14 A2 — the detail header's identity tile (the source scans)", () => {
-  it("the header identity renders inside the lg EntryTile well (§180 ask 2 re-aim: the frame is the FULL-STRENGTH line on a 48dp rounded-card tile — the whisper wellLine border was invisible on the device; redesign re-aim: the 16dp card radius)", () => {
+  it("the header identity renders inside the xl EntryTile well (§180 ask 2 re-aim: the FULL-STRENGTH line frame; 2027-01-01 re-aim: the tile GROWS to the 64dp frame / 56dp well on the owner's order)", () => {
     const detail = src("../ui/EntryDetail.tsx");
     expect(detail).toContain("function HeaderIdentityTile");
-    expect(detail).toContain("h-10 w-10 items-center justify-center"); // the lg well carries the 40dp truth
+    expect(detail).toContain("h-14 w-14 items-center justify-center"); // the xl well carries the 56dp truth
     /* §180 ask 2 (the v0.46.3 device report) — the supersession, recorded:
      * A2's wellLine whisper border retired; the visible avatar square is
-     * the line border + the well fill on a 48dp rounded-xl frame. */
+     * the line border + the well fill on a rounded-card frame (the
+     * 2027-01-01 order grew it 48→64dp). */
     expect(detail).toContain("rounded-card border border-line bg-well p-1 dark:border-line-night dark:bg-well-night");
-    // the chain inside is the family's own — EntryTile large (brand → lucide → emoji → glyph).
-    expect(detail).toContain("<EntryTile\n          kind={kind}\n          isSecret={isSecret}\n          isDocument={isDocument}\n          large");
+    // the chain inside is the family's own — EntryTile xl (brand → lucide → emoji → glyph).
+    expect(detail).toContain("<EntryTile\n          kind={kind}\n          isSecret={isSecret}\n          isDocument={isDocument}\n          xl");
   });
 
   it("the bare-glyph header cluster retires (the emoji-at-text-xl / brand-at-h-5 seats die)", () => {

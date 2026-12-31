@@ -802,6 +802,24 @@ export function RichDocEditor({
                   multiline
                   autoCorrect={false}
                   autoCapitalize="none"
+                  /* The 2027-01-01 round (the owner's order: "when you hold
+                   * it must show options like paste/select all like the
+                   * native android"): the focused block keeps the NATIVE
+                   * long-press context menu EXPLICITLY on — the block
+                   * inputs are plain RN multiline TextInputs, so the
+                   * platform's own selection toolbar (Paste / Select all /
+                   * Copy) is the mechanism; the JS layer never suppresses
+                   * it. The one RN-platform caveat recorded in DECISIONS:
+                   * a field that is NOT focused may answer the first
+                   * long-press with nothing (the ReactEditText
+                   * textIsSelectable path — react/react-native#57470), and
+                   * a CONTROLLED selection prop can swallow the first
+                   * menu (react/react-native#33697) — this editor passes
+                   * `selection` ONLY at toolbar-spawn time (undefined
+                   * while typing), and the unfocused block rows below
+                   * answer a HOLD by focusing the block, so the native
+                   * menu is always one hold away from a focused field. */
+                  contextMenuHidden={false}
                   className={sc(`min-h-7 flex-1 items-start py-0 text-left text-body text-ink dark:text-ink-night ${ALIGN_CLASS[b.align]}`)}
                 />
               ) : (
@@ -809,6 +827,18 @@ export function RichDocEditor({
                   accessibilityRole="button"
                   accessibilityLabel={ariaLabel}
                   onPress={() => {
+                    setSpawnSel({ id: b.id, caret: text.length });
+                    setCaret({ block: i, start: text.length, end: text.length });
+                  }}
+                  /* The 2027-01-01 round (the owner's order: hold shows the
+                   * native paste/select-all menu): an UNFOCUSED block is a
+                   * Pressable, so a HOLD on it used to do NOTHING until a
+                   * tap focused it first — now onLongPress walks the SAME
+                   * spawn-focus path as the tap, so "hold the text" always
+                   * lands in the focused TextInput where Android's own
+                   * selection toolbar lives (the second hold — or the
+                   * first, on a focused block — is the native menu). */
+                  onLongPress={() => {
                     setSpawnSel({ id: b.id, caret: text.length });
                     setCaret({ block: i, start: text.length, end: text.length });
                   }}

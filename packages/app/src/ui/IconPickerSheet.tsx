@@ -423,7 +423,12 @@ export function IconPickerSheet({
         ) : null}
 
         {/* the search box — on BOTH tabs (SPEC §3/§5); typing hides the
-         * chips so the results own the body */}
+         * chips so the results own the body.
+         * The 2027-01-01 round (the owner's order: "a small X must
+         * appear, so user can click it and search field be deleted"):
+         * a live query pads its END edge for the ✕ clear lane (48×48,
+         * the D28 floor rides the lane's own geometry) — one tap empties
+         * the box; the label is the existing clearSearch sentence. */}
         <View className="mx-4 mt-3 justify-center">
           <IcSearch
             className={sc("absolute start-4 h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")}
@@ -437,8 +442,23 @@ export function IconPickerSheet({
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
-            className={sc("min-h-toolbar rounded-control border border-line bg-surface ps-10 pe-4 text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night")}
+            className={sc(`min-h-toolbar rounded-control border border-line bg-surface ps-10 ${
+              query !== "" ? "pe-10" : "pe-4"
+            } text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night`)}
           />
+          {query !== "" ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.iconPicker.clearSearch}
+              onPress={() => setQuery("")}
+              className="absolute end-0 top-0 bottom-0 w-12 items-center justify-center active:opacity-80"
+            >
+              <IcX
+                className={sc("h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")}
+                accessibilityElementsHidden
+              />
+            </Pressable>
+          ) : null}
         </View>
 
         {/* the grid — the chips ride the list header and scroll away with

@@ -229,27 +229,32 @@ describe("brand round — the chain at ALL THREE seats (source pins)", () => {
     const brandAt = typeGlyph.indexOf("{brandSlug !== undefined ?");
     const markAt = typeGlyph.indexOf(") : mark !== undefined ?");
     const emojiAt = typeGlyph.indexOf('icon !== undefined && icon !== ""');
-    const glyphAt = typeGlyph.indexOf("<TypeGlyph kind={glyph} large={large} />");
+    /* 2027-01-01 re-aim: the chain's last step carries the xl tier the
+     * detail header's grown tile rides (the order itself is unchanged). */
+    const glyphAt = typeGlyph.indexOf("<TypeGlyph kind={glyph} large={large} xl={xl} />");
     expect(brandAt).toBeGreaterThanOrEqual(0);
     expect(markAt).toBeGreaterThan(brandAt);
     expect(emojiAt).toBeGreaterThan(markAt);
     expect(glyphAt).toBeGreaterThan(emojiAt);
   });
 
-  it("EntryTile renders BrandGlyph inside the SAME well (the family look; §180 ask 2 re-aim: the well gains the visible line border; redesign re-aim: rounded-control)", () => {
+  it("EntryTile renders BrandGlyph inside the SAME well (the family look; §180 ask 2 re-aim: the well gains the visible line border; redesign re-aim: rounded-control; 2027-01-01 re-aim: the xl tier joins the ladder)", () => {
     const typeGlyph = src("packages/app/src/ui/TypeGlyph.tsx");
-    expect(typeGlyph).toContain("<BrandGlyph slug={brandSlug} large={large} />");
+    expect(typeGlyph).toContain("<BrandGlyph slug={brandSlug} large={large} xl={xl} />");
     /* §180 ask 2 (the v0.46.3 device report) — the supersession, recorded:
      * the bare well fill read as "no square around the item" on the device;
      * the full-strength line border joins the fill. Redesign "Comfortable"
      * (SPEC §3): the control radius is the 14dp rounded-control now. */
     expect(typeGlyph).toContain("rounded-control border border-line bg-well dark:border-line-night dark:bg-well-night");
+    /* the size ladder: xl 56dp well (the 2027-01-01 detail header) rides
+     * ahead of large 40 / the row tile. */
+    expect(typeGlyph).toContain('xl ? "h-14 w-14" : large ? "h-10 w-10" : "h-tile w-tile"');
   });
 
-  it("§180 ask 1: BrandGlyph sizes through EXPLICIT numeric props (the className alone was ignored on the device — no cssInterop for Svg; redesign re-aim: the 22/24 glyph ladder)", () => {
+  it("§180 ask 1: BrandGlyph sizes through EXPLICIT numeric props (the className alone was ignored on the device — no cssInterop for Svg; redesign re-aim: the 22/24 ladder; 2027-01-01 re-aim: the 28/24/22 ladder)", () => {
     const typeGlyph = src("packages/app/src/ui/TypeGlyph.tsx");
-    expect(typeGlyph).toContain("width={large ? 24 : 22}");
-    expect(typeGlyph).toContain("height={large ? 24 : 22}");
+    expect(typeGlyph).toContain("width={xl ? 28 : large ? 24 : 22}");
+    expect(typeGlyph).toContain("height={xl ? 28 : large ? 24 : 22}");
     /* the root-cause note rides the source, so the next reader sees why. */
     expect(typeGlyph).toContain("cssInterop");
   });

@@ -875,6 +875,7 @@ export function EditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
+                      contextMenuHidden={false}
                       className={sc(`${INPUT_CLASS} min-h-24 items-start py-3 text-left`)}
                     />
                     {/* The live §45 preview — parsed keys only (T3): the
@@ -894,6 +895,7 @@ export function EditorSheet({
                       autoCorrect={false}
                       autoCapitalize="none"
                       multiline
+                      contextMenuHidden={false}
                       className={sc(`${INPUT_CLASS} min-h-32 items-start py-3 text-left`)}
                     />
                   </View>
@@ -960,6 +962,7 @@ export function EditorSheet({
                     autoCorrect={false}
                     autoCapitalize="none"
                     multiline
+                    contextMenuHidden={false}
                     className={sc(`${INPUT_CLASS} min-h-24 items-start py-3 text-left`)}
                   />
                 ) : (
@@ -1022,6 +1025,7 @@ export function EditorSheet({
                     value={note}
                     onChangeText={setNote}
                     multiline
+                    contextMenuHidden={false}
                     className={sc(`${INPUT_CLASS} min-h-16 items-start py-3 text-left`)}
                   />
                 ) : null}
@@ -1192,6 +1196,7 @@ export function EditorSheet({
                         autoCorrect={false}
                         autoCapitalize="none"
                         multiline
+                        contextMenuHidden={false}
                         className={sc(`${INPUT_CLASS} min-h-touch items-start py-3 text-left`)}
                       />
                     </View>

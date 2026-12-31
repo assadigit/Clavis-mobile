@@ -177,15 +177,30 @@ describe("§137 M3 — the copy affordances' wiring scans", () => {
     expect(detail).toContain("t.strings.copy.copiedSecretNote, { check: true }");
   });
 
-  it("the heading: the nameAction beside the title, the name never secret-class", () => {
+  it("the heading: the name-copy RETIRED (the owner's 2027-01-01 order) — the space feeds the bigger identity tile", () => {
     const detail = src("../ui/EntryDetail.tsx");
-    expect(detail).toContain("nameAction={");
-    expect(detail).toContain("t.detail.copyNameAria(row.name)");
-    expect(detail).toContain("runCopyText(dispatch, row.name, false)");
-    // nameAction renders AFTER the title, before the star.
+    /* RE-AIMED BY NAME (the §138 discipline — the pin follows its seat):
+     * §137 M3's nameAction seat is RETIRED by the owner's order ("to have
+     * more space, you're allowed to delete the copy button icon next to
+     * item's name"); the heading renders title → star → Edit, and the
+     * identity tile grows to the xl tier (h-14 w-14 well in the 64dp
+     * frame). The name still copies from the row list + the editor. */
+    /* the SEAT is gone from the JSX (the retirement comment keeps the
+     * history — the pin checks the code forms, not the word in prose) */
+    expect(detail).not.toContain("nameAction={");
+    expect(detail).not.toContain("{nameAction}");
+    expect(detail).not.toContain("t.detail.copyNameAria");
+    expect(detail).not.toContain("runCopyText(dispatch, row.name, false)");
+    // the header order: title, then the star, then the action.
     const header = detail.slice(detail.indexOf("accessibilityRole=\"header\""), detail.indexOf("{favoriteAction}"));
     expect(header).toContain("{title}");
-    expect(header.endsWith("{nameAction}\n        ") || header.includes("nameAction")).toBe(true);
+    // the grown identity tile: the xl well rides the header seat.
+    expect(detail).toContain("<HeaderIdentityTile");
+    expect(detail).toContain("h-14 w-14");
+    expect(detail).toContain("xl\n");
+    // the row-copy + field-copy seats are UNTOUCHED (the order frees the
+    // heading alone).
+    expect(detail).toContain("CompactCopyButton");
   });
 
   it("the editor rows: the DRAFT value copies, empty refuses (disabled), the beat is the CompactCopyButton", () => {
@@ -214,11 +229,15 @@ describe("§137 M3 — the copy affordances' wiring scans", () => {
 /* ── 4. the strings — the desktop's wording, en+fa ─────────────────────── */
 
 describe("§137 M3 — the new strings (the desktop's wording verbatim)", () => {
-  it("the en keys carry the desktop's U46/U48 sentences", () => {
+  it("the en keys carry the desktop's U46/U48 sentences; the U48 heading pair is RETIRED (2027-01-01)", () => {
     const en = appStringsFor("en");
     expect(en.editorFields.copyFieldValueAria("City")).toBe("Copy City value");
     expect(en.editorFields.copiedFieldValueAria("City")).toBe("Copied City value");
-    expect(en.detail.copyNameAria("GitHub token")).toBe("Copy GitHub token");
-    expect(en.detail.copiedNameAria("GitHub token")).toBe("Copied GitHub token");
+    /* RE-AIMED (the owner's order): the heading's copyNameAria/copiedNameAria
+     * retired with their button — the keys are GONE from the table (the
+     * freed space feeds the bigger identity tile); the U46 field pair and
+     * the CompactCopyButton component stay, pinned above. */
+    expect("copyNameAria" in en.detail).toBe(false);
+    expect("copiedNameAria" in en.detail).toBe(false);
   });
 });

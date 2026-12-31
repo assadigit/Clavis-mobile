@@ -45,6 +45,8 @@ export const fa: Widen<typeof strings> = {
     placeholder: "جستجو",
     ariaLabel: "جستجوی Clavis",
     noResults: (query: string) => `چیزی پیدا نشد. برای ساختن «${query}»، «افزودن» را بزنید.`,
+    /* دورۀ ۲۰۲۷-۰۱-۰۱ (فرمان مالک): برچسب دکمهٔ پاک‌کردن جستجو. */
+    clear: "پاک‌کردن جستجو",
     /* درخواست‌های یازده‌گانه A2: کلیدهای scopeFull/scopeMetadata حذف شدند —
      * دامنهٔ جستجو در تنظیمات، کنار کلید خودش دیده می‌شود. */
   },

@@ -136,7 +136,6 @@ function DetailShell({
   onBack,
   action,
   favoriteAction,
-  nameAction,
   children,
 }: {
   title: string;
@@ -165,9 +164,13 @@ function DetailShell({
   action?: React.ReactNode;
   /** The library-UX round: the favorite star, beside the Edit action. */
   favoriteAction?: React.ReactNode;
-  /** §137 M3 (ask 15 — the U48 mirror): the heading's own copy affordance
-   *  beside the title (ItemDetail wires it; a name is never secret-class). */
-  nameAction?: React.ReactNode;
+  /* The 2027-01-01 round (the owner's order): the heading's own copy
+   *  affordance — §137 M3's nameAction — RETIRES. The freed space goes to
+   *  the identity tile (the owner: "the icon size in edit mode is too
+   *  small, most people do not even see it… to have more space, you're
+   *  allowed to delete the copy button icon next to item's name"); the
+   *  name still copies from the row list and the editor (the value rows'
+   *  copy seats are untouched). */
   children: React.ReactNode;
 }) {
   const sc = useSc();
@@ -201,12 +204,18 @@ function DetailShell({
           />
         </Pressable>
         {/* UX Round 14 A2 (§154): the header's identity renders inside the
-         * lg EntryTile well (the phone's 40dp — its own recorded divergence
-         * from the desktop's 48px/36px-row rhythm) with the stronger line,
-         * so the header reads "identity tile, quiet actions". The chain
-         * inside the well is the family's own (brand → lucide → emoji →
-         * the type glyph) — one tile, one identity; the bare-glyph header
-         * cluster (the emoji at text-xl / the brand at h-5) retires. */}
+         * EntryTile well with the stronger line, so the header reads
+         * "identity tile, quiet actions". The chain inside the well is the
+         * family's own (iran → brand → lucide → emoji → the type glyph) —
+         * one tile, one identity; the bare-glyph header cluster (the emoji
+         * at text-xl / the brand at h-5) retires.
+         * The 2027-01-01 round (the owner's order): the identity tile
+         * GROWS to the 64dp frame / 56dp well — the owner's "the icon
+         * size in edit mode is too small, most people do not even see and
+         * find it on the first glance" — and the space it needs comes
+         * from the RETIRED name-copy button (the §137 M3 nameAction): the
+         * title keeps flex-1, the star + Edit keep their 48dp floors, and
+         * the row's height now rides the tile. */}
         <HeaderIdentityTile
           kind={iconKind ?? "item"}
           isSecret={iconIsSecret === true}
@@ -221,7 +230,6 @@ function DetailShell({
         >
           {title}
         </Text>
-        {nameAction}
         {favoriteAction}
         {action}
       </View>
@@ -287,17 +295,21 @@ function HeaderIdentityTile({
       /* UX Round 16 A1 (§171): the phone goes shadow-free — the identity
        * tile keeps its well fill and drops the action-shadow recipe (the
        * module retired with the round). §180 ask 2 (the v0.46.3 device
-       * report): the frame is the FULL-STRENGTH line on a 48dp rounded-card
+       * report): the frame is the FULL-STRENGTH line on a rounded-card
        * tile (the whisper wellLine border was invisible on the device —
-       * "it only shows a blue key on the header"); the 40dp EntryTile well
-       * sits inside with 4dp of air, so the header reads as an avatar. */
+       * "it only shows a blue key on the header"), the EntryTile well
+       * sits inside with 4dp of air, so the header reads as an avatar.
+       * The 2027-01-01 round (the owner's order): the tile GROWS to the
+       * 64dp frame / 56dp xl well (from 48/40) — "the icon size is too
+       * small, most people do not even see and find it on the first
+       * glance" — the space paid for by the retired name-copy button. */
     >
-      <View className="h-10 w-10 items-center justify-center">
+      <View className="h-14 w-14 items-center justify-center">
         <EntryTile
           kind={kind}
           isSecret={isSecret}
           isDocument={isDocument}
-          large
+          xl
           icon={icon}
           iconName={iconName}
         />
@@ -912,15 +924,10 @@ export function ItemDetail({
     showToast(copyToastText(outcome), { check: outcome.ok });
   };
 
-  /* §137 M3 (ask 15 — the U48 mirror): the heading's copy — the item's
-   * NAME through the copyText verb, never secret-class, the copiedEntry
-   * beat ("Copied GitHub token."). */
-  const copyName = () => {
-    const r = runCopyText(dispatch, row.name, false);
-    showToast(r.ok ? t.strings.copy.copiedEntry(row.name) : (r.error ?? t.strings.copy.failed), {
-      check: r.ok,
-    });
-  };
+  /* The 2027-01-01 round (the owner's order): §137 M3's heading copy —
+   * copyName — RETIRES with its button (the freed space feeds the bigger
+   * identity tile; DetailShell's nameAction is gone). The item's name
+   * still copies from the row list and the editor. */
 
   /* §137 M3 (ask 13 — the U46 mirror): ONE field's value copies without
    * requiring the reveal — the fetch rides the same getValue the reveal
@@ -964,16 +971,9 @@ export function ItemDetail({
       iconKind="item"
       iconIsSecret={row.isSecret}
       onBack={onBack}
-      /* §137 M3 (ask 15 — the U48 mirror): the heading's own copy button
-       * beside the title — the item's NAME, never secret-class. Read-only
-       * vaults copy too (a copy mutates nothing). */
-      nameAction={
-        <CompactCopyButton
-          ariaLabel={t.detail.copyNameAria(row.name)}
-          copiedAriaLabel={t.detail.copiedNameAria(row.name)}
-          onPress={copyName}
-        />
-      }
+      /* The 2027-01-01 round: the §137 M3 heading copy button is RETIRED
+       * (the owner's order — the space feeds the bigger identity tile);
+       * the name still copies from the row list and the editor. */
       favoriteAction={
         readOnly || onToggleFavorite === undefined ? undefined : (
           <StarAction name={row.name} favorite={favorite === true} onToggle={() => onToggleFavorite(!favorite)} />

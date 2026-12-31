@@ -38,6 +38,13 @@ export const strings = {
     ariaLabel: "Search Clavis",
     /** Mobile wording (D16): the desktop says "Press Enter to create …". */
     noResults: (query: string) => `Nothing found. Tap Add to create “${query}”.`,
+    /* The 2027-01-01 round (the owner's order: "when you search in the
+     * search field, a small X must appear, so user can click it and
+     * search field be deleted"): the clear affordance's a11y label —
+     * the button itself lives in the two search seats (the library's
+     * main field and the icon picker's box, which keeps its own
+     * iconPicker.clearSearch twin of this sentence). */
+    clear: "Clear search",
     /* The eleven asks A2: the §126 scope keys (scopeFull/scopeMetadata)
      * are RETIRED — the hint squeezed the search box on both surfaces; the
      * scope stays visible in Settings beside its own toggle. Removals are

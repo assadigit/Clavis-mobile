@@ -467,6 +467,16 @@ export function DocumentEditorSheet({
                         autoCorrect={false}
                         autoCapitalize="none"
                         multiline
+                        /* The 2027-01-01 round (the owner's order: "when
+                         * you hold it must show options like paste/select
+                         * all like the native android"): the editor's
+                         * fields keep the NATIVE long-press context menu
+                         * EXPLICITLY on — nothing in the JS layer may
+                         * suppress it (the default is false; spelling it
+                         * out documents the contract and gives the
+                         * source pin its anchor). The device walk is the
+                         * closing check for this seat. */
+                        contextMenuHidden={false}
                         className={sc("min-h-80 items-start py-2 text-left text-body text-ink dark:text-ink-night")}
                       />
                     </View>

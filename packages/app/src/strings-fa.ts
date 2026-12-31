@@ -119,7 +119,10 @@ export const faDetail: Widen<typeof detail> = {
   copyValue: "کپی",
   copyDocument: "کپی",
   copyAllMarkdown: "کپی",
-  share: "هم‌رسانی",
+  /* دورۀ ۲۰۲۷-۰۱-۰۱ (فرمان مالک): واژهٔ «هم‌رسانی» بازنشسته شد —
+   * «اشتراک‌گذاری» واژهٔ درست و رایج فارسی است؛ هر پنج کلیدِ صدای
+   * اشتراک‌گذاری همین را می‌گویند (نیم‌فاصله، رسم‌الخط درست). */
+  share: "اشتراک‌گذاری",
   /* دورۀ UX شانزده A4 (§171): دو دکمهٔ قاعدهٔ یک-پاراگراف — بقیهٔ متن
    * چندپاراگرافی پشت «نمایش کامل» می‌نشیند؛ «نمایش کمتر» آن را جمع
    * می‌کند (باز شدن در جای خودش). */
@@ -129,18 +132,17 @@ export const faDetail: Widen<typeof detail> = {
   key: "کلید",
   members: "اعضا",
   fields: "فیلدهای سفارشی",
-  /* §137 M3 (پرسش ۱۵ — آینهٔ U48 رومیزی): دکمهٔ کپی کنار عنوان آیتم. */
-  copyNameAria: (name) => `کپی ${name}`,
-  copiedNameAria: (name) => `${name} کپی شد`,
+  /* دورۀ ۲۰۲۷-۰۱-۰۱ (فرمان مالک): کپیِ عنوان — copyNameAria/copiedNameAria —
+   * با دکمه‌اش بازنشسته شد (جای آزادشده به کاشی هویت بزرگ‌تر رسید). */
   used: (n: number) => `${n.toLocaleString("fa-IR")} بار استفاده شده`,
   neverUsed: "هنوز استفاده نشده",
   edit: "ویرایش",
   deleteAction: "حذف",
   addMember: "افزودن عضو",
   deleteConfirmTitle: (name: string) => `حذف «${name}»؟`,
-  shareSheetTitleItem: "هم‌رسانی آیتم",
-  shareSheetTitleGroup: "هم‌رسانی گروه",
-  shareFailed: "دوباره تلاش کنید — هم‌رسانی ممکن نشد.",
+  shareSheetTitleItem: "اشتراک‌گذاری آیتم",
+  shareSheetTitleGroup: "اشتراک‌گذاری گروه",
+  shareFailed: "دوباره تلاش کنید — اشتراک‌گذاری ممکن نشد.",
   editDocument: "ویرایش",
   favorite: "علاقه‌مندی",
   unfavorite: "حذف علاقه‌مندی",
@@ -448,7 +450,7 @@ export const faDocEditor: Widen<typeof docEditor> = {
  *    kept them verbatim; folders are «پوشه» here — §125) ── */
 export const faDataTools: Widen<typeof dataTools> = {
   importBackup: "درون‌ریزی پشتیبان",
-  shareBackup: "هم‌رسانی پشتیبان",
+  shareBackup: "اشتراک‌گذاری پشتیبان",
   importTitle: "درون‌ریزی پشتیبان",
   contains: (items: number, groups: number, cats: number) =>
     `این پشتیبان ${items.toLocaleString("fa-IR")} آیتم، ${groups.toLocaleString("fa-IR")} گروه و ${cats.toLocaleString("fa-IR")} پوشه دارد.`,

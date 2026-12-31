@@ -762,8 +762,39 @@ export const LibraryHome = memo(function LibraryHome({
                   autoCorrect={false}
                   autoCapitalize="none"
                   returnKeyType="search"
-                  className={sc("min-h-toolbar rounded-control border border-line bg-surface pl-10 pr-screen text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night")}
+                  /* The 2027-01-01 round (the owner's order): a live query
+                   * pads its END edge for the ✕ clear lane (the paddings
+                   * are LOGICAL — ps/pe — so فارسی mirrors the whole
+                   * geometry: the glyph stays at the start edge, the ✕ at
+                   * the end, the text never runs under either). The empty
+                   * field keeps its own geometry (pe-screen) — the field
+                   * never jumps on the first keystroke beyond the padding
+                   * swap the ✕ needs. */
+                  className={sc(`min-h-toolbar rounded-control border border-line bg-surface ps-10 ${
+                    query !== "" ? "pe-10" : "pe-screen"
+                  } text-body text-ink dark:border-line-night dark:bg-surface-night dark:text-ink-night`)}
                 />
+                {/* The 2027-01-01 round (the owner's order: "a small X must
+                 * appear, so user can click it and search field be
+                 * deleted"): the clear lane — a 48-wide full-height
+                 * Pressable at the field's END edge, visible only while a
+                 * query is live, one tap clears it (and the field keeps
+                 * its focus — the tap clears, it does not dismiss the
+                 * keyboard mid-search). The D28 floor rides the lane's
+                 * own geometry (48×48), no hitSlop needed. */}
+                {query !== "" ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.strings.search.clear}
+                    onPress={() => setQuery("")}
+                    className="absolute end-0 top-0 bottom-0 w-12 items-center justify-center active:opacity-80"
+                  >
+                    <IcX
+                      className={sc("h-glyph w-glyph text-ink-muted dark:text-ink-muted-night")}
+                      accessibilityElementsHidden
+                    />
+                  </Pressable>
+                ) : null}
               </View>
               {/* The eleven asks A2: the §126 scope hint is RETIRED here
                * (it squeezed the box; the scope stays visible in Settings

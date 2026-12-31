@@ -96,7 +96,7 @@ export function resolveIconGlyph(iconName?: string): BridgedIcon | undefined {
  * the token lint's hex rule passes by construction (the desktop's own
  * generation-time answer).
  */
-export function BrandGlyph({ slug, large }: { slug: string; large?: boolean }) {
+export function BrandGlyph({ slug, large, xl }: { slug: string; large?: boolean; xl?: boolean }) {
   const sc = useSc();
   const icon = BRAND_LOOKUP.get(slug);
   const dark = useColorScheme() === "dark";
@@ -111,10 +111,14 @@ export function BrandGlyph({ slug, large }: { slug: string; large?: boolean }) {
        * DEVICE (the glyph filled its whole cell — "too big and compact")
        * while the web harness sized it through CSS and the captures looked
        * right. The class stays for the web render; the numbers are the
-       * device's truth. */
-      width={large ? 24 : 22}
-      height={large ? 24 : 22}
-      className={sc(large ? "h-6 w-6" : "h-glyph w-glyph")}
+       * device's truth.
+       * The 2027-01-01 round: the `xl` tier (the detail header's 56dp
+       * well) draws the mark at 28dp — the size family's own ladder
+       * (glyph 22 / large 24 / xl 28), still numeric, still fixed at
+       * every preset (the header avatar's own recorded choice). */
+      width={xl ? 28 : large ? 24 : 22}
+      height={xl ? 28 : large ? 24 : 22}
+      className={sc(xl ? "h-7 w-7" : large ? "h-6 w-6" : "h-glyph w-glyph")}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -130,12 +134,14 @@ export function BrandGlyph({ slug, large }: { slug: string; large?: boolean }) {
  * stroke color, one name per kind. `large` rides the EntryTile's own well
  * bump (the desktop's sm/md split: 16 in the 32px well, 20 in the 40px).
  */
-export function TypeGlyph({ kind, large }: { kind: GlyphKind; large?: boolean }) {
+export function TypeGlyph({ kind, large, xl }: { kind: GlyphKind; large?: boolean; xl?: boolean }) {
   const sc = useSc();
   /* The ui-scale round's Phase-3 sweep: the class string the marks share
    * rides sc() at its ONE build point (the ternary evaluates inside the
-   * template; sc() suffixes the sized seats on the evaluated string). */
-  const cls = sc(`${large ? "h-6 w-6" : "h-glyph w-glyph"} text-brand dark:text-brandNight`);
+   * template; sc() suffixes the sized seats on the evaluated string).
+   * The 2027-01-01 round: the `xl` tier (the detail header's 56dp well)
+   * draws at 28dp — the size family's own ladder. */
+  const cls = sc(`${xl ? "h-7 w-7" : large ? "h-6 w-6" : "h-glyph w-glyph"} text-brand dark:text-brandNight`);
   switch (kind) {
     /* The key — the single SECRET item (the app's own mark, the desktop's
      * secret-item icon). */
@@ -178,6 +184,7 @@ export function EntryTile({
   isSecret,
   isDocument,
   large,
+  xl,
   icon,
   iconName,
 }: {
@@ -186,6 +193,10 @@ export function EntryTile({
   /** §111.3: a document group shows the document glyph, not the group's. */
   isDocument?: boolean;
   large?: boolean;
+  /** The 2027-01-01 round: the detail header's 56dp well — the xl tier of
+   *  the family's own size ladder (row tile / large 40 / xl 56), fixed at
+   *  every preset like the header avatar's own recorded choice. */
+  xl?: boolean;
   /** §88: the entry's emoji icon — "" renders the type glyph. */
   icon?: string;
   /** §135/§brand: the desktop-picked lucide OR `brand:<slug>` name —
@@ -216,19 +227,19 @@ export function EntryTile({
        * well is a whisper tint by design). Every identity form sits inside
        * the same framed tile: brand → lucide → emoji → the type glyph. */
       className={sc(`items-center justify-center rounded-control border border-line bg-well dark:border-line-night dark:bg-well-night ${
-        large ? "h-10 w-10" : "h-tile w-tile"
+        xl ? "h-14 w-14" : large ? "h-10 w-10" : "h-tile w-tile"
       }`)}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {brandSlug !== undefined ? (
-        <BrandGlyph slug={brandSlug} large={large} />
+        <BrandGlyph slug={brandSlug} large={large} xl={xl} />
       ) : mark !== undefined ? (
-        <MarkGlyph Mark={mark} large={large} />
+        <MarkGlyph Mark={mark} large={large} xl={xl} />
       ) : icon !== undefined && icon !== "" ? (
-        <Text className={sc(large ? "text-xl" : "text-title")}>{icon}</Text>
+        <Text className={sc(xl ? "text-3xl" : large ? "text-xl" : "text-title")}>{icon}</Text>
       ) : (
-        <TypeGlyph kind={glyph} large={large} />
+        <TypeGlyph kind={glyph} large={large} xl={xl} />
       )}
     </View>
   );
@@ -236,11 +247,11 @@ export function EntryTile({
 
 /** The pack mark's renderer — the brand stroke pair, both themes, at the
  *  tile's own sizes (the TypeGlyph marks' own class pair). */
-function MarkGlyph({ Mark, large }: { Mark: BridgedIcon; large?: boolean }) {
+function MarkGlyph({ Mark, large, xl }: { Mark: BridgedIcon; large?: boolean; xl?: boolean }) {
   const sc = useSc();
   return (
     <Mark
-      className={sc(`${large ? "h-6 w-6" : "h-glyph w-glyph"} text-brand dark:text-brandNight`)}
+      className={sc(`${xl ? "h-7 w-7" : large ? "h-6 w-6" : "h-glyph w-glyph"} text-brand dark:text-brandNight`)}
       accessibilityElementsHidden
     />
   );

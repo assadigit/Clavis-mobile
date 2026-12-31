@@ -111,7 +111,9 @@ describe("§135 the render chain (EntryTile: iconName → emoji → type glyph)"
   it("the chain order: the pack mark FIRST, then the §88 emoji, then the type glyph", () => {
     const markAt = typeGlyph.indexOf("mark !== undefined ?");
     const emojiAt = typeGlyph.indexOf("icon !== undefined && icon !== \"\"");
-    const glyphAt = typeGlyph.indexOf("<TypeGlyph kind={glyph} large={large} />");
+    /* 2027-01-01 re-aim: the last step carries the xl tier (the detail
+     * header's grown tile); the ORDER itself is unchanged. */
+    const glyphAt = typeGlyph.indexOf("<TypeGlyph kind={glyph} large={large} xl={xl} />");
     expect(markAt).toBeGreaterThanOrEqual(0);
     expect(emojiAt).toBeGreaterThan(markAt);
     expect(glyphAt).toBeGreaterThan(emojiAt);
