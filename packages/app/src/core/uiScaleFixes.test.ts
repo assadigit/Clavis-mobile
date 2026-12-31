@@ -148,3 +148,72 @@ describe("Fix C — the toolbar (SPEC §6: the field capped, the pair anchored)"
     expect(360 - 2 * L.screenPadding - pair - L.rowGap).toBeLessThanOrEqual(L.searchMax);
   });
 });
+
+describe("Fix D — the drag grips always on, the Reorder mode retired (SPEC §7)", () => {
+  it("the grip-always-on rule: both seats gate on readOnly alone (the owner's 'not in sight' report)", () => {
+    const tree = src("../ui/TreeList.tsx");
+    // The folder row's grip and the item row's grip — the reorder gate is
+    // gone from both; a read-only vault alone disables the drag.
+    expect(tree).toContain("disabled={readOnly}\n            onDragStart={onDragStart}");
+    expect(tree).toContain("disabled={readOnly}\n        onDragStart={onDragStart}");
+    expect(tree).not.toContain("readOnly || !reorderMode");
+    expect(tree).not.toContain("reorderMode");
+  });
+
+  it("the blank band is dead: no reserved empty w-touch box on non-expandable rows (the owner's wasted-space report)", () => {
+    const tree = src("../ui/TreeList.tsx");
+    // The old reserved BLANK band — an empty 48dp View before every
+    // non-expandable row's grip — replaced by the grip itself.
+    expect(tree).not.toContain('<View className="w-touch" />');
+    // The chevron column still renders for expandable rows (its own 48dp
+    // slot), the null arm for the rest — the grip is the leading seat.
+    expect(tree).toContain('className="min-h-touch w-touch items-center justify-center"');
+  });
+
+  it("the grip's ink rose from the whisper to full ink, at the glyph size — unmistakable (the spec's own words)", () => {
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain('className="h-glyph w-glyph text-ink dark:text-ink-night"');
+    expect(tree).not.toContain('className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"');
+  });
+
+  it("the grip keeps its button role and label for screen readers", () => {
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain('accessibilityRole="button"');
+    expect(tree).toContain("accessibilityLabel={t.tree.dragGrip(name)}");
+  });
+
+  it("the Reorder mode retired whole: the state, the Done button, the sort-sheet row, the Back arm, the hideCopy thread", () => {
+    const home = src("../ui/LibraryHome.tsx");
+    const tree = src("../ui/TreeList.tsx");
+    const row = src("../ui/EntryRow.tsx");
+    // The mode's state and its setter are gone from the owner.
+    expect(home).not.toContain("reorderMode");
+    expect(home).not.toContain("setReorderMode");
+    // The floating New button is unconditional on a writable vault (the
+    // Done button that replaced it in reorder mode retired with the mode).
+    expect(home).toContain("{!model.readOnly ? (");
+    // The sort sheet's Reorder row is gone.
+    expect(home).not.toContain("t.sortMenu.reorder");
+    // The hideCopy thread (the mode's row-Copy hiding) is gone from the
+    // row — the Copy stays always now. (The supersession COMMENTS keep
+    // the word; the seam itself — the prop and its pass — is what died.)
+    expect(row).not.toContain("hideCopy");
+    expect(tree).not.toContain("hideCopy={");
+    expect(tree).not.toContain("hideCopy?:");
+    // The strings: the reorder key went with its only seat, en and fa.
+    expect(src("../strings.ts")).not.toContain('reorder: "Reorder"');
+    expect(src("../strings-fa.ts")).not.toContain('reorder: "تغییر ترتیب"');
+  });
+
+  it("the drag behaviour itself is untouched: the pan handlers, the hold timer, the collapse-preview seam all stay", () => {
+    const tree = src("../ui/TreeList.tsx");
+    expect(tree).toContain("PanResponder.create({");
+    expect(tree).toContain("DRAG_HOLD");
+    expect(tree).toContain("onPanResponderGrant");
+    expect(tree).toContain("onPanResponderRelease");
+    // The sort-override confirmation's seam stays in LibraryHome.
+    const home = src("../ui/LibraryHome.tsx");
+    expect(home).toContain("sortConfirm");
+    expect(home).toContain("setCustomActive");
+  });
+});

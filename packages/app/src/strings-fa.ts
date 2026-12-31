@@ -411,8 +411,8 @@ export const faSortMenu: Widen<typeof sortMenu> = {
   overrideConfirm: "مرتب شود",
   overrideKeep: "حفظ ترتیب دلخواه",
   switchedToCustom: "به ترتیب دلخواه تغییر کرد — برای جابه‌جایی بکشید.",
-  /* Redesign "Comfortable" (SPEC §4.1): the sort sheet's reorder row. */
-  reorder: "تغییر ترتیب",
+  /* The ui-scale round (SPEC §7, Fix D): the Reorder row retired with the
+   * mode — «تغییر ترتیب» went with its only seat (the en mirror). */
 };
 
 /* ── the tree's collapse-all trigger (درخواست‌های یازده‌گانه A1) ── */

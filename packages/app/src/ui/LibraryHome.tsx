@@ -70,7 +70,7 @@ import type { EditorTarget } from "./EditorSheet";
 import { EmptyHeroIllustration, EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
 import { RecoveryBannerX } from "./EntryRowsW5";
-import { IcArrowDownUp, IcCheck, IcChevronsDownUp, IcGripVertical, IcPlus, IcX } from "./icons";
+import { IcArrowDownUp, IcCheck, IcChevronsDownUp, IcPlus, IcX } from "./icons";
 import { NewSheet } from "./NewSheet";
 import { onTogglePin } from "../core/pinToggle";
 import { TreeList } from "./TreeList";
@@ -199,13 +199,6 @@ export const LibraryHome = memo(function LibraryHome({
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [customActive, setCustomActive] = useState(false);
   const [sortConfirm, setSortConfirm] = useState<SortMode | null>(null);
-  /* Redesign "Comfortable" (SPEC §4.1): the tree's reorder mode — the sort
-   * sheet's "Reorder" row switches it on (drag handles show, copy buttons
-   * hide, a Done button replaces the floating New); Done and Android Back
-   * switch it off. Session-only, never in the vault; persists across a
-   * live query (the query hides the tree, the mode stays armed — Back
-   * still exits, the recorded decision). */
-  const [reorderMode, setReorderMode] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* The eleven asks A1: the tree's session-only expand state, LIFTED here
@@ -476,17 +469,15 @@ export const LibraryHome = memo(function LibraryHome({
         setDetailStack((stack) => stack.slice(0, -1));
         return true;
       }
-      /* Redesign "Comfortable" (SPEC §4.1): Android Back also leaves
-       * reorder mode (after the detail stack — the mode is a root-level
-       * state; the sheets above stay first). */
-      if (reorderMode) {
-        setReorderMode(false);
-        return true;
-      }
+      /* Redesign "Comfortable" (SPEC §4.1): Android Back also used to leave
+       * reorder mode (after the detail stack — the mode was a root-level
+       * state). The ui-scale round (SPEC §7, Fix D) retired the mode with
+       * its whole purpose (handle visibility — the grips draw always now),
+       * so this arm goes with it; the Back chain above is untouched. */
       return false;
     });
     return () => sub.remove();
-  }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen, sortConfirm, reorderMode]);
+  }, [actionRow, detailStack.length, editorOpen, newSheetOpen, sortMenuOpen, sortConfirm]);
 
   /** W5 A3: pushes a row with its OPENING context — root rows carry no
    *  group (own-row case), a group's member tap carries that group. */
@@ -883,7 +874,6 @@ export const LibraryHome = memo(function LibraryHome({
             copiedId={copiedId}
             sortMode={sortMode}
             collapsed={collapsed}
-            reorderMode={reorderMode}
             onToggleCollapsed={toggleCollapsed}
             onOpenRow={openDetail}
             onCopyRow={copyEntry}
@@ -971,19 +961,11 @@ export const LibraryHome = memo(function LibraryHome({
        * icon + label, 56 high, floating above the bottom bar at the end
        * side (end-4 mirrors in RTL), opening the SAME sheet with the SAME
        * options. The lists carry bottom padding so no row hides under it.
-       * In reorder mode a Done button replaces it (SPEC §4.1: handles
-       * show, copy buttons hide). Shadow-free (the §171 phone rule). */}
-      {reorderMode ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.vaults.done}
-          onPress={() => setReorderMode(false)}
-          className="absolute bottom-6 end-4 min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-5 active:opacity-80"
-        >
-          <IcCheck className="h-glyph w-glyph text-onBrand" accessibilityElementsHidden />
-          <Text className="text-button text-onBrand">{t.vaults.done}</Text>
-        </Pressable>
-      ) : !model.readOnly ? (
+       * The ui-scale round (SPEC §7, Fix D): the reorder-mode Done button
+       * that used to replace it retires with the mode itself (the grips
+       * draw always now) — the New button is unconditional on a writable
+       * vault. Shadow-free (the §171 phone rule). */}
+      {!model.readOnly ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.newMenu.title}
@@ -1111,29 +1093,16 @@ export const LibraryHome = memo(function LibraryHome({
                   ) : null}
                 </Pressable>
               ))}
-              {/* Redesign "Comfortable" (SPEC §4.1): the drag handles hide
-               * by default; this row switches the tree to reorder mode —
-               * handles appear, copy buttons hide, a Done button replaces
-               * the floating New, Android Back also leaves the mode. The
-               * screen-reader path to the grips (their own button role +
-               * t.tree.dragGrip label stay). */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.sortMenu.reorder}
-                onPress={() => {
-                  setSortMenuOpen(false);
-                  setReorderMode(true);
-                }}
-                className="min-h-menu flex-row items-center gap-3 rounded-control border border-line bg-surface px-4 active:opacity-80 dark:border-line-night dark:bg-surface-night"
-              >
-                <IcGripVertical
-                  className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
-                  accessibilityElementsHidden
-                />
-                <Text className="text-body text-ink dark:text-ink-night">
-                  {t.sortMenu.reorder}
-                </Text>
-              </Pressable>
+              {/* Redesign "Comfortable" (SPEC §4.1): the drag handles used
+               * to hide by default; this row switched the tree to reorder
+               * mode — handles appeared, copy buttons hid, a Done button
+               * replaced the floating New. The ui-scale round
+               * (docs/ui-scale/SPEC.md §7, Fix D) retired the whole mode
+               * (its purpose was handle visibility, which the grips now
+               * carry on every row themselves): the row, its Done button
+               * and the Back arm went with it. The grips' screen-reader
+               * path — their own button role + t.tree.dragGrip label —
+               * stays as it always was. */}
             </View>
           </View>
         </View>

@@ -104,7 +104,6 @@ export const EntryRow = memo(function EntryRow({
   dimmed,
   match,
   inOwnFolder,
-  hideCopy,
 }: {
   row: LibraryRow;
   copied: boolean;
@@ -131,10 +130,6 @@ export const EntryRow = memo(function EntryRow({
    *  key and the character count, keeping the line count + the value
    *  preview. Recent / Favorites / search (no prop) keep the full meta. */
   inOwnFolder?: boolean;
-  /** Redesign "Comfortable" (SPEC §4.1, reorder mode): the tree hides the
-   *  copy buttons while drag handles show (the thumb drives the row, not
-   *  the copy). A primitive so the memoized row stays cheap. */
-  hideCopy?: boolean;
 }) {
   const t = useStrings();
 
@@ -267,31 +262,31 @@ export const EntryRow = memo(function EntryRow({
         ) : null}
       </View>
       {/* Redesign "Comfortable" (SPEC §4.1, reorder mode): the copy button
-       * hides while the drag handles show — the thumb drives the row. */}
-      {hideCopy === true ? null : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
-          onPress={() => onCopy(row)}
-          /* Redesign "Comfortable" (SPEC §4.2): the row Copy — a 48 square
-           * in the soft brand fill (brandSoft), border-free, the 22dp
-           * glyph, the ✓ in the success colour. UX Round 16 A1 (§171)
-           * stays true: shadow-free, the flat language. */
-          className="h-touch w-touch items-center justify-center rounded-control bg-brandSoft active:opacity-80 dark:bg-brandSoft-night"
-        >
-          {copied ? (
-            <IcCheck
-              className="h-glyph w-glyph text-success dark:text-success-night"
-              accessibilityElementsHidden
-            />
-          ) : (
-            /* A1: the glyph steps to the family's large size — the affordance
-             * reads prominent at the same 48dp box (the platform rule already
-             * met; the box never grows). */
-            <CopyGlyph large />
-          )}
-        </Pressable>
-      )}
+       * used to hide while the drag handles showed. The ui-scale round
+       * (SPEC §7, Fix D) retired reorder mode with its whole purpose
+       * (handle visibility) — the row Copy stays always, on every row. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copied ? t.strings.copy.label : t.detail.copyAction}
+        onPress={() => onCopy(row)}
+        /* Redesign "Comfortable" (SPEC §4.2): the row Copy — a 48 square
+         * in the soft brand fill (brandSoft), border-free, the 22dp
+         * glyph, the ✓ in the success colour. UX Round 16 A1 (§171)
+         * stays true: shadow-free, the flat language. */
+        className="h-touch w-touch items-center justify-center rounded-control bg-brandSoft active:opacity-80 dark:bg-brandSoft-night"
+      >
+        {copied ? (
+          <IcCheck
+            className="h-glyph w-glyph text-success dark:text-success-night"
+            accessibilityElementsHidden
+          />
+        ) : (
+          /* A1: the glyph steps to the family's large size — the affordance
+           * reads prominent at the same 48dp box (the platform rule already
+           * met; the box never grows). */
+          <CopyGlyph large />
+        )}
+      </Pressable>
     </Pressable>
   );
 });

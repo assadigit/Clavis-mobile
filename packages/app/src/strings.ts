@@ -520,10 +520,9 @@ export const sortMenu = {
   /* §122: the flip toast — a drag committed under a finding sort
    * switched the tree to Custom; the move's own toast carries it. */
   switchedToCustom: "Switched to Custom order — drag to reorder.",
-  /* Redesign "Comfortable" (SPEC §4.1, 2026-12-29): the drag handles
-   * hide by default; this row in the sort sheet switches the tree to
-   * reorder mode (handles appear, copy buttons hide, Done replaces New). */
-  reorder: "Reorder",
+  /* The ui-scale round (SPEC §7, Fix D) retired the sort sheet's Reorder
+   * row with the whole reorder mode — the "reorder" key (en + fa) went
+   * with its only seat; the locales' key-tree parity stays whole. */
 } as const;
 
 /**

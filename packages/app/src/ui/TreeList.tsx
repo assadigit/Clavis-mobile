@@ -142,11 +142,6 @@ export interface TreeListProps {
    * collapse-all verb's own set) — starts fully expanded, never written
    * to the vault (the desktop's own rule). */
   collapsed: ReadonlySet<string>;
-  /** Redesign "Comfortable" (SPEC §4.1, reorder mode): true while the
-   * tree is in reorder mode — the drag grips show and the copy buttons
-   * hide. Owned by LibraryHome (the sort sheet's "Reorder" row switches
-   * it on; Done / Android Back switch it off). */
-  reorderMode: boolean;
   /** The row-toggle verb (the lifted state's setter — one tap flips one
    * folder/group; the header's collapse-all speaks the same verb N times
    * through the set itself). */
@@ -304,13 +299,16 @@ function DragGrip({
       className="min-h-touch min-w-touch items-center justify-center"
       {...handlers.panHandlers}
     >
-      {/* The faint ink: the grip is an affordance, not content — it
-          whispers until the finger finds it (the "too dark" ask).
-          Redesign "Comfortable" (SPEC §4.1): grips show only in reorder
-          mode now; at the mode's own size (the 22dp glyph), the ink-muted
-          read keeps the whisper. */}
+      {/* The ui-scale round (docs/ui-scale/SPEC.md §7, Fix D — the
+          owner's "they're not in sight (it's just plain white)" report):
+          the grip draws on EVERY row now (readOnly still disables it) and
+          its ink rose from the whisper (ink-muted, the library-UX round's
+          "too dark" ask, superseded) to full text-ink at the glyph size —
+          unmistakable on the phone, per the spec's own words. The
+          button role + the t.tree.dragGrip label stay (the screen-reader
+          path the reorder mode used to own alone). */}
       <IcGripVertical
-        className="h-glyph w-glyph text-ink-muted dark:text-ink-muted-night"
+        className="h-glyph w-glyph text-ink dark:text-ink-night"
         accessibilityElementsHidden
       />
     </View>
@@ -341,10 +339,6 @@ interface RowRenderInputs {
   t: ReturnType<typeof useStrings>;
   readOnly: boolean;
   dark: boolean;
-  /** Redesign "Comfortable" (SPEC §4.1): the reorder-mode flag — gates the
-   * grips (with readOnly) and threads to EntryRow as hideCopy. A primitive,
-   * so the memoized row re-renders only when the mode flips. */
-  reorderMode: boolean;
   copiedId: string | null;
   onOpenRow: (row: LibraryRow) => void;
   onCopyRow: (row: LibraryRow) => void;
@@ -368,7 +362,6 @@ const TreeRowItem = memo(function TreeRowItem({
   hoverKeys,
   t,
   readOnly,
-  reorderMode,
   copiedId,
   onOpenRow,
   onCopyRow,
@@ -439,7 +432,7 @@ const TreeRowItem = memo(function TreeRowItem({
             name={item.name}
             drag={{ kind: "folder", id: item.id }}
             rowKey={item.key}
-            disabled={readOnly || !reorderMode}
+            disabled={readOnly}
             onDragStart={onDragStart}
             onDragMove={onDragMove}
             onDragEnd={onDragEnd}
@@ -462,7 +455,11 @@ const TreeRowItem = memo(function TreeRowItem({
            * reserved chevron column GREW to the 48dp touch slot itself —
            * the hitSlop seam around the old 24dp column retires (the box
            * is the floor now, superseding M3's D28 hitSlop form; the
-           * alignment convention keeps its slot, wider). */
+           * alignment convention keeps its slot, wider). The ui-scale
+           * round (SPEC §7, Fix D): the chevron renders only for
+           * expandable rows — the non-expandable arm's reserved BLANK
+           * w-touch band (the empty 48dp box the owner reported as
+           * wasted space) is replaced by the always-on grip below. */
           className="min-h-touch w-touch items-center justify-center"
         >
           {item.expanded ? (
@@ -477,14 +474,12 @@ const TreeRowItem = memo(function TreeRowItem({
             />
           )}
         </Pressable>
-      ) : (
-        <View className="w-touch" />
-      )}
+      ) : null}
       <DragGrip
         name={row.name}
         drag={{ kind: item.rowKind, id: row.id }}
         rowKey={item.key}
-        disabled={readOnly || !reorderMode}
+        disabled={readOnly}
         onDragStart={onDragStart}
         onDragMove={onDragMove}
         onDragEnd={onDragEnd}
@@ -506,10 +501,8 @@ const TreeRowItem = memo(function TreeRowItem({
         padLeft={12 + item.depth * INDENT_PER_LEVEL}
         highlight={highlight}
         dimmed={collapsedToSpacer}
-        /* SPEC §4.1/§4.2: reorder mode hides the row Copy; folder-level
-         * rows inside a folder speak the short meta (the folder name is
-         * the row's own context — dropped; member rows keep it). */
-        hideCopy={reorderMode}
+        /* The ui-scale round (SPEC §7, Fix D): reorder mode's hideCopy
+         * retires with the mode itself — the row Copy stays always. */
         inOwnFolder={item.memberOf === null && item.parentId !== null}
       />
     </View>
@@ -526,7 +519,7 @@ export function TreeList(props: TreeListProps) {
    * shell, so it survives the picker's background cycle). */
   const folderImport = useFolderImport();
 
-  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed, reorderMode } = props;
+  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed } = props;
 
   /* The eleven asks A1: the session-only expand state is LIFTED to
    * LibraryHome (the desktop's own U3 lift — the header's collapse-all
@@ -1087,7 +1080,6 @@ export function TreeList(props: TreeListProps) {
           t={t}
           readOnly={readOnly}
           dark={dark}
-          reorderMode={reorderMode}
           copiedId={copiedId}
           onOpenRow={onOpenRow}
           onCopyRow={onCopyRow}
@@ -1100,7 +1092,7 @@ export function TreeList(props: TreeListProps) {
         />
       );
     },
-    [rows, t, dragState, readOnly, dark, reorderMode, copiedId, registerRow, remeasureOnLayout, highlightOf, rowHoverKeysOf, onOpenRow, onCopyRow, onLongPressRow, toggle, onDragStart, onDragMove, onDragEnd],
+    [rows, t, dragState, readOnly, dark, copiedId, registerRow, remeasureOnLayout, highlightOf, rowHoverKeysOf, onOpenRow, onCopyRow, onLongPressRow, toggle, onDragStart, onDragMove, onDragEnd],
   );
 
   /* The floating chip / the docked landing pill (v0.19.0): the dragged
