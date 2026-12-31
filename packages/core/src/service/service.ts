@@ -113,6 +113,12 @@ import {
   ImportFilesApply,
   ImportFilesPreview,
 } from "../store/import";
+import {
+  ImportFolderApply,
+  ImportFolderPreview,
+  type FolderImportFile,
+  type FolderImportResolution,
+} from "../store/folderimport";
 import { DetectSharedDuplicates, MergeSharedDuplicates } from "../store/shared";
 import { DocumentPlainText, IsRichDocument } from "../store/richdoc";
 import { ExportEntryFragment } from "../store/fragment";
@@ -1160,6 +1166,73 @@ export class Service {
         }
         return this.done({ summary: summaryMap(r.summary) });
       }
+      case "importFolderPreview": {
+        /* The folder-import verbs (the desktop's folder_import.go, the
+           whole file; markdown-import-and-preview.md §4, session S1 — the
+           M1 mobile port). The engine is the store's (internal/store/
+           folderimport.go — here store/folderimport.ts: the parsing, the
+           limits, the duplicate rules, the one-backup-one-save apply);
+           this seam only decodes the payload, calls the engine, shapes
+           the answer:
+             importFolderPreview  {folderId, files}               → {ok, preview}
+             importFolderApply    {folderId, files, resolution?}  → done({summary})
+           The files arrive already read by the app's picker (name +
+           text), so neither this seam nor the engine touches the disk.
+           File CONTENTS are never logged — this seam adds no logging at
+           all and builds no message out of a file's text; the answers
+           carry only what the engine derived (the review rows, the
+           counts).
+           The app lock: the DESKTOP answers both verbs with the §214/§216
+           locked-gate refusal (423, "Clavis is locked. Unlock it first.")
+           at the top of dispatch() (service.go:524-531), before the seam
+           runs, exactly like importFilesApply. The MOBILE has no
+           service-level lock gate BY ARCHITECTURE — the app drops the
+           whole session on lock: the vault is not even open while masked,
+           so no verb can run while the app is locked. The desktop's
+           refusal is mirrored by the mobile's architecture itself.
+           importFolderPreview (folder_import.go:85) — the review list
+           before anything is written: one row per picked file (new /
+           duplicate / can't import, with the duplicate choices on the
+           row), built by the engine against the folder as it is now.
+           Read-only, so it works on a read-only vault, and the answer
+           carries no state — like importFilesPreview, nothing changed, so
+           the UI has nothing to re-render. An unknown folder is the
+           engine's error, passed on as-is. */
+        const r = ImportFolderPreview(this.store, getStr(p, "folderId"), folderImportFilesOf(p));
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return {
+          ok: true,
+          preview: {
+            rows: r.preview.rows,
+            new: r.preview.new,
+            duplicates: r.preview.duplicates,
+            cantImport: r.preview.cantImport,
+          },
+        };
+      }
+      case "importFolderApply": {
+        /* importFolderApply (folder_import.go:99) — the review sheet's
+           "Import N files" button: the batch goes in per the resolution as
+           ONE save after ONE pre-import backup, all or nothing (the
+           engine's choreography). Like every mutation, the answer rides
+           done(), so the UI gets the fresh state beside the counts. The
+           engine's errors (unknown folder, read-only or key-lost vault)
+           pass on unchanged — the batch changed nothing in those cases. */
+        const r = ImportFolderApply(this.store, getStr(p, "folderId"), folderImportFilesOf(p), folderImportResolutionOf(p));
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return this.done({
+          summary: {
+            added: r.summary.added,
+            replaced: r.summary.replaced,
+            skipped: r.summary.skipped,
+            cantImport: r.summary.cantImport,
+          },
+        });
+      }
       case "restoreBackup": {
         const r = this.store.RestoreBackup(getStr(p, "name"));
         if (!r.ok) {
@@ -1570,6 +1643,58 @@ function filesOf(p: Record<string, unknown>): ImportedFile[] {
     }
   }
   return out;
+}
+
+/** folderImportFilesOf (folder_import.go:32) — filesOf's twin for the
+ *  folder import: the payload's "files" array to the engine's shape. A
+ *  missing or non-array "files" yields the empty batch (Go's nil — both
+ *  iterate zero times), and a non-object entry is skipped: exactly
+ *  filesOf's coercions, so a malformed payload can never become a
+ *  half-read file. */
+function folderImportFilesOf(p: Record<string, unknown>): FolderImportFile[] {
+  const arr = p["files"];
+  if (!Array.isArray(arr)) {
+    return [];
+  }
+  const out: FolderImportFile[] = [];
+  for (const x of arr) {
+    if (typeof x === "object" && x !== null && !Array.isArray(x)) {
+      const m = x as Record<string, unknown>;
+      out.push({ name: getStr(m, "name"), content: getStr(m, "content") });
+    }
+  }
+  return out;
+}
+
+/** folderImportResolutionOf (folder_import.go:57) — the review sheet's
+ *  optional answer: {applyToAll: bool, choice: string, perFile:
+ *  [{index, choice}]}. A missing or malformed "resolution" is NOT an
+ *  error — it means "the default choice for every row", exactly the zero
+ *  resolution (subMap's {} for a non-object, a non-array perFile and a
+ *  non-object entry all coerce to that; Go's nil perFile is the empty
+ *  array here — the contract's required field, and both iterate zero
+ *  times). The numbers arrive float64-style from the JSON decode, hence
+ *  goInt(getFloat(…)) for the row index (Go's int cast). Which choices a
+ *  row offers (replace only when the existing entry is a document) stays
+ *  the engine's rule; this seam only forwards the answer. */
+function folderImportResolutionOf(p: Record<string, unknown>): FolderImportResolution {
+  const r = subMap(p, "resolution");
+  const res: FolderImportResolution = {
+    applyToAll: deref(getBool(r, "applyToAll")),
+    choice: getStr(r, "choice"),
+    perFile: [],
+  };
+  const pf = r["perFile"];
+  if (!Array.isArray(pf)) {
+    return res;
+  }
+  for (const x of pf) {
+    if (typeof x === "object" && x !== null && !Array.isArray(x)) {
+      const m = x as Record<string, unknown>;
+      res.perFile.push({ index: goInt(getFloat(m, "index")), choice: getStr(m, "choice") });
+    }
+  }
+  return res;
 }
 
 /** goInt: Go's int(float64) — truncation toward zero (D70; saturation is
