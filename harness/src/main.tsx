@@ -109,6 +109,14 @@ import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
 import { ConfirmDialog } from "../../packages/app/src/ui/ConfirmDialog";
 import { IconPickerSheet } from "../../packages/app/src/ui/IconPickerSheet";
+import {
+  FolderImportSheet,
+  emptyFolderImportDraft,
+  parseFolderImportPreview,
+  toFolderImportFiles,
+  type FolderImportDraft,
+  type PickedFile,
+} from "../../packages/app/src/ui/FolderImportSheet";
 import { seed as seedSecureStore } from "expo-secure-store";
 import { Toast, type ToastState } from "../../packages/app/src/ui/Toast";
 import { WelcomeScreen } from "../../packages/app/src/ui/WelcomeScreen";
@@ -144,6 +152,127 @@ function boot(empty: boolean): { store: Store; service: Service } {
 function dispatchOf(service: Service) {
   return (action: string, payload: Record<string, unknown>): Record<string, unknown> =>
     service.Dispatch(action, JSON.stringify(payload));
+}
+
+/* ── the folder-import stage's FAKE fixtures (M1, docs/specs/
+ * markdown-import-and-preview.md §5) — every row vocabulary in ONE
+ * review list, seeded through the REAL engine verb so the rows shown are
+ * the engine's own answers, not hand-built fixtures: a plain .md (new),
+ * the live document's name with different text (differentText), two
+ * same-named picked files (the picked twin), a live item's name
+ * (existingNotDocument), a Clavis item header (kind item + the "as"
+ * line), and the three can't-import seats (brokenHeader / empty /
+ * unsupported). FAKE data only. */
+function folderImportStageFiles(): PickedFile[] {
+  return [
+    { name: "new-prompt.md", text: "# A new prompt\n\nBody with **bold** and a list:\n\n- one\n- two\n" },
+    { name: "FAKE Launch brief.md", text: "# A different draft\n\nNot the live text.\n" },
+    { name: "twin.md", text: "same text\n" },
+    { name: "twin.md", text: "same text\n" },
+    { name: "FAKE Lighthouse prompt.md", text: "any text\n" },
+    {
+      name: "token.md",
+      text: "---\ntype: item\nname: FAKE Import token\nkey: FAKE_IMPORTED_KEY\ncategory: Credentials\ntags: [fake]\nsecret: false\n---\nthe-value",
+    },
+    { name: "broken.md", text: "---\ntype: widget\nname: X\n---\nbody" },
+    { name: "empty.md", text: "" },
+    { name: "notes.pdf", text: "some text" },
+  ];
+}
+
+/** The M1 stage: the REAL review sheet over the FAKE library backdrop —
+ *  the draft seeded through the REAL importFolderPreview (the harness
+ *  dispatch is synchronous), the choice edits live (onDraftChange holds
+ *  the state), the apply runs the REAL engine over the FAKE vault and
+ *  the stage shows the summary toast App would (the after-apply shot).
+ *  ?pick=review (default) | empty | applyall. */
+function FolderImportStage({
+  dispatch,
+  dark,
+  empty,
+  applyAll: initialApplyAll,
+  getModel,
+  version,
+}: {
+  dispatch: (action: string, payload: Record<string, unknown>) => Record<string, unknown>;
+  dark: boolean;
+  empty: boolean;
+  applyAll: boolean;
+  getModel: () => LibraryModel;
+  version: number;
+}) {
+  const [draft, setDraft] = useState<FolderImportDraft | null>(() => {
+    if (empty) {
+      return emptyFolderImportDraft({ id: "c2", name: "Prompts" });
+    }
+    const files = folderImportStageFiles();
+    const r = dispatch("importFolderPreview", {
+      folderId: "c2",
+      files: toFolderImportFiles(files),
+    });
+    const preview = parseFolderImportPreview(r);
+    if (preview === null) {
+      return emptyFolderImportDraft({ id: "c2", name: "Prompts" });
+    }
+    return {
+      folder: { id: "c2", name: "Prompts" },
+      files,
+      pickError: null,
+      preview,
+      applyAll: initialApplyAll,
+      globalChoice: "skip",
+      choices: {},
+    };
+  });
+  const [toast, setToast] = useState<{ text: string; check: boolean } | null>(null);
+  return (
+    <View style={{ position: "relative", flex: 1 }}>
+      <LibraryHome
+        getModel={getModel}
+        dispatch={dispatch}
+        dark={dark}
+        onOpenEditor={() => undefined}
+        editorOpen={false}
+        setQuickOpen={() => undefined}
+        vaultVersion={version}
+        vaultName="harness"
+        onOpenVaultSwitcher={() => undefined}
+        importNotice={null}
+        onDismissImportNotice={() => undefined}
+        pendingOpen={null}
+        onPendingOpenHandled={() => undefined}
+        onOpenDocEditor={() => undefined}
+      />
+      {draft !== null ? (
+        <FolderImportSheet
+          draft={draft}
+          dispatch={dispatch}
+          dark={dark}
+          readOnly={false}
+          onPick={() => Promise.resolve()}
+          onDraftChange={setDraft}
+          onApplied={(summary) => {
+            setDraft(null);
+            setToast({
+              text: appStringsFor(LOCALE).folderImport.importedToast(
+                summary.added,
+                summary.replaced,
+                summary.skipped,
+              ),
+              check: true,
+            });
+          }}
+          onClose={() => setDraft(null)}
+        />
+      ) : null}
+      {toast !== null ? (
+        <Toast
+          toast={{ text: toast.text, check: toast.check }}
+          onDismiss={() => setToast(null)}
+        />
+      ) : null}
+    </View>
+  );
 }
 
 /* ── the stage machine ───────────────────────────────────────────────────── */
@@ -678,10 +807,24 @@ function Harness() {
                   onClose={() => undefined}
                 />
               </View>
+            ) : STAGE === "folderimport" ? (
+              /* M1 (the markdown-import spec): the REAL review sheet over
+               * the FAKE library — the lead's capture vehicle. The draft's
+               * review rows come from the REAL engine verb (the harness
+               * dispatch is synchronous); ?pick=review (default) | empty |
+               * applyall. FAKE data only. */
+              <FolderImportStage
+                dispatch={dispatch}
+                dark={dark}
+                empty={PICK === "empty"}
+                applyAll={PICK === "applyall"}
+                getModel={getModel}
+                version={version}
+              />
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker|folderimport
                 </p>
               </View>
             )}
