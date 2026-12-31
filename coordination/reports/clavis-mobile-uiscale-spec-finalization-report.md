@@ -39,7 +39,7 @@
 
 ## D. Next-session decision
 
-**NEXT SESSION REQUIRED** — the build is concrete, specced work (spec phases 1–3, the seven gates per phase, the §11 tests, the §12 done-when). The next agent starts from `main` at `bf044a1` (or its successor); the paste-ready prompt rides `HANDOFF.md`'s top entry and the owner's chat. Dependencies: none ahead of it; the desktop half builds independently on its own prompt.
+**NEXT SESSION REQUIRED** — the build is concrete, specced work (spec phases 1–3, the seven gates per phase, the §11 tests, the §12 done-when). The next agent starts from `main` at `bf044a1` (or its successor); the paste-ready prompt rides `HANDOFF.md`'s top entry and the owner's chat. Dependencies: none ahead of it. **Recorded mid-finalization:** the desktop repo's markdown-import round was closed and released as v1.55.0 by a concurrent session (2026-12-31), and its MOBILE half (M1) has OPENED on THIS repo in another active session (commit `75feb67` — the spec copied in, the HANDOFF goal block, the engine contract stubbed; that round's prompt lives in the desktop repo's HANDOFF, the cont.-16 close entry). One program at a time on this repo's main: do not start the ui-scale build until that round closes.
 
 ## E. Preservation verdict
 
