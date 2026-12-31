@@ -35,7 +35,7 @@
  */
 
 import { cssInterop } from "nativewind";
-import { I18nManager } from "react-native";
+import { I18nManager, StyleSheet } from "react-native";
 import type { ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react-native";
 import AlignCenter from "lucide-react-native/dist/esm/icons/align-center";
@@ -146,12 +146,39 @@ export const IcCheck = withClasses(Check);
  * scaleX -1 — "back" stays the outward chevron and "drill-in" the inward
  * one in either layout direction. ONE wrapper, BOTH exports; every other
  * mark is direction-blind by design (the drag engine included — its
- * hit-testing is window-coordinate math, not layout direction). */
+ * hit-testing is window-coordinate math, not layout direction).
+ *
+ * §187 (the ui-scale round, Fix B — the owner's "no back button on top
+ * corner" report, root-caused): the flip MUST ride a PLAIN-OBJECT style.
+ * The array form this wrapper shipped since §120 silently defeated the
+ * cssInterop bridge on the DEVICE (the web harness never saw it — the
+ * §178 F9 blind-spot class): react-native-css-interop's assignToTarget()
+ * PUSHES the resolved className declarations into a style ARRAY instead
+ * of merging them, so cleanup()'s nativeStyleToProp extraction (the `in`
+ * operator over an array checks its INDICES) never fires — the lucide
+ * component's className never becomes its color/size props, its defaults
+ * take over (color "currentColor"), extractBrush turns that into brush
+ * type 2, and the native getCurrentColor() chain resolves to 0 = alpha 0:
+ * EVERY flipped chevron drew invisible on the phone in Farsi while the
+ * English LTR branch (no style prop) drew fine — the v0.46.4 walk's
+ * "chevron's weight" item proves the LTR half. Proven by a probe against
+ * the installed react-native-css-interop 0.2.7 itself (assignToTarget +
+ * the cleanup semantics, both branches) plus the compiled-bundle rule
+ * shape (h-6/w-6/text-brand compile as whole-object declarations). The
+ * object form keeps the merge path: the className resolves INTO the
+ * object, color/size extract as the props the lucide component needs,
+ * and the transform stays for the Svg's own flip handling. */
 function withRtlFlip(Icon: LucideIcon) {
   const Base = withClasses(Icon);
   return function FlippedChevron(props: ComponentProps<typeof Base>) {
     return I18nManager.isRTL ? (
-      <Base {...props} style={[{ transform: [{ scaleX: -1 }] }, props.style]} />
+      <Base
+        {...props}
+        style={{
+          ...(StyleSheet.flatten(props.style) ?? {}),
+          transform: [{ scaleX: -1 }],
+        }}
+      />
     ) : (
       <Base {...props} />
     );
