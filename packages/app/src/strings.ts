@@ -957,6 +957,69 @@ export const importFiles = {
   fileLabel: (n: number) => `File ${n}`,
 } as const;
 
+/** The folder import flow (M1 — the desktop's folderImport section,
+ *  locales/en.ts verbatim so the two apps agree for the same files: the
+ *  row codes — statuses, reasons, choices, the summary — are the engine's
+ *  contract worded; the sheet's own seats — the empty state and the pick
+ *  button — follow the FilesImportSheet pair). */
+export const folderImport = {
+  /* The review sheet's title (the spec §5: "Import into <folder>"). */
+  title: (folder: string) => `Import into “${folder}”`,
+  /* The empty state's explainer + the pick button (the sheet opens before
+   * the pick — the frozen W5 shape, FilesImportSheet's own pair). */
+  pickTitle: (folder: string) => `Import .md or .txt files into “${folder}”`,
+  pickButton: "Choose files",
+  /* One row's three statuses. */
+  statusNew: "New",
+  statusDuplicate: "Duplicate",
+  statusCantImport: "Can't import",
+  /* The "Can't import" reasons — the engine's codes, worded. The
+     brokenHeader line is the honest edge the desktop's DECISIONS §213
+     recorded: a file whose front matter carries a type: key Clavis does
+     not understand is Can't import, never silently a document. */
+  reasonEmpty: "The file is empty.",
+  reasonNotText: "The file is not valid text.",
+  reasonTooManyFiles: "Over the 100-file limit.",
+  reasonOverSizeLimit: "Would push the batch over the 10 MB limit.",
+  reasonUnsupported: "Not a .md or .txt file.",
+  reasonBrokenHeader: "Its type: header is not one Clavis understands.",
+  /* The duplicate reasons — which row of §4's table the pair is. */
+  dupIdentical: "Same text as the existing document",
+  dupDifferent: "Different text from the existing document",
+  dupNotDocument: "Not a pair of documents — Replace is not offered",
+  /* Who the duplicate is against (a live entry, or an earlier picked
+     file with the same name). */
+  duplicateOf: (name: string) => `a live “${name}”`,
+  duplicatePicked: (name: string) => `an earlier picked “${name}”`,
+  /* The choices on a duplicate row (§4's table). */
+  choiceSkip: "Skip",
+  choiceReplace: "Replace",
+  choiceKeepBoth: "Keep both",
+  /* The honest hints: keep-both's numbering (the recorded §213 edge — a
+     picked file literally named "Name (2).md" beside "Name.md" lands as
+     "Name (2) (2)"; the numbering itself is the visible truth), and
+     replace's blast radius. */
+  keepBothHint: "Keep both names the new one “name (2)”, “name (3)”…",
+  replaceHint: "Replace changes only the document text and its updated time.",
+  /* The apply-to-all pair (§4's "apply to all duplicates"). */
+  forEvery: "For every duplicate:",
+  /* The engine's limits, surfaced honestly (§4 rule 1). */
+  limitsNote: "Up to 100 files, 10 MB in total.",
+  /* The primary button, and the nothing-left line when every row is
+     can't-import (the button stands disabled). */
+  importN: (n: number) => `Import ${n} file${n === 1 ? "" : "s"}`,
+  nothingImportable: "Nothing here can be imported.",
+  /* The folder's action-card row (the desktop's right-click item). */
+  contextImportFiles: "Import files…",
+  /* After the apply: the summary toast (§5). */
+  importedToast: (added: number, replaced: number, skipped: number) =>
+    `Imported — added ${added}, replaced ${replaced}, skipped ${skipped}.`,
+  /* A row's "as <name>" line when the entry the file becomes wears a
+   * name different from the file's own (a .txt, or a Clavis header's
+   * name). */
+  entryAs: (name: string) => `as “${name}”`,
+} as const;
+
 /** The "Open in browser" affordance (desktop memberRow en.ts:300/307). */
 export const openLink = {
   label: "Open this link in your browser",
@@ -1022,6 +1085,7 @@ import {
   faFavorites,
   faGroupPaste,
   faImportFiles,
+  faFolderImport,
   faImportFlow,
   faLanding,
   faLibrary,
@@ -1085,6 +1149,7 @@ export type AppStrings = {
   groupPaste: Widen<typeof groupPaste>;
   exportRows: Widen<typeof exportRows>;
   importFiles: Widen<typeof importFiles>;
+  folderImport: Widen<typeof folderImport>;
   openLink: Widen<typeof openLink>;
   richDoc: Widen<typeof richDoc>;
 };
@@ -1124,6 +1189,7 @@ const appStringsEn: AppStrings = {
   groupPaste,
   exportRows,
   importFiles,
+  folderImport,
   openLink,
   richDoc,
 };
@@ -1163,6 +1229,7 @@ const appStringsFa: AppStrings = {
   groupPaste: faGroupPaste,
   exportRows: faExportRows,
   importFiles: faImportFiles,
+  folderImport: faFolderImport,
   openLink: faOpenLink,
   richDoc: faRichDoc,
 };
