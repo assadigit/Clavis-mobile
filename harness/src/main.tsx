@@ -306,6 +306,13 @@ void Appearance;
  *  default the ask ships with; the settings stage's toggle drives it). */
 const LOCALE = params.get("locale") === "fa" ? "fa" : "en";
 setMirrorLocale(LOCALE);
+/* The ui-scale round's RTL-fidelity upgrade: the document direction rides
+ * the locale so the DOM mirrors (flex-row order, logical insets) AND the
+ * rn.ts I18nManager stub's live isRTL follows it — the phone's forceRTL
+ * posture, finally visible in the fa captures. */
+if (LOCALE === "fa") {
+  document.documentElement.dir = "rtl";
+}
 /** The editor stage's row (?item= — fake-item-4 default; fake-item-1 has NO
  *  fields, the compact empty state's capture fixture). */
 const EDIT_ITEM = params.get("item") ?? "fake-item-4";

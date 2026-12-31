@@ -186,6 +186,17 @@ const config: Config = {
         menu: rem(L.menu),
         bar: rem(L.bottomBar),
       },
+      /* The ui-scale round (the measurement driver's second find): the
+       * config never carried a minWidth scale, so `min-w-touch` — the
+       * class 14 touch-floor seats ride (the detail back button, the row
+       * grips, the compact copy buttons, the star…) — was a PHANTOM that
+       * compiled to nothing, and every one of those seats rendered at its
+       * CONTENT width (~22-24dp) with only the height at the floor: the
+       * 48dp touch target D28 promised was broken on the WIDTH axis since
+       * the redesign. The entry makes the floor real on both axes. */
+      minWidth: {
+        touch: rem(L.touch),
+      },
       height: {
         touch: rem(L.touch),
         toolbar: rem(L.toolbar),
@@ -197,6 +208,16 @@ const config: Config = {
       },
       width: {
         touch: rem(L.touch),
+        /* The ui-scale round (SPEC §6, Fix C): `w-toolbar` existed in app
+         * source since the redesign but was a PHANTOM — the width scale
+         * never carried `toolbar`, so the class compiled to nothing and
+         * the sort/collapse controls rendered at their content width
+         * (~24dp) with only the height at 52 — under the 48dp touch
+         * floor the whole time (found by the round's own measurement
+         * driver: harness/measure-toolbar.mjs, live DOM, 360 and 393 ×
+         * en/fa × light/dark). The entry makes them the spec's true 52dp
+         * squares. */
+        toolbar: rem(L.toolbar),
         tile: rem(L.tile),
         glyph: rem(L.glyph),
         pill: rem(L.tabPillWidth),

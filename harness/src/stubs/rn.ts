@@ -93,7 +93,23 @@ export const BackHandler = RNW.BackHandler;
 export const Button = RNW.Button;
 export const Dimensions = RNW.Dimensions;
 export const Easing = RNW.Easing;
-export const I18nManager = RNW.I18nManager;
+/* The ui-scale round's RTL-fidelity upgrade: react-native-web's
+ * I18nManager ships NO `isRTL` (only allowRTL/forceRTL/getConstants — its
+ * constants say LTR, always), so the app's own direction gates
+ * (icons.tsx's withRtlFlip) saw `undefined` and every harness capture
+ * rendered the LTR branch — and no fa capture ever mirrored layout. The
+ * stub now exposes a LIVE `isRTL` reading the document's direction, which
+ * main.tsx sets from the ?locale=fa boot; flex-row/order and the logical
+ * inset classes (start-/end-) follow the document dir in the DOM, so the
+ * fa captures finally render the phone's RTL posture (the device's own
+ * forceRTL seam — approximated here, recorded in the harness README's
+ * fidelity notes). */
+export const I18nManager = {
+  ...RNW.I18nManager,
+  get isRTL(): boolean {
+    return typeof document !== "undefined" && document.documentElement.dir === "rtl";
+  },
+};
 export const Image = RNW.Image;
 export const ImageBackground = RNW.ImageBackground;
 export const InteractionManager = RNW.InteractionManager;

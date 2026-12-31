@@ -28,14 +28,84 @@ contrast 66 AA + 5 · check:version v0.47.0/60** — all green.
 
 ## Phase 1 — the four fixes (one commit each)
 
-Status: **not started**.
+Status: **DONE** — all four fixes committed, gates green, shots taken.
 
-- [ ] Fix B (§5) — the back chevron on every detail page (find the truth on
-      the compiled bundle; mirror RTL; the §180 ask-1 fallback)
-- [ ] Fix C (§6) — the toolbar: `searchMax` 208, the sort/collapse anchored
-- [ ] Fix D (§7) — the grips always on, the Reorder mode retires
-- [ ] Fix E (§8) — the GitHub row in About (the `<queries>` manifest check)
-- [ ] Gates ×7 · shots into `docs/ui-scale/shots/phase-1/` · this note · commit · push
+- [x] Fix B (§5) — the back chevron on every detail page.
+      **The root cause is not the spec's suspect.** The spec's two named
+      suspects were the `strokeWidth={2.5}` prop and an un-mirrored glyph.
+      Both wrong: `withRtlFlip` (§120) already mirrors, and the stroke prop
+      is innocent — the truth, traced end-to-end and probed against the
+      installed react-native-css-interop 0.2.7: the wrapper's RTL branch
+      passed its flip as a style **array** (`style={[{transform}, props.style]}`),
+      and the interop's `assignToTarget` **pushes** the resolved className
+      declarations into a style array instead of merging them into it, so
+      `cleanup`'s `nativeStyleToProp` extraction (`"color" in target` — the
+      `in` operator checks an array's indices) never fired: the lucide
+      component's className never became its `color`/`size` props, its
+      defaults took over (`color = "currentColor"`), `extractBrush` turned
+      that into brush type 2, and the native `getCurrentColor()` chain
+      resolves to 0 = **alpha 0 — invisible strokes**. The English LTR
+      branch (no style prop) drew fine — v0.46.4's walk proved the LTR half
+      ("the chevron's weight"); the web harness never showed any of it (the
+      §178 F9 blind-spot class). **The fix is one mechanism line**: the
+      flip now rides a plain **object** style (`{...StyleSheet.flatten(props.style), transform}`),
+      which keeps the merge path — color/size extract as props, the
+      transform stays for the Svg's flip. This heals every RTL chevron
+      seat at once: the DetailShell back button (item/group/document), the
+      tree's collapsed-folder disclosure, the settings drill-in rows, the
+      editors' chevrons.
+- [x] Fix C (§6) — the toolbar. The `searchMax: 208` token
+      (`max-w-searchMax`, the app config's new maxWidth scale + the
+      harness mirror); the field keeps `flex-1` under the cap (its
+      geometry never jumps when the buttons hide under a live query); the
+      row turns `justify-between` with sort+collapse riding one pair
+      wrapper — the pair anchors the end edge, the leftover becomes the
+      between-gap. **Two phantom-class finds from the round's own
+      measurement driver (harness/measure-toolbar.mjs — live DOM, 360/393
+      × en/fa × light/dark):** (1) `w-toolbar` never compiled (no
+      `toolbar` entry in the WIDTH scale) — the sort/collapse controls
+      rendered at content width ~24dp, not the 52dp squares the audit
+      assumed; (2) `min-w-touch` never compiled (no `minWidth` scale at
+      all) — the 14 touch-floor seats (the back button, the grips, the
+      compact copy buttons…) rendered at content width, breaking D28's
+      48dp floor on the width axis since the redesign. Both entries added
+      (app config + harness mirror); both are pre-existing defects the
+      phase's discipline caught, now pinned.
+- [x] Fix D (§7) — the grips. `DragGrip` drops its reorder gate at both
+      seats (readOnly alone disables), the ink rises from the whisper
+      (`text-ink-muted`) to full `text-ink`, the blank `w-touch` band on
+      non-expandable rows dies (the grip replaces it; folders keep
+      chevron-then-grip), the Reorder mode retires whole (the state, the
+      sort-sheet row, the Done button, the Back arm, the hideCopy thread,
+      the `sortMenu.reorder` string en+fa — the locales parity intact).
+      The drag behaviour itself (pan handlers, hold timer, chip preview,
+      sort-override confirmation) untouched. Honest note: no test had
+      ever pinned the reorder-mode UI (a redesign-round coverage gap) —
+      this round's §11 pins close it.
+- [x] Fix E (§8) — GitHub in About. The row is the settings family's own
+      idiom (menu height, leading glyph seat) with the out-link affordance
+      mark (`IcExternalLink` — a new lucide deep import) and the label
+      "GitHub" / «گیت‌هاب»; the press opens
+      `https://github.com/assadigit/clavis-mobile` through React Native's
+      own `Linking`, a failed open caught. **The manifest arm verified:**
+      a local production prebuild (`CLAVIS_ENV=production expo prebuild`)
+      shows the merged manifest carries Expo's default `<queries>` https
+      entry (VIEW + BROWSABLE + scheme=https) with INTERNET still
+      `tools:node="remove"` — Android 11+ package visibility resolves the
+      browser intent with no INTERNET permission; app.config.ts needed no
+      change and gained none (pinned).
+- [x] Gates ×7 green at every commit (1123 → 1138: +15 pins in
+      `uiScaleFixes.test.ts`, one A1 pin re-aimed BY NAME in
+      elevenAsksM1.test.ts with the supersession recorded) · 12 shots in
+      `docs/ui-scale/shots/phase-1/` (en+fa × light+dark × library/detail/
+      settings, fake data, all non-blank) · the harness gained
+      `measure-toolbar.mjs` and an RTL-fidelity upgrade (react-native-web's
+      I18nManager ships no `isRTL` — the stub now exposes a live getter
+      reading the document direction, set for `?locale=fa`; fa captures
+      finally mirror like the phone) — the DOM verifications: the fa back
+      chevron 48×48, brand stroke `rgb(23,93,220)`, `matrix(-1,0,0,1,0,0)`
+      (mirrored); 19 grips at 48×48 on every row; the toolbar field 208.0,
+      the pair 52×52 anchored, mirrored in fa.
 
 ## Phase 2 — the scale foundation
 
@@ -66,3 +136,16 @@ Status: **not started**.
 - 2026-12-31 (session 1): repo cloned, the §0 audit re-verified (the table
   above), the spec saved to `docs/ui-scale/SPEC.md`, this PROGRESS opened.
   The seven gates green on the untouched tree.
+- 2026-12-31 (session 1, Phase 1): the four fixes landed, one commit each
+  (`fix(ui-scale §5, Fix B…)` → `fix(ui-scale §8, Fix E…)`). The honest
+  boundary this phase: the device halves of Fix B/D (the chevron's and the
+  grips' phone rendering) and Fix E's actual browser open ride the owner's
+  walk — the harness proves the DOM truth (48×48 boxes, brand strokes, the
+  mirrored transform, 19 grips, the toolbar numbers) and the interop
+  mechanism was probed against the real library code; the phone is still
+  the last mile (the §178 F9 class, honestly recorded).
+- The phase's two extra finds (pre-existing defects, not in the spec):
+  the `w-toolbar` and `min-w-touch` phantom classes — both now real, both
+  pinned; the audit table's row C called the controls "fixed 52dp
+  squares" which they never actually were (they were ~24dp wide since the
+  redesign).

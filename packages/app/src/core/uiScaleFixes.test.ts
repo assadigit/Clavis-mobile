@@ -117,9 +117,20 @@ describe("Fix C — the toolbar (SPEC §6: the field capped, the pair anchored)"
     const config = readFileSync(join(here, "../../tailwind.config.ts"), "utf8");
     expect(config).toContain("maxWidth:");
     expect(config).toContain("searchMax: rem(L.searchMax)");
-    // The harness mirror carries the same cap (the own-baseline rule).
+    // The phantom `w-toolbar` made real (the measurement driver's find):
+    // the width scale carries the entry so the 52dp squares compile.
+    expect(config).toContain("toolbar: rem(L.toolbar),");
+    // The phantom `min-w-touch` made real (the same driver's second find):
+    // the minHeight scale had `touch` but NO minWidth scale existed, so the
+    // 14 touch-floor seats' WIDTH axis compiled to nothing (content width,
+    // ~22dp) — the 48dp box this round's DOM verification measures.
+    expect(config).toContain("minWidth: {");
+    expect(config).toContain("touch: rem(L.touch),");
+    // The harness mirror carries the same cap + width (the own-baseline rule).
     const harness = readFileSync(join(here, "../../../../harness/tailwind.config.cjs"), "utf8");
     expect(harness).toContain('searchMax: "13rem"');
+    expect(harness).toContain('toolbar: "3.25rem"');
+    expect(harness).toContain('touch: "3rem"');
   });
 
   it("the geometry: at 360 and 393 the field never exceeds 208, the pair never shrinks or crowds the field, and the row never overflows (en and fa are one arithmetic)", () => {

@@ -103,6 +103,11 @@ module.exports = {
         menu: "3.5rem", // 56 — SPEC §4.5 menu rows / §4.6 settings rows
         bar: "4.5rem", // 72 — the bottom bar
       },
+      /* The ui-scale round: the phantom `min-w-touch` made real (the app
+       * config's own find — the 14 touch-floor seats' width axis). */
+      minWidth: {
+        touch: "3rem", // 48
+      },
       height: {
         touch: "3rem", toolbar: "3.25rem", cta: "3.5rem",
         tile: "2.75rem", // 44
@@ -112,6 +117,10 @@ module.exports = {
       },
       width: {
         touch: "3rem", tile: "2.75rem", glyph: "1.375rem",
+        /* The ui-scale round (Fix C): the phantom `w-toolbar` made real
+         * (the app config's own find — the width scale lacked the entry,
+         * so the 52dp squares rendered at content width). */
+        toolbar: "3.25rem", // 52
         pill: "4rem", // 64
       },
       /* The ui-scale round (SPEC §6, Fix C) — the search field's cap
