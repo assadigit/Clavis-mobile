@@ -39,13 +39,19 @@
  * G3 (the envelope law): the real file text crosses the service boundary
  * only through importFolderPreview/importFolderApply — never the state
  * snapshot; the draft carries names and the review's rows.
+ *
+ * §81 discipline: button/header/alert/radio roles only. Tokens only.
  */
 
-import { createContext, useContext } from "react";
-import { View } from "react-native";
+import { createContext, useContext, useState } from "react";
+import { Modal, Pressable, ScrollView, View } from "react-native";
+import { AppText as Text } from "./AppText";
 import type { DispatchFn } from "./EntryDetail";
 import { type PickedFile, toWireFiles } from "./FilesImportSheet";
-import { AppText as Text } from "./AppText";
+import { IcCheck, IcFileText } from "./icons";
+import { Toast, useToast } from "./Toast";
+import { useTopAlignedScroll } from "./useTopAlignedScroll";
+import { type AppStrings, useStrings } from "../strings";
 
 /** The wire shape of one review row — the core contract's FolderImportRow
  *  (packages/core/src/store/folderimport.ts; the Go tags spelled as the
@@ -264,14 +270,480 @@ export interface FolderImportSheetProps {
   onClose: () => void;
 }
 
-/** The review sheet — a pure function of the draft. (STUB: sub-agent D
- *  fills the render; sub-agent E wires the callers against exactly these
- *  props — the shape is the contract, do not change it without telling the
- *  lead.) */
-export function FolderImportSheet(_props: FolderImportSheetProps) {
-  return (
-    <View>
-      <Text>folder import</Text>
+/** The review sheet — a pure function of the draft (the desktop's review
+ *  window, mobile-shaped after FilesImportSheet's staged sheet): the pick
+ *  error, the empty pick state, the loading line while the preview is on
+ *  its way, then the review itself — the apply-to-all checkbox + the
+ *  global three-choice pair, one card per picked file (name, size, status
+ *  chip, the reason lines, the duplicate choice ON the row), the engine's
+ *  limits and the two §213 edge hints at the bottom, and the Cancel /
+ *  "Import N files" pair. */
+export function FolderImportSheet({
+  draft,
+  dispatch,
+  dark,
+  readOnly,
+  onPick,
+  onDraftChange,
+  onApplied,
+  onClose,
+}: FolderImportSheetProps) {
+  const t = useStrings();
+  const [picking, setPicking] = useState(false);
+  const [applying, setApplying] = useState(false);
+  /* The in-sheet error toast (FilesImportSheet's idiom): a refused apply
+   * surfaces r["error"] verbatim while the choices stay for a retry.
+   * Success rides App's own toast (importedToast is App's to word) — it
+   * must outlive this modal's unmount. */
+  const { toast, show, dismiss } = useToast();
+  /* §89: the review list is a vertical scroller — the measured top-pin,
+   * one rule (onLayout + the measured minHeight). */
+  const top = useTopAlignedScroll();
+
+  const rows = draft.preview?.rows ?? [];
+  const duplicates = draft.preview?.duplicates ?? 0;
+  /* N: the rows the engine will actually process (new + duplicates — the
+   * desktop's own importable). */
+  const importable = rows.filter((r) => r.status === "new" || r.status === "duplicate").length;
+  /* The Import button stands disabled while the preview loads, when
+   * nothing can be imported, and on a read-only vault (the engine refuses
+   * the apply — a live button would be a lie). */
+  const importLocked = draft.preview === null || importable === 0 || readOnly;
+
+  const pick = () => {
+    if (picking || applying) {
+      return;
+    }
+    setPicking(true);
+    void (async () => {
+      try {
+        await onPick();
+      } finally {
+        setPicking(false);
+      }
+    })();
+  };
+
+  const apply = () => {
+    if (applying || picking || draft.preview === null || importable === 0 || readOnly) {
+      return;
+    }
+    setApplying(true);
+    try {
+      const r = dispatch("importFolderApply", {
+        folderId: draft.folder.id,
+        files: toFolderImportFiles(draft.files),
+        resolution: folderImportResolutionOf(draft, rows),
+      });
+      if (r["ok"] === true) {
+        const summary = parseFolderImportSummary(r);
+        if (summary !== null) {
+          onApplied(summary);
+          return;
+        }
+      }
+      /* A failed apply changed nothing (all or nothing) — the engine's
+       * words in the toast, the choices stay for another try. */
+      show(typeof r["error"] === "string" ? (r["error"] as string) : t.dataTools.importFailed);
+    } catch {
+      show(t.dataTools.importFailed);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const close = () => {
+    if (picking || applying) {
+      return;
+    }
+    onClose();
+  };
+
+  const setGlobalChoice = (choice: string) => onDraftChange({ ...draft, globalChoice: choice });
+  const setRowChoice = (index: number, choice: string) =>
+    onDraftChange({ ...draft, choices: { ...draft.choices, [index]: choice } });
+
+  /* The choice a locked row shows (and the engine takes) under
+   * apply-to-all: the global choice where the row offers it, else the
+   * row's default — the engine's own folderImportVerb rule. */
+  const effectiveChoice = (row: FolderImportRowUI): string =>
+    row.choices.includes(draft.globalChoice) ? draft.globalChoice : row.default;
+
+  const cancelLabel = t.strings.editor.cancel;
+
+  /* The Cancel + Import pair the loading and review stages share. */
+  const flowActions = (
+    <View className="flex-row gap-2">
+      <CancelButton onPress={close} label={cancelLabel} />
+      <ImportFilesButton
+        label={t.folderImport.importN(importable)}
+        onPress={apply}
+        disabled={importLocked}
+      />
     </View>
   );
+
+  /* ── the stages ─────────────────────────────────────────────────────────── */
+
+  let body: React.ReactNode;
+  let actions: React.ReactNode;
+
+  if (draft.pickError !== null) {
+    // The picker failed before any file existed — say so, done (the
+    // FilesImportSheet pickError shape).
+    body = <SheetText text={draft.pickError} />;
+    actions = <CancelButton onPress={close} label={cancelLabel} />;
+  } else if (draft.files.length === 0) {
+    // The empty state: the explainer + the pick button (FilesImportSheet's
+    // own empty state, folder-shaped).
+    body = <SheetText text={t.folderImport.pickTitle(draft.folder.name)} />;
+    actions = (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.folderImport.pickButton}
+        onPress={pick}
+        className="min-h-cta items-center justify-center self-stretch rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night"
+      >
+        <Text className="text-button text-onBrand">{t.folderImport.pickButton}</Text>
+      </Pressable>
+    );
+  } else if (draft.preview === null) {
+    // The preview is on its way — the loading "…" line, no pick button;
+    // the Import pair stays visible but locked (the desktop's own loading
+    // footer shape).
+    body = <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>;
+    actions = flowActions;
+  } else {
+    // The review: the apply-to-all pair (only when there are duplicates),
+    // one card per picked file, the nothing-left line when every row
+    // refused, and the limits + the two §213 hints worded quietly at the
+    // bottom.
+    body = (
+      <View className="gap-3">
+        {duplicates > 0 ? (
+          <>
+            {/* The apply-to-all checkbox — the mobile idiom (the check
+             * glyph in a bordered slot, the sort sheet's checkmark pattern)
+             * with the forEvery label. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.folderImport.forEvery}
+              accessibilityState={{ checked: draft.applyAll }}
+              onPress={() => onDraftChange({ ...draft, applyAll: !draft.applyAll })}
+              className="min-h-touch flex-row items-center gap-3 active:opacity-80"
+            >
+              <View className="h-glyph w-glyph items-center justify-center rounded-lg border border-line dark:border-line-night">
+                {draft.applyAll ? (
+                  <IcCheck
+                    className="h-4 w-4 text-brand dark:text-brandNight"
+                    accessibilityElementsHidden
+                  />
+                ) : null}
+              </View>
+              <Text className="flex-1 text-detail text-ink dark:text-ink-night">
+                {t.folderImport.forEvery}
+              </Text>
+            </Pressable>
+            {draft.applyAll ? (
+              /* The global choice: the THREE pills (a row that does not
+               * offer the chosen one falls back to its own default — the
+               * engine's rule, shown honestly on the locked rows). */
+              <ChoiceButtons
+                offered={["skip", "replace", "keepBoth"]}
+                value={draft.globalChoice}
+                onChange={setGlobalChoice}
+              />
+            ) : null}
+          </>
+        ) : null}
+        {rows.map((row) => (
+          <View
+            key={row.index}
+            className="gap-2 rounded-control border border-line bg-surface p-3 dark:border-line-night dark:bg-surface-night"
+          >
+            <View className="flex-row items-center gap-2">
+              <IcFileText
+                className="h-5 w-5 text-ink-muted dark:text-ink-muted-night"
+                accessibilityElementsHidden
+              />
+              <Text
+                numberOfLines={1}
+                className="flex-1 text-detail font-medium text-ink dark:text-ink-night"
+              >
+                {row.name}
+              </Text>
+              <Text className="text-tab text-ink-muted dark:text-ink-muted-night">
+                {t.dataTools.bytes(row.size)}
+              </Text>
+              <StatusChip status={row.status} />
+            </View>
+            {row.status === "cantImport" ? (
+              <Text className="text-tab text-ink-muted dark:text-ink-muted-night">
+                {cantImportWord(t, row.reason)}
+              </Text>
+            ) : null}
+            {row.status === "duplicate" ? (
+              <Text className="text-tab text-ink-muted dark:text-ink-muted-night">
+                {`${duplicateWord(t, row.reason)} — ${
+                  row.twinIsPicked
+                    ? t.folderImport.duplicatePicked(row.existingName)
+                    : t.folderImport.duplicateOf(row.existingName)
+                }`}
+              </Text>
+            ) : null}
+            {row.status !== "cantImport" && row.entryName.trim() !== fileBaseName(row.name) ? (
+              <Text
+                numberOfLines={1}
+                className="text-tab text-ink-muted dark:text-ink-muted-night"
+              >
+                {t.folderImport.entryAs(row.entryName)}
+              </Text>
+            ) : null}
+            {row.status === "duplicate" ? (
+              draft.applyAll ? (
+                /* Locked to the global choice: the muted word of what the
+                 * engine will actually take with this row. */
+                <Text className="self-end text-detail text-ink-muted dark:text-ink-muted-night">
+                  {choiceWord(t, effectiveChoice(row))}
+                </Text>
+              ) : (
+                <ChoiceButtons
+                  offered={row.choices}
+                  value={draft.choices[row.index] ?? row.default}
+                  onChange={(choice) => setRowChoice(row.index, choice)}
+                />
+              )
+            ) : null}
+          </View>
+        ))}
+        {importable === 0 ? (
+          <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+            {t.folderImport.nothingImportable}
+          </Text>
+        ) : null}
+        {/* The engine's limits and the two recorded §213 edges, worded
+         * once, quietly, at the bottom of the sheet. */}
+        <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+          {t.folderImport.limitsNote}
+        </Text>
+        <Text className="text-detail text-ink-muted dark:text-ink-muted-night">
+          {`${t.folderImport.keepBothHint} ${t.folderImport.replaceHint}`}
+        </Text>
+      </View>
+    );
+    actions = flowActions;
+  }
+
+  return (
+    <Modal transparent animationType="fade" visible={true} onRequestClose={close}>
+      {/* §86/§87: the carrier holds the dark class and fills the Modal's
+       *  root — a centered dialog over the scrim. */}
+      <View className={dark ? "dark flex-1" : "flex-1"}>
+        <Pressable
+          accessibilityLabel={cancelLabel}
+          className="absolute inset-0 bg-scrim dark:bg-scrim-night"
+          onPress={close}
+        />
+        <View className="flex-1 items-center justify-center px-6">
+          <View className="max-h-full w-full max-w-md gap-4 rounded-card border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night">
+            <Text
+              accessibilityRole="header"
+              numberOfLines={1}
+              className="text-section text-ink dark:text-ink-night"
+            >
+              {t.folderImport.title(draft.folder.name)}
+            </Text>
+            {/* Many picked files list many rows — the body scrolls inside
+             * the card while the title and the actions stay put. */}
+            <ScrollView
+              className="max-h-96"
+              onLayout={top.onLayout}
+              contentContainerStyle={top.contentContainerStyle}
+            >
+              <View className="gap-3">{body}</View>
+            </ScrollView>
+            {picking || applying ? (
+              <Text className="text-detail text-ink-muted dark:text-ink-muted-night">…</Text>
+            ) : (
+              actions
+            )}
+          </View>
+        </View>
+        <Toast toast={toast} onDismiss={dismiss} />
+      </View>
+    </Modal>
+  );
+}
+
+/* ── the pieces ─────────────────────────────────────────────────────────── */
+
+function SheetText({ text }: { text: string }) {
+  return <Text className="text-body text-ink dark:text-ink-night">{text}</Text>;
+}
+
+function CancelButton({ onPress, label }: { onPress: () => void; label: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="min-h-menu items-center justify-center rounded-control px-4 active:opacity-80"
+    >
+      <Text className="text-button text-brand">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The primary "Import N files" — disabled stands dimmed (the filled-CTA
+ *  disabled recipe, DocumentEditorSheet's contrast-measured 0.7) while
+ *  the preview loads, when nothing can be imported, or on a read-only
+ *  vault; the label always says the honest N. */
+function ImportFilesButton({
+  label,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      className={`min-h-cta flex-1 items-center justify-center rounded-control border border-line bg-brand px-4 active:opacity-80 dark:border-line-night ${
+        disabled ? "opacity-70" : ""
+      }`}
+    >
+      <Text className="text-button text-onBrand">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The row's status chip — New / Duplicate / Can't import on the repo's
+ *  quiet chip (EntryDetail's MetaChip recipe). The desktop's three
+ *  status-subtle surfaces (info/warning/danger) have no mobile slots, so
+ *  all three statuses share the one quiet pill and the state lives in
+ *  the word alone — honest, and no color is invented. */
+function StatusChip({ status }: { status: string }) {
+  const t = useStrings();
+  const word =
+    status === "new"
+      ? t.folderImport.statusNew
+      : status === "duplicate"
+        ? t.folderImport.statusDuplicate
+        : t.folderImport.statusCantImport;
+  return (
+    <View className="rounded-full border border-line bg-surface px-2.5 py-1 dark:border-line-night dark:bg-surface-night">
+      <Text className="text-tab text-ink-muted dark:text-ink-muted-night">{word}</Text>
+    </View>
+  );
+}
+
+/** The segmented choice pills (FilesImportSheet's ChoicePair shape, the
+ *  desktop's ChoiceButtons vocabulary — skip/replace/keepBoth), rendering
+ *  exactly the choices the row (or the apply-to-all row) offers, the
+ *  value preselected. §81: radio roles carry their own labels. */
+function ChoiceButtons({
+  offered,
+  value,
+  onChange,
+}: {
+  offered: readonly string[];
+  value: string;
+  onChange: (choice: string) => void;
+}) {
+  const t = useStrings();
+  return (
+    <View className="flex-row gap-1">
+      {offered.map((choice) => {
+        const active = value === choice;
+        const label = choiceWord(t, choice);
+        return (
+          <Pressable
+            key={choice}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={label}
+            onPress={() => onChange(choice)}
+            className={`min-h-touch items-center justify-center rounded-full border px-3 active:opacity-80 ${
+              active
+                ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
+                : "border-line bg-surface dark:border-line-night dark:bg-surface-night"
+            }`}
+          >
+            <Text
+              className={
+                active
+                  ? "text-detail font-medium text-brand dark:text-brandNight"
+                  : "text-detail text-ink dark:text-ink-night"
+              }
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/* ── the contract's codes, worded from the strings (the desktop's own
+ *    helpers, mirrored) — an unknown code words nothing, never invented ── */
+
+function cantImportWord(t: AppStrings, reason: string): string {
+  switch (reason) {
+    case "empty":
+      return t.folderImport.reasonEmpty;
+    case "notText":
+      return t.folderImport.reasonNotText;
+    case "tooManyFiles":
+      return t.folderImport.reasonTooManyFiles;
+    case "overSizeLimit":
+      return t.folderImport.reasonOverSizeLimit;
+    case "unsupported":
+      return t.folderImport.reasonUnsupported;
+    case "brokenHeader":
+      return t.folderImport.reasonBrokenHeader;
+    default:
+      return "";
+  }
+}
+
+function duplicateWord(t: AppStrings, reason: string): string {
+  switch (reason) {
+    case "identical":
+      return t.folderImport.dupIdentical;
+    case "differentText":
+      return t.folderImport.dupDifferent;
+    case "existingNotDocument":
+      return t.folderImport.dupNotDocument;
+    default:
+      return "";
+  }
+}
+
+function choiceWord(t: AppStrings, choice: string): string {
+  switch (choice) {
+    case "skip":
+      return t.folderImport.choiceSkip;
+    case "replace":
+      return t.folderImport.choiceReplace;
+    case "keepBoth":
+      return t.folderImport.choiceKeepBoth;
+    default:
+      return "";
+  }
+}
+
+/** The file's name minus its one extension — the engine's own BaseName
+ *  rule (the last dot, and only when it is not the leading one), with
+ *  the .txt path's trim. The "as <name>" line shows exactly when the
+ *  entry's name differs from this. */
+function fileBaseName(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return (dot > 0 ? name.slice(0, dot) : name).trim();
 }
