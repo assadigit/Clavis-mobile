@@ -942,8 +942,14 @@ export class Store {
    * (tsNameManual); every other kind keeps today's exact shape. The
    * collision bump parses with manualNameRe so the "-manual" suffix
    * survives the bump (the desktop twin's store.go:549).
+   *
+   * M1 (the Markdown import): public — Go's package-private helper, made
+   * reachable for the folder-import engine (folderimport.ts), which needs a
+   * pre-import backup WITHOUT the write that saveLocked adds (the desktop's
+   * §213 one-backup-one-save rule); the saveLocked/findCategoryLocked
+   * precedent (the *Locked surface mirrors the Go package it was).
    */
-  private backupLocked(kind: BackupKind): string | null {
+  backupLocked(kind: BackupKind): string | null {
     /* §176 P0-1: a backup copies the CURRENT ON-DISK data file — with the
      * interaction-first queue, the on-disk file may be one flush behind
      * the in-memory state, so the disk work is flushed FIRST (during a
