@@ -422,6 +422,14 @@ export const tokens = {
     cardPadding: 16,
     rowGap: 8,
     sectionGap: 16,
+    /* The ui-scale round (docs/ui-scale/SPEC.md §6, Fix C — the owner's
+       "make the length of search bar shorter" report): the search field's
+       width CAP. The field keeps flex-1 but stops stretching to the row's
+       end — the sort/collapse squares anchor the end edge and the row's
+       leftover becomes the gap between field and buttons. Fixed (not
+       preset-scaled): 208 seats the placeholder + a long query prefix at
+       the 360 floor with the pair beside it. */
+    searchMax: 208,
   },
 
   /* ---- Shape — v1.10.0 "rounded and modern": panel 8→12, row 6→8 (softer

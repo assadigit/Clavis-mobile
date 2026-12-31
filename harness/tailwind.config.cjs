@@ -114,6 +114,11 @@ module.exports = {
         touch: "3rem", tile: "2.75rem", glyph: "1.375rem",
         pill: "4rem", // 64
       },
+      /* The ui-scale round (SPEC §6, Fix C) — the search field's cap
+       * (the app config's maxWidth mirror). */
+      maxWidth: {
+        searchMax: "13rem", // 208
+      },
       borderRadius: {
         card: "1rem", // 16
         control: "0.875rem", // 14

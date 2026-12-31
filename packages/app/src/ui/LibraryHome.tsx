@@ -740,11 +740,21 @@ export const LibraryHome = memo(function LibraryHome({
         {model.firstRun ? null : (
           <>
             {/* the desktop's middle-column toolbar: search + sort (redesign
-             * "Comfortable", SPEC §4.1: search fills the space, sort +
-             * collapse-all at 52 — the small "+" retired for the extended
-             * floating "New" below) */}
-            <View className="flex-row items-center gap-2">
-              <View className="relative min-h-toolbar flex-1 justify-center">
+             * "Comfortable", SPEC §4.1: sort + collapse-all at 52 — the
+             * small "+" retired for the extended floating "New" below).
+             * The ui-scale round (docs/ui-scale/SPEC.md §6, Fix C — the
+             * owner's "make the length of search bar shorter, to fix their
+             * size" report): the field keeps flex-1 but gains the
+             * searchMax cap (208), and the pair of 52dp squares anchors
+             * the row's END edge through justify-between — the row's
+             * leftover becomes the gap between the field and the buttons,
+             * never trailing space after them. The pair rides one wrapper
+             * so justify-between cannot split the two buttons apart; a
+             * live query (the pair's null arm) leaves the capped field
+             * alone at the start edge — the field's geometry never jumps
+             * on the first keystroke. */}
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="relative min-h-toolbar max-w-searchMax flex-1 justify-center">
                 <View
                   className="absolute start-3 top-0 bottom-0 justify-center"
                   accessibilityElementsHidden
@@ -767,38 +777,43 @@ export const LibraryHome = memo(function LibraryHome({
                * beside its own toggle) — the field takes the freed row. */}
               {/* The library-UX round: the tree's sort picker — visible
                *  while the tree is (an empty query), the same five modes
-               *  the desktop's list header gained. */}
+               *  the desktop's list header gained. The eleven asks A1: the
+               *  collapse-all trigger (the desktop's U3) — BESIDE the
+               *  sort picker, the owner's "new sort and collapse all"
+               *  row. The live-state a11y pair flips with the tree; hidden
+               *  when a query is live (the flat ranked list has no folders
+               *  to collapse) or when nothing can expand (the desktop's
+               *  gate). The ui-scale round (Fix C): BOTH ride the pair
+               *  wrapper that anchors the row's end edge — sort always
+               *  first, collapse after it, gap-2 between them, never
+               *  split by the row's leftover. */}
               {dq === "" ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.sortMenu.title}
-                  onPress={() => setSortMenuOpen(true)}
-                  className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
-                >
-                  <IcArrowDownUp
-                    className="h-glyph w-glyph text-brand dark:text-brandNight"
-                    accessibilityElementsHidden
-                  />
-                </Pressable>
-              ) : null}
-              {/* The eleven asks A1: the collapse-all trigger (the
-               *  desktop's U3) — BESIDE the sort picker, the owner's
-               *  "new sort and collapse all" row. The live-state a11y
-               *  pair flips with the tree; hidden when a query is live
-               *  (the flat ranked list has no folders to collapse) or
-               *  when nothing can expand (the desktop's gate). */}
-              {dq === "" && expandableIds.size > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={allCollapsed ? t.collapseMenu.expandAll : t.collapseMenu.collapseAll}
-                  onPress={collapseAll}
-                  className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
-                >
-                  <IcChevronsDownUp
-                    className="h-glyph w-glyph text-brand dark:text-brandNight"
-                    accessibilityElementsHidden
-                  />
-                </Pressable>
+                <View className="flex-row items-center gap-2">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.sortMenu.title}
+                    onPress={() => setSortMenuOpen(true)}
+                    className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                  >
+                    <IcArrowDownUp
+                      className="h-glyph w-glyph text-brand dark:text-brandNight"
+                      accessibilityElementsHidden
+                    />
+                  </Pressable>
+                  {expandableIds.size > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={allCollapsed ? t.collapseMenu.expandAll : t.collapseMenu.collapseAll}
+                      onPress={collapseAll}
+                      className="h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+                    >
+                      <IcChevronsDownUp
+                        className="h-glyph w-glyph text-brand dark:text-brandNight"
+                        accessibilityElementsHidden
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
               ) : null}
             </View>
 

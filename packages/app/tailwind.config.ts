@@ -201,6 +201,12 @@ const config: Config = {
         glyph: rem(L.glyph),
         pill: rem(L.tabPillWidth),
       },
+      /* The ui-scale round (SPEC §6, Fix C): the search field's cap —
+       * max-w-searchMax keeps the sort/collapse squares room at the end
+       * edge on every width the app supports. */
+      maxWidth: {
+        searchMax: rem(L.searchMax),
+      },
       borderRadius: {
         card: rem(tokens.shape.radiusCard),
         control: rem(tokens.shape.radiusControl),

@@ -390,8 +390,18 @@ describe("A1 — the collapse-all trigger (the desktop's U3)", () => {
 
   it("the visibility gate: hidden under a query, hidden when nothing can expand", () => {
     /* §178 P1-F: the gate rides the deferred query (the same seam,
-     * re-aimed at dq). */
-    expect(home).toContain('dq === "" && expandableIds.size > 0');
+     * re-aimed at dq).
+     * The ui-scale round (SPEC §6, Fix C) re-aimed the pin BY NAME once
+     * more: the conjunction the old pin matched verbatim
+     * (`dq === "" && expandableIds.size > 0`) was the COLLAPSE button's
+     * own gate; the toolbar restructure split it structurally — the pair
+     * wrapper carries the query gate, the collapse carries the
+     * expandable gate. The intent is UNCHANGED: under a live query the
+     * pair (and the collapse with it) is not rendered; with nothing to
+     * expand the collapse alone is not rendered. */
+    expect(home).toContain('{dq === "" ? (');
+    expect(home).toContain("className=\"flex-row items-center gap-2\"");
+    expect(home).toContain("{expandableIds.size > 0 ? (");
   });
 
   it("the live-state a11y pair flips with the tree (the desktop's own words, en+fa)", () => {
