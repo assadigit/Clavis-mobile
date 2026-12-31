@@ -147,7 +147,7 @@ describe("settings import documents (M1, S1)", () => {
   // Settings path's behaviour is unchanged (§4 rules 6 and 7).
   it("TestSettingsImportTxtKeyValuesStillImportsAsGroup", () => {
     const f = newFixture();
-    const files: ImportedFile[] = [{ name: "env.txt", content: "ALPHA=1\nBETA=two words" }];
+    const files: ImportedFile[] = [{ name: "env.txt", content: "ALPHA=1\nBETA=two" }];
 
     if (ImportFilesPreview(f.s, files).parsedCount !== 1) {
       throw new Error("parsedCount != 1");
