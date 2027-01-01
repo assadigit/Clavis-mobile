@@ -900,9 +900,22 @@ async function scenePicker(browser, theme) {
 async function sceneIran(browser, theme) {
   console.log(`[iran/${theme}]`);
   const page = await open(browser, "stage=irancontact", theme);
-  await page.waitForTimeout(500);
+  /* The WHOLE sheet in one frame: the list is 49 rows tall and the eight
+   * rasters (mci among them — the round's demo mark) sit below the fold of
+   * a phone viewport. The viewport grows to the scroller's content height,
+   * so the shot carries every mark on both wells (the VLM reads this pair
+   * against the pre-trim one). The phone-sized frame is kept too. */
+  await page.waitForTimeout(400);
   await shot(page, "irancontact", theme);
-  ok("the irancontact sheet shot", theme);
+  const contentHeight = await page.evaluate(() => {
+    const scrollers = [...document.querySelectorAll("div")].filter((el) => el.scrollHeight > el.clientHeight + 4);
+    return scrollers.reduce((max, el) => Math.max(max, el.scrollHeight), 0);
+  });
+  ok("the irancontact sheet's content height (phone frame)", Math.round(contentHeight));
+  await page.setViewportSize({ width: W, height: contentHeight + 24 });
+  await page.waitForTimeout(400);
+  await shot(page, "irancontact-full", theme);
+  ok("the irancontact sheet shot (full)", theme);
   await page.close();
 }
 
