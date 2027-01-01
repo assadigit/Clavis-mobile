@@ -1,0 +1,146 @@
+# release-v0.51.0.yml — UX ROUND 17's lane (DECISIONS §194 the
+# contract, §195 the build, §196 the sweep; built on main 119fc30 (M1) →
+# 4bf3ef4 (M2) → 561f411 (M3) → 749185b (the walk's finds) → 9470720 (the
+# close) → a2499d0 (the orphan resolved) → 0f210e0 (the records); the
+# owner's release order — "Release." at the 2027-01-01 session, after the
+# close's sweep). What flies on top of v0.50.0 (the Iran Icons division +
+# the four UX asks) — the owner's NINE mobile asks:
+# (1) the library toolbar rebuilt [Search][sort][collapse][New] — the
+# searchMax cap retired on that row (the deadspace the owner photographed
+# is gone), the New SQUARE opens the New sheet, the FAB RETIRES (D-1 — one
+# creation seat; one hunk to revert), a live query unmounts the squares,
+# the ✕ lane untouched; (2) EVERY CREATE LANDS ON THE CREATED THING — item /
+# login / group → their page, a member inside its group, a folder or
+# subfolder → the tree scrolled to the new row (core/created.ts rides every
+# save's result; the toast still shows); (3) the DRAG OVERHAUL — the grab
+# offset (−chipW/2, −28dp) captured at drag-arm, Animated.spring (400/35)
+# on the chip's x and y, the line tracks HALVES (upper = before, lower =
+# after; the tri-zone kept where the body is a drop), Vibration.vibrate(10)
+# on the arm and on every landing-zone change; (4) FOLDERS CARRY ICONS —
+# Category.icon/iconName (additive), the row's tile + the card's header tile
+# draw the mark, editCategory (the EditorSheet's own mode), the card's Edit
+# row (pencil) first, the subfolder sheet + the new-folder path carry the
+# picker tile; (5) PIN = ALWAYS-ON-TOP — PIN_CAP 5 per level counted by
+# pinnedCountAt and refused by pinRefused → core/pinToggle.ts at every seat
+# (the sixth refused with the house sentence; a >5 vault keeps every pin,
+# the top five by byRank ride sticky, all stay in Favorites); the PinGlyph
+# on the main view's pinned rows; (6) the picker's lucide cells h-6 w-6 (all
+# four tabs draw 24); (7) THE WHITE-SPACE TRIM as a GENERATOR PASS
+# (tools/iran-trim.mjs — content bbox + 2% in total onto a 512 square,
+# Mitchell–Netravali over premultiplied alpha, the full-bleed guard, the ≥96%
+# pin): mci 69.1%×44.7% → 98.8%×64.3%, cafebazaar 66.0%×69.1% →
+# 94.7%×99.2%, sepah 69.9%×75.2% → 91.4%×97.9%, keshavarzi 94.9%×62.7% →
+# 98.0%×64.5%, dolateman 95.9%×62.5% → 98.8%×64.5%, mobinnet 800×514 → a
+# 512 square at 98.4%×63.5%, tejarat byte-identical; the orphan "2021
+# globe" that sat under the Tapsi name (never bundled) deleted with six
+# unused source rasters, the generator's ORPHAN guard added; (8) the
+# editor's trigger tile — the xl 56dp tier in its bordered 64dp frame, the
+# pencil badge (folders too), the hint line en + fa (EditorSheet,
+# LoginSheet, the subfolder sheet); (9) THE FIRST HOLD OPENS THE NATIVE
+# MENU — ui/useSpawnFocus.ts (SPAWN_HOLD_MS 400 → focus + selection {0,
+# length}) at EditorSheet's five multiline seats, DocumentEditorSheet's
+# draft, LoginSheet's note (contextMenuHidden={false}), the rich composer's
+# whole-block spawn selection; selection spawn-scoped (#33697). The walk's
+# two finds fixed at the root (the folder reveal's onScrollToIndexFailed
+# fallback, the insert line's bottom band). The suite 1219 → 1277 (+58
+# pins, never a deletion; the moved source-scan pins re-aimed by name); the
+# real Android bundle built BEFORE the close (the §190 lesson — 5.1MB Hermes
+# bytecode); the capture driver harness/capture-ux17.mjs 137 measures + 58
+# shots × both themes all green; the VLM contact-sheet pass in both themes
+# (docs/assets/2027-01-01-ux17-vlm/).
+#
+# The conductor, unchanged: checkout → the keys/ restore (§192) → bun →
+# JDK 21 → build-all.sh (seven gates + prebuild + APK, guards SAY 0.51.0/64)
+# → create-release.py (the annotated tag + Release + APK asset) →
+# report-status.py. The §186 lessons baked in from birth: ALL the deploy
+# arguments re-aimed to this lane (one --tag-message, the v0.51.0 record),
+# the --facts argument and the report step kept whole. The arming push: this
+# file's landing IS the trigger; the v0.50.0 copy's push trigger retires the
+# same push (workflow_dispatch-only) — the §125/§129/§137 house convention.
+
+name: release-v0.51.0
+
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.51.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: "§192: restore the release signing material from the Actions secrets (the keystore deferral)"
+        env:
+          CLAVIS_KEYSTORE_BASE64: ${{ secrets.CLAVIS_KEYSTORE_BASE64 }}
+          CLAVIS_KEYSTORE_STORE_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_STORE_PASSWORD }}
+          CLAVIS_KEYSTORE_KEY_ALIAS: ${{ secrets.CLAVIS_KEYSTORE_KEY_ALIAS }}
+          CLAVIS_KEYSTORE_KEY_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p keys
+          printf '%s' "$CLAVIS_KEYSTORE_BASE64" | base64 -d > keys/release.jks
+          cat > keys/keystore.properties <<PROPS
+          storeFile=keys/release.jks
+          storePassword=$CLAVIS_KEYSTORE_STORE_PASSWORD
+          keyAlias=$CLAVIS_KEYSTORE_KEY_ALIAS
+          keyPassword=$CLAVIS_KEYSTORE_KEY_PASSWORD
+          PROPS
+          test -s keys/release.jks || { echo "FATAL: the restored keystore is empty"; exit 1; }
+          grep -q "^storePassword=" keys/keystore.properties || { echo "FATAL: the restored properties are incomplete"; exit 1; }
+          echo "keys/ restored from the repo secrets (same key material — the 71c9add3 lineage continues)"
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.51.0 \
+            --title "Clavis Mobile v0.51.0 — UX Round 17: the rebuilt toolbar with no dead gap (and New in the toolbar), every create landing on the created thing, folders carrying icons, Pin = always on top, the drag overhaul, the bigger editor icon picture, the first-hold menu" \
+            --notes-file docs/releases/v0.51.0-release-notes.md \
+            --tag-message "v0.51.0 — UX ROUND 17 (DECISIONS §194–§197): the owner's nine mobile asks, the release order ('Release.' at the 2027-01-01 session, after the close's sweep). (1) the library toolbar rebuilt [Search][sort][collapse][New]: the searchMax cap retired on that row (the deadspace the owner photographed is gone), the New square opens the New sheet, the FAB retires (D-1 — one creation seat), a live query unmounts the squares, the ✕ lane untouched. (2) every create lands on the created thing: item / login / group → their page, a member inside its group, a folder or a subfolder → the tree scrolled to the new row (core/created.ts rides every save's result; the toast still shows). (3) the drag overhaul: the grab offset (−chipW/2, −28dp) captured at drag-arm, Animated.spring 400/35 on the chip's x and y, the line tracks HALVES (upper = before, lower = after; the tri-zone kept where the body is a drop), Vibration.vibrate(10) on the arm and on every landing-zone change; auto-scroll, folder-drop, hover-expand, GapShade and the dimmed source untouched. (4) folders carry icons: Category.icon/iconName (additive), the row's tile + the card's header tile draw the mark, editCategory (the EditorSheet's own mode; a refused rename never reaches the icon write), the card's Edit row (pencil) first, the subfolder sheet + the new-folder path carry the picker tile. (5) pin = always-on-top: PIN_CAP 5 per level (pinnedCountAt, pinRefused → core/pinToggle.ts at every seat — the tree card, the query list, Favorites, Recent, the editor's switch); the sixth refused with the house sentence; a >5 vault keeps every pin, the top five by byRank ride sticky, all stay in Favorites; the PinGlyph on the main view's pinned rows. (6) the picker's lucide cells h-6 w-6 — all four tabs draw 24. (7) the white-space trim as a GENERATOR pass (tools/iran-trim.mjs: content bbox + 2% in total onto a 512 square, Mitchell–Netravali over premultiplied alpha, the full-bleed guard, the ≥96% pin on the longer axis): mci 69.1%×44.7% → 98.8%×64.3%, cafebazaar 66.0%×69.1% → 94.7%×99.2%, sepah 69.9%×75.2% → 91.4%×97.9%, keshavarzi 94.9%×62.7% → 98.0%×64.5%, dolateman 95.9%×62.5% → 98.8%×64.5%, mobinnet 800×514 → a 512 square at 98.4%×63.5%, tejarat byte-identical; the orphan picture that sat under the Tapsi name (never bundled, never shown) deleted with six unused source rasters and the generator's ORPHAN guard added (§196). (8) the editor's trigger tile: the xl 56dp tier in its bordered 64dp frame, the pencil badge (folders too), the hint line en + fa — EditorSheet, LoginSheet, the subfolder sheet. (9) the first hold opens the native menu: ui/useSpawnFocus.ts (SPAWN_HOLD_MS 400 → focus + selection 0..length) at EditorSheet's five multiline seats, DocumentEditorSheet's draft, LoginSheet's note (contextMenuHidden false), the rich composer's whole-block spawn selection; selection spawn-scoped. The verification: all seven gates on the exact stamped tree (vitest 1277/1277, 85 files); the real Android bundle built BEFORE the close (the §190 lesson); the capture driver harness/capture-ux17.mjs — 137 measures + 58 shots in both themes, ALL GREEN; the VLM contact-sheet pass in both themes (the six trimmed rasters: fills more, the same logo, undistorted). The honest boundaries ride the Release notes: the drag's FEEL and the native menu are the device walk's; D-1 is one hunk to revert. The §192 keystore delivery rides this lane unchanged: the SAME key material restored from the repo's Actions secrets — the 71c9add3 signer lineage continues, existing installs update normally." \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
