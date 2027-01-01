@@ -27,6 +27,7 @@ import { EntryTile } from "./TypeGlyph";
 import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { LibraryCategory } from "../core/libraryModel";
+import { createdFrom, type Created } from "../core/created";
 import type { DispatchFn } from "./EntryDetail";
 import { useStrings } from "../strings";
 import { useSc } from "../core/uiScale";
@@ -54,8 +55,9 @@ export function LoginSheet({
   dispatch: DispatchFn;
   dark: boolean;
   onClose: () => void;
-  /** The save's toast (the shell's own show). */
-  onSaved: (message: string) => void;
+  /** The save's toast (the shell's own show). UX Round 17 (§194 ask 2):
+   *  a successful create hands back what it made — the caller lands on it. */
+  onSaved: (message: string, created?: Created) => void;
 }) {
   const sc = useSc();
   const t = useStrings();
@@ -109,7 +111,12 @@ export function LoginSheet({
       });
       setSaving(false);
       if (r["ok"] === true) {
-        onSaved(t.loginEditor.saved(name.trim()));
+        /* UX Round 17 (§194 ask 2): the login hands back what it made —
+         * the shell lands on the new entry's page. */
+        onSaved(
+          t.loginEditor.saved(name.trim()),
+          createdFrom(r, "item") ?? undefined,
+        );
         onClose();
         return;
       }
@@ -156,14 +163,18 @@ export function LoginSheet({
               className={sc(`${INPUT_CLASS} flex-1`)}
             />
             {/* The icon trigger — the tile IS the live preview of the
-             * draft's current mark (brand → lucide → emoji → the key). */}
+             * draft's current mark (brand → lucide → emoji → the key).
+             * UX Round 17 (§194 ask 8): the xl 56dp tile inside this frame
+             * (the editor sheet's trigger wears the same border now); the
+             * badge stays, and the hint line below says it in words. */}
+            <View className="shrink-0 items-center">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.loginEditor.iconPick}
               onPress={() => setPickerOpen(true)}
-              className="relative min-h-touch min-w-touch items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              className="relative min-h-16 min-w-16 items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
             >
-              <EntryTile kind="item" isSecret icon={icon} iconName={iconName} large />
+              <EntryTile kind="item" isSecret icon={icon} iconName={iconName} xl />
               {/* docs/picker/SPEC.md §4: the small pencil badge — the tile
                * reads as tappable. */}
               <View
@@ -173,6 +184,8 @@ export function LoginSheet({
                 <IcPencil className="h-3 w-3 text-onBrand" />
               </View>
             </Pressable>
+            <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.editorFields.iconTapHint}</Text>
+            </View>
           </View>
         </View>
         <Pressable

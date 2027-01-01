@@ -60,7 +60,7 @@ import {
   type LibraryModel,
   type LibraryRow,
 } from "../core/libraryModel";
-import { buildTreeRows, DEFAULT_SORT_MODE, type SortMode } from "../core/libraryTree";
+import { buildTreeRows, DEFAULT_SORT_MODE, pinRefused, type SortMode } from "../core/libraryTree";
 import { loadTreeCustom, loadTreeSort, saveTreeCustom, saveTreeSort } from "../core/sortPref";
 import { ActionCard, ActionCardHeader, ActionRow } from "./ActionCard";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -123,6 +123,10 @@ export const LibraryHome = memo(function LibraryHome({
   onDismissImportNotice,
   pendingOpen,
   onPendingOpenHandled,
+  pendingCreated,
+  onPendingCreatedHandled,
+  revealRequest,
+  onRevealHandled,
   onOpenDocEditor,
 }: {
   /** Fresh model reads (the session seam — refreshes after every dispatch). */
@@ -159,6 +163,16 @@ export const LibraryHome = memo(function LibraryHome({
    *  Recent) — pushed onto the detail stack once, then reported back. */
   pendingOpen?: LibraryRow | null;
   onPendingOpenHandled?: () => void;
+  /** UX Round 17 (§194 ask 2 — every create lands on the created thing's
+   *  page): a just-created item / login / group handed over by the shell —
+   *  resolved by id against the LIVE model, then its detail opens (a
+   *  member's inside its group: `groupId` carries the opening context). */
+  pendingCreated?: { readonly id: string; readonly groupId: string | null } | null;
+  onPendingCreatedHandled?: () => void;
+  /** UX Round 17 (§194 ask 2): a folder created through the editor —
+   *  the tree reveals it (ancestors expand, the row scrolls into view). */
+  revealRequest?: { readonly id: string; readonly nonce: number } | null;
+  onRevealHandled?: () => void;
   /** The library-UX round: open a document group's content editor (the
    *  DocumentEditorSheet lives at the shell). */
   onOpenDocEditor?: (row: LibraryRow) => void;
@@ -356,6 +370,35 @@ export const LibraryHome = memo(function LibraryHome({
     // hand-off, not on every render.
   }, [pendingOpen, onPendingOpenHandled]);
 
+  /* UX Round 17 (§194 ask 2): a just-created thing handed over by the
+   * shell lands on its OWN page — an item / login / group opens its
+   * detail (the stack resets to that one frame: every create path starts
+   * at the root), a member opens INSIDE its group (the group frame below,
+   * the opening context carried). The row resolves by id against the LIVE
+   * model: the create's vaultVersion re-read lands a render later, so the
+   * effect waits on the model and reports the hand-off only once the row
+   * is there. A detail stack already holding a frame (the group page the
+   * member was added from) gives way to the fresh [group, member] pair. */
+  useEffect(() => {
+    if (pendingCreated === null || pendingCreated === undefined || onPendingCreatedHandled === undefined) {
+      return;
+    }
+    const row = model.rowById.get(pendingCreated.id);
+    if (row === undefined) {
+      return; // the fresh model lands a render later
+    }
+    const groupId = pendingCreated.groupId;
+    const group = groupId !== null ? model.rowById.get(groupId) : undefined;
+    const groupRow = group !== undefined && group.kind === "group" ? group : null;
+    const groupName = groupRow !== null ? groupRow.name : null;
+    setDetailStack(
+      groupRow !== null
+        ? [{ row: groupRow, groupId: null, groupName: null }, { row, groupId, groupName }]
+        : [{ row, groupId, groupName }],
+    );
+    onPendingCreatedHandled();
+  }, [pendingCreated, model, onPendingCreatedHandled]);
+
   /* §118 (v0.15.0): with an empty query the list IS the tree — the chips
    * are retired (folders render as disclosure rows); a query keeps today's
    * flat ranked list exactly. The query is the toggle (desktop parity).
@@ -490,6 +533,13 @@ export const LibraryHome = memo(function LibraryHome({
     [],
   );
 
+  /* UX Round 17 (§194 ask 4): the folder card's Edit row → the shell's
+   * editCategory sheet (stable — the tree's row card reads it per mount). */
+  const editCategory = useCallback(
+    (folder: { id: string; name: string }) => onOpenEditor({ mode: "editCategory", categoryId: folder.id }),
+    [onOpenEditor],
+  );
+
   /** W5 A3: a member tap inside a group detail — the group IS the opening
    *  context for the pushed item detail (the shared sheets act on it). */
   const openItemInGroup = useCallback(
@@ -537,6 +587,14 @@ export const LibraryHome = memo(function LibraryHome({
    * never patches, so the star stays honest. */
   const toggleFavorite = useCallback(
     (row: LibraryRow, next: boolean) => {
+      /* UX Round 17 (§194 ask 5): the cap at the detail's own star — a
+       * sixth favorite in one level refuses with the house sentence before
+       * any dispatch (the star stays where it was; un-favoriting never
+       * refuses). */
+      if (next && pinRefused(model, row)) {
+        showToast(t.quick.pinCapToast);
+        return;
+      }
       try {
         dispatch(row.kind === "group" ? "updateGroup" : "updateItem", {
           id: row.id,
@@ -555,7 +613,7 @@ export const LibraryHome = memo(function LibraryHome({
         // banners (read-only) already explain why.
       }
     },
-    [dispatch, onVaultMutation],
+    [dispatch, model, showToast, onVaultMutation],
   );
 
   /* ── §86: the editor lifecycle (§112: the sheet itself lives at the tab
@@ -665,11 +723,14 @@ export const LibraryHome = memo(function LibraryHome({
 
   return (
     /* Redesign "Comfortable" (SPEC §4.1): `relative` — the floating New /
-     * Done button anchors to THIS root. A no-op on the device (Yoga
-     * positions absolute children against the parent always); it exists
+     * Done button used to anchor to THIS root. A no-op on the device (Yoga
+     * positions absolute children against the parent always); it existed
      * for the web harness, where CSS absolute needs a positioned
-     * ancestor (the button otherwise anchors to the page's full scroll
-     * height and floats below the fold in every capture). */
+     * ancestor (the button otherwise anchored to the page's full scroll
+     * height and floated below the fold in every capture). UX Round 17
+     * (§194 ask 1, decision D-1): the floating button RETIRED into the
+     * toolbar's New square; the `relative` stays as the positioned
+     * ancestor the harness mirror still reads. */
     <View className="relative flex-1">
       <View className={sc("flex-1 gap-3 px-screen py-screen")}>
         {/* header — §124: the title IS the vault chip (the active vault's
@@ -733,21 +794,21 @@ export const LibraryHome = memo(function LibraryHome({
         {model.firstRun ? null : (
           <>
             {/* the desktop's middle-column toolbar: search + sort (redesign
-             * "Comfortable", SPEC §4.1: sort + collapse-all at 52 — the
-             * small "+" retired for the extended floating "New" below).
-             * The ui-scale round (docs/ui-scale/SPEC.md §6, Fix C — the
-             * owner's "make the length of search bar shorter, to fix their
-             * size" report): the field keeps flex-1 but gains the
-             * searchMax cap (208), and the pair of 52dp squares anchors
-             * the row's END edge through justify-between — the row's
-             * leftover becomes the gap between the field and the buttons,
-             * never trailing space after them. The pair rides one wrapper
-             * so justify-between cannot split the two buttons apart; a
-             * live query (the pair's null arm) leaves the capped field
-             * alone at the start edge — the field's geometry never jumps
-             * on the first keystroke. */}
-            <View className="flex-row items-center justify-between gap-2">
-              <View className={sc("relative min-h-toolbar max-w-searchMax flex-1 justify-center")}>
+             * "Comfortable", SPEC §4.1: sort + collapse-all at 52).
+             * UX Round 17 (§194 ask 1 — the owner's drawn row
+             * [Search][sort][collapse][New]): the ui-scale round's searchMax
+             * cap (208, docs/ui-scale/SPEC.md §6 Fix C) RETIRES on this row —
+             * it was the deadspace the owner photographed: a capped flex-1
+             * field left the row's leftover as a gap between the field and
+             * the buttons. The field now flexes to fill exactly the space
+             * the three squares leave (one gap-2 between the field and the
+             * group, gap-2 inside it — no gap wider than gap-2 anywhere; the
+             * token itself stays in the layout record for any other seat).
+             * The squares ride one wrapper so they can never split; a live
+             * query unmounts all three and the field owns the row (its
+             * flex-1 geometry never jumps beyond the ✕ padding swap). */}
+            <View className="flex-row items-center gap-2">
+              <View className={sc("relative min-h-toolbar flex-1 justify-center")}>
                 <View
                   className="absolute start-3 top-0 bottom-0 justify-center"
                   accessibilityElementsHidden
@@ -810,7 +871,11 @@ export const LibraryHome = memo(function LibraryHome({
                *  gate). The ui-scale round (Fix C): BOTH ride the pair
                *  wrapper that anchors the row's end edge — sort always
                *  first, collapse after it, gap-2 between them, never
-               *  split by the row's leftover. */}
+               *  split by the row's leftover. UX Round 17 (§194 ask 1):
+               * the New square JOINS the group after collapse — same square
+               * family, the brand glyph — opening the same NewSheet the
+               * retired floating button opened; ONE creation entry point on
+               * the main screen (decision D-1). */}
               {dq === "" ? (
                 <View className="flex-row items-center gap-2">
                   <Pressable
@@ -837,6 +902,20 @@ export const LibraryHome = memo(function LibraryHome({
                       />
                     </Pressable>
                   ) : null}
+                  {/* UX Round 17 (§194 ask 1): the toolbar's New square — the
+                   * owner's drawn row puts New beside sort/collapse; the
+                   * floating button retires with it (D-1). A writable vault
+                   * alone gates it (the §114 affordance rule). */}
+                  {model.readOnly ? null : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.newMenu.title}
+                      onPress={() => setNewSheetOpen(true)}
+                      className={sc("h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night")}
+                    >
+                      <IcPlus className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />
+                    </Pressable>
+                  )}
                 </View>
               ) : null}
             </View>
@@ -914,6 +993,15 @@ export const LibraryHome = memo(function LibraryHome({
             onModelChanged={onVaultMutation}
             onCustomOrderCommitted={commitCustomOrder}
             showToast={showToast}
+            /* UX Round 17 (§194 ask 4): the folder card's Edit row opens the
+             * editCategory sheet at the shell (the same router every editor
+             * target speaks). */
+            onEditCategory={editCategory}
+            /* UX Round 17 (§194 ask 2): a folder created through the editor
+             * reveals itself here (the tree's own subfolder sheet reveals
+             * through its internal twin of the same effect). */
+            revealRequest={revealRequest ?? null}
+            onRevealHandled={onRevealHandled}
             top={top}
           />
         ) : (
@@ -956,6 +1044,9 @@ export const LibraryHome = memo(function LibraryHome({
                 onCopy={copyEntry}
                 onLongPress={setActionRow}
                 match={matchMap.get(item.id)}
+                /* UX Round 17 (§194 ask 5): the pin mark on the pinned
+                 * rows of the main view's query list. */
+                pinnedMark={item.pinned}
               />
             )}
             ListEmptyComponent={
@@ -990,25 +1081,13 @@ export const LibraryHome = memo(function LibraryHome({
         )}
       </View>
       <Toast toast={toast} onDismiss={dismiss} />
-      {/* Redesign "Comfortable" (SPEC §4.1): the extended "New" button —
-       * icon + label, 56 high, floating above the bottom bar at the end
-       * side (end-4 mirrors in RTL), opening the SAME sheet with the SAME
-       * options. The lists carry bottom padding so no row hides under it.
-       * The ui-scale round (SPEC §7, Fix D): the reorder-mode Done button
-       * that used to replace it retires with the mode itself (the grips
-       * draw always now) — the New button is unconditional on a writable
-       * vault. Shadow-free (the §171 phone rule). */}
-      {!model.readOnly ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.newMenu.title}
-          onPress={() => setNewSheetOpen(true)}
-          className={sc("absolute bottom-6 end-4 min-h-cta flex-row items-center justify-center gap-2 rounded-control bg-brand px-5 active:opacity-80")}
-        >
-          <IcPlus className={sc("h-glyph w-glyph text-onBrand")} accessibilityElementsHidden />
-          <Text className={sc("text-button text-onBrand")}>{t.newMenu.title}</Text>
-        </Pressable>
-      ) : null}
+      {/* Redesign "Comfortable" (SPEC §4.1) floated an extended "New" button
+       * here (icon + label, 56 high, above the bottom bar at the end side).
+       * UX Round 17 (§194 ask 1, decision D-1): it RETIRES — the owner's
+       * drawn toolbar row puts New beside sort/collapse, and two creation
+       * buttons on one screen would duplicate. The lists keep their bottom
+       * foot (the toast lands there; no row hides under it). A one-hunk
+       * revert if the owner vetoes D-1. */}
       {/* §111.5: the long-press action card — the sheet's pattern
        *  (ui/ActionCard.tsx) reused on the Library's own rows: copy /
        *  favorite / edit / delete, the destructive one in the pastel danger
@@ -1041,7 +1120,11 @@ export const LibraryHome = memo(function LibraryHome({
                 <ActionRow
                   label={actionRow.pinned ? t.quick.actionUnpin : t.quick.actionPin}
                   onPress={() => {
-                    onTogglePin(dispatch, actionRow);
+                    /* UX Round 17 (§194 ask 5): the cap — a sixth pin at
+                     * one level refuses with the house sentence (the
+                     * un-pin arm never refuses). */
+                    const row = actionRow;
+                    onTogglePin(dispatch, row, { model, refused: () => showToast(t.quick.pinCapToast) });
                     setActionRow(null);
                     onVaultMutation();
                   }}

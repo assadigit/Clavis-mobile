@@ -128,6 +128,10 @@ describe("§135 the render chain (EntryTile: iconName → emoji → type glyph)"
       "packages/app/src/ui/TrashView.tsx",
       "packages/app/src/ui/EntryDetail.tsx",
       "packages/app/src/ui/ActionCard.tsx",
+      /* UX Round 17 (§194 ask 4) re-aim BY NAME: folders carry their icon
+       * pair now — the tree's category tiles (the folder row, the subfolder
+       * sheet's pick tile, the card header) join the scan. */
+      "packages/app/src/ui/TreeList.tsx",
     ];
     for (const file of consumers) {
       const text = src(file);
@@ -139,9 +143,10 @@ describe("§135 the render chain (EntryTile: iconName → emoji → type glyph)"
         }
       }
     }
-    // The static category tiles stay glyph-only (categories have no icon
-    // — the desktop's own rule).
-    for (const file of ["packages/app/src/ui/NewSheet.tsx", "packages/app/src/ui/TreeList.tsx"]) {
+    // NewSheet's static category tile stays glyph-only (the menu row's
+    // decorative mark — the tile names the KIND, no entry to carry).
+    // (UX Round 17: TreeList left this list — see the consumers above.)
+    for (const file of ["packages/app/src/ui/NewSheet.tsx"]) {
       const text = src(file);
       const tiles = text.match(/<EntryTile[\s\S]*?\/>/g) ?? [];
       for (const tile of tiles) {
@@ -214,7 +219,8 @@ describe("§135 the editor seam (the draft + every save path)", () => {
      * avatar tile (the desktop retired its Sticker trigger the same way);
      * the label rule carries over VERBATIM. */
     expect(sheet).toContain(
-      "iconMode === \"icon\"\n                    ? t.iconPicker.pickTitle\n                    : t.editorFields.iconTriggerEmoji",
+          /* UX Round 17 (§194 ask 8) re-aim BY NAME: the tile column deepened by one level (the hint line) — the label's indentation followed; the labels never collide. */
+"iconMode === \"icon\"\n                      ? t.iconPicker.pickTitle\n                      : t.editorFields.iconTriggerEmoji",
     );
     /* docs/picker/SPEC.md re-aim: the tile opens the ONE sheet, on the
      * tab the label names (initialTab={iconMode}). */

@@ -26,11 +26,12 @@ const src = (rel: string): string => readFileSync(join(__dirname, rel), "utf8");
 describe("UX15 M1 — the editor's avatar tile IS the picker trigger", () => {
   const sheet = src("../ui/EditorSheet.tsx");
 
-  it("the header carries the entry's own lg EntryTile as the trigger (the §139 A10 trigger row died)", () => {
+  it("the header carries the entry's own lg EntryTile as the trigger (the §139 A10 trigger row died; UX Round 17 re-aim: the xl 56dp tier in the bordered frame)", () => {
     expect(sheet).toContain("UX Round 15 (§157, the desktop's j.png ask 3 mirror)");
     // the tile lives in the HEADER row, pressed to open the picker level
-    expect(sheet).toContain("<EntryTile\n                kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
-    expect(sheet).toContain("large\n                icon={icon}\n                iconName={iconName}");
+    expect(sheet).toContain(    /* UX Round 17 (§194 ask 8) re-aim BY NAME: the tile rides the xl 56dp tier inside its bordered frame (one level deeper — the hint line joined the column); the intent — the header tile IS the trigger, the chain renders inside it — holds. */
+"<EntryTile\n                  kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
+    expect(sheet).toContain("xl\n                  icon={icon}\n                  iconName={iconName}");
     // the retired trigger row's seats die: the icon FieldLabel + the
     // switcher's radio pair are gone from the sheet's body (the category
     // picker row keeps its own INPUT_CLASS row — the trigger that died is
@@ -42,7 +43,8 @@ describe("UX15 M1 — the editor's avatar tile IS the picker trigger", () => {
 
   it("the tile's a11y label names the side it opens (the labels never collide)", () => {
     expect(sheet).toContain(
-      "iconMode === \"icon\"\n                    ? t.iconPicker.pickTitle\n                    : t.editorFields.iconTriggerEmoji",
+          /* UX Round 17 (§194 ask 8) re-aim BY NAME: the tile column deepened by one level (the hint line) — the label's indentation followed; the labels never collide. */
+"iconMode === \"icon\"\n                      ? t.iconPicker.pickTitle\n                      : t.editorFields.iconTriggerEmoji",
     );
   });
 

@@ -33,7 +33,7 @@
  * header gained — a per-device choice, never in the vault).
  */
 
-import { useCallback, memo, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, memo, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
@@ -50,8 +50,9 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { EmptyIllustration } from "./EmptyIllustration";
 import { EntryRow } from "./EntryRow";
 import { useFolderImport } from "./FolderImportSheet";
-import { EntryTile } from "./TypeGlyph";
-import { IcChevronDown, IcChevronRight, IcGripVertical } from "./icons";
+import { EntryTile, PinGlyph } from "./TypeGlyph";
+import { IconPickerSheet } from "./IconPickerSheet";
+import { IcChevronDown, IcChevronRight, IcGripVertical, IcPencil } from "./icons";
 import type { LibraryModel, LibraryRow } from "../core/libraryModel";
 import type { DispatchFn } from "./EntryDetail";
 import {
@@ -147,8 +148,30 @@ export interface TreeListProps {
    * folder/group; the header's collapse-all speaks the same verb N times
    * through the set itself). */
   onToggleCollapsed: (id: string) => void;
+  /** UX Round 17 (§194 ask 4): the folder card's Edit row — the pressable
+   *  header tile of the editCategory sheet (name + mark). Absent = the
+   *  row hides (a host that never edits folders). */
+  onEditCategory?: (folder: { id: string; name: string }) => void;
+  /** UX Round 17 (§194 ask 2 — every create lands on the created thing):
+   *  a folder created through the EDITOR (the shell's NewSheet path) asks
+   *  the tree to reveal itself — its ancestors expand and the row scrolls
+   *  into view. `{ id, nonce }` — the nonce re-arms a repeated id; null =
+   *  nothing pending. */
+  revealRequest?: { readonly id: string; readonly nonce: number } | null;
+  /** The reveal landed (or the id never resolves) — the host clears the
+   *  request so a later rows change never replays the scroll. */
+  onRevealHandled?: () => void;
   /** §89: the top-aligned scroll hook + the list-interactive mark. */
   top: ReturnType<typeof useTopAlignedScroll>;
+}
+
+/** UX Round 17 (§194 ask 4): what a folder's long-press hands around —
+ *  its id, name and mark (the card's header tile + the Edit sheet). */
+interface FolderTarget {
+  id: string;
+  name: string;
+  icon: string;
+  iconName: string;
 }
 
 interface DragState {
@@ -345,9 +368,9 @@ interface RowRenderInputs {
   onOpenRow: (row: LibraryRow) => void;
   onCopyRow: (row: LibraryRow) => void;
   onLongPressRow: (row: LibraryRow) => void;
-  /** §118: a folder long-press opens the three-action card (§127 row 2:
-   *  the card's own target — New subfolder / Rename / Delete). */
-  onOpenSubfolder: (folder: { id: string; name: string }) => void;
+  /** §118: a folder long-press opens the action card (§127 row 2: the
+   *  card's own target — Edit / Import / New subfolder / Rename / Delete). */
+  onOpenSubfolder: (folder: FolderTarget) => void;
   onToggle: (id: string) => void;
   onDragStart: (drag: DragDescriptor, rowKey: string) => void;
   onDragMove: (pageX: number, pageY: number) => void;
@@ -389,7 +412,9 @@ const TreeRowItem = memo(function TreeRowItem({
           accessibilityRole="button"
           accessibilityLabel={item.name}
           onPress={() => onToggle(item.id)}
-          onLongPress={() => (readOnly ? undefined : onOpenSubfolder({ id: item.id, name: item.name }))}
+          onLongPress={() =>
+            readOnly ? undefined : onOpenSubfolder({ id: item.id, name: item.name, icon: item.icon, iconName: item.iconName })
+          }
           className={sc(`min-h-row flex-row items-center gap-2 rounded-card border px-3 active:opacity-80 dark:border-line-night dark:bg-surface-night ${
             highlight
               ? "border-brand bg-brandSoft dark:border-brand dark:bg-brandSoft-night"
@@ -422,11 +447,20 @@ const TreeRowItem = memo(function TreeRowItem({
               )
             ) : null}
           </View>
-          <EntryTile kind="category" isSecret={false} />
+          {/* UX Round 17 (§194 ask 4): folders carry their icon pair — the
+           * row's tile renders the Iran mark / lucide / emoji the folder
+           * owns (the bare folder glyph stays for the unmarked ones). */}
+          <EntryTile kind="category" isSecret={false} icon={item.icon} iconName={item.iconName} />
           <View className="min-w-0 flex-1 gap-0.5">
-            <Text numberOfLines={1} className={sc("text-row text-ink dark:text-ink-night")}>
-              {item.name}
-            </Text>
+            <View className="flex-row items-center gap-1.5">
+              <Text numberOfLines={1} className={sc("flex-shrink text-row text-ink dark:text-ink-night")}>
+                {item.name}
+              </Text>
+              {/* UX Round 17 (§194 ask 5): the pin mark returns on pinned
+               * rows of the main view — a mark, never a toggle (the §171
+               * rule stays: the detail star and the card own the verb). */}
+              {item.pinned ? <PinGlyph active /> : null}
+            </View>
             <Text numberOfLines={1} className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
               {t.tree.folderCount(item.count)}
             </Text>
@@ -504,6 +538,9 @@ const TreeRowItem = memo(function TreeRowItem({
         padLeft={12 + item.depth * INDENT_PER_LEVEL}
         highlight={highlight}
         dimmed={collapsedToSpacer}
+        /* UX Round 17 (§194 ask 5): the pin mark on the pinned rows of the
+         * main view (a mark, never a toggle). */
+        pinnedMark={row.pinned}
         /* The ui-scale round (SPEC §7, Fix D): reorder mode's hideCopy
          * retires with the mode itself — the row Copy stays always. */
         inOwnFolder={item.memberOf === null && item.parentId !== null}
@@ -523,19 +560,33 @@ export function TreeList(props: TreeListProps) {
    * shell, so it survives the picker's background cycle). */
   const folderImport = useFolderImport();
 
-  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed } = props;
+  const { model, dispatch, readOnly, dark, copiedId, sortMode, onOpenRow, onCopyRow, onLongPressRow, onModelChanged, onCustomOrderCommitted, showToast, top, collapsed, onToggleCollapsed, onEditCategory, revealRequest, onRevealHandled } = props;
 
   /* The eleven asks A1: the session-only expand state is LIFTED to
    * LibraryHome (the desktop's own U3 lift — the header's collapse-all
    * verb owns the same set); this component consumes it read-only through
    * the props and speaks every row toggle through onToggleCollapsed. */
   const [dragState, setDragState] = useState<DragState | null>(null);
-  /* The subfolder sheet's target folder (§118: the nested-folder gap). */
-  const [subfolderOf, setSubfolderOf] = useState<{ id: string; name: string } | null>(null);
+  /* The subfolder sheet's target folder (§118: the nested-folder gap).
+   * UX Round 17 (§194 ask 4): the sheet carries the pressable header tile
+   * like the editor — the new folder's mark is picked while creating. */
+  const [subfolderOf, setSubfolderOf] = useState<FolderTarget | null>(null);
   const [subfolderName, setSubfolderName] = useState("");
+  const [subfolderIcon, setSubfolderIcon] = useState("");
+  const [subfolderIconName, setSubfolderIconName] = useState("");
+  const [subfolderPickerOpen, setSubfolderPickerOpen] = useState(false);
   /* The W5 folder card (§127 row 2): the long-pressed folder itself (the
-   * three-action card's target — its id rides every dispatch below). */
-  const [folderCard, setFolderCard] = useState<{ id: string; name: string } | null>(null);
+   * action card's target — its id rides every dispatch below; UX Round 17:
+   * its mark rides to the header tile). */
+  const [folderCard, setFolderCard] = useState<FolderTarget | null>(null);
+  /* UX Round 17 (§194 ask 2): a folder created through THIS sheet asks
+   * the tree to reveal itself (the editor's own path rides the
+   * revealRequest prop; the two merge into one reveal below). */
+  const [ownReveal, setOwnReveal] = useState<{ id: string; nonce: number } | null>(null);
+  /* UX Round 17 (§194 ask 4): the card's glyph column exists when the
+   * Edit row does (a host without onEditCategory keeps the label-only
+   * rows it always had). */
+  const cardSlot = onEditCategory !== undefined ? null : undefined;
   /* The rename dialog's prefilled name (folderCard's sibling state — the
    * dialog mounts only while a rename is actually in progress). */
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -582,6 +633,37 @@ export function TreeList(props: TreeListProps) {
 
   const rows = useMemo(() => buildTreeRows(model, collapsed, sortMode), [model, collapsed, sortMode]);
   rowsRef.current = rows;
+
+  /* UX Round 17 (§194 ask 2 — "folder → stays on tree, parent expanded,
+   * row visible"): the reveal. One pending request — the editor's prop
+   * (a folder created through the shell's NewSheet path) or this sheet's
+   * own create — resolves once the fresh model carries the folder: every
+   * COLLAPSED ancestor opens through the lifted toggle verb, and once the
+   * row is in the derived rows the list scrolls to it. A discrete effect
+   * (it re-runs when the rows re-derive after the expansion — never per
+   * move). The stale-model window (the vaultVersion re-read lands a render
+   * later) costs nothing: the id simply is not found yet, and the effect
+   * waits. */
+  const reveal = revealRequest ?? ownReveal;
+  useEffect(() => {
+    if (reveal === null || reveal === undefined) return;
+    const node = model.categoryNodes.find((c) => c.id === reveal.id);
+    if (node === undefined) return;
+    for (let p = node.parentId; p !== null; ) {
+      if (collapsed.has(p)) {
+        onToggleCollapsed(p);
+      }
+      const parent = model.categoryNodes.find((c) => c.id === p);
+      p = parent === undefined ? null : parent.parentId;
+    }
+    const index = rows.findIndex((r) => r.rowKind === "folder" && r.id === reveal.id);
+    if (index < 0) return; // the expansion re-derives the rows — this re-runs
+    listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false });
+    if (ownReveal !== null && ownReveal.id === reveal.id) {
+      setOwnReveal(null);
+    }
+    onRevealHandled?.();
+  }, [reveal, model, rows, collapsed, onToggleCollapsed, ownReveal, onRevealHandled]);
   /* §126 W3: the row SET identity — expand/collapse/hover-expand change
    * the visible set, and only then do rects re-measure (onLayout drives
    * it too; never setTimeout guesses). */
@@ -908,19 +990,32 @@ export function TreeList(props: TreeListProps) {
       return;
     }
     try {
-      const r = dispatch("createCategory", { name, parentId: subfolderOf.id });
+      /* UX Round 17 (§194 ask 4): the picked mark rides the create —
+       * `createCategory` carries the icon pair (absent when none). */
+      const r = dispatch("createCategory", {
+        name,
+        parentId: subfolderOf.id,
+        ...(subfolderIcon !== "" || subfolderIconName !== "" ? { icon: subfolderIcon, iconName: subfolderIconName } : {}),
+      });
       if (r["ok"] === true) {
         showToast(t.tree.subfolderCreated(name, subfolderOf.name));
         setSubfolderOf(null);
         setSubfolderName("");
+        setSubfolderIcon("");
+        setSubfolderIconName("");
         onModelChanged();
+        /* UX Round 17 (§194 ask 2): the created folder STAYS on the tree —
+         * its parent expands and the row scrolls into view (the reveal). */
+        if (typeof r["id"] === "string") {
+          setOwnReveal({ id: r["id"] as string, nonce: Date.now() });
+        }
       } else {
         showToast(typeof r["error"] === "string" ? (r["error"] as string) : t.tree.subfolderFailed);
       }
     } catch {
       showToast(t.tree.subfolderFailed);
     }
-  }, [subfolderOf, subfolderName, dispatch, showToast, onModelChanged]);
+  }, [subfolderOf, subfolderName, subfolderIcon, subfolderIconName, dispatch, showToast, onModelChanged]);
 
   /* ── the W5 folder card: rename + delete (§127 row 2) ────────────────── */
 
@@ -1236,7 +1331,15 @@ export function TreeList(props: TreeListProps) {
         transparent
         animationType="fade"
         visible={subfolderOf !== null}
-        onRequestClose={() => setSubfolderOf(null)}
+        /* docs/picker/SPEC.md §9: the picker sheet stacks INSIDE this
+         * Modal — Back closes it first (UX Round 17, §194 ask 4). */
+        onRequestClose={() => {
+          if (subfolderPickerOpen) {
+            setSubfolderPickerOpen(false);
+            return;
+          }
+          setSubfolderOf(null);
+        }}
       >
         {/* §86: the carrier holds the dark class (an RN Modal is its own
          *  native root — descendant-scoped dark variants need it). */}
@@ -1246,6 +1349,28 @@ export function TreeList(props: TreeListProps) {
             <Text className={sc("text-body font-semibold text-ink dark:text-ink-night")}>
               {subfolderOf !== null ? t.tree.newSubfolderTitle(subfolderOf.name) : ""}
             </Text>
+            {/* UX Round 17 (§194 asks 4 + 8): the folder sheet carries the
+             * editor's own pressable header tile — the xl tile inside its
+             * bordered frame, the pencil badge, the hint line. Tapping it
+             * opens the one picker (mode "both"); the pick rides the
+             * create below. */}
+            <View className="items-center">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.iconPicker.pickTitle}
+                onPress={() => setSubfolderPickerOpen(true)}
+                className="relative min-h-16 min-w-16 items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              >
+                <EntryTile kind="category" isSecret={false} icon={subfolderIcon} iconName={subfolderIconName} xl />
+                <View
+                  className="absolute bottom-1 end-1 h-5 w-5 items-center justify-center rounded-full bg-brand"
+                  accessibilityElementsHidden
+                >
+                  <IcPencil className="h-3 w-3 text-onBrand" />
+                </View>
+              </Pressable>
+              <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.editorFields.iconTapHint}</Text>
+            </View>
             <TextInput
               accessibilityLabel={t.tree.subfolderPlaceholder}
               placeholder={t.tree.subfolderPlaceholder}
@@ -1277,6 +1402,30 @@ export function TreeList(props: TreeListProps) {
             </View>
             </View>
           </View>
+        {/* docs/picker/SPEC.md §3: the ONE picker sheet — an absolute
+         * overlay inside this Modal, over the (still mounted) form; the
+         * pick hands the mark back (one mark at most — each side clears
+         * the other) and the commit rides the create below. */}
+        {subfolderPickerOpen ? (
+          <IconPickerSheet
+            mode="both"
+            initialTab={subfolderIconName !== "" || subfolderIcon === "" ? "icon" : "emoji"}
+            name={subfolderName}
+            icon={subfolderIcon}
+            iconName={subfolderIconName}
+            onPick={(side, value) => {
+              setSubfolderIconName(side === "icon" ? value : "");
+              setSubfolderIcon(side === "emoji" ? value : "");
+              setSubfolderPickerOpen(false);
+            }}
+            onRemove={() => {
+              setSubfolderIcon("");
+              setSubfolderIconName("");
+              setSubfolderPickerOpen(false);
+            }}
+            onClose={() => setSubfolderPickerOpen(false)}
+          />
+        ) : null}
         </View>
       </Modal>
       {/* §127 row 2: the folder's action card — the desktop sidebar menu's
@@ -1303,9 +1452,25 @@ export function TreeList(props: TreeListProps) {
             <View className="w-full max-w-sm overflow-hidden rounded-xl border border-line bg-surface dark:border-line-night dark:bg-surface-night">
               {folderCard !== null ? (
                 <>
-                  <ActionCardHeader kind="category" isSecret={false} icon="" name={folderCard.name} />
+                  {/* UX Round 17 (§194 ask 4): the header tile carries the
+                   * folder's own mark, and EDIT LEADS the card (the pencil)
+                   * — the editCategory sheet: the pressable tile, the name
+                   * field, nothing else. Rename stays (the §118 flow). */}
+                  <ActionCardHeader kind="category" isSecret={false} icon={folderCard.icon} iconName={folderCard.iconName} name={folderCard.name} />
                   <View className="pb-2">
+                    {onEditCategory !== undefined ? (
+                      <ActionRow
+                        label={t.quick.actionEdit}
+                        leading={<IcPencil className={sc("h-glyph w-glyph text-brand dark:text-brandNight")} accessibilityElementsHidden />}
+                        onPress={() => {
+                          const target = folderCard;
+                          setFolderCard(null);
+                          onEditCategory({ id: target.id, name: target.name });
+                        }}
+                      />
+                    ) : null}
                     <ActionRow
+                      leading={cardSlot}
                       label={t.folderImport.contextImportFiles}
                       onPress={() => {
                         const target = folderCard;
@@ -1314,15 +1479,19 @@ export function TreeList(props: TreeListProps) {
                       }}
                     />
                     <ActionRow
+                      leading={cardSlot}
                       label={t.folders.newSubfolder}
                       onPress={() => {
                         const target = folderCard;
                         setFolderCard(null);
                         setSubfolderName("");
+                        setSubfolderIcon("");
+                        setSubfolderIconName("");
                         setSubfolderOf(target);
                       }}
                     />
                     <ActionRow
+                      leading={cardSlot}
                       label={t.folders.rename}
                       onPress={() => {
                         const target = folderCard;
@@ -1332,6 +1501,7 @@ export function TreeList(props: TreeListProps) {
                       }}
                     />
                     <ActionRow
+                      leading={cardSlot}
                       label={t.folders.delete}
                       destructive
                       onPress={() => {

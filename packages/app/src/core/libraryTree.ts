@@ -330,6 +330,25 @@ function entryLevelParent(row: { readonly categoryId: string | null; readonly ca
 }
 
 /**
+ * pinnedCountAt — how many pinned siblings ONE level holds (UX Round 17
+ * ask 5): the cap's single count for every toggle seat, and the editor's
+ * own probe (a not-yet-existing entry has no id for pinRefused to test —
+ * the editor asks about the LEVEL its draft would land in). Pure.
+ */
+export function pinnedCountAt(
+  model: Pick<LibraryModel, "rows" | "categoryNodes">,
+  kind: "item" | "group" | "category",
+  parentId: string | null,
+): number {
+  if (kind === "category") {
+    const level = levelKey("category", parentId);
+    return model.categoryNodes.filter((c) => c.pinned && levelKey("category", c.parentId) === level).length;
+  }
+  const level = levelKey(kind, parentId);
+  return model.rows.filter((r) => r.kind === kind && r.pinned && levelKey(kind, entryLevelParent(r)) === level).length;
+}
+
+/**
  * pinRefused — the cap's pure half: TRUE when pinning this entry would
  * ride a sixth sticky row at its level (the entry is NOT pinned today and
  * its level already holds PIN_CAP pinned siblings). An already-pinned row
@@ -342,19 +361,13 @@ export function pinRefused(model: LibraryModel, target: { readonly kind: "item" 
     if (node === undefined || node.pinned) {
       return false;
     }
-    const level = levelKey("category", node.parentId);
-    const pinned = model.categoryNodes.filter((c) => c.pinned && levelKey("category", c.parentId) === level);
-    return pinned.length >= PIN_CAP;
+    return pinnedCountAt(model, "category", node.parentId) >= PIN_CAP;
   }
   const row = model.rowById.get(target.id);
   if (row === undefined || row.kind !== target.kind || row.pinned) {
     return false;
   }
-  const level = levelKey(target.kind, entryLevelParent(row));
-  const pinned = model.rows.filter(
-    (r) => r.kind === target.kind && r.pinned && levelKey(target.kind, entryLevelParent(r)) === level,
-  );
-  return pinned.length >= PIN_CAP;
+  return pinnedCountAt(model, target.kind, entryLevelParent(row)) >= PIN_CAP;
 }
 
 /* ── the derivation ──────────────────────────────────────────────────────── */

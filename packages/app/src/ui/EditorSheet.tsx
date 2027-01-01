@@ -76,6 +76,7 @@ import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
 import { useSc } from "../core/uiScale";
+import { createdFrom, createdKindOf, type Created } from "../core/created";
 
 /* ── the targets ────────────────────────────────────────────────────────── */
 
@@ -86,6 +87,10 @@ export type EditorTarget =
   | { readonly mode: "editGroup"; readonly row: LibraryRow }
   | { readonly mode: "newMember"; readonly groupId: string }
   | { readonly mode: "newFolder" }
+  /* UX Round 17 (§194 ask 4): the folder's own editor — the pressable
+   * header tile (the icon pair), the name field, nothing else. Saves
+   * through renameCategory + setCategoryIcon (one Save). */
+  | { readonly mode: "editCategory"; readonly categoryId: string }
   /* §180 ask 9: routed by the shell to LoginSheet — this sheet never
    * mounts for it (the mode rides the type so every onOpenEditor seam
    * speaks the same union). */
@@ -108,8 +113,15 @@ export interface EditorSheetProps {
   /** §86: the root carries the dark class (RN Modal = a separate native root). */
   dark: boolean;
   onClose: () => void;
-  /** A successful save — the caller toasts, refreshes, and rebuilds stacks. */
-  onSaved: (message: string) => void;
+  /** A successful save — the caller toasts, refreshes, and rebuilds stacks.
+   *  UX Round 17 (§194 ask 2): a CREATE hands back what it made, so every
+   *  create lands on the created thing's page (an edit hands back nothing). */
+  onSaved: (message: string, created?: Created) => void;
+  /** UX Round 17 (§194 ask 5): the pin-cap probe — true when the draft's
+   *  level already holds five pinned siblings (the pinned switch and the
+   *  save refuse a sixth with the house sentence). Absent = no cap (a
+   *  harness mount without the shell). */
+  pinCapReached?: (kind: "item" | "group", parentId: string | null) => boolean;
 }
 
 /* ── small shared pieces ────────────────────────────────────────────────── */
@@ -169,12 +181,20 @@ export function EditorSheet({
   dark,
   onClose,
   onSaved,
+  pinCapReached,
 }: EditorSheetProps) {
   const sc = useSc();
   const t = useStrings();
 
   const isItem = target.mode === "newItem" || target.mode === "editItem" || target.mode === "newMember";
-  const isFolder = target.mode === "newFolder";
+  /* UX Round 17 (§194 ask 4): a folder being EDITED is a folder to this
+   * sheet too (the header tile, the name placeholder, the folder rules). */
+  const isFolder = target.mode === "newFolder" || target.mode === "editCategory";
+  /* UX Round 17 (§194 ask 4): the edited folder's live record — the save
+   * compares the mark against it (a vanished folder saves through the
+   * store's own not-found refusal). */
+  const editingCategory =
+    target.mode === "editCategory" ? (categories.find((c) => c.id === target.categoryId) ?? null) : null;
 
   /* §114: the initial draft snapshot + the once-per-mount getValue fetch
    * (T3) — the same dispatch the value field always did, hoisted so the
@@ -210,8 +230,23 @@ export function EditorSheet({
     if (target.mode === "editGroup") {
       return groupEditDraft(target.row);
     }
+    if (target.mode === "editCategory") {
+      /* UX Round 17 (§194 ask 4): the folder's own seed — its name + its
+       * mark, so an untouched sheet is CLEAN (the guard asks nothing). The
+       * §139 A10 one-mark rule reads the same: a lucide name on the pair
+       * seeds the emoji side empty. */
+      const base = createDraft();
+      return editingCategory === null
+        ? base
+        : {
+            ...base,
+            name: editingCategory.name,
+            icon: editingCategory.iconName !== "" ? "" : editingCategory.icon,
+            iconName: editingCategory.iconName,
+          };
+    }
     return createDraft();
-  }, [target, dispatch]);
+  }, [target, dispatch, editingCategory]);
 
   const [name, setName] = useState(() => restoreDraft?.name ?? initial.name);
   /* §88: the owner-picked emoji ("" = none — the type glyph). §139 A10: one
@@ -422,7 +457,9 @@ export function EditorSheet({
   }, [target, createMode, envText]);
 
   const title = isFolder
-    ? t.editorFields.newFolder
+    ? target.mode === "editCategory"
+      ? t.editorFields.editFolder
+      : t.editorFields.newFolder
     : target.mode === "editItem"
       ? t.editorFields.editItem
       : target.mode === "editGroup"
@@ -504,14 +541,35 @@ export function EditorSheet({
     setSaving(true);
     setError(null);
     try {
+      /* UX Round 17 (§194 ask 5): the cap at the SAVE too — a draft that
+       * turns a NEW pin on at a full level refuses before any dispatch
+       * (the switch already refused the flip; a restored draft or a
+       * category changed under a pinned draft can still arrive here). */
+      if (
+        pinned &&
+        !initial.pinned &&
+        pinCapReached !== undefined &&
+        (isItem || target.mode === "newGroup" || target.mode === "editGroup") &&
+        pinCapReached(isItem ? "item" : "group", categoryId)
+      ) {
+        setError(t.quick.pinCapToast);
+        return;
+      }
       const r = runSave();
       if (r["ok"] === true) {
+        /* UX Round 17 (§194 ask 2): a CREATE hands back what it made — the
+         * shell routes it to the created thing's page (a member inside its
+         * group); an edit hands back nothing and only toasts, as before. */
+        const kind = createdKindOf(target.mode);
         onSaved(
           target.mode === "newFolder"
             ? t.editorToasts.folderAdded(name.trim())
-            : target.mode === "editItem" || target.mode === "editGroup"
+            : target.mode === "editItem" || target.mode === "editGroup" || target.mode === "editCategory"
               ? t.editorToasts.saved(name.trim())
               : t.editorToasts.added(name.trim()),
+          kind === null
+            ? undefined
+            : (createdFrom(r, kind, target.mode === "newMember" ? target.groupId : null) ?? undefined),
         );
         return; // the caller closes the sheet
       }
@@ -633,7 +691,31 @@ export function EditorSheet({
       case "newLogin":
         return {};
       case "newFolder":
-        return dispatch("createCategory", { name: name.trim() });
+        /* UX Round 17 (§194 ask 4): the picked mark rides the create (the
+         * pair absent when none — the omitempty rule, an un-marked folder
+         * re-saves byte-exact). */
+        return dispatch("createCategory", {
+          name: name.trim(),
+          ...(icon !== "" || iconName !== "" ? { icon, iconName } : {}),
+        });
+      /* UX Round 17 (§194 ask 4): the folder editor — renameCategory when
+       * the name changed, setCategoryIcon when the mark changed (one Save,
+       * both verbs; a refused rename never reaches the icon write). */
+      case "editCategory": {
+        const current = editingCategory;
+        const trimmed = name.trim();
+        const renamed =
+          current !== null && current.name !== trimmed
+            ? dispatch("renameCategory", { id: target.categoryId, name: trimmed })
+            : { ok: true };
+        if (renamed["ok"] !== true) {
+          return renamed;
+        }
+        if (current !== null && (current.icon !== icon || current.iconName !== iconName)) {
+          return dispatch("setCategoryIcon", { id: target.categoryId, icon, iconName });
+        }
+        return renamed;
+      }
     }
   };
 
@@ -680,45 +762,53 @@ export function EditorSheet({
              *  (pickTitle for the icon side, its own twin for the emoji
              *  side — the labels never collide for screen readers), and
              *  the tile itself is the visual preview the retired trigger
-             *  used to render (the live mark, tapped). Folders carry no
-             *  picker (kind=category's glyph is the fixed identity — the
-             *  tile renders un-pressable). */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                isFolder
-                  ? t.editorFields.newFolder
-                  : iconMode === "icon"
-                    ? t.iconPicker.pickTitle
-                    : t.editorFields.iconTriggerEmoji
-              }
-              onPress={() => {
-                if (isFolder) {
-                  return;
+             *  used to render (the live mark, tapped).
+             * UX Round 17 (§194 ask 4): folders carry their icon pair now —
+             *  the tile opens the picker on every kind (the no-op for
+             *  folders retired with the "fixed identity" rule).
+             * UX Round 17 (§194 ask 8 — the owner: "still so small… add some
+             *  visibility emphasis"): the tile rides the xl 56dp tier (the
+             *  detail header's ladder) inside the LoginSheet trigger's own
+             *  bordered frame (border-line, bg-surface, rounded-control), the
+             *  pencil badge draws on every kind, and the hint line below
+             *  says it in words: "Tap the picture to pick an icon or emoji". */}
+            <View className="shrink-0 items-center">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isFolder
+                    ? target.mode === "editCategory"
+                      ? t.editorFields.editFolder
+                      : t.editorFields.newFolder
+                    : iconMode === "icon"
+                      ? t.iconPicker.pickTitle
+                      : t.editorFields.iconTriggerEmoji
                 }
-                setPicker({ seat: "entry" });
-              }}
-              className={`shrink-0 rounded-control active:opacity-80 ${isFolder ? "" : "relative min-h-touch min-w-touch items-center justify-center"}`}
-            >
-              <EntryTile
-                kind={isFolder ? "category" : isItem ? "item" : "group"}
-                isSecret={isSecret}
-                isDocument={target.mode === "newGroup" || target.mode === "editGroup"}
-                large
-                icon={icon}
-                iconName={iconName}
-              />
-              {/* docs/picker/SPEC.md §4: the small pencil badge — the tile
-               * reads as tappable (never on folders). */}
-              {isFolder ? null : (
+                onPress={() => {
+                  setPicker({ seat: "entry" });
+                }}
+                className="relative min-h-16 min-w-16 shrink-0 items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night"
+              >
+                <EntryTile
+                  kind={isFolder ? "category" : isItem ? "item" : "group"}
+                  isSecret={isSecret}
+                  isDocument={target.mode === "newGroup" || target.mode === "editGroup"}
+                  xl
+                  icon={icon}
+                  iconName={iconName}
+                />
+                {/* docs/picker/SPEC.md §4: the small pencil badge — the tile
+                 * reads as tappable (UX Round 17: on folders too — the picker
+                 * is live for every kind now). */}
                 <View
                   className="absolute bottom-1 end-1 h-5 w-5 items-center justify-center rounded-full bg-brand"
                   accessibilityElementsHidden
                 >
                   <IcPencil className="h-3 w-3 text-onBrand" />
                 </View>
-              )}
-            </Pressable>
+              </Pressable>
+              <Text className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>{t.editorFields.iconTapHint}</Text>
+            </View>
             <Text
               accessibilityRole="header"
               numberOfLines={1}
@@ -1245,7 +1335,18 @@ export function EditorSheet({
                 </Text>
                 <TokenSwitch
                   value={pinned}
-                  onValueChange={setPinned}
+                  /* UX Round 17 (§194 ask 5): the cap — flipping a NEW pin
+                   * on at a level that already holds five refuses through
+                   * the sheet's error banner (the switch stays off); a
+                   * re-pin of an already-pinned entry and every un-pin
+                   * pass. */
+                  onValueChange={(next) => {
+                    if (next && !initial.pinned && pinCapReached !== undefined && pinCapReached(isItem ? "item" : "group", categoryId)) {
+                      setError(t.quick.pinCapToast);
+                      return;
+                    }
+                    setPinned(next);
+                  }}
                   dark={dark}
                   label={t.editorFields.pinned}
                 />

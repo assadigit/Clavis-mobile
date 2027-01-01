@@ -51,6 +51,8 @@ import {
   type ShellTab,
 } from "../core/uiState";
 import type { EditorDraft } from "../core/editorGuard";
+import { type Created } from "../core/created";
+import { PIN_CAP, pinnedCountAt } from "../core/libraryTree";
 import { DocumentEditorSheet } from "./DocumentEditorSheet";
 import { EditorSheet, type EditorTarget } from "./EditorSheet";
 import { FavoritesView } from "./FavoritesView";
@@ -285,7 +287,10 @@ export function TabShell({
           ? null /* §180 ask 9: the login sheet persists no draft */
           : "row" in editor
             ? { mode: editor.mode, rowId: editor.row.id }
-            : { mode: editor.mode },
+            : "categoryId" in editor
+              /* UX Round 17 (§194 ask 4): the folder edit re-resolves by its id. */
+              ? { mode: editor.mode, categoryId: editor.categoryId }
+              : { mode: editor.mode },
     }));
   }, [activeTab, editor]);
 
@@ -318,15 +323,51 @@ export function TabShell({
 
   /* ── the editor's save (§86's lifecycle, relocated) ──────────────────── */
 
+  /* UX Round 17 (§194 ask 2 — every create lands on the created thing's
+   * page): the shell routes a create's hand-back. An item / login / group
+   * becomes a pending hand-off to Home (resolved by id against the LIVE
+   * model there — a member's carries its group, so the detail opens
+   * inside it); a folder becomes a reveal request (the tree expands its
+   * ancestors and scrolls its row into view). The toast rides along
+   * exactly as before the round. */
+  const [pendingCreated, setPendingCreated] = useState<{ id: string; groupId: string | null } | null>(null);
+  const [revealRequest, setRevealRequest] = useState<{ id: string; nonce: number } | null>(null);
+  const landCreated = useCallback((created?: Created) => {
+    if (created === undefined) {
+      return;
+    }
+    setActiveTab("home");
+    if (created.kind === "category") {
+      setRevealRequest({ id: created.id, nonce: Date.now() });
+      return;
+    }
+    setPendingCreated({ id: created.id, groupId: created.kind === "item" ? (created.groupId ?? null) : null });
+  }, []);
+  const handlePendingCreatedHandled = useCallback(() => {
+    setPendingCreated(null);
+  }, []);
+  const handleRevealHandled = useCallback(() => {
+    setRevealRequest(null);
+  }, []);
+
   /** A completed save: close, refresh (the model + the version — the
-   *  Library heals its detail stack), toast. */
+   *  Library heals its detail stack), toast; a create lands on its page. */
   const handleEditorSaved = useCallback(
-    (message: string) => {
+    (message: string, created?: Created) => {
       setEditor(null);
       refresh();
       show(message);
+      landCreated(created);
     },
-    [refresh, show],
+    [refresh, show, landCreated],
+  );
+
+  /* UX Round 17 (§194 ask 5): the editor's pin-cap probe — the sheet's
+   * pinned switch refuses a sixth pin at the draft's level (the LIVE model
+   * answers: the probe reads the session, never the shell's state copy). */
+  const pinCapReached = useCallback(
+    (kind: "item" | "group", parentId: string | null): boolean => pinnedCountAt(getModel(), kind, parentId) >= PIN_CAP,
+    [getModel],
   );
 
   /* §180 ask 9: the login sheet's open state + the one router every
@@ -406,6 +447,12 @@ export function TabShell({
               onDismissImportNotice={dismissImportNoticeHere}
               pendingOpen={pendingRow}
               onPendingOpenHandled={handlePendingOpenHandled}
+              /* UX Round 17 (§194 ask 2): a just-created thing lands on its
+               * own page here; a created folder reveals itself on the tree. */
+              pendingCreated={pendingCreated}
+              onPendingCreatedHandled={handlePendingCreatedHandled}
+              revealRequest={revealRequest}
+              onRevealHandled={handleRevealHandled}
               onOpenDocEditor={setDocEditor}
             />
           </TabPanel>
@@ -482,7 +529,10 @@ export function TabShell({
           dispatch={dispatch}
           dark={dark === true}
           onClose={() => setLoginOpen(false)}
-          onSaved={(message) => {
+          onSaved={(message, created) => {
+            /* UX Round 17 (§194 ask 2): the login lands on its own page
+             * (the sheet closes itself through onClose, as before). */
+            landCreated(created);
             refresh();
             show(message);
           }}
@@ -498,6 +548,7 @@ export function TabShell({
           dark={dark}
           onClose={() => setEditor(null)}
           onSaved={handleEditorSaved}
+          pinCapReached={pinCapReached}
         />
       ) : null}
       {/* The library-UX round: the whole-document editor (§40) — mounted

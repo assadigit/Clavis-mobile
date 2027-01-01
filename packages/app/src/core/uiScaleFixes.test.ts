@@ -98,24 +98,41 @@ describe("Fix B — the back chevron on every detail page (§187 root cause)", (
   });
 });
 
-describe("Fix C — the toolbar (SPEC §6: the field capped, the pair anchored)", () => {
-  it("the seat: the field keeps flex-1 under the searchMax cap; the pair anchors the end edge; the row's leftover is the BETWEEN gap", () => {
+describe("Fix C — the toolbar (SPEC §6: the field and the squares share one gap-2 row)", () => {
+  it("the seat: the field flexes to the row's leftover, the squares ride one contiguous group at the end edge", () => {
     const home = src("../ui/LibraryHome.tsx");
-    // The row anchors its pair at the end edge through justify-between;
-    // gap-2 stays the minimum between the field and the pair.
-    expect(home).toContain('className="flex-row items-center justify-between gap-2"');
-    // The field's wrapper: flex-1 KEPT (SPEC §6's own words) with the cap.
-    // (Phase 3's sweep re-aimed the pin BY NAME: the class list now rides
-    // sc() — the sized seats scale with the interface; the intent — flex-1
-    // kept, the searchMax cap, the unchanged non-sized neighbors — holds.)
-    expect(home).toContain('className={sc("relative min-h-toolbar max-w-searchMax flex-1 justify-center")}');
-    // The pair rides one wrapper so justify-between cannot split it.
-    expect(home).toContain('className="flex-row items-center gap-2"');
-    // The pair's members stay the toolbar squares they were.
-    expect(home).toContain('className={sc("h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night")}');
+    /* UX Round 17 (§194 ask 1) re-aim BY NAME: the searchMax cap and the
+     * justify-between leftover RETIRED on the library row (the owner's
+     * drawn [Search][sort][collapse][New]). The row is ONE flex row with
+     * a single gap-2; the field is flex-1 WITHOUT the cap; the squares
+     * (sort, collapse, New) ride ONE wrapper — the row has no leftover
+     * any more, so no gap can be wider than gap-2. The intent of Fix C —
+     * the pair never splits, the field owns the rest — holds by construction. */
+    expect(home).toContain(
+      'className="flex-row items-center gap-2">\n              <View className={sc("relative min-h-toolbar flex-1 justify-center")}>',
+    );
+    expect(home).not.toContain("justify-between gap-2");
+    expect(home).not.toContain("max-w-searchMax");
+    // The squares' group (sort, collapse, New) rides one wrapper.
+    expect(home).toContain('{dq === "" ? (\n                <View className="flex-row items-center gap-2">');
+    // The squares stay the toolbar squares they were — the New square
+    // joins the family (same class list, the brand plus glyph).
+    expect(home).toContain(
+      'accessibilityLabel={t.newMenu.title}\n                      onPress={() => setNewSheetOpen(true)}',
+    );
+    expect(home).toContain(
+      "<IcPlus className={sc(\"h-glyph w-glyph text-brand dark:text-brandNight\")} accessibilityElementsHidden />",
+    );
+    expect(home).toContain(
+      'className={sc("h-toolbar w-toolbar items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night")}',
+    );
   });
 
-  it("the token: searchMax 208 exists in the layout record and the config classes derive from it", () => {
+  it("the token: searchMax 208 STAYS in the layout record and the config classes derive from it (other seats keep the cap)", () => {
+    /* UX Round 17 (§194 ask 1) re-aim BY NAME: the cap retired on the
+     * LIBRARY row alone — the token itself stays (the spec's own words:
+     * "the token stays for other seats"), so the record and the config
+     * classes it derives are untouched. */
     expect(tokens.layout.searchMax).toBe(208);
     const config = readFileSync(join(here, "../../tailwind.config.ts"), "utf8");
     expect(config).toContain("maxWidth:");
@@ -136,39 +153,47 @@ describe("Fix C — the toolbar (SPEC §6: the field capped, the pair anchored)"
     expect(harness).toContain('touch: "3rem"');
   });
 
-  it("the geometry: at 360 and 393 the field never exceeds 208, the pair never shrinks or crowds the field, and the row never overflows (en and fa are one arithmetic) — AT EVERY PRESET", () => {
-    /* The paper arithmetic of the SPEC §6 rule, from the live tokens —
-     * iterated over the three presets (the Phase-3 matrix's own rule: the
-     * toolbar rule holds at every density; the pair's squares ride the
-     * preset's own toolbar size): row = width − 2×screenPadding; field =
-     * min(row − pair − gap, 208); the between-gap ≥ 0 at both widths and
-     * both locales (the row is direction-symmetric — justify-between
-     * mirrors under RTL, so the fa arithmetic IS the en arithmetic). */
+  it("the geometry: at 360 and 393 the three squares never shrink, the field keeps positive room beside them, and no gap is wider than gap-2 (en and fa are one arithmetic) — AT EVERY PRESET", () => {
+    /* UX Round 17 (§194 ask 1) re-aim BY NAME: the cap retired on the
+     * library row, so the paper arithmetic is the row's OWN now. The row
+     * is one flex row with one gap-2 rule:
+     *   [Search (flex-1)][gap-2][sort][gap-2][collapse][gap-2][New]
+     * iterated over the three presets (the Phase-3 matrix's own rule; the
+     * squares ride the preset's own toolbar size):
+     *   row      = width − 2×screenPadding
+     *   squares  = 3×toolbar + 2×rowGap   (the group's inner gaps)
+     *   field    = row − squares − rowGap (the one gap before the group)
+     * The row's leftover beyond its four controls and three gaps is
+     * exactly ZERO — "no gap wider than gap-2" holds by construction and
+     * the arithmetic proves the field keeps positive room at the 360
+     * floor. The row is direction-symmetric (flex-row mirrors under RTL,
+     * the ✕ lane rides the logical end edge), so the fa arithmetic IS
+     * the en arithmetic. A live query unmounts the whole group and the
+     * field owns the row — the field only ever GROWS from there. */
     const L = tokens.layout;
     for (const key of ["small", "normal", "large"] as const) {
       const s = tokens.scales[key];
-      const pair = 2 * s.toolbar + L.rowGap; // sort + collapse + their inner gap
+      const squares = 3 * s.toolbar + 2 * L.rowGap; // sort + collapse + New
       for (const width of [360, 393]) {
         const row = width - 2 * s.screenPadding;
-        const field = Math.min(row - pair - L.rowGap, L.searchMax);
-        expect(field).toBeLessThanOrEqual(L.searchMax);
+        const field = row - squares - L.rowGap;
         expect(field).toBeGreaterThan(0);
-        const betweenGap = row - field - pair - L.rowGap;
-        expect(betweenGap).toBeGreaterThanOrEqual(0);
-        // The pair's squares never shrink: they fit beside the capped
-        // field at BOTH widths with the floor gap honored.
-        expect(pair + L.rowGap + field).toBeLessThanOrEqual(row);
+        // The squares never shrink: all three fit beside the field.
+        expect(squares + L.rowGap + field).toBe(row);
+        // No gap wider than gap-2: nothing is left over once the four
+        // controls and their three gaps are paid for.
+        expect(row - field - 3 * s.toolbar - 3 * L.rowGap).toBe(0);
       }
-      // At the 360 floor the full pair still fits with the floor gaps
-      // (never crowded — the field caps and the leftover widens instead):
-      expect(pair + 2 * L.rowGap).toBeLessThanOrEqual(360 - 2 * s.screenPadding);
+      // The full three-square group fits the 360 floor with the floor gaps.
+      expect(squares + L.rowGap).toBeLessThanOrEqual(360 - 2 * s.screenPadding);
     }
-    // The field at 393 (large, today's look) no longer stretches to the
-    // row's end (the owner's audit row C measured 241 there before the fix):
-    // the uncapped available was exactly 241; the cap holds it at 208.
-    const availableLarge = 393 - 2 * L.screenPadding - (2 * L.toolbar + L.rowGap) - L.rowGap;
-    expect(availableLarge).toBe(241);
-    expect(Math.min(availableLarge, L.searchMax)).toBe(L.searchMax);
+    // The field at 393 (large, today's look) fills the row's leftover:
+    // 393 − 2×16 − 3×52 − 3×8 = 181dp (the cap's 208 never binds; the
+    // deadspace the owner photographed — the leftover between a capped
+    // field and the buttons — no longer exists on this row).
+    const fieldLarge = 393 - 2 * L.screenPadding - 3 * L.toolbar - 3 * L.rowGap;
+    expect(fieldLarge).toBe(181);
+    expect(fieldLarge).toBeLessThan(L.searchMax);
   });
 });
 
@@ -214,9 +239,12 @@ describe("Fix D — the drag grips always on, the Reorder mode retired (SPEC §7
     // The mode's state and its setter are gone from the owner.
     expect(home).not.toContain("reorderMode");
     expect(home).not.toContain("setReorderMode");
-    // The floating New button is unconditional on a writable vault (the
-    // Done button that replaced it in reorder mode retired with the mode).
-    expect(home).toContain("{!model.readOnly ? (");
+    // The New affordance is unconditional on a writable vault (the Done
+    // button that replaced the floating one in reorder mode retired with
+    // the mode). UX Round 17 (§194 ask 1, D-1) re-aim BY NAME: the floating
+    // button retired into the toolbar's New square — same gate, new seat.
+    expect(home).not.toContain("absolute bottom-6 end-4");
+    expect(home).toContain("{model.readOnly ? null : (");
     // The sort sheet's Reorder row is gone.
     expect(home).not.toContain("t.sortMenu.reorder");
     // The hideCopy thread (the mode's row-Copy hiding) is gone from the

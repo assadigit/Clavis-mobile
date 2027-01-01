@@ -24,7 +24,7 @@ import type { ReactNode } from "react";
 import { AppText as Text } from "./AppText";
 import type { LibraryRow } from "../core/libraryModel";
 import type { MatchRange, RowMatchInfo } from "../core/searchMatch";
-import { CopyGlyph, EntryTile } from "./TypeGlyph";
+import { CopyGlyph, EntryTile, PinGlyph } from "./TypeGlyph";
 import { IcCheck } from "./icons";
 import { useStrings } from "../strings";
 import { shapeDigits } from "../core/farsiDigits";
@@ -105,6 +105,7 @@ export const EntryRow = memo(function EntryRow({
   dimmed,
   match,
   inOwnFolder,
+  pinnedMark,
 }: {
   row: LibraryRow;
   copied: boolean;
@@ -131,6 +132,11 @@ export const EntryRow = memo(function EntryRow({
    *  key and the character count, keeping the line count + the value
    *  preview. Recent / Favorites / search (no prop) keep the full meta. */
   inOwnFolder?: boolean;
+  /** UX Round 17 (§194 ask 5): the pin mark on pinned rows of the MAIN
+   *  view (the tree + the query list) — a brand pin beside the name, a
+   *  MARK never a toggle (the §171 rule stays: the detail star and the
+   *  long-press card own the verb; Favorites/Recent pass no prop). */
+  pinnedMark?: boolean;
 }) {
   const sc = useSc();
   const t = useStrings();
@@ -214,6 +220,10 @@ export const EntryRow = memo(function EntryRow({
               </Text>
             </View>
           ) : null}
+          {/* UX Round 17 (§194 ask 5): the pin mark — the brand pin after
+           * the name on a pinned row (the §171 star never returns: this
+           * is a mark of state, not a button). */}
+          {pinnedMark === true ? <PinGlyph active /> : null}
         </View>
         <Text numberOfLines={1} className={sc("text-detail text-ink-muted dark:text-ink-muted-night")}>
           {meta}

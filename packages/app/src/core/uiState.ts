@@ -40,10 +40,21 @@ const TABS: ReadonlySet<string> = new Set(["home", "favorites", "shared", "setti
  *  targets carry the row's id (the row itself re-resolves from the fresh
  *  model at restore — a snapshot never resurrects stale row bytes). */
 export interface SerializedEditorTarget {
-  readonly mode: "newItem" | "newGroup" | "newFolder" | "newMember" | "editItem" | "editGroup";
+  readonly mode:
+    | "newItem"
+    | "newGroup"
+    | "newFolder"
+    | "newMember"
+    | "editItem"
+    | "editGroup"
+    /* UX Round 17 (§194 ask 4): the folder editor — the folder re-resolves
+     * by id like a row target (the create targets stay literal). */
+    | "editCategory";
   readonly rowId?: string;
   /** newMember's group (the create target's own reference). */
   readonly groupId?: string;
+  /** editCategory's folder (UX Round 17 — the edit target's own reference). */
+  readonly categoryId?: string;
 }
 
 /** What a background capture writes. */
@@ -131,7 +142,7 @@ export async function loadEditorSnapshotRaw(): Promise<EditorSnapshot | null> {
   }
 }
 
-/** The editor target's legal modes (the six EditorTarget kinds). */
+/** The editor target's legal modes (the seven EditorTarget kinds). */
 const MODES: ReadonlySet<string> = new Set([
   "newItem",
   "newGroup",
@@ -139,6 +150,7 @@ const MODES: ReadonlySet<string> = new Set([
   "newMember",
   "editItem",
   "editGroup",
+  "editCategory",
 ]);
 
 /** Parses one snapshot defensively: a corrupt/foreign payload never opens
@@ -209,5 +221,9 @@ export function resolveRestoredEditorTarget(
       return { mode: "newFolder" };
     case "newMember":
       return editor.groupId === undefined ? null : { mode: "newMember", groupId: editor.groupId };
+    /* UX Round 17 (§194 ask 4): the folder edit re-resolves by its id —
+     * an id-less snapshot (a corrupt/foreign payload) never opens. */
+    case "editCategory":
+      return editor.categoryId === undefined ? null : { mode: "editCategory", categoryId: editor.categoryId };
   }
 }

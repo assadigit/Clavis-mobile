@@ -325,10 +325,14 @@ describe("picker sheet — the callers (SPEC §4)", () => {
     expect(login).not.toContain("IconPickerLevel");
   });
 
-  it("the small pencil badge marks the avatar tile as tappable — never on folders (SPEC §4)", () => {
+  it("the small pencil badge marks the avatar tile as tappable — on folders too since UX Round 17 (SPEC §4; §194 ask 4 re-aim)", () => {
     const editor = src(EDITOR);
-    expect(editor).toContain("{isFolder ? null : (\n                <View\n                  className=\"absolute bottom-1 end-1 h-5 w-5 items-center justify-center rounded-full bg-brand\"");
+    /* UX Round 17 (§194 asks 4 + 8) re-aim BY NAME: folders carry their icon pair now, (the {isFolder ? null : …} arm that gated the BADGE retired — the Advanced disclosure's own folder arm below the fold is a different seat and stays) and the tile column deepened one level (the hint line). */
+    expect(editor).not.toContain("{isFolder ? null : (\n                <View\n                  className=\"absolute bottom-1");
+    expect(editor).toContain("<View\n                  className=\"absolute bottom-1 end-1 h-5 w-5 items-center justify-center rounded-full bg-brand\"");
     expect(editor).toContain("<IcPencil className=\"h-3 w-3 text-onBrand\" />");
+    // The tile is pressable on every kind: the no-op return for folders is gone.
+    expect(editor).not.toContain("if (isFolder) {\n                  return;\n                }");
     const login = src(LOGIN);
     expect(login).toContain("absolute bottom-1 end-1 h-5 w-5 items-center justify-center rounded-full bg-brand");
     expect(login).toContain("<IcPencil className=\"h-3 w-3 text-onBrand\" />");

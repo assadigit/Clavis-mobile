@@ -48,13 +48,21 @@ export function ActionCardHeader({
   );
 }
 
-/** One action of the long-press card (delete is destructive-styled). */
+/** One action of the long-press card (delete is destructive-styled).
+ *  UX Round 17 (§194 ask 4): the optional `leading` slot — a 24dp glyph
+ *  column before the label. The slot renders whenever the prop is PRESENT
+ *  (an empty node reserves it), so the rows of one card keep their labels
+ *  on one axis whether or not each carries a glyph. */
 export function ActionRow({
   label,
+  leading,
   destructive = false,
   onPress,
 }: {
   label: string;
+  /** The leading glyph (the folder card's Edit row carries the pencil);
+   *  undefined = the label-only row every card used before. */
+  leading?: React.ReactNode;
   destructive?: boolean;
   onPress: () => void;
 }) {
@@ -66,6 +74,10 @@ export function ActionRow({
       onPress={onPress}
       className={sc("min-h-menu flex-row items-center px-screen active:opacity-80")}
     >
+      {leading !== undefined ? (
+        <View className="w-6 shrink-0 items-center">{leading}</View>
+      ) : null}
+      {leading !== undefined ? <View className="w-3" /> : null}
       <Text
         className={sc(destructive
             ? "text-button text-dangerText dark:text-dangerText-night"

@@ -586,8 +586,14 @@ describe("UX16 A7 — the detail star's stale-stack fix (reproduced → diagnose
     expect(home).toContain("}, [vaultVersion, reRead]);");
     expect(home).toContain("onVaultMutation: () => void;");
     // the toggle's own path: dispatch + the healing shell refresh
-    expect(home).toContain("onTogglePin(dispatch, actionRow)"); // the long-press Favorite stays
-    const toggle = home.slice(home.indexOf("const toggleFavorite"), home.indexOf("const toggleFavorite") + 700);
+    /* UX Round 17 (§194 ask 5) re-aim BY NAME: the long-press Favorite
+     * stays, in the pin-cap's guarded form (the verb itself is the same
+     * onTogglePin — a sixth pin at one level refuses before any dispatch). */
+    expect(home).toContain("onTogglePin(dispatch, row, { model, refused: () => showToast(t.quick.pinCapToast) });");
+    /* (UX Round 17, §194 ask 5 re-aim: the window grew 700 → 1100 — the
+     * pin-cap refusal sits ahead of the dispatch inside the same closure;
+     * the dispatch + the healing refresh the pin reads are unchanged.) */
+    const toggle = home.slice(home.indexOf("const toggleFavorite"), home.indexOf("const toggleFavorite") + 1100);
     expect(toggle).toContain('patch: { pinned: next }');
     expect(toggle).toContain("onVaultMutation();");
   });

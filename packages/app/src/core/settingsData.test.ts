@@ -502,7 +502,10 @@ describe("§113 the wiring scan (D36 source discipline)", () => {
     expect(row).toContain("onLongPress={() => onLongPress(row)}");
     expect(home).toContain("<ActionCard ");
     expect(home).toContain("t.quick.actionCopy");
-    expect(home).toContain("onTogglePin(dispatch, actionRow)");
+    /* UX Round 17 (§194 ask 5) re-aim BY NAME: the Favorite action speaks
+     * the guarded form — the cap's refusal rides the same verb (the pin
+     * toggle itself is unchanged). */
+    expect(home).toContain("onTogglePin(dispatch, row, { model, refused: () => showToast(t.quick.pinCapToast) });");
     expect(home).toContain("t.quick.actionEdit");
     expect(home).toContain("handleRowDelete(actionRow)");
     // Back closes the card first.

@@ -60,7 +60,10 @@ describe("§180 ask 9 — New login (the desktop's Add Login twin)", () => {
     expect(sheet).toContain("onLayout={top.onLayout}");
     expect(sheet).toContain("top.contentContainerStyle");
     /* the icon trigger is the live preview tile (the desktop's §173 headline) */
-    expect(sheet).toContain("<EntryTile kind=\"item\" isSecret icon={icon} iconName={iconName} large />");
+    /* UX Round 17 (§194 ask 8) re-aim BY NAME: the trigger tile rides the xl 56dp tier inside the LoginSheet trigger's own bordered frame — the live preview of the draft's mark, unchanged in meaning. */
+    expect(sheet).toContain("<EntryTile kind=\"item\" isSecret icon={icon} iconName={iconName} xl />");
+    expect(sheet).toContain("relative min-h-16 min-w-16 items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night");
+    expect(sheet).toContain("t.editorFields.iconTapHint");
   });
 
   it("the voices land en + fa (newMenu.login + the loginEditor block)", () => {

@@ -270,8 +270,9 @@ describe("brand round — the chain at ALL THREE seats (source pins)", () => {
      * seat, pinned above), so the editor's proof is the TILE + the
      * icon/iconName props feeding it (never a raw-slug text — the
      * Round-12 trap stays dead at this seat). */
-    expect(sheet).toContain("<EntryTile\n                kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
-    expect(sheet).toContain("large\n                icon={icon}\n                iconName={iconName}");
+    expect(sheet).toContain(    /* UX Round 17 (§194 ask 8) re-aim BY NAME: the tile rides the xl 56dp tier inside its bordered frame (one level deeper — the hint line joined the column); the intent — the header tile IS the trigger, the chain renders inside it — holds. */
+"<EntryTile\n                  kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
+    expect(sheet).toContain("xl\n                  icon={icon}\n                  iconName={iconName}");
     // the raw-slug text seat is gone from the editor entirely (no
     // inline chain copy to drift — the tile owns it).
     expect(sheet).not.toContain("BRAND_LOOKUP.get(brandSlug)?.label ?? brandSlug");

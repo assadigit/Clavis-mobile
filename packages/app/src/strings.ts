@@ -243,6 +243,8 @@ export const editorFields = {
   newGroup: "New group",
   editGroup: "Edit group",
   newFolder: "New folder",
+  /* UX Round 17 (§194 ask 4): the folder editor's edit-mode title. */
+  editFolder: "Edit folder",
   name: "Name",
   /* §126 W1 (the owner's placeholder report): per-target placeholders —
    * one string served three editors before, so a NEW FOLDER's name field
@@ -267,6 +269,10 @@ export const editorFields = {
   iconKindIcon: "Icon",
   iconKindEmoji: "Emoji",
   iconTriggerEmoji: "Pick an emoji",
+  /* UX Round 17 (§194 ask 8 — the owner: "add some visibility emphasis, so
+   * user could actually get a hint that by clicking that container they can
+   * access custom icon/emoji"): the words under the editor's avatar tile. */
+  iconTapHint: "Tap the picture to pick an icon or emoji",
   /** §174 (ask 9): the per-field icon seat's a11y name — the field's own
    *  name when it has one, else its row number. */
   fieldIconAria: (name: string): string => `Field icon: ${name}`,
@@ -709,6 +715,10 @@ export const quick = {
   actionCopy: "Copy",
   actionPin: "Favorite",
   actionUnpin: "Unfavorite",
+  /** UX Round 17 (§194 ask 5): the pin cap's refusal — the sixth favorite at
+   * one level (a kind's sibling set under one folder) is not accepted; the
+   * label wording stays "favorites" on mobile. */
+  pinCapToast: "Up to 5 favorites in one folder — unpin one first.",
   actionEdit: "Edit",
   actionDelete: "Delete",
   /** UX Round 15 (§157): the shared Close word — the toasts' own ✕. */

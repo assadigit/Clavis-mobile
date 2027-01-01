@@ -126,7 +126,8 @@ describe("§139 M2 — A10 the icon/emoji switcher (one mark per entry) → UX R
      * A10 segmented Icon|Emoji switcher (the one-mark rule's own seat)
      * retired with the move; the ONE-MARK invariant survives through the
      * picker levels' commits (the re-aimed pin below). */
-    expect(sheet).toContain("<EntryTile\n                kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
+    expect(sheet).toContain(    /* UX Round 17 (§194 ask 8) re-aim BY NAME: the tile rides the xl 56dp tier inside its bordered frame (one level deeper — the hint line joined the column); the intent — the header tile IS the trigger, the chain renders inside it — holds. */
+"<EntryTile\n                  kind={isFolder ? \"category\" : isItem ? \"item\" : \"group\"}");
     expect(sheet).not.toContain("iconKindIcon");
     expect(sheet).not.toContain('accessibilityState={{ selected: iconMode === opt.mode }}');
   });
@@ -158,12 +159,13 @@ describe("§139 M2 — A10 the icon/emoji switcher (one mark per entry) → UX R
     expect(sheet).toContain("setPicker({ seat: \"entry\" });");
     expect(sheet).toContain("initialTab={iconMode}");
     expect(sheet).toContain(
-      "iconMode === \"icon\"\n                    ? t.iconPicker.pickTitle\n                    : t.editorFields.iconTriggerEmoji",
+          /* UX Round 17 (§194 ask 8) re-aim BY NAME: the tile column deepened by one level (the hint line) — the label's indentation followed; the labels never collide. */
+"iconMode === \"icon\"\n                      ? t.iconPicker.pickTitle\n                      : t.editorFields.iconTriggerEmoji",
     );
   });
 
   it("the tile renders the ACTIVE side's mark (the EntryTile chain — icon or emoji)", () => {
-    expect(sheet).toContain("large\n                icon={icon}\n                iconName={iconName}");
+    expect(sheet).toContain("xl\n                  icon={icon}\n                  iconName={iconName}");
   });
 
   it("the trigger's strings land en + fa (the a11y pair survives the seat move)", () => {

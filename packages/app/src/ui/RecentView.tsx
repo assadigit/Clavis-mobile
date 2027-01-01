@@ -336,7 +336,11 @@ export const RecentView = memo(function RecentView({
                 <ActionRow
                   label={actionRow.pinned ? t.quick.actionUnpin : t.quick.actionPin}
                   onPress={() => {
-                    onTogglePin(dispatch, actionRow);
+                    /* UX Round 17 (§194 ask 5): the cap — a sixth pin at
+                     * one level refuses with the house sentence (the
+                     * un-pin arm never refuses). */
+                    const row = actionRow;
+                    onTogglePin(dispatch, row, { model, refused: () => show(t.quick.pinCapToast) });
                     setActionRow(null);
                     onModelChanged();
                   }}

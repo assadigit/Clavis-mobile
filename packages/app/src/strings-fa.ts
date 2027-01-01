@@ -216,6 +216,8 @@ export const faEditorFields: Widen<typeof editorFields> = {
   newGroup: "گروه جدید",
   editGroup: "ویرایش گروه",
   newFolder: "پوشهٔ جدید",
+  /* UX Round 17 (§194 ask 4): the folder editor's edit-mode title. */
+  editFolder: "ویرایش پوشه",
   name: "نام",
   /* §126 W1: جانگهدارهای هدفمند — هر ویرایشگر جانگهدار خودش را دارد
    * (پیش از این یک رشته برای سه ویرایشگر بود و «توکن GitHub» در
@@ -233,6 +235,8 @@ export const faEditorFields: Widen<typeof editorFields> = {
   iconKindIcon: "نماد",
   iconKindEmoji: "ایموجی",
   iconTriggerEmoji: "انتخاب ایموجی",
+  /* UX Round 17 (§194 ask 8): the words under the editor's avatar tile. */
+  iconTapHint: "برای انتخاب آیکون یا ایموجی روی تصویر بزنید",
   /** §174 (ask 9): the per-field icon seat's a11y name (the fa mirror). */
   fieldIconAria: (name: string): string => `نماد فیلد: ${name}`,
   /* §122: the Key field is retired from the item form (the owner's
@@ -534,6 +538,8 @@ export const faQuick: Widen<typeof quick> = {
   actionCopy: "کپی",
   actionPin: "علاقه‌مندی",
   actionUnpin: "حذف علاقه‌مندی",
+  /* UX Round 17 (§194 ask 5): the pin cap's refusal. */
+  pinCapToast: "در هر پوشه حداکثر ۵ علاقه‌مندی — ابتدا یکی را حذف کنید.",
   actionEdit: "ویرایش",
   actionDelete: "حذف",
   close: "بستن",

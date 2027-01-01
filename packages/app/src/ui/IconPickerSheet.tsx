@@ -360,7 +360,11 @@ export function IconPickerSheet({
       );
     }
     /* TypeGlyph's own bridge — the pack's marks render through the
-     * ONE cssInterop seam, same as every tile. */
+     * ONE cssInterop seam, same as every tile. UX Round 17 (§194 ask 6):
+     * the lucide mark draws at the emoji / brand / Iran lane's own 24
+     * (h-6) — h-5 (20) read as "icons look smaller than emoji" on the
+     * biggest category. One class; the cell, the COLUMNS math and the
+     * SELECTED ring are untouched. */
     const Mark = resolveIconGlyph(item);
     const active = item === iconName;
     return (
@@ -373,7 +377,7 @@ export function IconPickerSheet({
         className={`${CELL_STYLE} ${active ? SELECTED : UNSELECTED}`}
       >
         {Mark !== undefined ? (
-          <Mark className="h-5 w-5 text-ink dark:text-ink-night" accessibilityElementsHidden />
+          <Mark className="h-6 w-6 text-ink dark:text-ink-night" accessibilityElementsHidden />
         ) : null}
       </Pressable>
     );
