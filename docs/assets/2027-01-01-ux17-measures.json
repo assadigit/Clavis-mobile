@@ -1,0 +1,1505 @@
+{
+  "measures": [
+    {
+      "ok": true,
+      "name": "the four controls are present"
+    },
+    {
+      "ok": true,
+      "name": "no gap wider than gap-2 (8px) between the four controls",
+      "detail": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the squares are 48px toolbar squares"
+    },
+    {
+      "ok": true,
+      "name": "the row ends at the end padding (14px)",
+      "detail": {
+        "right": 379
+      }
+    },
+    {
+      "ok": true,
+      "name": "the searchMax cap is retired on this row (the field fills the row's leftover: uncapped)",
+      "detail": {
+        "maxWidth": "none",
+        "w": 197
+      }
+    },
+    {
+      "ok": true,
+      "name": "no FAB on the screen"
+    },
+    {
+      "ok": true,
+      "name": "New opens the four-row sheet",
+      "detail": {
+        "New item": true,
+        "New group": true,
+        "New folder": true,
+        "New login": true
+      }
+    },
+    {
+      "ok": true,
+      "name": "Back closes the sheet"
+    },
+    {
+      "ok": true,
+      "name": "a live query unmounts all the squares (the field owns the row)"
+    },
+    {
+      "ok": true,
+      "name": "the ✕ lane is up on a live query"
+    },
+    {
+      "ok": true,
+      "name": "the field grew when the squares left"
+    },
+    {
+      "ok": true,
+      "name": "✕ clears the query and the squares return"
+    },
+    {
+      "ok": true,
+      "name": "create an item → the tree gives way to the created thing's page"
+    },
+    {
+      "ok": true,
+      "name": "…and the page IS the created item's"
+    },
+    {
+      "ok": true,
+      "name": "…the toast still shows"
+    },
+    {
+      "ok": true,
+      "name": "Back returns to the tree"
+    },
+    {
+      "ok": true,
+      "name": "create a login → its detail page"
+    },
+    {
+      "ok": true,
+      "name": "create a group → its page (Add member present)"
+    },
+    {
+      "ok": true,
+      "name": "create a member → its detail INSIDE its group"
+    },
+    {
+      "ok": true,
+      "name": "…one Back returns to the group's own page (the opening context)"
+    },
+    {
+      "ok": true,
+      "name": "…and the next Back to the tree"
+    },
+    {
+      "ok": true,
+      "name": "create a folder → the tree stays, the new row is on screen",
+      "detail": {
+        "y": 581,
+        "bottom": 645
+      }
+    },
+    {
+      "ok": true,
+      "name": "create a subfolder → the tree reveals it (parent expanded, row visible)",
+      "detail": {
+        "y": 591
+      }
+    },
+    {
+      "ok": true,
+      "name": "the bare folder tile renders the type glyph",
+      "detail": "svg"
+    },
+    {
+      "ok": true,
+      "name": "the folder card lists five actions with Edit first",
+      "detail": [
+        "Edit",
+        "Import files…",
+        "New subfolder",
+        "Rename",
+        "Delete"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the Edit row carries the pencil glyph"
+    },
+    {
+      "ok": true,
+      "name": "Edit opens the folder editor (its own title, the name prefilled)"
+    },
+    {
+      "ok": true,
+      "name": "the tile is pressable in the folder editor (its bordered frame)",
+      "detail": {
+        "x": 164,
+        "y": 48,
+        "w": 64,
+        "h": 64,
+        "right": 228,
+        "bottom": 112,
+        "hidden": false
+      }
+    },
+    {
+      "ok": true,
+      "name": "…the 56dp xl tile inside it",
+      "detail": 56
+    },
+    {
+      "ok": true,
+      "name": "the tile opens the picker (the Iran chip present)"
+    },
+    {
+      "ok": true,
+      "name": "save → the folder row carries the picked mark",
+      "detail": {
+        "before": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"2",
+        "after": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" class=\"h-gly"
+      }
+    },
+    {
+      "ok": true,
+      "name": "the card's header tile carries the mark (the row's own drawing)",
+      "detail": {
+        "row": "path:M11.64 1.61L6.55 4.54L6.52 4.55C6.03 4.84 5.7 5.38 5.7 5.99L5.7 16.29L8.44 14.72L8.43 14.68L8.43 14.68L8.41 14.64L8.39 14.6L8.39 14.59L8.37 14.55L8.36 14.51L8.3",
+        "header": "path:M11.64 1.61L6.55 4.54L6.52 4.55C6.03 4.84 5.7 5.38 5.7 5.99L5.7 16.29L8.44 14.72L8.43 14.68L8.43 14.68L8.41 14.64L8.39 14.6L8.39 14.59L8.37 14.55L8.36 14.51L8.3"
+      }
+    },
+    {
+      "ok": true,
+      "name": "the bare rows carry no pin mark before the walk"
+    },
+    {
+      "ok": true,
+      "name": "the sixth pin is refused with the house sentence"
+    },
+    {
+      "ok": true,
+      "name": "the five pinned rows draw the pin mark",
+      "detail": {
+        "FAKE cap 1": 1,
+        "FAKE cap 2": 1,
+        "FAKE cap 3": 1,
+        "FAKE cap 4": 1,
+        "FAKE cap 5": 1
+      }
+    },
+    {
+      "ok": true,
+      "name": "the refused sixth stays unmarked"
+    },
+    {
+      "ok": true,
+      "name": "pinned rows ride above the un-pinned manual rows (the level: the five pinned first, then the un-pinned five)",
+      "detail": [
+        "FAKE cap 1",
+        "FAKE cap 2",
+        "FAKE cap 3",
+        "FAKE cap 4",
+        "FAKE cap 5",
+        "FAKE GitHub token",
+        "FAKE Gmail login",
+        "FAKE Steam account",
+        "FAKE Grafana token",
+        "FAKE Postal code"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "a 7-favorite vault renders all 7 on the tree",
+      "detail": [
+        "FAKE Credentials file",
+        "FAKE GitHub token",
+        "FAKE Gmail login",
+        "FAKE Steam account",
+        "FAKE Grafana token",
+        "FAKE Postal code",
+        "FAKE Launch brief",
+        "FAKE Prompt pack",
+        "FAKE Long spec",
+        "FAKE fav 1",
+        "FAKE fav 2",
+        "FAKE fav 3",
+        "FAKE fav 4",
+        "FAKE fav 5",
+        "FAKE fav 6",
+        "FAKE fav 7",
+        "FAKE Lighthouse prompt",
+        "FAKE Rich notes",
+        "FAKE Lighthouse prompt"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the top 5 ride sticky — the level's first five rows are favorites",
+      "detail": [
+        "FAKE fav 1",
+        "FAKE fav 2",
+        "FAKE fav 3",
+        "FAKE fav 4",
+        "FAKE fav 5",
+        "FAKE fav 6",
+        "FAKE fav 7",
+        "FAKE Lighthouse prompt",
+        "FAKE Rich notes"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…all 7 favorites still carry the pin mark (nothing un-pinned by the app)",
+      "detail": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…and all 7 stay in the Favorites view",
+      "detail": 7
+    },
+    {
+      "ok": true,
+      "name": "one tick at drag-arm",
+      "detail": 1
+    },
+    {
+      "ok": true,
+      "name": "the chip lifts from the grab: 28px above the touch point",
+      "detail": {
+        "chipTop": 720,
+        "expected": 720
+      }
+    },
+    {
+      "ok": true,
+      "name": "the line's bar sits at the finger's row edge — its upper half above the row, its lower half below (six stops over three rows)",
+      "detail": [
+        {
+          "lineY": 506.5,
+          "touchY": 516,
+          "op": 1
+        },
+        {
+          "lineY": 570.5,
+          "touchY": 548,
+          "op": 1
+        },
+        {
+          "lineY": 578.5,
+          "touchY": 588,
+          "op": 1
+        },
+        {
+          "lineY": 642.5,
+          "touchY": 620,
+          "op": 1
+        },
+        {
+          "lineY": 650.5,
+          "touchY": 660,
+          "op": 1
+        },
+        {
+          "lineY": 714.5,
+          "touchY": 692,
+          "op": 1
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…never more than half a row from the touch point",
+      "detail": [
+        -9.5,
+        22.5,
+        -9.5,
+        22.5,
+        -9.5,
+        22.5
+      ]
+    },
+    {
+      "ok": true,
+      "name": "ticks fire on zone changes (never per frame: a dozen for ~58 move frames)",
+      "detail": {
+        "arm": 1,
+        "end": 13,
+        "moveFrames": 58
+      }
+    },
+    {
+      "ok": true,
+      "name": "the docked pill names the landing (the v0.19.0 confirmation, untouched)",
+      "detail": [
+        "FAKE Grafana tokenBefore “FAKE GitHub to",
+        "FAKE Grafana tokenBefore “FAKE Gmail log",
+        "FAKE Grafana tokenBefore “FAKE Gmail log"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the line moves the moment the finger crosses mid-row (one row's height apart)",
+      "detail": {
+        "top49": 650.5,
+        "bottom51": 714.5
+      }
+    },
+    {
+      "ok": true,
+      "name": "…and that crossing was one tick (a zone change, not a frame)",
+      "detail": {
+        "before": 14,
+        "after": 15
+      }
+    },
+    {
+      "ok": true,
+      "name": "the drag ends cleanly (the chip gone)"
+    },
+    {
+      "ok": true,
+      "name": "with no landing under the finger the chip runs free — never the docked pill",
+      "detail": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the chip's top edge is 28px above the touch point (every free stop)",
+      "detail": [
+        -28,
+        -28,
+        -28
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…and centered on it (−chipW/2: the chip's centre is the touch x)",
+      "detail": [
+        {
+          "dx": 0,
+          "w": 122
+        },
+        {
+          "dx": 0,
+          "w": 122
+        },
+        {
+          "dx": 0,
+          "w": 122
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…with a tick on each zone change (the item row under a folder drag is no landing, still a zone)",
+      "detail": [
+        8,
+        10,
+        12
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the trigger tile is the 56dp xl tier",
+      "detail": {
+        "w": 56,
+        "h": 56,
+        "frame": "64x64"
+      }
+    },
+    {
+      "ok": true,
+      "name": "…inside its bordered frame (1px, the control radius)",
+      "detail": {
+        "border": "1px",
+        "radius": "14px",
+        "frame": "64x64"
+      }
+    },
+    {
+      "ok": true,
+      "name": "…with the pencil badge"
+    },
+    {
+      "ok": true,
+      "name": "…and the hint line below"
+    },
+    {
+      "ok": true,
+      "name": "a bare new-entry tile shows the type glyph",
+      "detail": "type"
+    },
+    {
+      "ok": true,
+      "name": "the tile opens the picker (the kind tabs are up)"
+    },
+    {
+      "ok": true,
+      "name": "an emoji lands on the tile (the sheet closed, the tile keeps its frame)",
+      "detail": "emoji"
+    },
+    {
+      "ok": true,
+      "name": "an Iran mark lands on the tile",
+      "detail": "iran"
+    },
+    {
+      "ok": true,
+      "name": "the lucide cells' marks draw 24 high",
+      "detail": {
+        "label": "lucide",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 24
+      }
+    },
+    {
+      "ok": true,
+      "name": "…and the Iran marks",
+      "detail": {
+        "label": "iran",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 70
+      }
+    },
+    {
+      "ok": true,
+      "name": "…and the brand marks",
+      "detail": {
+        "label": "brand",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 105
+      }
+    },
+    {
+      "ok": true,
+      "name": "…as do the emoji glyphs (the lane the lucide marks joined)",
+      "detail": {
+        "label": "emoji",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 171
+      }
+    },
+    {
+      "ok": true,
+      "name": "the irancontact sheet's content height (phone frame)",
+      "detail": 4504
+    },
+    {
+      "ok": true,
+      "name": "the irancontact sheet shot (full)",
+      "detail": "light"
+    },
+    {
+      "ok": true,
+      "name": "the four controls are present"
+    },
+    {
+      "ok": true,
+      "name": "no gap wider than gap-2 (8px) between the four controls",
+      "detail": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the squares are 48px toolbar squares"
+    },
+    {
+      "ok": true,
+      "name": "the row ends at the end padding (14px)",
+      "detail": {
+        "right": 379
+      }
+    },
+    {
+      "ok": true,
+      "name": "the searchMax cap is retired on this row (the field fills the row's leftover: uncapped)",
+      "detail": {
+        "maxWidth": "none",
+        "w": 197
+      }
+    },
+    {
+      "ok": true,
+      "name": "no FAB on the screen"
+    },
+    {
+      "ok": true,
+      "name": "New opens the four-row sheet",
+      "detail": {
+        "New item": true,
+        "New group": true,
+        "New folder": true,
+        "New login": true
+      }
+    },
+    {
+      "ok": true,
+      "name": "Back closes the sheet"
+    },
+    {
+      "ok": true,
+      "name": "a live query unmounts all the squares (the field owns the row)"
+    },
+    {
+      "ok": true,
+      "name": "the ✕ lane is up on a live query"
+    },
+    {
+      "ok": true,
+      "name": "the field grew when the squares left"
+    },
+    {
+      "ok": true,
+      "name": "✕ clears the query and the squares return"
+    },
+    {
+      "ok": true,
+      "name": "create an item → the tree gives way to the created thing's page"
+    },
+    {
+      "ok": true,
+      "name": "…and the page IS the created item's"
+    },
+    {
+      "ok": true,
+      "name": "…the toast still shows"
+    },
+    {
+      "ok": true,
+      "name": "Back returns to the tree"
+    },
+    {
+      "ok": true,
+      "name": "create a login → its detail page"
+    },
+    {
+      "ok": true,
+      "name": "create a group → its page (Add member present)"
+    },
+    {
+      "ok": true,
+      "name": "create a member → its detail INSIDE its group"
+    },
+    {
+      "ok": true,
+      "name": "…one Back returns to the group's own page (the opening context)"
+    },
+    {
+      "ok": true,
+      "name": "…and the next Back to the tree"
+    },
+    {
+      "ok": true,
+      "name": "create a folder → the tree stays, the new row is on screen",
+      "detail": {
+        "y": 581,
+        "bottom": 645
+      }
+    },
+    {
+      "ok": true,
+      "name": "create a subfolder → the tree reveals it (parent expanded, row visible)",
+      "detail": {
+        "y": 591
+      }
+    },
+    {
+      "ok": true,
+      "name": "the bare folder tile renders the type glyph",
+      "detail": "svg"
+    },
+    {
+      "ok": true,
+      "name": "the folder card lists five actions with Edit first",
+      "detail": [
+        "Edit",
+        "Import files…",
+        "New subfolder",
+        "Rename",
+        "Delete"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the Edit row carries the pencil glyph"
+    },
+    {
+      "ok": true,
+      "name": "Edit opens the folder editor (its own title, the name prefilled)"
+    },
+    {
+      "ok": true,
+      "name": "the tile is pressable in the folder editor (its bordered frame)",
+      "detail": {
+        "x": 164,
+        "y": 48,
+        "w": 64,
+        "h": 64,
+        "right": 228,
+        "bottom": 112,
+        "hidden": false
+      }
+    },
+    {
+      "ok": true,
+      "name": "…the 56dp xl tile inside it",
+      "detail": 56
+    },
+    {
+      "ok": true,
+      "name": "the tile opens the picker (the Iran chip present)"
+    },
+    {
+      "ok": true,
+      "name": "save → the folder row carries the picked mark",
+      "detail": {
+        "before": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"2",
+        "after": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" class=\"h-gly"
+      }
+    },
+    {
+      "ok": true,
+      "name": "the card's header tile carries the mark (the row's own drawing)",
+      "detail": {
+        "row": "path:M11.64 1.61L6.55 4.54L6.52 4.55C6.03 4.84 5.7 5.38 5.7 5.99L5.7 16.29L8.44 14.72L8.43 14.68L8.43 14.68L8.41 14.64L8.39 14.6L8.39 14.59L8.37 14.55L8.36 14.51L8.3",
+        "header": "path:M11.64 1.61L6.55 4.54L6.52 4.55C6.03 4.84 5.7 5.38 5.7 5.99L5.7 16.29L8.44 14.72L8.43 14.68L8.43 14.68L8.41 14.64L8.39 14.6L8.39 14.59L8.37 14.55L8.36 14.51L8.3"
+      }
+    },
+    {
+      "ok": true,
+      "name": "the bare rows carry no pin mark before the walk"
+    },
+    {
+      "ok": true,
+      "name": "the sixth pin is refused with the house sentence"
+    },
+    {
+      "ok": true,
+      "name": "the five pinned rows draw the pin mark",
+      "detail": {
+        "FAKE cap 1": 1,
+        "FAKE cap 2": 1,
+        "FAKE cap 3": 1,
+        "FAKE cap 4": 1,
+        "FAKE cap 5": 1
+      }
+    },
+    {
+      "ok": true,
+      "name": "the refused sixth stays unmarked"
+    },
+    {
+      "ok": true,
+      "name": "pinned rows ride above the un-pinned manual rows (the level: the five pinned first, then the un-pinned five)",
+      "detail": [
+        "FAKE cap 1",
+        "FAKE cap 2",
+        "FAKE cap 3",
+        "FAKE cap 4",
+        "FAKE cap 5",
+        "FAKE GitHub token",
+        "FAKE Gmail login",
+        "FAKE Steam account",
+        "FAKE Grafana token",
+        "FAKE Postal code"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "a 7-favorite vault renders all 7 on the tree",
+      "detail": [
+        "FAKE Credentials file",
+        "FAKE GitHub token",
+        "FAKE Gmail login",
+        "FAKE Steam account",
+        "FAKE Grafana token",
+        "FAKE Postal code",
+        "FAKE Launch brief",
+        "FAKE Prompt pack",
+        "FAKE Long spec",
+        "FAKE fav 1",
+        "FAKE fav 2",
+        "FAKE fav 3",
+        "FAKE fav 4",
+        "FAKE fav 5",
+        "FAKE fav 6",
+        "FAKE fav 7",
+        "FAKE Lighthouse prompt",
+        "FAKE Rich notes",
+        "FAKE Lighthouse prompt"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the top 5 ride sticky — the level's first five rows are favorites",
+      "detail": [
+        "FAKE fav 1",
+        "FAKE fav 2",
+        "FAKE fav 3",
+        "FAKE fav 4",
+        "FAKE fav 5",
+        "FAKE fav 6",
+        "FAKE fav 7",
+        "FAKE Lighthouse prompt",
+        "FAKE Rich notes"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…all 7 favorites still carry the pin mark (nothing un-pinned by the app)",
+      "detail": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…and all 7 stay in the Favorites view",
+      "detail": 7
+    },
+    {
+      "ok": true,
+      "name": "one tick at drag-arm",
+      "detail": 1
+    },
+    {
+      "ok": true,
+      "name": "the chip lifts from the grab: 28px above the touch point",
+      "detail": {
+        "chipTop": 720,
+        "expected": 720
+      }
+    },
+    {
+      "ok": true,
+      "name": "the line's bar sits at the finger's row edge — its upper half above the row, its lower half below (six stops over three rows)",
+      "detail": [
+        {
+          "lineY": 506.5,
+          "touchY": 516,
+          "op": 1
+        },
+        {
+          "lineY": 570.5,
+          "touchY": 548,
+          "op": 1
+        },
+        {
+          "lineY": 578.5,
+          "touchY": 588,
+          "op": 1
+        },
+        {
+          "lineY": 642.5,
+          "touchY": 620,
+          "op": 1
+        },
+        {
+          "lineY": 650.5,
+          "touchY": 660,
+          "op": 1
+        },
+        {
+          "lineY": 714.5,
+          "touchY": 692,
+          "op": 1
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…never more than half a row from the touch point",
+      "detail": [
+        -9.5,
+        22.5,
+        -9.5,
+        22.5,
+        -9.5,
+        22.5
+      ]
+    },
+    {
+      "ok": true,
+      "name": "ticks fire on zone changes (never per frame: a dozen for ~58 move frames)",
+      "detail": {
+        "arm": 1,
+        "end": 13,
+        "moveFrames": 58
+      }
+    },
+    {
+      "ok": true,
+      "name": "the docked pill names the landing (the v0.19.0 confirmation, untouched)",
+      "detail": [
+        "FAKE Grafana tokenBefore “FAKE GitHub to",
+        "FAKE Grafana tokenBefore “FAKE Gmail log",
+        "FAKE Grafana tokenBefore “FAKE Gmail log"
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the line moves the moment the finger crosses mid-row (one row's height apart)",
+      "detail": {
+        "top49": 650.5,
+        "bottom51": 714.5
+      }
+    },
+    {
+      "ok": true,
+      "name": "…and that crossing was one tick (a zone change, not a frame)",
+      "detail": {
+        "before": 14,
+        "after": 15
+      }
+    },
+    {
+      "ok": true,
+      "name": "the drag ends cleanly (the chip gone)"
+    },
+    {
+      "ok": true,
+      "name": "with no landing under the finger the chip runs free — never the docked pill",
+      "detail": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the chip's top edge is 28px above the touch point (every free stop)",
+      "detail": [
+        -28,
+        -28,
+        -28
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…and centered on it (−chipW/2: the chip's centre is the touch x)",
+      "detail": [
+        {
+          "dx": 0,
+          "w": 122
+        },
+        {
+          "dx": 0,
+          "w": 122
+        },
+        {
+          "dx": 0,
+          "w": 122
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "name": "…with a tick on each zone change (the item row under a folder drag is no landing, still a zone)",
+      "detail": [
+        8,
+        10,
+        12
+      ]
+    },
+    {
+      "ok": true,
+      "name": "the trigger tile is the 56dp xl tier",
+      "detail": {
+        "w": 56,
+        "h": 56,
+        "frame": "64x64"
+      }
+    },
+    {
+      "ok": true,
+      "name": "…inside its bordered frame (1px, the control radius)",
+      "detail": {
+        "border": "1px",
+        "radius": "14px",
+        "frame": "64x64"
+      }
+    },
+    {
+      "ok": true,
+      "name": "…with the pencil badge"
+    },
+    {
+      "ok": true,
+      "name": "…and the hint line below"
+    },
+    {
+      "ok": true,
+      "name": "a bare new-entry tile shows the type glyph",
+      "detail": "type"
+    },
+    {
+      "ok": true,
+      "name": "the tile opens the picker (the kind tabs are up)"
+    },
+    {
+      "ok": true,
+      "name": "an emoji lands on the tile (the sheet closed, the tile keeps its frame)",
+      "detail": "emoji"
+    },
+    {
+      "ok": true,
+      "name": "an Iran mark lands on the tile",
+      "detail": "iran"
+    },
+    {
+      "ok": true,
+      "name": "the lucide cells' marks draw 24 high",
+      "detail": {
+        "label": "lucide",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 24
+      }
+    },
+    {
+      "ok": true,
+      "name": "…and the Iran marks",
+      "detail": {
+        "label": "iran",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 70
+      }
+    },
+    {
+      "ok": true,
+      "name": "…and the brand marks",
+      "detail": {
+        "label": "brand",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 105
+      }
+    },
+    {
+      "ok": true,
+      "name": "…as do the emoji glyphs (the lane the lucide marks joined)",
+      "detail": {
+        "label": "emoji",
+        "heights": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "min": 24,
+        "max": 24,
+        "cells": 171
+      }
+    },
+    {
+      "ok": true,
+      "name": "the irancontact sheet's content height (phone frame)",
+      "detail": 4504
+    },
+    {
+      "ok": true,
+      "name": "the irancontact sheet shot (full)",
+      "detail": "dark"
+    },
+    {
+      "ok": true,
+      "name": "every shot is non-blank",
+      "detail": "58 shots"
+    }
+  ],
+  "failures": [],
+  "shots": [
+    "/tmp/.r17/shots/2027-01-01-ux17-toolbar-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-newsheet-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-search-live-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-item-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-login-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-group-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-member-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-folder-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-subfolder-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-card-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-editor-bare-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-editor-mark-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-row-mark-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-card-mark-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-cap-refused-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-cap-top5-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-pin7-tree-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-pin7-favorites-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-drag-mid-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-drag-free-chip-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-editor-tile-bare-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-editor-tile-emoji-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-editor-tile-iran-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-lucide-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-iran-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-brand-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-emoji-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-irancontact-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-irancontact-full-light.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-toolbar-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-newsheet-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-search-live-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-item-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-login-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-group-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-member-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-folder-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-created-subfolder-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-card-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-editor-bare-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-editor-mark-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-row-mark-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-folder-card-mark-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-cap-refused-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-cap-top5-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-pin7-tree-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-pin7-favorites-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-drag-mid-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-drag-free-chip-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-editor-tile-bare-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-editor-tile-emoji-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-editor-tile-iran-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-lucide-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-iran-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-brand-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-picker-emoji-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-irancontact-dark.png",
+    "/tmp/.r17/shots/2027-01-01-ux17-irancontact-full-dark.png"
+  ],
+  "nonBlank": [
+    {
+      "file": "2027-01-01-ux17-toolbar-light.png",
+      "sd": 41,
+      "colors": 1468
+    },
+    {
+      "file": "2027-01-01-ux17-newsheet-light.png",
+      "sd": 48.8,
+      "colors": 1561
+    },
+    {
+      "file": "2027-01-01-ux17-search-live-light.png",
+      "sd": 38.6,
+      "colors": 1361
+    },
+    {
+      "file": "2027-01-01-ux17-created-item-light.png",
+      "sd": 47.6,
+      "colors": 1525
+    },
+    {
+      "file": "2027-01-01-ux17-created-login-light.png",
+      "sd": 47.2,
+      "colors": 1534
+    },
+    {
+      "file": "2027-01-01-ux17-created-group-light.png",
+      "sd": 48.8,
+      "colors": 1647
+    },
+    {
+      "file": "2027-01-01-ux17-created-member-light.png",
+      "sd": 47.8,
+      "colors": 1531
+    },
+    {
+      "file": "2027-01-01-ux17-created-folder-light.png",
+      "sd": 39,
+      "colors": 1283
+    },
+    {
+      "file": "2027-01-01-ux17-created-subfolder-light.png",
+      "sd": 38.8,
+      "colors": 1265
+    },
+    {
+      "file": "2027-01-01-ux17-folder-card-light.png",
+      "sd": 55.9,
+      "colors": 1479
+    },
+    {
+      "file": "2027-01-01-ux17-folder-editor-bare-light.png",
+      "sd": 18.7,
+      "colors": 1059
+    },
+    {
+      "file": "2027-01-01-ux17-folder-editor-mark-light.png",
+      "sd": 19.1,
+      "colors": 1188
+    },
+    {
+      "file": "2027-01-01-ux17-folder-row-mark-light.png",
+      "sd": 40.6,
+      "colors": 1574
+    },
+    {
+      "file": "2027-01-01-ux17-folder-card-mark-light.png",
+      "sd": 55.7,
+      "colors": 1617
+    },
+    {
+      "file": "2027-01-01-ux17-cap-refused-light.png",
+      "sd": 40.8,
+      "colors": 1416
+    },
+    {
+      "file": "2027-01-01-ux17-cap-top5-light.png",
+      "sd": 39.6,
+      "colors": 1397
+    },
+    {
+      "file": "2027-01-01-ux17-pin7-tree-light.png",
+      "sd": 38,
+      "colors": 1249
+    },
+    {
+      "file": "2027-01-01-ux17-pin7-favorites-light.png",
+      "sd": 38.2,
+      "colors": 1191
+    },
+    {
+      "file": "2027-01-01-ux17-drag-mid-light.png",
+      "sd": 41.4,
+      "colors": 1708
+    },
+    {
+      "file": "2027-01-01-ux17-drag-free-chip-light.png",
+      "sd": 40.5,
+      "colors": 1695
+    },
+    {
+      "file": "2027-01-01-ux17-editor-tile-bare-light.png",
+      "sd": 26.4,
+      "colors": 1725
+    },
+    {
+      "file": "2027-01-01-ux17-editor-tile-emoji-light.png",
+      "sd": 25.4,
+      "colors": 1926
+    },
+    {
+      "file": "2027-01-01-ux17-editor-tile-iran-light.png",
+      "sd": 25.6,
+      "colors": 1713
+    },
+    {
+      "file": "2027-01-01-ux17-picker-lucide-light.png",
+      "sd": 56.3,
+      "colors": 1530
+    },
+    {
+      "file": "2027-01-01-ux17-picker-iran-light.png",
+      "sd": 56.3,
+      "colors": 6270
+    },
+    {
+      "file": "2027-01-01-ux17-picker-brand-light.png",
+      "sd": 57.3,
+      "colors": 5081
+    },
+    {
+      "file": "2027-01-01-ux17-picker-emoji-light.png",
+      "sd": 54.4,
+      "colors": 9201
+    },
+    {
+      "file": "2027-01-01-ux17-irancontact-light.png",
+      "sd": 71.2,
+      "colors": 3521
+    },
+    {
+      "file": "2027-01-01-ux17-irancontact-full-light.png",
+      "sd": 68.4,
+      "colors": 13503
+    },
+    {
+      "file": "2027-01-01-ux17-toolbar-dark.png",
+      "sd": 40.6,
+      "colors": 1588
+    },
+    {
+      "file": "2027-01-01-ux17-newsheet-dark.png",
+      "sd": 21.7,
+      "colors": 1448
+    },
+    {
+      "file": "2027-01-01-ux17-search-live-dark.png",
+      "sd": 38.2,
+      "colors": 1513
+    },
+    {
+      "file": "2027-01-01-ux17-created-item-dark.png",
+      "sd": 35.8,
+      "colors": 1771
+    },
+    {
+      "file": "2027-01-01-ux17-created-login-dark.png",
+      "sd": 35.4,
+      "colors": 1782
+    },
+    {
+      "file": "2027-01-01-ux17-created-group-dark.png",
+      "sd": 36.2,
+      "colors": 2056
+    },
+    {
+      "file": "2027-01-01-ux17-created-member-dark.png",
+      "sd": 36.1,
+      "colors": 1778
+    },
+    {
+      "file": "2027-01-01-ux17-created-folder-dark.png",
+      "sd": 38.5,
+      "colors": 1356
+    },
+    {
+      "file": "2027-01-01-ux17-created-subfolder-dark.png",
+      "sd": 38.3,
+      "colors": 1332
+    },
+    {
+      "file": "2027-01-01-ux17-folder-card-dark.png",
+      "sd": 23.5,
+      "colors": 1357
+    },
+    {
+      "file": "2027-01-01-ux17-folder-editor-bare-dark.png",
+      "sd": 16.7,
+      "colors": 1140
+    },
+    {
+      "file": "2027-01-01-ux17-folder-editor-mark-dark.png",
+      "sd": 16.5,
+      "colors": 1225
+    },
+    {
+      "file": "2027-01-01-ux17-folder-row-mark-dark.png",
+      "sd": 39.9,
+      "colors": 1690
+    },
+    {
+      "file": "2027-01-01-ux17-folder-card-mark-dark.png",
+      "sd": 23.2,
+      "colors": 1488
+    },
+    {
+      "file": "2027-01-01-ux17-cap-refused-dark.png",
+      "sd": 40.3,
+      "colors": 1566
+    },
+    {
+      "file": "2027-01-01-ux17-cap-top5-dark.png",
+      "sd": 39.1,
+      "colors": 1510
+    },
+    {
+      "file": "2027-01-01-ux17-pin7-tree-dark.png",
+      "sd": 37.9,
+      "colors": 1315
+    },
+    {
+      "file": "2027-01-01-ux17-pin7-favorites-dark.png",
+      "sd": 38,
+      "colors": 1222
+    },
+    {
+      "file": "2027-01-01-ux17-drag-mid-dark.png",
+      "sd": 39.9,
+      "colors": 1914
+    },
+    {
+      "file": "2027-01-01-ux17-drag-free-chip-dark.png",
+      "sd": 40.1,
+      "colors": 1839
+    },
+    {
+      "file": "2027-01-01-ux17-editor-tile-bare-dark.png",
+      "sd": 25.3,
+      "colors": 1970
+    },
+    {
+      "file": "2027-01-01-ux17-editor-tile-emoji-dark.png",
+      "sd": 25.6,
+      "colors": 2053
+    },
+    {
+      "file": "2027-01-01-ux17-editor-tile-iran-dark.png",
+      "sd": 24.6,
+      "colors": 1823
+    },
+    {
+      "file": "2027-01-01-ux17-picker-lucide-dark.png",
+      "sd": 38.7,
+      "colors": 1548
+    },
+    {
+      "file": "2027-01-01-ux17-picker-iran-dark.png",
+      "sd": 39,
+      "colors": 5453
+    },
+    {
+      "file": "2027-01-01-ux17-picker-brand-dark.png",
+      "sd": 41.2,
+      "colors": 5124
+    },
+    {
+      "file": "2027-01-01-ux17-picker-emoji-dark.png",
+      "sd": 50.6,
+      "colors": 9323
+    },
+    {
+      "file": "2027-01-01-ux17-irancontact-dark.png",
+      "sd": 45.3,
+      "colors": 2575
+    },
+    {
+      "file": "2027-01-01-ux17-irancontact-full-dark.png",
+      "sd": 35.9,
+      "colors": 7281
+    }
+  ],
+  "seconds": 344
+}
