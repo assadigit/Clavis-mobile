@@ -137,6 +137,11 @@ export const detail = {
   /* §88: the share share-sheet title (what Android shows above the targets). */
   shareSheetTitleItem: "Share item",
   shareSheetTitleGroup: "Share group",
+  /* The owner's 2027-01-02 ask: the per-field share seat's sheet title, and
+   * its refusal when the row carries no value (the copy's own "There is
+   * nothing to copy." voice, in the share's words). */
+  shareSheetTitleField: "Share custom field",
+  shareFieldEmpty: "There is nothing to share.",
   shareFailed: "Try again — the share did not go through.",
   /* The library-UX round: the whole-document editor's entry point on a
    * document group's detail (the §40 "later" promise, kept). */
@@ -320,6 +325,11 @@ export const editorFields = {
    * wording is one language). */
   copyFieldValueAria: (name: string) => `Copy ${name} value`,
   copiedFieldValueAria: (name: string) => `Copied ${name} value`,
+  /* The owner's 2027-01-02 ask: the share seat BESIDE each field's copy
+   * button on the item page — one field through Android's own sheet, no
+   * trip to the primary Share above. The copy pair's wording, verbatim in
+   * shape; the detail card is its one seat today. */
+  shareFieldValueAria: (name: string) => `Share ${name} value`,
   /* §59: the three-way visibility control — the desktop's labels; §139 A4
    * re-voices the notes for the flip (absent now reads FULL on the phone,
    * so Masked is the explicit redaction choice, Full is the default). */

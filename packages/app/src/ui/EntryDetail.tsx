@@ -65,6 +65,8 @@ import { useSharedModule } from "./sharedModule";
 import { IcChevronLeft, IcChevronDown, IcChevronRight, IcCopy, IcDownload, IcPencil, IcPlus, IcShare2, IcStar, IcStickyNote, IcTrash2 } from "./icons";
 import { EntryExportRows, OpenInBrowserRow } from "./EntryRowsW5";
 import { CompactCopyButton } from "./CompactCopyButton";
+import { CompactShareButton } from "./CompactShareButton";
+import { fieldCopyText, fieldShareBody } from "../core/fieldShare";
 import { RichBlocksView } from "./RichBlocksView";
 import { firstBlockOf, splitFirstParagraph } from "../core/paragraph";
 import { parseRichBlocks, type RichBlock } from "./RichDocEditor";
@@ -935,22 +937,33 @@ export function ItemDetail({
    * ITEM's secret verdict (the desktop's rule: the item's isSecret for a
    * field value), and the secret-note toast announces the privacy-positive
    * path (the QuickSheet idiom). NO useCount bump (the verb is read-only).
-   * A revealed row copies its visible value. */
-  const copyField = (i: number) => {
-    let text: string | null = null;
+   * A revealed row copies its visible value.
+   *
+   * The owner's 2027-01-02 report ("hit copy … all of the items under
+   * custom field gets copied"): the row is now addressed THROUGH ONE
+   * node-pure extractor — fieldCopyText(fields, i) — that answers row i's
+   * value and nothing else (pinned over a four-field item in
+   * core/fieldShare.test.ts, against the real store + clipboard seam). */
+  /** One field's value for a no-display seat (the copy, the share): the
+   * revealed rows when open, else the on-demand getValue (T3) — exactly
+   * row i, or null when the fetch fails or the row is unwritten. */
+  const fieldTextAt = (i: number): string | null => {
     if (revealedFields !== null) {
-      text = revealedFields?.[i]?.value ?? null;
-    } else {
-      try {
-        const r = dispatch("getValue", { id: row.id });
-        if (r["ok"] === true && Array.isArray(r["fields"])) {
-          const f = (r["fields"] as Array<{ name?: unknown; value?: unknown }>)[i];
-          text = f !== undefined && typeof f.value === "string" ? f.value : null;
-        }
-      } catch {
-        // a failed fetch leaves nothing to copy — the failed toast speaks
-      }
+      return fieldCopyText(revealedFields, i);
     }
+    try {
+      const r = dispatch("getValue", { id: row.id });
+      if (r["ok"] === true) {
+        return fieldCopyText(r["fields"], i);
+      }
+    } catch {
+      // a failed fetch leaves nothing — the caller's refusal speaks
+    }
+    return null;
+  };
+
+  const copyField = (i: number) => {
+    const text = fieldTextAt(i);
     /* An unwritten field rides the core's own refusal voice ("There is
      * nothing to copy." — the §8.1 pass-through, never an invented string). */
     const r = runCopyText(dispatch, text ?? "", row.isSecret);
@@ -960,6 +973,31 @@ export function ItemDetail({
     }
     if (row.isSecret) {
       showToast(t.strings.copy.copiedSecretNote, { check: true });
+    }
+  };
+
+  /* The owner's 2027-01-02 ask ("a share button right next to it, so they
+   * can copy and share, without needing to click on share button (the
+   * primary one) on top"): ONE field through Android's OWN share sheet —
+   * the primary Share above shares the whole item; this seat shares row i
+   * alone, as `Name: value` (fieldShareBody). The value rides the same
+   * on-demand getValue the copy uses (T3 — fetched at press time, never
+   * stored, never displayed for the no-reveal path). An unwritten row
+   * refuses with its own sentence; a failed OS handoff toasts; a dismissed
+   * sheet is silent success (ShareRow's rule). */
+  const shareField = async (i: number) => {
+    const value = fieldTextAt(i);
+    if (value === null || value === "") {
+      showToast(t.detail.shareFieldEmpty);
+      return;
+    }
+    try {
+      await Share.share({
+        message: fieldShareBody(row.fieldNames[i] ?? "", value),
+        title: t.detail.shareSheetTitleField,
+      });
+    } catch {
+      showToast(t.detail.shareFailed);
     }
   };
 
@@ -1207,6 +1245,16 @@ export function ItemDetail({
                   revealedFields !== null && (revealedFields?.[i]?.value ?? "") === ""
                 }
                 onPress={() => copyField(i)}
+              />
+              {/* The owner's 2027-01-02 ask: the share seat right beside the
+               * copy — ONE field through Android's own sheet, no trip to the
+               * primary Share above. The same empty-row honesty as the copy. */}
+              <CompactShareButton
+                ariaLabel={t.editorFields.shareFieldValueAria(name || `#${i + 1}`)}
+                disabled={
+                  revealedFields !== null && (revealedFields?.[i]?.value ?? "") === ""
+                }
+                onPress={() => void shareField(i)}
               />
             </View>
           ))}

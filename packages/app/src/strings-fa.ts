@@ -142,6 +142,8 @@ export const faDetail: Widen<typeof detail> = {
   deleteConfirmTitle: (name: string) => `حذف «${name}»؟`,
   shareSheetTitleItem: "اشتراک‌گذاری آیتم",
   shareSheetTitleGroup: "اشتراک‌گذاری گروه",
+  shareSheetTitleField: "اشتراک‌گذاری فیلد سفارشی",
+  shareFieldEmpty: "چیزی برای اشتراک‌گذاری نیست.",
   shareFailed: "دوباره تلاش کنید — اشتراک‌گذاری ممکن نشد.",
   editDocument: "ویرایش",
   favorite: "علاقه‌مندی",
@@ -272,6 +274,8 @@ export const faEditorFields: Widen<typeof editorFields> = {
    * هر فیلد سفارشی — ضربهٔ ✓ ردیف‌ها. */
   copyFieldValueAria: (name) => `کپی مقدار ${name}`,
   copiedFieldValueAria: (name) => `مقدار ${name} کپی شد`,
+  /* درخواست مالک (۲۰۲۷-۰۱-۰۲): دکمهٔ اشتراک‌گذاری کنار کپیِ هر فیلد. */
+  shareFieldValueAria: (name) => `اشتراک‌گذاری مقدار ${name}`,
   visibility: "دید مقدار در برنامه",
   /* §122: the owner's wording — each level names what it DOES, not the
    * mechanism (EN keeps the desktop's Masked/Partial/Full). §139 A4:
