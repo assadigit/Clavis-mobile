@@ -125,12 +125,19 @@ export interface LibraryRow {
   readonly itemIds: ReadonlyArray<string>;
 }
 
-/** A category chip: desktop-parity subtree counts (§41), items AND groups. */
+/** A category chip: desktop-parity subtree counts (§41), items AND groups.
+ * UX Round 17 §194 ask 4: the chip carries the folder's icon pair too — the
+ * editor's editCategory mode and the long-press card's header read them
+ * off the SAME record ("" = none — the fixed folder glyph shows). */
 export interface LibraryCategory {
   readonly id: string;
   readonly name: string;
   /** Live entries in this category's whole subtree (items + groups). */
   readonly entryCount: number;
+  /** §194 ask 4: the owner-picked emoji ("" = none). */
+  readonly icon: string;
+  /** §194 ask 4: the curated lucide / brand: / iran: name ("" = none). */
+  readonly iconName: string;
 }
 
 /**
@@ -147,6 +154,13 @@ export interface LibraryCategoryNode {
   readonly sortOrder: number;
   /** Live entries in this folder's whole subtree (items + groups). */
   readonly entryCount: number;
+  /** §194 ask 4: the folder's icon pair ("" = none — the fixed folder glyph
+   * is the default identity; EntryTile's chain resolves the rest). */
+  readonly icon: string;
+  readonly iconName: string;
+  /** §194 ask 5: the pin flag — pinned folders ride the top of their level
+   * on the main view (the same `pinned` field both apps already store). */
+  readonly pinned: boolean;
 }
 
 /**
@@ -491,6 +505,8 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
     return data.categories.map((c) => ({
       id: c.id,
       name: c.name,
+      icon: c.icon ?? "",
+      iconName: c.iconName ?? "",
       /* The subtree rule (§41) folds descendants into the parent: an entry
        * counts toward EVERY ancestor in its chain, so each category's map
        * entry accumulates its whole subtree's entries below. */
@@ -509,6 +525,10 @@ export function buildLibraryModel(state: StateEnvelope, fullData?: VaultData, se
     parentId: c.parentId ?? null,
     sortOrder: c.sortOrder ?? 0,
     entryCount: entryCountById.get(c.id) ?? 0,
+    // §194 asks 4 + 5: the icon pair + the pin flag ride the node verbatim.
+    icon: c.icon ?? "",
+    iconName: c.iconName ?? "",
+    pinned: c.pinned === true,
   }));
 
   /* Uncategorized: null OR dangling categoryId (a hand-edited file can

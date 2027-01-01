@@ -67,6 +67,12 @@ export interface TreeFolderRow {
   readonly count: number;
   readonly expandable: boolean;
   readonly expanded: boolean;
+  /** §194 ask 4: the folder's icon pair ("" = none — the fixed folder glyph). */
+  readonly icon: string;
+  readonly iconName: string;
+  /** §194 ask 5: pinned folders ride the top of their level; the row draws
+   *  the pin mark (the visible "why is this on top"). */
+  readonly pinned: boolean;
 }
 
 /** One entry row (items, groups, and a group's member items). */
@@ -259,6 +265,98 @@ function entryComparator(mode: SortMode): (a: LibraryRow, b: LibraryRow) => numb
   return manualEntryCmp;
 }
 
+/* ── pin = always-on-top (UX Round 17 §194 ask 5) ────────────────────────── */
+
+/**
+ * PIN_CAP — at most this many pinned entries ride the top of ONE view level
+ * (a kind's sibling set under one parent: items, groups, or folders). The
+ * cap guards NEW pins only (the toggle seats refuse the sixth with a
+ * sentence); nothing is ever un-pinned by the app — a vault that already
+ * holds more (favorites from before this round) keeps every pin in the
+ * Favorites view, and only the top PIN_CAP BY RANK get the sticky placement.
+ */
+export const PIN_CAP = 5;
+
+/**
+ * stickyPinnedIds — the pinned rows of one level that get the sticky
+ * placement: every pinned row while they fit the cap, else the top PIN_CAP
+ * by the caller's rank (byRank for entries, the folder order for folders).
+ * The rest stay pinned (Favorites keeps them; the row draws the mark) and
+ * sort among the unpinned rows by the manual order. Pure.
+ */
+export function stickyPinnedIds<T extends { readonly id: string; readonly pinned: boolean }>(
+  rows: ReadonlyArray<T>,
+  rank: (a: T, b: T) => number,
+): ReadonlySet<string> {
+  const pinned = rows.filter((r) => r.pinned).sort((x, y) => rank(x, y));
+  if (pinned.length <= PIN_CAP) {
+    return new Set(pinned.map((r) => r.id));
+  }
+  return new Set(pinned.slice(0, PIN_CAP).map((r) => r.id));
+}
+
+/**
+ * stickyFirst — the display comparator for the manual tree: the sticky rows
+ * first (ordered among themselves by rank — pinned beats sortOrder, the
+ * drag never displaces a sticky row), then everything else by the base
+ * manual comparator. The drop math (resolveDrop's manualRowCmp) keeps
+ * reading the STORE's order, so a landed index still renumbers against the
+ * ranks the store itself uses — the display re-floats the sticky rows on
+ * top of whatever the ranks say.
+ */
+export function stickyFirst<T extends { readonly id: string }>(
+  sticky: ReadonlySet<string>,
+  rank: (a: T, b: T) => number,
+  base: (a: T, b: T) => number,
+): (a: T, b: T) => number {
+  return (a, b) => {
+    const sa = sticky.has(a.id);
+    const sb = sticky.has(b.id);
+    if (sa !== sb) return sa ? -1 : 1;
+    if (sa && sb) return rank(a, b);
+    return base(a, b);
+  };
+}
+
+/** The level key of an entry / folder: its kind's sibling set under one parent. */
+function levelKey(kind: "item" | "group" | "category", parentId: string | null): string {
+  return `${kind}@${parentId ?? "r"}`;
+}
+
+/** The root-level reading of an entry's category (a dangling id is the
+ * root, exactly like entriesOf's rule). */
+function entryLevelParent(row: { readonly categoryId: string | null; readonly categoryName: string }): string | null {
+  return row.categoryId !== null && row.categoryName !== "" ? row.categoryId : null;
+}
+
+/**
+ * pinRefused — the cap's pure half: TRUE when pinning this entry would
+ * ride a sixth sticky row at its level (the entry is NOT pinned today and
+ * its level already holds PIN_CAP pinned siblings). An already-pinned row
+ * never refuses (unpinning is always allowed); an unknown row never
+ * refuses (the verb's own not-found error is the refusal's voice).
+ */
+export function pinRefused(model: LibraryModel, target: { readonly kind: "item" | "group" | "category"; readonly id: string }): boolean {
+  if (target.kind === "category") {
+    const node = model.categoryNodes.find((c) => c.id === target.id);
+    if (node === undefined || node.pinned) {
+      return false;
+    }
+    const level = levelKey("category", node.parentId);
+    const pinned = model.categoryNodes.filter((c) => c.pinned && levelKey("category", c.parentId) === level);
+    return pinned.length >= PIN_CAP;
+  }
+  const row = model.rowById.get(target.id);
+  if (row === undefined || row.kind !== target.kind || row.pinned) {
+    return false;
+  }
+  const level = levelKey(target.kind, entryLevelParent(row));
+  const pinned = model.rows.filter(
+    (r) => r.kind === target.kind && r.pinned && levelKey(target.kind, entryLevelParent(r)) === level,
+  );
+  return pinned.length >= PIN_CAP;
+}
+
 /* ── the derivation ──────────────────────────────────────────────────────── */
 
 /** The entry rows of one folder (groups, then loose items — ranked); root
@@ -301,6 +399,21 @@ export function buildTreeRows(
       : null;
   const folderCmp = folderComparator(sortMode, stamps);
   const entryCmp = entryComparator(sortMode);
+  /* §194 ask 5 (manual mode only): the sticky placement — pinned rows ride
+   * the top of their level, the top PIN_CAP by rank (stickyPinnedIds), and
+   * the drag math below still reads the store's order (manualRowCmp). The
+   * finding sorts keep their own orders — the pin is a Custom-view promise. */
+  const sticky = sortMode === "manual";
+  const folderRank = (a: { id: string; name: string; sortOrder: number; pinned: boolean }, b: typeof a): number =>
+    a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name);
+  const stickyFolderCmp = (children: LibraryModel["categoryNodes"]): ((a: LibraryModel["categoryNodes"][number], b: LibraryModel["categoryNodes"][number]) => number) => {
+    if (!sticky) return folderCmp;
+    return stickyFirst(stickyPinnedIds(children, folderRank), folderRank, folderCmp);
+  };
+  const stickyEntryCmp = (segment: LibraryRow[]): ((a: LibraryRow, b: LibraryRow) => number) => {
+    if (!sticky) return entryCmp;
+    return stickyFirst(stickyPinnedIds(segment, byRank), byRank, entryCmp);
+  };
 
   const itemRow = (row: LibraryRow, depth: number, ctx: string, parentId: string | null, memberOf: string | null): TreeEntryRow => ({
     rowKind: "item",
@@ -341,7 +454,7 @@ export function buildTreeRows(
 
   const emitEntries = (folderId: string | null, depth: number, ctx: string) => {
     const { groups, items } = entriesOf(model, folderId);
-    for (const g of [...groups].sort(entryCmp)) {
+    for (const g of [...groups].sort(stickyEntryCmp(groups))) {
       out.push(groupRow(g, depth, ctx, folderId));
       if (!collapsed.has(g.id) && !g.isDocument) {
         for (const m of membersOf(g)) {
@@ -349,17 +462,17 @@ export function buildTreeRows(
         }
       }
     }
-    for (const it of [...items].sort(entryCmp)) {
+    for (const it of [...items].sort(stickyEntryCmp(items))) {
       out.push(itemRow(it, depth, ctx, folderId, null));
     }
   };
 
+  const childrenOf = (parentId: string | null) => model.categoryNodes.filter((c) => c.parentId === parentId);
+
   const emitFolder = (id: string, depth: number, siblingIndex: number) => {
     const node = model.categoryNodes.find((c) => c.id === id);
     if (node === undefined) return;
-    const children = model.categoryNodes
-      .filter((c) => c.parentId === id)
-      .sort(folderCmp);
+    const children = model.categoryNodes.filter((c) => c.parentId === id).sort(stickyFolderCmp(childrenOf(id)));
     const { groups, items } = entriesOf(model, id);
     const hasContent = children.length > 0 || groups.length > 0 || items.length > 0;
     const expanded = !collapsed.has(id);
@@ -374,6 +487,10 @@ export function buildTreeRows(
       count: node.entryCount,
       expandable: hasContent,
       expanded,
+      // §194 asks 4 + 5: the icon pair + the pin flag ride the row.
+      icon: node.icon,
+      iconName: node.iconName,
+      pinned: node.pinned,
     });
     if (expanded) {
       children.forEach((child, i) => emitFolder(child.id, depth + 1, i));
@@ -382,9 +499,7 @@ export function buildTreeRows(
   };
 
   /* The root: top folders (the mode's order) → root groups → root items. */
-  const tops = model.categoryNodes
-    .filter((c) => c.parentId === null)
-    .sort(folderCmp);
+  const tops = childrenOf(null).sort(stickyFolderCmp(childrenOf(null)));
   for (const top of tops) {
     emitFolder(top.id, 0, 0);
   }

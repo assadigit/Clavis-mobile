@@ -1463,7 +1463,7 @@ export function CategoryPicker({
     try {
       const r = dispatch("createCategory", { name: trimmed });
       if (r["ok"] === true && typeof r["id"] === "string") {
-        onCreated({ id: r["id"] as string, name: trimmed, entryCount: 0 });
+        onCreated({ id: r["id"] as string, name: trimmed, entryCount: 0, icon: "", iconName: "" });
         return;
       }
       setError(typeof r["error"] === "string" ? (r["error"] as string) : SAVE_FAILED);

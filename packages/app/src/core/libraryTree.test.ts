@@ -25,10 +25,15 @@ import {
   hoveredTargetKey,
   isDescendantOrSelf,
   landingHint,
+  PIN_CAP,
+  pinRefused,
   planDrop,
   resolveDrop,
+  stickyFirst,
+  stickyPinnedIds,
   windowYOf,
   type DragDescriptor,
+  type TreeRow,
 } from "./libraryTree";
 
 /* ── fixtures: a real store over a real (in-memory) port ────────────────── */
@@ -1111,3 +1116,156 @@ function model2() {
   service.Dispatch("createItem", JSON.stringify({ name: "Alpha", key: "a", value: "v" }));
   return buildLibraryModel(service.GetState() as never);
 }
+
+/* ── UX Round 17 §194 ask 5: pin = always-on-top (cap 5 per level) ──────── */
+
+/** A pin-shaped vault: one folder holding manual-sorted items + groups, a
+ *  second folder for the "another level" pins, and two top folders — one
+ *  pinned (the §51 mini-palette flag an old vault can carry). */
+function pinVaultJson(opts: { pinnedItems?: number; useCounts?: number[] } = {}): string {
+  const T = "2027-01-01T10:00:00Z";
+  const pinnedItems = opts.pinnedItems ?? 1;
+  const uses = opts.useCounts ?? [];
+  const item = (id: string, name: string, categoryId: string | null, sortOrder: number, pinned: boolean, useCount: number) => ({
+    id, name, key: "", value: `value-${id}`, note: "", categoryId, tags: [], isSecret: true,
+    pinned, useCount, lastUsedAt: null, createdAt: T, updatedAt: T, deletedAt: null,
+    ...(sortOrder > 0 ? { sortOrder } : {}),
+  });
+  const group = (id: string, name: string, categoryId: string | null, sortOrder: number, pinned: boolean) => ({
+    id, name, categoryId, tags: [], itemIds: [], pinned, useCount: 0, lastUsedAt: null,
+    createdAt: T, updatedAt: T, deletedAt: null,
+    ...(sortOrder > 0 ? { sortOrder } : {}),
+  });
+  const items = [
+    item("m1", "Manual one", "f1", 1, false, 1),
+    item("m2", "Manual two", "f1", 2, false, 2),
+    item("m3", "Manual three", "f1", 3, false, 3),
+    ...Array.from({ length: Math.max(0, pinnedItems - 1) }, (_, k) =>
+      item(`p${k + 2}`, `Pinned ${k + 2}`, "f1", 0, true, uses[k + 1] ?? (k + 1))),
+    item("p1", "Pinned one", "f1", 0, true, uses[0] ?? 9),
+    item("o1", "Other level", "f2", 1, false, 1),
+    item("r1", "Root loose", null, 0, false, 1),
+  ];
+  return JSON.stringify({
+    schemaVersion: 1,
+    appVersion: "0.51.0",
+    encryption: { enabled: false },
+    settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
+    categories: [
+      { id: "f1", name: "Wallet", sortOrder: 0 },
+      { id: "f2", name: "Archive", sortOrder: 1 },
+      { id: "top", name: "Pinned top", sortOrder: 2, pinned: true },
+      { id: "z", name: "Zeta", sortOrder: 0 },
+    ],
+    items,
+    groups: [
+      group("gm1", "Group manual", "f1", 1, false),
+      group("gp1", "Group pinned", "f1", 0, true),
+    ],
+  });
+}
+
+function pinModel(opts?: { pinnedItems?: number; useCounts?: number[] }): ReturnType<typeof buildLibraryModel> {
+  const opened = New(`/mem-pin-${Math.random()}`, "0.15.0", memPort());
+  if (!opened.ok) throw new Error("store open failed");
+  const applied = ImportBackup(opened.store, "replace", pinVaultJson(opts));
+  if (!applied.ok) throw new Error(applied.error);
+  return buildLibraryModel(new Service(opened.store).GetState());
+}
+
+/** The LOOSE entry names (members excluded) of one kind at one level, in
+ *  display order — the typed walk the pins read (the row union narrows here). */
+function levelNames(
+  rows: ReadonlyArray<TreeRow>,
+  kind: "item" | "group",
+  parentId: string | null,
+): string[] {
+  return rows.flatMap((r) => (r.rowKind === kind && r.parentId === parentId && r.memberOf === null ? [r.row.name] : []));
+}
+
+describe("UX Round 17 §194 ask 5 — pin = always-on-top (the manual tree)", () => {
+  it("with 3 manual-sorted entries and 1 pinned entry at the same level, the pinned one renders first", () => {
+    const rows = buildTreeRows(pinModel(), new Set(), "manual");
+    const items = levelNames(rows, "item", "f1");
+    expect(items[0]).toBe("Pinned one"); /* sticky beats sortOrder 1..3 */
+    expect(items.slice(1)).toEqual(["Manual one", "Manual two", "Manual three"]);
+    /* the same rule for groups at the level */
+    const groups = levelNames(rows, "group", "f1");
+    expect(groups).toEqual(["Group pinned", "Group manual"]);
+    /* the root level too (a loose root item is its own segment) */
+    const root = levelNames(rows, "item", null);
+    expect(root).toEqual(["Root loose"]);
+  });
+
+  it("pinned folders ride the top of their level; their children keep their own order inside", () => {
+    const rows = buildTreeRows(pinModel(), new Set(), "manual");
+    const tops = rows.filter((r) => r.rowKind === "folder" && r.depth === 0).map((r) => (r.rowKind === "folder" ? r.name : "?"));
+    /* sortOrder says Wallet(0) Zeta(0) Archive(1) Pinned top(2) — the pin
+     * lifts "Pinned top" above them all; the unpinned keep (sortOrder, name) */
+    expect(tops).toEqual(["Pinned top", "Wallet", "Zeta", "Archive"]);
+    const pinnedRow = rows.find((r) => r.rowKind === "folder" && r.id === "top");
+    expect(pinnedRow?.rowKind === "folder" && pinnedRow.pinned).toBe(true);
+    /* inside Wallet the manual order is untouched by the parent pin */
+    const walletItems = levelNames(rows, "item", "f1");
+    expect(walletItems).toEqual(["Pinned one", "Manual one", "Manual two", "Manual three"]);
+  });
+
+  it("a vault with 7 favorites at one level loads with the top 5 by byRank sticky — all 7 stay pinned", () => {
+    /* useCount ranks them: p1 9, p2 8 … p7 3 — the top five by rank are sticky,
+     * p6/p7 stay pinned (Favorites lists them) and fall back into the manual order */
+    const model = pinModel({ pinnedItems: 7, useCounts: [9, 8, 7, 6, 5, 4, 3] });
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const walletItems = levelNames(rows, "item", "f1");
+    expect(walletItems.slice(0, 5)).toEqual(["Pinned one", "Pinned 2", "Pinned 3", "Pinned 4", "Pinned 5"]);
+    /* the two beyond the cap ride the manual block (never-ordered → byRank) */
+    expect(walletItems.slice(5)).toEqual(["Manual one", "Manual two", "Manual three", "Pinned 6", "Pinned 7"]);
+    /* the Favorites view's own rule — every pinned row, all seven */
+    expect(model.rows.filter((r) => r.kind === "item" && r.pinned && r.categoryId === "f1").length).toBe(7);
+  });
+
+  it("the cap refuses the SIXTH pin at a level — never across levels, never an unpin, never an unknown row", () => {
+    expect(PIN_CAP).toBe(5);
+    /* five pinned at Wallet's item level: a sixth manual entry refuses … */
+    const full = pinModel({ pinnedItems: 5 });
+    expect(pinRefused(full, { kind: "item", id: "m1" })).toBe(true);
+    /* … while four pinned leave room (the fifth is allowed) */
+    expect(pinRefused(pinModel({ pinnedItems: 4 }), { kind: "item", id: "m1" })).toBe(false);
+    /* an already-pinned row never refuses (unpinning is always allowed) */
+    expect(pinRefused(full, { kind: "item", id: "p1" })).toBe(false);
+    /* another level (Archive) has its own budget */
+    expect(pinRefused(full, { kind: "item", id: "o1" })).toBe(false);
+    /* the kind is its own level: groups at Wallet are not items */
+    expect(pinRefused(full, { kind: "group", id: "gm1" })).toBe(false);
+    /* folders: the top level's budget */
+    expect(pinRefused(full, { kind: "category", id: "f1" })).toBe(false);
+    /* unknown rows never refuse (the verb's own not-found is the refusal) */
+    expect(pinRefused(full, { kind: "item", id: "gone" })).toBe(false);
+    expect(pinRefused(full, { kind: "category", id: "gone" })).toBe(false);
+  });
+
+  it("stickyFirst / stickyPinnedIds — the pure half of the placement", () => {
+    const rank = (a: { id: string; pinned: boolean }, b: { id: string; pinned: boolean }) => a.id.localeCompare(b.id);
+    const base = (a: { id: string; pinned: boolean }, b: { id: string; pinned: boolean }) => a.id.localeCompare(b.id);
+    const rows = ["a", "b", "c", "d", "e", "f", "g"].map((id, i) => ({ id, pinned: i < 6 }));
+    expect([...stickyPinnedIds(rows, rank)].sort()).toEqual(["a", "b", "c", "d", "e"]);
+    expect([...stickyPinnedIds(rows.slice(0, 3), rank)].sort()).toEqual(["a", "b", "c"]);
+    const sorted = [...rows].sort(stickyFirst(new Set(["c", "z"]), rank, base));
+    expect(sorted.map((r) => r.id)).toEqual(["c", "a", "b", "d", "e", "f", "g"]);
+    /* the finding sorts never float pins (Custom-view promise only) */
+    const model = pinModel();
+    const byName = buildTreeRows(model, new Set(), "name-asc");
+    expect(levelNames(byName, "item", "f1")[0]).toBe("Manual one");
+  });
+
+  it("the drag math still reads the STORE order (manualRowCmp is the drop index's frame of reference)", () => {
+    /* dropping Manual three BEFORE Manual one resolves an index in the store's
+     * sibling order (sortOrder asc) — the display re-floats the sticky pin */
+    const model = pinModel();
+    const action = resolveDrop(model, { kind: "item", id: "m3" }, { kind: "position", parentId: "f1", beforeId: "m1" });
+    expect(action.op).toBe("move");
+    if (action.op === "move") {
+      expect(action.verb).toBe("moveEntry");
+      expect(action.payload).toEqual({ kind: "item", id: "m3", parentId: "f1", index: 0 });
+    }
+  });
+});

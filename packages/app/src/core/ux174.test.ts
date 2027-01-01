@@ -441,9 +441,12 @@ describe("§174.11 — the report's asks 6+7 (the tree's density + drag-to-first
     expect(aboveAllRows([], 0, 0)).toBe(false);
     /* the synthesized hit resolves through the SAME gap machinery to
      * "before the first" — a folder drag over the first folder row. */
+    /* UX Round 17 (§194 asks 4 + 5): the folder row gained the icon pair
+     * and the pin flag — the fixture carries the defaults (no icon, unpinned);
+     * the geometry this pin measures is untouched. */
     const rows = [
-      { rowKind: "folder" as const, key: "folder:f1", id: "f1", name: "A", depth: 0, parentId: null, siblingIndex: 0, count: 1, expandable: true, expanded: true },
-      { rowKind: "folder" as const, key: "folder:f2", id: "f2", name: "B", depth: 0, parentId: null, siblingIndex: 1, count: 0, expandable: false, expanded: false },
+      { rowKind: "folder" as const, key: "folder:f1", id: "f1", name: "A", depth: 0, parentId: null, siblingIndex: 0, count: 1, expandable: true, expanded: true, icon: "", iconName: "", pinned: false },
+      { rowKind: "folder" as const, key: "folder:f2", id: "f2", name: "B", depth: 0, parentId: null, siblingIndex: 1, count: 0, expandable: false, expanded: false, icon: "", iconName: "", pinned: false },
     ];
     const hovered = hoveredTargetKey({ key: "folder:f1", zone: "top" }, rows, { kind: "folder", id: "f2" }, "folder:f2");
     expect(hovered).toBe("gap:folder:f1");

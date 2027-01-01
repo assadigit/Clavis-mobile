@@ -864,7 +864,9 @@ export class Service {
         return this.done(null);
       }
       case "createCategory": {
-        const r = this.store.CreateCategory(getStr(p, "name"), getStrPtr(p, "parentId"));
+        // UX Round 17 §194 ask 4: the optional icon pair rides the create
+        // ("" = none — the omitempty rule, an old vault re-saves byte-exact).
+        const r = this.store.CreateCategory(getStr(p, "name"), getStrPtr(p, "parentId"), getStr(p, "icon"), getStr(p, "iconName"));
         if (!r.ok) {
           return FailErr(r.error);
         }
@@ -872,6 +874,19 @@ export class Service {
       }
       case "renameCategory": {
         const r = this.store.RenameCategory(getStr(p, "id"), getStr(p, "name"));
+        if (!r.ok) {
+          return FailErr(r.error);
+        }
+        return this.done(null);
+      }
+      case "setCategoryIcon": {
+        // UX Round 17 §194 ask 4 (additive): the folder editor's icon patch —
+        // both keys are always spoken by the caller ("" clears); the store's
+        // own omitempty rule keeps a cleared pair out of the file.
+        if (!("icon" in p) || !("iconName" in p)) {
+          return Fail("setCategoryIcon needs 'icon' and 'iconName'", 400);
+        }
+        const r = this.store.SetCategoryIcon(getStr(p, "id"), getStr(p, "icon"), getStr(p, "iconName"));
         if (!r.ok) {
           return FailErr(r.error);
         }

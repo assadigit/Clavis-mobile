@@ -299,6 +299,10 @@ export function NormalizeVault(
       parentId: normStrPtr(cat["parentId"]),
       // omitempty (model.go:72): absent unless true.
       pinned: normBool(cat["pinned"], false) || undefined,
+      /* UX Round 17 §194 ask 4: the folder's icon pair — the Item/Group
+       * rule verbatim ("" stays absent, old vaults re-save byte-exact). */
+      icon: normStr(cat["icon"]) || undefined,
+      iconName: normStr(cat["iconName"]) || undefined,
     });
   }
   sanitizeCategoryTree(categories);

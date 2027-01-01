@@ -39,6 +39,13 @@ with any of them.
   سپه), bank-tejarat.png (تجارت), bank-keshavarzi.png (کشاورزی),
   mci.png (my mci), tapsi.png (تپسی), cafebazaar.png (کافه‌بازار),
   mobinnet.png (mobinnet.ir), dolateman.png (دولت‌من).
+- **The white-space trim (UX Round 17, §194 ask 7 — 2027-01-01)**: every
+  raster above now rides `tools/iran-trim.mjs` before it ships — content
+  bbox (alpha < 10 or rgb ≥ 245 = whitespace) + 2% margin onto a
+  transparent 512 square; tejarat and tapsi are full-bleed and pass
+  through byte-untouched, the other six are trimmed (mci 69%×45% →
+  96%×62%; mobinnet 800×514 → 512×512). Provenance unchanged — the same
+  sources, trimmed; a raster under 96% post-trim coverage refuses the run.
 - **NOT FOUND this round**: سامانه ثنا (sana) — every reachable source
   is geo-blocked (sana.adliran.ir), rate-limited (Wikimedia, this
   sandbox's shared IP) or a third-party app's own art; shipping a wrong
@@ -61,8 +68,8 @@ with any of them.
 
 1. Drop the new file in as `<slug>.svg` (or `<slug>.png` for a raster).
 2. `node tools/generate-iran-pack.mjs` — it refuses on any problem
-   (gradients, partial clips, unparsable paints, >250KB output) so a bad
-   source never ships.
+   (gradients, partial clips, unparsable paints, >250KB output, a raster
+   under the 96% post-trim coverage floor) so a bad source never ships.
 3. `bunx vitest run packages/app/src/core/iranPack.test.ts` — the data
    contract pins.
 4. The harness `?stage=irancontact` page renders every mark on both

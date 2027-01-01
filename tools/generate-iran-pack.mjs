@@ -26,6 +26,19 @@
  *     gradient/defs/use references REFUSED (the file is reported for
  *     manual treatment — the generator never guesses a color).
  *
+ * THE RASTER LANE (the raster fallback for the marks whose only source is
+ * a designed raster — see the RASTER FALLBACK note below) rides the
+ * WHITE-SPACE TRIM pass (UX Round 17 §194 ask 7, tools/iran-trim.mjs): a
+ * pixel is whitespace iff alpha < 10 or (r,g,b) all >= 245; the content
+ * bbox + a 2% margin is rescaled onto a transparent 512x512 square (the
+ * longer axis fills the canvas; non-square content letterboxes centered —
+ * mobinnet's 800x514); a FULL-BLEED raster (content >= 99% on both axes —
+ * tejarat, tapsi: the coloured background IS the mark) passes through
+ * byte-untouched; any raster whose post-trim coverage is < 96% of its
+ * longer axis REFUSES the run (an untrimmed file can never ship again).
+ * The vitest pin (packages/app/src/core/iranPack.test.ts) re-measures the
+ * SHIPPED assets with the same module.
+ *
  * Run from the repo root:   node tools/generate-iran-pack.mjs
  * (or: bun tools/generate-iran-pack.mjs)
  * The output is checked in (offline builds, no codegen in CI); rerun
@@ -35,6 +48,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { trimRaster, coverageLine, TRIM } from "./iran-trim.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = join(HERE, "iran-icons");
@@ -59,7 +73,9 @@ const OUT = new URL("../packages/app/src/ui/iran-pack.ts", import.meta.url);
  * banks incl. the digital banks + the 2025 merged-into-Sepah five
  * (their marks stay recognizable picks), the central bank, the national
  * payment network, and the owner's organization list («تبسی» read as
- * «تپسی» Tapsi — the owner confirmed at the round's A/B ask). */
+ * «تپسی» Tapsi — the owner confirmed at the round's A/B ask).
+ * UX Round 17 (§194 ask 7): the eight raster marks pass the white-space
+ * trim (tools/iran-trim.mjs) — same sources, trimmed (README.md). */
 const BANKS = [
   ["bank-melli", "بانک ملی ایران", "Bank Melli Iran", ["melli", "ملی", "bmi"]],
   ["bank-sepah", "بانک سپه", "Bank Sepah", ["sepah", "سپه"]],
@@ -674,6 +690,9 @@ if (smoke > 0 && process.argv[smoke + 1]) {
 const problems = [];
 const seenSlugs = new Set();
 const emitted = [];
+/* UX Round 17 §194 ask 7: the trim pass's own measured table (printed at
+ * the end — the ledger's record of every raster's before → after). */
+const trimLog = [];
 
 for (const [slug, fa, en, aliases] of MANIFEST) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) { problems.push(`BAD SLUG: ${slug}`); continue; }
@@ -690,13 +709,32 @@ for (const [slug, fa, en, aliases] of MANIFEST) {
   const hasPng = statSync(pngFile, { throwIfNoEntry: false }) !== undefined;
   let file = statSync(colorFile, { throwIfNoEntry: false }) ? colorFile : plainFile;
   if (!statSync(file, { throwIfNoEntry: false }) && hasPng) {
-    /* vector absent → the raster mark rides (png true) */
+    /* vector absent → the raster mark rides (png true). UX Round 17 §194
+     * ask 7: the white-space trim pass runs FIRST — the trimmed 512 square
+     * replaces the asset, a full-bleed raster copies byte-untouched, and a
+     * raster under the 96% coverage floor refuses the whole run. */
     try {
       mkdirSync(fileURLToPath(PNG_ASSET_DIR), { recursive: true });
-      copyFileSync(pngFile, new URL(`${slug}.png`, PNG_ASSET_DIR).pathname);
+      const dest = new URL(`${slug}.png`, PNG_ASSET_DIR).pathname;
+      const pass = trimRaster(readFileSync(pngFile));
+      if (pass.mode === "unchanged") {
+        throw new Error(`${slug}: the raster has no content (every pixel reads as whitespace)`);
+      }
+      if (pass.mode === "passthrough") {
+        copyFileSync(pngFile, dest);
+      } else {
+        writeFileSync(dest, pass.png);
+        const longer = Math.max(pass.after.w, pass.after.h);
+        if (longer < TRIM.coverageMin) {
+          throw new Error(
+            `${slug}: post-trim coverage ${(longer * 100).toFixed(1)}% is under the ${TRIM.coverageMin * 100}% floor (${coverageLine(slug, pass.after)})`,
+          );
+        }
+      }
+      trimLog.push(`${slug}: ${pass.mode} — before ${coverageLine(slug, pass.before)} → after ${coverageLine(slug, pass.after)} (${pass.width}×${pass.height})`);
       emitted.push({ slug, fa, en, aliases, paths: [], png: true });
     } catch (e) {
-      problems.push(`${slug}: png copy failed: ${String(e.message || e)}`);
+      problems.push(`${slug}: raster pass failed: ${String(e.message || e)}`);
     }
     continue;
   }
@@ -782,10 +820,12 @@ const banner = `/**
  *
  * THE RASTER FALLBACK (${pngMarks.length} of ${emitted.length} marks): the rare logo with
  * NO reachable vector source rides a bundled PNG asset (the generator
- * copies it to assets/iran-icons/ and emits the static import — Metro
- * does not do dynamic requires). A raster mark renders through <Image>
- * at the family's own size ladder; it cannot take the dark-flip (the
- * recorded boundary — the walk tells).
+ * runs it through the white-space trim — UX Round 17 §194 ask 7: content
+ * bbox + 2% margin onto a transparent 512 square, full-bleed files pass
+ * byte-untouched, < 96% post-trim coverage refuses — then emits the
+ * static import; Metro does not do dynamic requires). A raster mark
+ * renders through <Image> at the family's own size ladder; it cannot
+ * take the dark-flip (the recorded boundary — the walk tells).
  *
  * PURE DATA + PURE FUNCTIONS ONLY — no react-native imports (the
  * harness consumes it directly and the node-pure pins run under the
@@ -903,3 +943,8 @@ export function iranSearch(query: string): string[] {
 `);
 
 console.log(`iran-pack.ts: ${emitted.length} marks emitted (banks ${BANKS.length}, fintech ${FINTECH.length}, orgs ${ORGS.length}); ${problems.length} problems.`);
+/* UX Round 17 §194 ask 7: the white-space trim's measured table. */
+if (trimLog.length > 0) {
+  console.log("raster white-space trim (tools/iran-trim.mjs):");
+  for (const line of trimLog) console.log("  - " + line);
+}

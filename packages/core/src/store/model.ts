@@ -163,6 +163,19 @@ export interface Category {
    * false.
    */
   pinned?: boolean;
+  /**
+   * Icon / IconName (UX Round 17 §194 ask 4 — "folders carry icons like
+   * every other kind"): the SAME pair Items and Groups carry (the §88
+   * emoji, the §135/brand/iran curated name), on the folder kind. Additive
+   * and omitempty — "" stays absent, so every pre-Round-17 vault re-saves
+   * byte-identical and old builds ignore the unknown keys (§4.2 lenient
+   * loading; the desktop drops them on a desktop-side re-save until its
+   * twin lands — the CustomField.icon interop caveat, verbatim). The
+   * render chain needs nothing new: EntryTile resolves iran → brand →
+   * lucide → emoji → the kind glyph, and kind=category stays the fallback.
+   */
+  icon?: string;
+  iconName?: string;
 }
 
 /** Item is a stored secret / prompt / note. Value never appears in logs. */

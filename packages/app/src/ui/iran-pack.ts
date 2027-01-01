@@ -25,10 +25,12 @@
  *
  * THE RASTER FALLBACK (7 of 70 marks): the rare logo with
  * NO reachable vector source rides a bundled PNG asset (the generator
- * copies it to assets/iran-icons/ and emits the static import — Metro
- * does not do dynamic requires). A raster mark renders through <Image>
- * at the family's own size ladder; it cannot take the dark-flip (the
- * recorded boundary — the walk tells).
+ * runs it through the white-space trim — UX Round 17 §194 ask 7: content
+ * bbox + 2% margin onto a transparent 512 square, full-bleed files pass
+ * byte-untouched, < 96% post-trim coverage refuses — then emits the
+ * static import; Metro does not do dynamic requires). A raster mark
+ * renders through <Image> at the family's own size ladder; it cannot
+ * take the dark-flip (the recorded boundary — the walk tells).
  *
  * PURE DATA + PURE FUNCTIONS ONLY — no react-native imports (the
  * harness consumes it directly and the node-pure pins run under the

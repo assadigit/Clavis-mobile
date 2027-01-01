@@ -2107,9 +2107,11 @@ export class Store {
   /**
    * CreateCategory adds a category at the end, optionally nested under
    * parentId (v1.4.0, DECISIONS.md §41) — null/undefined/"" = top level
-   * (Go: resolveParentLocked treats nil and "" the same).
+   * (Go: resolveParentLocked treats nil and "" the same). The optional icon
+   * pair (UX Round 17 §194 ask 4 — "pick while creating") rides the
+   * Item/Group rule: "" stays absent (omitempty).
    */
-  CreateCategory(name: string, parentID?: string | null): CategoryResult {
+  CreateCategory(name: string, parentID?: string | null, icon?: string, iconName?: string): CategoryResult {
     const werr = this.assertWritable();
     if (werr !== null) {
       return { ok: false, error: werr };
@@ -2129,6 +2131,8 @@ export class Store {
       }
     }
     const cat: Category = { id: this.newID(), name: trimSpace(name), sortOrder: sortOrder + 1, parentId: parent };
+    if (icon) cat.icon = icon;
+    if (iconName) cat.iconName = iconName;
     this.data.categories.push(cat);
     const serr = this.saveLocked(kindDaily);
     return serr === null ? { ok: true, category: cat } : { ok: false, error: serr };
@@ -2459,6 +2463,33 @@ export class Store {
     return h;
   }
 
+  /**
+   * orderCategoryKeys rewrites a category record's OWN keys in the
+   * canonical order — the Go struct order (id, name, sortOrder, parentId,
+   * pinned) followed by the UX Round 17 icon pair — so a vault written
+   * after an in-session pin/icon patch is byte-identical to one written
+   * after a reload of the same data (normalize.ts builds the same order).
+   * Absent keys stay absent (undefined never marshals). The Go struct has
+   * no icon pair yet, so the pair's trailing position is the mobile's own
+   * canonical choice until the desktop twin lands.
+   */
+  private orderCategoryKeys(c: Category): void {
+    const ordered: Category = {
+      id: c.id,
+      name: c.name,
+      sortOrder: c.sortOrder,
+      parentId: c.parentId,
+      pinned: c.pinned,
+      icon: c.icon,
+      iconName: c.iconName,
+    };
+    const rec = c as unknown as Record<string, unknown>;
+    for (const k of Object.keys(rec)) {
+      delete rec[k];
+    }
+    Object.assign(rec, ordered);
+  }
+
   /** RenameCategory renames a category (store.go:1713). */
   RenameCategory(id: string, name: string): OkResult {
     const werr = this.assertWritable();
@@ -2468,6 +2499,31 @@ export class Store {
     for (let i = 0; i < this.data.categories.length; i++) {
       if (this.data.categories[i]!.id === id) {
         this.data.categories[i]!.name = trimSpace(name);
+        const serr = this.saveLocked(kindDaily);
+        return serr === null ? { ok: true } : { ok: false, error: serr };
+      }
+    }
+    return { ok: false, error: notFound("Category", id) };
+  }
+
+  /**
+   * SetCategoryIcon patches a category's icon pair (UX Round 17 §194 ask 4
+   * — "folders carry icons like every other kind"): the Item/Group rule
+   * verbatim — stored as given, "" clears the key (omitempty, so a cleared
+   * pair re-saves byte-identical to a pre-Round-17 vault). The
+   * presentation seam (EntryTile's chain) is the only validator — the
+   * store never inspects a name, exactly like Item.iconName (§135).
+   */
+  SetCategoryIcon(id: string, icon: string, iconName: string): OkResult {
+    const werr = this.assertWritable();
+    if (werr !== null) {
+      return { ok: false, error: werr };
+    }
+    for (const c of this.data.categories) {
+      if (c.id === id) {
+        c.icon = icon || undefined; // omitempty
+        c.iconName = iconName || undefined; // omitempty
+        this.orderCategoryKeys(c);
         const serr = this.saveLocked(kindDaily);
         return serr === null ? { ok: true } : { ok: false, error: serr };
       }
@@ -2489,6 +2545,7 @@ export class Store {
     for (const c of this.data.categories) {
       if (c.id === id) {
         c.pinned = pinned || undefined; // omitempty
+        this.orderCategoryKeys(c);
         const serr = this.saveLocked(kindDaily);
         return serr === null ? { ok: true } : { ok: false, error: serr };
       }
