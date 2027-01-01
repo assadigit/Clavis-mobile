@@ -1,0 +1,98 @@
+# release-v0.51.1.yml — THE PER-FIELD SHARE SEAT + THE SINGLE-FIELD COPY
+# PIN (DECISIONS §198; built on main 69210d9). A patch on top of v0.51.0:
+# (1) every custom-field row on the item page carries a SHARE button right
+# beside its copy button — ONE field (`Name: value`) through Android's own
+# share sheet, no trip to the primary Share above; (2) the per-field copy is
+# read through ONE addressed-by-index extractor and pinned over a four-field
+# item (the owner's "all of the items under custom field gets copied"
+# report did not reproduce on v0.51.0's code — the behaviour is unchanged,
+# the shape is now pinnable). Strings en + fa. NO vault format change.
+#
+# Born from the v0.51.0 conductor with every version-bearing line re-aimed
+# (the name, the paths entry, the four deploy arguments); the v0.51.0 copy's
+# push trigger RETIRES at this arming push — the §125/§129/§137 convention:
+# exactly one live push trigger at any time.
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.51.1.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: "§192: restore the release signing material from the Actions secrets (the keystore deferral)"
+        env:
+          CLAVIS_KEYSTORE_BASE64: ${{ secrets.CLAVIS_KEYSTORE_BASE64 }}
+          CLAVIS_KEYSTORE_STORE_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_STORE_PASSWORD }}
+          CLAVIS_KEYSTORE_KEY_ALIAS: ${{ secrets.CLAVIS_KEYSTORE_KEY_ALIAS }}
+          CLAVIS_KEYSTORE_KEY_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p keys
+          printf '%s' "$CLAVIS_KEYSTORE_BASE64" | base64 -d > keys/release.jks
+          cat > keys/keystore.properties <<PROPS
+          storeFile=keys/release.jks
+          storePassword=$CLAVIS_KEYSTORE_STORE_PASSWORD
+          keyAlias=$CLAVIS_KEYSTORE_KEY_ALIAS
+          keyPassword=$CLAVIS_KEYSTORE_KEY_PASSWORD
+          PROPS
+          test -s keys/release.jks || { echo "FATAL: the restored keystore is empty"; exit 1; }
+          grep -q "^storePassword=" keys/keystore.properties || { echo "FATAL: the restored properties are incomplete"; exit 1; }
+          echo "keys/ restored from the repo secrets (same key material — the 71c9add3 lineage continues)"
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.51.1 \
+            --title "Clavis Mobile v0.51.1 — a Share button beside every custom field's Copy, and the per-field copy pinned single-field" \
+            --notes-file docs/releases/v0.51.1-release-notes.md \
+            --tag-message "v0.51.1 — the per-field SHARE seat beside every custom-field copy + the single-field copy pin (DECISIONS §198): the owner's 2027-01-02 urgent ask — share ONE field (Name: value) through Android's own sheet without the primary Share; the copy read through one addressed-by-index extractor, pinned over a four-field item." \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py
