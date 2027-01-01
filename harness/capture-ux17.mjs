@@ -195,6 +195,40 @@ async function waitForLabel(page, label, ms = 3000) {
   }
   return null;
 }
+/** Poll until a labelled control has LEFT the DOM. A closing RN-web Modal
+ *  keeps its content mounted through its fade-out, and its focus trap
+ *  restores focus when it finally unmounts — a click on the NEXT sheet's
+ *  field that lands before that restore loses the field's focus (the
+ *  keystrokes go to the restored element; the new sheet's own trap then
+ *  pulls focus to its first tabbable, its icon tile). Measured on the
+ *  folder card → subfolder sheet swap: the restore lands 165–435 ms after
+ *  the row tap, the field click ~440 ms — a 15–20 ms margin, lost one run
+ *  in two. The web twin's ordering only (the phone delivers the tap to the
+ *  new window); the driver waits the swap out.  A sheet ROW is wider than
+ *  any header control: the folder editor's leading 64px header button
+ *  carries its own title ("New folder") as its a11y label and stays. */
+async function waitForGone(page, label, ms = 3000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const left = await page.evaluate(
+      (l) => [...document.querySelectorAll(`[aria-label=${JSON.stringify(l)}]`)].filter((el) => el.getBoundingClientRect().width > 150).length,
+      label,
+    );
+    if (left === 0) {
+      await page.waitForTimeout(120);
+      return true;
+    }
+    await page.waitForTimeout(50);
+  }
+  return false;
+}
+/** A tap on a sheet/card row that opens the next sheet — then the closing
+ *  sheet is waited out (see waitForGone) before anything is typed. */
+async function tapThrough(page, label, nth = 0) {
+  await tapLabel(page, label, nth);
+  const gone = await waitForGone(page, label);
+  if (!gone) console.log(`  (wait) "${label}" is still mounted 3s after its tap`);
+}
 const hasText = async (page, text) =>
   page.evaluate((t) => document.body.innerText.includes(t), text);
 /** The row Pressable of an entry: its box by the row's own a11y name. */
@@ -277,7 +311,7 @@ async function sceneCreates(browser, theme) {
   };
   /* item → its detail page */
   await tapLabel(page, "New");
-  await tapLabel(page, "New item");
+  await tapThrough(page, "New item");
   await typeInto(page, "Item name", "R17 item");
   await typeInto(page, "Item content", "the created value");
   await tapLabel(page, "Save");
@@ -290,7 +324,7 @@ async function sceneCreates(browser, theme) {
   check("Back returns to the tree", await treeUp());
   /* login → its detail page */
   await tapLabel(page, "New");
-  await tapLabel(page, "New login");
+  await tapThrough(page, "New login");
   /* the login sheet's name field carries its placeholder as the a11y name */
   await typeIntoSel(page, '[placeholder="e.g. Gmail"]', "R17 login");
   await tapLabel(page, "Save login");
@@ -300,7 +334,7 @@ async function sceneCreates(browser, theme) {
   await back();
   /* group → its page, then a member inside it */
   await tapLabel(page, "New");
-  await tapLabel(page, "New group");
+  await tapThrough(page, "New group");
   await typeInto(page, "Name", "R17 group");
   await tapLabel(page, "Save");
   await page.waitForTimeout(500);
@@ -319,7 +353,7 @@ async function sceneCreates(browser, theme) {
   check("…and the next Back to the tree", await treeUp());
   /* folder → stays on the tree, revealed */
   await tapLabel(page, "New");
-  await tapLabel(page, "New folder");
+  await tapThrough(page, "New folder");
   await typeInto(page, "Name", "R17 folder");
   await tapLabel(page, "Save");
   await page.waitForTimeout(600);
@@ -329,8 +363,8 @@ async function sceneCreates(browser, theme) {
   /* subfolder (the tree's own sheet) → the tree reveals it under the parent */
   const fb = await rowBox(page, "R17 folder");
   if (fb) {
-    await pressRow(page, "Credentials", fb);
-    await tapLabel(page, "New subfolder");
+    await pressRow(page, "R17 folder", fb);
+    await tapThrough(page, "New subfolder");
     await typeInto(page, "Folder name", "R17 sub");
     await tapLabel(page, "Create subfolder");
     await page.waitForTimeout(600);
@@ -657,9 +691,11 @@ async function sceneDrag(browser, theme) {
     }
   }
   await shot(page, "drag-mid", theme);
-  /* the line's BAR centre against the touch: above mid-row the bar sits
-   * in the gap ABOVE the finger's row (5.5px over its top edge); below it,
-   * in the gap BELOW (6.5px under its bottom edge) */
+  /* the line's BAR centre against the touch: in the row's UPPER half the
+   * bar sits at the finger row's top band (6.5px under its top edge — the
+   * band is flush with the row's top); in its LOWER half, at its bottom
+   * band (6.5px under the bottom edge, flush with the row's bottom) — each
+   * at most half a row from the finger (the spec's bound). */
   const lineOk = rowsMeasured.every(({ rel, m }) => m.lineY !== null && m.lineOpacity > 0.9 && (rel < 0.5 ? near(m.lineY, m.touchY - rel * rowH + 6.5, 1.5) : near(m.lineY, m.touchY + (1 - rel) * rowH + 6.5, 1.5)));
   check("the line's bar sits at the finger's row edge — its upper half above the row, its lower half below (six stops over three rows)", lineOk, rowsMeasured.map(({ m }) => ({ lineY: m.lineY && +m.lineY.toFixed(1), touchY: +m.touchY.toFixed(1), op: m.lineOpacity })));
   const lineNear = rowsMeasured.every(({ m }) => m.lineY !== null && Math.abs(m.lineY - m.touchY) <= half + 4);
