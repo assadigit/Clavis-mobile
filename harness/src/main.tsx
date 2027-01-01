@@ -107,7 +107,7 @@ import { RecentView } from "../../packages/app/src/ui/RecentView";
 import { FavoritesView } from "../../packages/app/src/ui/FavoritesView";
 import { TrashView } from "../../packages/app/src/ui/TrashView";
 import { SharedView } from "../../packages/app/src/ui/SharedView";
-import { TabBar } from "../../packages/app/src/ui/TabShell";
+import { TabBar, TabShell } from "../../packages/app/src/ui/TabShell";
 import { NewSheet } from "../../packages/app/src/ui/NewSheet";
 import { DocumentEditorSheet } from "../../packages/app/src/ui/DocumentEditorSheet";
 import { MarkdownView } from "../../packages/app/src/ui/MarkdownView";
@@ -136,6 +136,12 @@ import type { VaultEntry } from "../../packages/app/src/core/vaults";
 // the browser has none, so the harness installs the RN-shaped minimal one.
 // Must run before the app modules are imported.
 (globalThis as { process?: { env: Record<string, string | undefined> } }).process = { env: {} };
+/* UX Round 17 (§194 ask 3): the RN `global` — RN-web's vendored Animated
+ * reads `global.cancelAnimationFrame` when a SPRING is stopped mid-flight
+ * (the drag overhaul starts one spring per move), and a bare `global` is a
+ * ReferenceError in the browser (the timing animation never touched it,
+ * so no earlier round met this). The browser's own global object answers. */
+(globalThis as { global?: unknown }).global = globalThis;
 
 /* ── the FAKE clipboard port: a no-op that always succeeds (dev-only) ───── */
 const fakeClipboard: ClipboardPort = {
@@ -153,7 +159,42 @@ function boot(empty: boolean): { store: Store; service: Service } {
   if (!opened.ok) {
     throw new Error(`harness: store boot failed: ${opened.error}`);
   }
-  return { store: opened.store, service: new Service(opened.store, { clipboard: fakeClipboard }) };
+  const service = new Service(opened.store, { clipboard: fakeClipboard });
+  /* UX Round 17 (§194 ask 5): ?pin7=1 — the pre-cap vault fixture: seven
+   * pinned items land in ONE level (the Prompts folder) through the store
+   * itself (no seat — the cap guards SEATS only, never data), so the tree
+   * must show the top 5 sticky while Favorites keeps all 7. Harness-only. */
+  if (params.get("pin7") === "1" && !empty) {
+    for (let i = 1; i <= 7; i++) {
+      service.Dispatch(
+        "createItem",
+        JSON.stringify({
+          input: {
+            name: `FAKE fav ${i}`, key: "", value: "v", note: "", categoryId: "c2", tags: [], isSecret: false,
+            pinned: true, fields: [], visibility: "full", icon: "", iconName: "",
+          },
+        }),
+      );
+    }
+  }
+  /* UX Round 17 (§194 ask 5): ?cap=1 — the cap walk's fixture: five loose
+   * UNPINNED items join the Credentials level (the fake vault's own level
+   * holds four), so a driver can pin five through the real seats and meet
+   * the sixth-pin refusal. Harness-only. */
+  if (params.get("cap") === "1" && !empty) {
+    for (let i = 1; i <= 5; i++) {
+      service.Dispatch(
+        "createItem",
+        JSON.stringify({
+          input: {
+            name: `FAKE cap ${i}`, key: "", value: "v", note: "", categoryId: "c1", tags: [], isSecret: false,
+            pinned: false, fields: [], visibility: "full", icon: "", iconName: "",
+          },
+        }),
+      );
+    }
+  }
+  return { store: opened.store, service };
 }
 
 function dispatchOf(service: Service) {
@@ -717,6 +758,51 @@ function Harness() {
               <View className="flex-1 justify-end">
                 <TabBar active={"home"} onTab={() => undefined} />
               </View>
+            ) : STAGE === "shell" ? (
+              /* UX Round 17 (§194 ask 2): the REAL TabShell over the FAKE
+               * vault — the create-lands walk's vehicle. handleEditorSaved
+               * (the created thing's routing) is the SHELL's own code, so
+               * the walk must run through the shell itself; the vault /
+               * export / import / theme seams are no-op stubs (the stage
+               * never leaves the home tab's create paths). The "too heavy
+               * to stage" note of the tabbar stage is retired: every
+               * surface the shell mounts was already staged on its own.
+               * The carrier is a FIXED viewport height (the device's own
+               * geometry): the list inside it scrolls like the phone's —
+               * the 100vh minHeight every other stage rides would let the
+               * list grow to its content and never scroll, and the folder
+               * reveal could not be measured. */
+              <View style={{ height: "100vh" }}>
+              <TabShell
+                getModel={getModel}
+                dispatch={dispatch}
+                importNotice={null}
+                onDismissImportNotice={() => undefined}
+                themePref="system"
+                onThemeChange={() => undefined}
+                uiScale={UI_SCALE}
+                onUiScaleChange={() => undefined}
+                onExport={async () => ({ ok: false, error: "build" })}
+                importDraft={null}
+                onImportStart={() => undefined}
+                onImportDismiss={() => undefined}
+                onImportApplied={() => undefined}
+                importBusy={false}
+                vaultEntries={FAKE_VAULTS}
+                activeVaultId={FAKE_VAULTS[0]!.id}
+                activeVaultName={FAKE_VAULTS[0]!.name}
+                onVaultSwitch={() => undefined}
+                onVaultCreate={() => undefined}
+                onVaultRename={() => ({ ok: true })}
+                onVaultRemove={() => ({ ok: true })}
+                onVaultDelete={() => ({ ok: true })}
+                onToggleSearchRedact={() => undefined}
+                sharedModule={false}
+                onSharedModuleChange={() => undefined}
+                restored={null}
+                dark={dark}
+              />
+              </View>
             ) : STAGE === "recentview" ? (
               /* The 2026-12-26 illustration commission's capture seats —
                * the app's three tab views over the same fake model (with
@@ -1054,7 +1140,7 @@ function Harness() {
             ) : (
               <View className="flex-1 items-center justify-center">
                 <p>
-                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker|folderimport|scalesample|irancontact
+                  Unknown stage — ?stage=recent|search|library|detail|group|editor|newitem|settings|vaults|shared|tabbar|shell|recentview|favoritesview|trashview|newsheet|groupdetail|docdetail|doceditor|toastsuccess|notice|confirm|welcome|keyloss|loadfailed|iconpicker|folderimport|scalesample|irancontact
                 </p>
               </View>
             )}

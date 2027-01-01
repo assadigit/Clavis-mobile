@@ -273,6 +273,28 @@ describe("UX Round 17 §194 ask 2 — every create lands on the created thing's 
     expect(home).toContain("onRevealHandled={onRevealHandled}");
   });
 
+  it("the reveal can land on an UNMEASURED row: scrollToIndex past the rendered window fails over to the hop-and-retry (never the invariant violation)", () => {
+    /* The harness walk's own find: RN's scrollToIndex only lands on a
+     * MEASURED cell — an index past the rendered window calls
+     * onScrollToIndexFailed instead of scrolling, and WITHOUT the handler
+     * the same call is an invariant violation inside a passive effect (a
+     * crash on the device for every folder created beyond the first
+     * screen). The handler hops to the estimated offset, the cells around
+     * it render and measure, one retry lands the exact row; at most
+     * REVEAL_RETRIES, the timer dies with the tree. */
+    const tree = src(TREE);
+    expect(tree).toContain("onScrollToIndexFailed={onRevealScrollFailed}");
+    expect(tree).toContain("const revealRetries = useRef(0);");
+    expect(tree).toContain("if (revealRetries.current >= REVEAL_RETRIES) return;");
+    expect(tree).toContain("listRef.current?.scrollToOffset({ offset: hop, animated: false });");
+    expect(tree).toContain("revealRetryTimer.current = setTimeout(() => {");
+    expect(tree).toContain("listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.5, animated: false });");
+    expect(tree).toContain("const REVEAL_RETRIES = 2;");
+    expect(tree).toContain("const REVEAL_RETRY_MS = 160;");
+    // the cleanup clears the pending retry on unmount
+    expect(tree).toContain("clearTimeout(revealRetryTimer.current);");
+  });
+
   it("the entry points: NewSheet rows, the first-run empty state, the group's Add member — every one opens the editor whose save hands back", () => {
     const home = src(HOME);
     expect(home).toContain("onOpenEditor({ mode: \"newItem\" })");
@@ -614,6 +636,14 @@ describe("UX Round 17 §194 ask 3 — the drag: the offset fixed, the halves rul
     // the knob settles: an Animated.View with the spring-driven opacity
     expect(tree).toContain("Animated.spring(shown, { toValue: active ? 1 : 0, ...SPRING, useNativeDriver: true }).start();");
     expect(tree).not.toContain("opacity: active ? 1 : 0,");
+    /* the harness drag walk found the v0.20.0 bottom band one gap too high
+     * (translateY(-12) drew the "after" line ABOVE its own row — the last
+     * row's append-at-end line drew above itself); the band is flush with
+     * the row's BOTTOM edge now */
+    expect(tree).toContain(
+      'className={edge === "top" ? "absolute inset-x-0 top-0 h-3 items-center justify-center" : "absolute inset-x-0 top-full h-3 items-center justify-center"}',
+    );
+    expect(tree).not.toContain("edge === \"top\" ? 0 : -12");
     // the untouched engine (the spec's own list)
     expect(tree).toContain("const HOVER_EXPAND_MS = 600;");
     expect(tree).toContain("AUTOSCROLL_STEP");

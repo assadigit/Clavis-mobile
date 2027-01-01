@@ -117,6 +117,13 @@ const CHIP_LIFT = 28;
 const SPRING = { stiffness: 400, damping: 35, mass: 1 } as const;
 const TICK_MS = 10;
 
+/* UX Round 17 (§194 ask 2): the reveal's hop-and-retry numbers — the hop
+ * lands the estimated offset minus a half-viewport look-back, the retry
+ * fires after the rows around it had a frame to measure. */
+const REVEAL_RETRIES = 2;
+const REVEAL_RETRY_MS = 160;
+const REVEAL_HOP_BACK = 240;
+
 /** A registered row element (RN's new typing hands refs back as opaque
  *  elements; `measureInWindow` is the runtime contract we rely on — plus
  *  `onLayout`'s layout event, the §126 W3 re-measure trigger). */
@@ -218,11 +225,14 @@ interface DragState {
  * measure. The knob gives the "it will land HERE" reading the 2 dp
  * hairline could not carry on its own. `edge` picks the row's top
  * ("insert before") or bottom ("insert after" — the reorder's other
- * half). */
+ * half). UX Round 17 (§194 ask 3): the BOTTOM band now sits flush against
+ * the row's BOTTOM edge (top-full) — the v0.20.0 geometry shifted it 12 dp
+ * ABOVE the row's top (one gap too high: the last row's append-at-end line
+ * drew above itself); and the line SETTLES — a short native spring fades
+ * the knob in and slides it in from its edge (the hard opacity set
+ * retired). */
 function InsertLine({ active, edge = "top" }: { active: boolean; edge?: "top" | "bottom" }) {
-  /* UX Round 17 (§194 ask 3): the line SETTLES — a short native spring
-   * fades the knob in and slides it in from its edge (the hard opacity
-   * set retired); the geometry inside the row is unchanged. 1 = shown. */
+  /* 1 = shown. */
   const shown = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.spring(shown, { toValue: active ? 1 : 0, ...SPRING, useNativeDriver: true }).start();
@@ -231,12 +241,13 @@ function InsertLine({ active, edge = "top" }: { active: boolean; edge?: "top" | 
   return (
     <Animated.View
       pointerEvents="none"
-      className="absolute inset-x-0 top-0 h-3 items-center justify-center"
+      /* The whole 12 dp band sits flush against the hovered edge — above
+       * the row's top (top-0) or below its bottom (top-full). */
+      className={edge === "top" ? "absolute inset-x-0 top-0 h-3 items-center justify-center" : "absolute inset-x-0 top-full h-3 items-center justify-center"}
       style={{
         opacity: shown,
-        /* The whole 12 dp band sits flush against the hovered edge; the
-         * settle offset rides in from that edge and lands at 0. */
-        transform: [{ translateY: edge === "top" ? 0 : -12 }, { translateY: settle }],
+        /* The settle offset rides in from that edge and lands at 0. */
+        transform: [{ translateY: settle }],
       }}
     >
       <View
@@ -676,6 +687,36 @@ export function TreeList(props: TreeListProps) {
   const autoScrollDir = useRef(0);
   const autoScrollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastPageY = useRef(0);
+  /* UX Round 17 (§194 ask 2): the reveal's retry — scrollToIndex can only
+   * land on a MEASURED cell (RN: an index past the rendered window calls
+   * onScrollToIndexFailed instead of scrolling — and without the handler
+   * the same call is an invariant violation). The handler hops to the
+   * estimated offset first; the cells around it render and measure, and
+   * one retry lands the exact row (at most REVEAL_RETRIES times — a list
+   * that never measures gives up quietly, never a loop). */
+  const revealRetries = useRef(0);
+  const revealRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (revealRetryTimer.current !== null) {
+        clearTimeout(revealRetryTimer.current);
+      }
+    },
+    [],
+  );
+  const onRevealScrollFailed = useCallback((info: { index: number; averageItemLength: number; highestMeasuredFrameIndex: number }) => {
+    if (revealRetries.current >= REVEAL_RETRIES) return;
+    revealRetries.current += 1;
+    const hop = Math.max(0, info.averageItemLength * (info.index + 1) - REVEAL_HOP_BACK);
+    listRef.current?.scrollToOffset({ offset: hop, animated: false });
+    if (revealRetryTimer.current !== null) {
+      clearTimeout(revealRetryTimer.current);
+    }
+    revealRetryTimer.current = setTimeout(() => {
+      revealRetryTimer.current = null;
+      listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.5, animated: false });
+    }, REVEAL_RETRY_MS);
+  }, []);
 
   const rows = useMemo(() => buildTreeRows(model, collapsed, sortMode), [model, collapsed, sortMode]);
   rowsRef.current = rows;
@@ -704,6 +745,7 @@ export function TreeList(props: TreeListProps) {
     }
     const index = rows.findIndex((r) => r.rowKind === "folder" && r.id === reveal.id);
     if (index < 0) return; // the expansion re-derives the rows — this re-runs
+    revealRetries.current = 0;
     listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false });
     if (ownReveal !== null && ownReveal.id === reveal.id) {
       setOwnReveal(null);
@@ -1390,6 +1432,9 @@ export function TreeList(props: TreeListProps) {
         data={rows}
         keyExtractor={(row) => row.key}
         keyboardShouldPersistTaps="handled"
+        /* UX Round 17 (§194 ask 2): the reveal's measured-cell fallback (see
+         * onRevealScrollFailed above). */
+        onScrollToIndexFailed={onRevealScrollFailed}
         onScroll={(event) => {
           scrollY.current = event.nativeEvent.contentOffset.y;
         }}
