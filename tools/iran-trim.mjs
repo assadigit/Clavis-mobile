@@ -16,8 +16,8 @@
  *     uniformly so the LONGER axis fills the canvas, letterbox-centered
  *     only when the content is non-square after the margin (mobinnet's
  *     800×514 case — it used to letterbox inside its square well);
- *   - FULL-BLEED GUARD: content covering ≥ 99% of both axes (tejarat,
- *     tapsi — their coloured background IS the mark) passes through
+ *   - FULL-BLEED GUARD: content covering ≥ 99% of both axes (tejarat —
+ *     its coloured background IS the mark) passes through
  *     UNTOUCHED (the caller copies the source bytes verbatim);
  *   - the ≥ 96% coverage pin: any raster whose post-trim content covers
  *     less than 96% of its longer axis is REFUSED (a bare crop with the 2%
@@ -198,7 +198,7 @@ function resample(src, crop, outW, outH) {
  * → { mode: "passthrough" | "trimmed" | "unchanged", png: Buffer|null,
  *      before: {w,h}, after: {w,h} }
  *   passthrough: full-bleed — the caller copies the source bytes verbatim
- *   (tejarat/tapsi stay byte-identical to their sources);
+ *   (tejarat stays byte-identical to its source);
  *   trimmed: `png` is the new 512×512 transparent-square asset;
  *   unchanged: nothing to trim AND not full-bleed (an all-whitespace
  *   raster — refused by the generator, never shipped).

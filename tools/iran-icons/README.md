@@ -37,15 +37,32 @@ with any of them.
 - **The designed app icons (raster fallbacks)** — Cafe Bazaar CDN, the
   banks'/brands' own published app icons: bank-sepah.png (همراه بانک
   سپه), bank-tejarat.png (تجارت), bank-keshavarzi.png (کشاورزی),
-  mci.png (my mci), tapsi.png (تپسی), cafebazaar.png (کافه‌بازار),
+  mci.png (my mci), cafebazaar.png (کافه‌بازار),
   mobinnet.png (mobinnet.ir), dolateman.png (دولت‌من).
+- **The orphan (the UX Round 17 close, 2027-01-01 — DECISIONS §196):** a
+  `tapsi.png` stood in the list above; the file was NOT the Tapsi logo (an
+  unrelated "2021" globe graphic) and had never been consumed —
+  `tapsi.svg` won from the first run, so the pack's Tapsi mark is the
+  vector — but it had been copied beside the shipped assets and the
+  §194 table/pin measured it as "tapsi 100%×100% full-bleed". Both copies
+  deleted. Six more UNUSED source rasters went with it — the round's
+  earlier downloads that the MIT-kit vectors later replaced (ab-o-fazilab,
+  gaz, iran-post, tci, tipax — each with its .svg twin — and
+  cafebazaar-color.png, the pre-trim Cafe Bazaar icon; all correct logos,
+  none ever consumed or shipped). The generator now refuses any source
+  raster no emitted raster owns and any shipped asset without an owner
+  (the orphan class); the vitest pin holds the same invariant: the
+  sources dir and the assets dir carry exactly the seven raster marks.
 - **The white-space trim (UX Round 17, §194 ask 7 — 2027-01-01)**: every
   raster above now rides `tools/iran-trim.mjs` before it ships — content
   bbox (alpha < 10 or rgb ≥ 245 = whitespace) + 2% margin onto a
-  transparent 512 square; tejarat and tapsi are full-bleed and pass
-  through byte-untouched, the other six are trimmed (mci 69%×45% →
-  96%×62%; mobinnet 800×514 → 512×512). Provenance unchanged — the same
-  sources, trimmed; a raster under 96% post-trim coverage refuses the run.
+  transparent 512 square; tejarat is full-bleed and passes through
+  byte-untouched, the other six are trimmed (mci 69.1%×44.7% →
+  98.8%×64.3%; cafebazaar 66.0%×69.1% → 94.7%×99.2%; sepah 69.9%×75.2%
+  → 91.4%×97.9%; keshavarzi 94.9%×62.7% → 98.0%×64.5%; dolateman
+  95.9%×62.5% → 98.8%×64.5%; mobinnet 800×514 → a 512×512 square at
+  98.4%×63.5%). Provenance unchanged — the same sources, trimmed; a raster
+  under 96% post-trim coverage on its longer axis refuses the run.
 - **NOT FOUND this round**: سامانه ثنا (sana) — every reachable source
   is geo-blocked (sana.adliran.ir), rate-limited (Wikimedia, this
   sandbox's shared IP) or a third-party app's own art; shipping a wrong

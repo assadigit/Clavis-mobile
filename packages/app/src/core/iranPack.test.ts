@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   IRAN_CATEGORIES,
@@ -161,7 +161,7 @@ function iranWordsForTest(slug: string): string[] {
 }
 
 /* ── UX Round 17 (§194 ask 7): the white-space trim ─────────────────────────
- * The measured table IS the fixture: the spec's finding (the eight rasters'
+ * The measured table IS the fixture: the spec's finding (the seven rasters'
  * content coverage on their shipped canvases) is re-measured here against
  * the SOURCES, and the SHIPPED assets are re-measured with the SAME module
  * the generator ran — so an untrimmed or wrongly-cropped raster can never
@@ -186,7 +186,6 @@ const RASTERS = [
   "cafebazaar",
   "mci",
   "mobinnet",
-  "tapsi",
   "dolateman",
 ] as const;
 const shippedAsset = (slug: string): Buffer => readFileSync(join(__dirname, `../../assets/iran-icons/${slug}.png`));
@@ -197,8 +196,10 @@ describe("UX Round 17 §194 ask 7 — the white-space trim (the generator pass)"
   it("the finding, re-measured: the SOURCES' coverage is the spec's measured table", () => {
     /* The spec's table (DECISIONS §194): mci 69%×44%, cafabazaar 66%×69%,
      * sepah 69%×75%, mobinnet 86%×86% AND 800×514, keshavarzi 94%×62%,
-     * dolateman 95%×62%, tejarat + tapsi 100%×100%. The whitespace rule is
-     * the spec's own: alpha < 10 OR (r, g, b) all ≥ 245. */
+     * dolateman 95%×62%, tejarat 100%×100%. The whitespace rule is
+     * the spec's own: alpha < 10 OR (r, g, b) all ≥ 245. (The spec also
+     * listed "tapsi 100%×100%" — that was the orphan raster under the
+     * Tapsi name, never the mark; DECISIONS §196.) */
     const finding: Record<(typeof RASTERS)[number], [number, number]> = {
       "bank-sepah": [69, 75],
       "bank-tejarat": [100, 100],
@@ -206,7 +207,6 @@ describe("UX Round 17 §194 ask 7 — the white-space trim (the generator pass)"
       cafebazaar: [66, 69],
       mci: [69, 44],
       mobinnet: [86, 86],
-      tapsi: [100, 100],
       dolateman: [95, 62],
     };
     for (const slug of RASTERS) {
@@ -247,12 +247,27 @@ describe("UX Round 17 §194 ask 7 — the white-space trim (the generator pass)"
     expect(mci.h).toBeGreaterThan(0.6);
   });
 
-  it("the full-bleed guard: tejarat and tapsi ship byte-identical to their sources", () => {
+  it("the full-bleed guard: tejarat ships byte-identical to its source", () => {
     expect(isFullBleed(coverageOf(decodePng(sourceRaster("bank-tejarat"))))).toBe(true);
-    expect(isFullBleed(coverageOf(decodePng(sourceRaster("tapsi"))))).toBe(true);
-    for (const slug of ["bank-tejarat", "tapsi"] as const) {
-      expect(shippedAsset(slug).equals(sourceRaster(slug)), slug).toBe(true);
-      expect(trimRaster(sourceRaster(slug)).mode).toBe("passthrough");
+    expect(shippedAsset("bank-tejarat").equals(sourceRaster("bank-tejarat"))).toBe(true);
+    expect(trimRaster(sourceRaster("bank-tejarat")).mode).toBe("passthrough");
+  });
+
+  it("the orphan class stays gone (DECISIONS §196): the rasters on disk are exactly the pack's raster marks — no stray source beside a vector, no shipped asset without an owner", () => {
+    const pngs = (dir: string) => readdirSync(dir).filter((f) => f.endsWith(".png")).map((f) => f.replace(/\.png$/, "")).sort();
+    const packRasters = [...IRAN_LOOKUP.values()].filter((i) => i.png !== undefined).map((i) => i.slug).sort();
+    const sources = pngs(join(__dirname, "../../../../tools/iran-icons"));
+    const shipped = pngs(join(__dirname, "../../assets/iran-icons"));
+    expect(packRasters).toEqual(RASTERS.slice().sort());
+    /* every shipped asset is an emitted raster, and every raster mark ships */
+    expect(shipped).toEqual(packRasters);
+    /* a source raster only ever rides a slug WITHOUT a vector */
+    expect(sources).toEqual(packRasters);
+    /* the find itself: the Tapsi mark is the vector, and nothing sits under its name */
+    expect(IRAN_LOOKUP.get("tapsi")?.png).toBeUndefined();
+    expect(IRAN_LOOKUP.get("tapsi")?.paths.length).toBeGreaterThan(0);
+    for (const dir of ["../../../../tools/iran-icons", "../../assets/iran-icons"]) {
+      expect(statSync(join(__dirname, dir, "tapsi.png"), { throwIfNoEntry: false }), dir).toBeUndefined();
     }
   });
 

@@ -33,7 +33,7 @@
  * bbox + a 2% margin is rescaled onto a transparent 512x512 square (the
  * longer axis fills the canvas; non-square content letterboxes centered —
  * mobinnet's 800x514); a FULL-BLEED raster (content >= 99% on both axes —
- * tejarat, tapsi: the coloured background IS the mark) passes through
+ * tejarat: the coloured background IS the mark) passes through
  * byte-untouched; any raster whose post-trim coverage is < 96% of its
  * longer axis REFUSES the run (an untrimmed file can never ship again).
  * The vitest pin (packages/app/src/core/iranPack.test.ts) re-measures the
@@ -74,7 +74,7 @@ const OUT = new URL("../packages/app/src/ui/iran-pack.ts", import.meta.url);
  * (their marks stay recognizable picks), the central bank, the national
  * payment network, and the owner's organization list («تبسی» read as
  * «تپسی» Tapsi — the owner confirmed at the round's A/B ask).
- * UX Round 17 (§194 ask 7): the eight raster marks pass the white-space
+ * UX Round 17 (§194 ask 7): the seven raster marks pass the white-space
  * trim (tools/iran-trim.mjs) — same sources, trimmed (README.md). */
 const BANKS = [
   ["bank-melli", "بانک ملی ایران", "Bank Melli Iran", ["melli", "ملی", "bmi"]],
@@ -778,6 +778,27 @@ for (const [slug, fa, en, aliases] of MANIFEST) {
     emitted.push({ slug, fa, en, aliases, paths });
   } catch (e) {
     problems.push(String(e.message || e));
+  }
+}
+
+/* UX Round 17 (§196, the close's orphan find): the ORPHAN guard. The
+ * raster lane only runs when a slug carries NO vector — so a <slug>.png
+ * beside a <slug>.svg is never consumed; it can only sit under a mark's
+ * name as a stray file (a wrong download once sat under the Tapsi name
+ * beside the shipped assets and was measured as that mark). The run
+ * refuses any such source and any shipped asset no emitted raster owns. */
+const emittedRasters = new Set(emitted.filter((e) => e.png === true).map((e) => e.slug));
+for (const name of readdirSync(SRC_DIR)) {
+  if (!name.endsWith(".png") || emittedRasters.has(name.slice(0, -4))) continue;
+  problems.push(
+    `ORPHAN RASTER: tools/iran-icons/${name} — its slug carries a vector (or no manifest entry); the raster lane never consumes it. Delete it.`,
+  );
+}
+if (statSync(PNG_ASSET_DIR, { throwIfNoEntry: false }) !== undefined) {
+  for (const name of readdirSync(PNG_ASSET_DIR)) {
+    if (name.endsWith(".png") && !emittedRasters.has(name.slice(0, -4))) {
+      problems.push(`STALE ASSET: packages/app/assets/iran-icons/${name} — no emitted raster owns it. Delete it.`);
+    }
   }
 }
 
