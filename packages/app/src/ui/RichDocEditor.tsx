@@ -465,7 +465,7 @@ export function RichDocEditor({
   /* The focus/selection request for a block being mounted or re-seated:
    * autoFocus + the controlled selection land the caret, then the first
    * onSelectionChange releases control back to the keyboard. */
-  const [spawnSel, setSpawnSel] = useState<{ id: number; caret: number } | null>(null);
+  const [spawnSel, setSpawnSel] = useState<{ id: number; caret: number; full?: boolean } | null>(null);
   const lastEmitted = useRef<string | null>(null);
   /* §178 U1: the LAST non-collapsed selection, remembered for the toolbar
    * taps Android blurs away — a Pressable press takes focus off the
@@ -768,7 +768,11 @@ export function RichDocEditor({
                   value={text}
                   placeholder={docEmpty && i === 0 ? placeholder : undefined}
                   autoFocus={spawnTarget}
-                  selection={spawnTarget && spawnSel !== null ? { start: spawnSel.caret, end: spawnSel.caret } : undefined}
+                  /* UX Round 17 (§194 ask 9): a HOLD spawns the block's
+                   * WHOLE text selected ({0, length}); a toolbar spawn keeps
+                   * the collapsed caret at the landing. Spawn-scoped only
+                   * (undefined while typing — #33697). */
+                  selection={spawnTarget && spawnSel !== null ? (spawnSel.full === true ? { start: 0, end: text.length } : { start: spawnSel.caret, end: spawnSel.caret }) : undefined}
                   onChangeText={(next: string) => changeBlockText(i, next)}
                   onSelectionChange={(e) => {
                     const sel = e.nativeEvent.selection;
@@ -837,10 +841,21 @@ export function RichDocEditor({
                    * spawn-focus path as the tap, so "hold the text" always
                    * lands in the focused TextInput where Android's own
                    * selection toolbar lives (the second hold — or the
-                   * first, on a focused block — is the native menu). */
+                   * first, on a focused block — is the native menu).
+                   * UX Round 17 (§194 ask 9): the hold now selects the
+                   * block's WHOLE text at spawn (focus + selection {0,
+                   * length}) — on Android a programmatic selection on a
+                   * just-focused field raises the native toolbar, so "hold
+                   * anywhere → Select All is one tap away on the FIRST
+                   * hold", empty or not. The honest boundary: the menu is
+                   * Android's to draw; the device walk is the closing
+                   * check. */
                   onLongPress={() => {
-                    setSpawnSel({ id: b.id, caret: text.length });
-                    setCaret({ block: i, start: text.length, end: text.length });
+                    setSpawnSel({ id: b.id, caret: text.length, full: true });
+                    setCaret({ block: i, start: 0, end: text.length });
+                    /* §178 U1: the remembered range is the whole block —
+                     * the toolbar's fallback after a blur. */
+                    lastRange.current = { block: i, start: 0, end: text.length };
                   }}
                   /* M3 (D28): the block row's own height is the text's
                    * line rhythm (28 — the focused TextInput renders the

@@ -21,7 +21,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImportBackup, New, Service, type PersistPort } from "@clavis/core";
 import { buildLibraryModel } from "./libraryModel";
-import { PIN_CAP, pinnedCountAt, pinRefused } from "./libraryTree";
+import {
+  buildTreeRows,
+  hoveredTargetKey,
+  PIN_CAP,
+  pinnedCountAt,
+  pinRefused,
+  relativeRowPosition,
+  type RowRect,
+  type TreeRow,
+} from "./libraryTree";
 import { createdFrom, createdKindOf } from "./created";
 import { onTogglePin } from "./pinToggle";
 import { appStringsFor } from "../strings";
@@ -482,5 +491,135 @@ describe("UX Round 17 §194 ask 8 — the editor trigger tile: the xl tier in a 
     expect(src(EDITOR)).not.toContain("relative min-h-touch min-w-touch items-center justify-center");
     expect(src(LOGIN)).not.toContain("relative min-h-touch min-w-touch items-center justify-center rounded-control border border-line bg-surface active:opacity-80 dark:border-line-night dark:bg-surface-night");
     expect(src(EDITOR)).not.toContain("large\n                icon={icon}");
+  });
+});
+
+/* ── ask 3 — the drag overhaul ─────────────────────────────────────────── */
+
+describe("UX Round 17 §194 ask 3 — the drag: the offset fixed, the halves rule, the springs, the ticks", () => {
+  /** 72dp rects for the loose rows of one model, top to bottom. */
+  function rectsOf(rows: ReadonlyArray<{ key: string }>): RowRect[] {
+    return rows.map((r, i) => ({ key: r.key, y: i * 72, height: 72 }));
+  }
+  const H = 72;
+
+  it("relativeRowPosition: 0 at the row's top edge, 1 at its bottom, null over nothing", () => {
+    const rows = buildTreeRows(capModel(), new Set(), "manual");
+    const rects = rectsOf(rows);
+    const first = rects[0]!;
+    expect(relativeRowPosition(rects, first.y + 0, 0)).toBe(0);
+    expect(relativeRowPosition(rects, first.y + H / 2, 0)).toBeCloseTo(0.5);
+    expect(relativeRowPosition(rects, first.y + H - 1, 0)).toBeCloseTo((H - 1) / H);
+    /* scroll-invariant like the hit test itself */
+    expect(relativeRowPosition(rects, first.y + 24 + 300, 300)).toBeCloseTo(24 / H);
+    expect(relativeRowPosition(rects, 10_000, 0)).toBeNull();
+    /* the empty rects */
+    expect(relativeRowPosition([], 10, 0)).toBeNull();
+  });
+
+  it("the HALVES rule: a same-kind row maps the finger's half to before / after — the dead middle third dies; the drop math keeps its keys", () => {
+    const rows = buildTreeRows(capModel(), new Set(), "manual");
+    /* The loose ITEM rows of f1 (the union's entry member spans item|group —
+     * a structural narrowing keeps the row handle readable). */
+    const loose = rows.filter(
+      (r): r is TreeRow & { rowKind: "item"; memberOf: null } =>
+        r.rowKind === "item" && r.memberOf === null && r.parentId === "f1",
+    );
+    expect(loose.length).toBe(6); /* the five pinned (sticky first) + the loose one, last */
+    const [a, b, last] = [loose[0]!, loose[1]!, loose[loose.length - 1]!];
+    const drag = { kind: "item" as const, id: last.row.id };
+    /* above mid-row → the top gap, from a BODY hit too (the thirds answered the row itself = no target) */
+    expect(hoveredTargetKey({ key: b.key, zone: "body" }, rows, drag, last.key, 0.1)).toBe(`gap:${b.key}`);
+    /* below mid-row → the bottom gap (the next sibling's top, or the append key on the last) */
+    expect(hoveredTargetKey({ key: a.key, zone: "body" }, rows, drag, last.key, 0.6)).toBe(`gap:${b.key}`);
+    expect(hoveredTargetKey({ key: b.key, zone: "body" }, rows, drag, last.key, 0.9)).toBe(`gap:${loose[2]!.key}`);
+    /* the boundary: exactly mid-row reads as the bottom half; a hair above as the top */
+    expect(hoveredTargetKey({ key: a.key, zone: "body" }, rows, drag, last.key, 0.5)).toBe(`gap:${b.key}`);
+    expect(hoveredTargetKey({ key: a.key, zone: "body" }, rows, drag, last.key, 0.4999)).toBe(`gap:${a.key}`);
+    /* the halves override the tri-zone both ways (a "top"-zone hit low in the top third is still the top gap) */
+    expect(hoveredTargetKey({ key: a.key, zone: "top" }, rows, drag, last.key, 0.49)).toBe(`gap:${a.key}`);
+    /* without rel the tri-zone answers exactly as before the round */
+    expect(hoveredTargetKey({ key: b.key, zone: "body" }, rows, drag, last.key)).toBe(b.key);
+    expect(hoveredTargetKey({ key: b.key, zone: "body" }, rows, drag, last.key, null)).toBe(b.key);
+    /* the dragged row's own zones never become gaps */
+    expect(hoveredTargetKey({ key: last.key, zone: "body" }, rows, drag, last.key, 0.2)).toBe(last.key);
+  });
+
+  it("the drop targets keep the tri-zone whole: a folder's middle third still reads into (a folder drag over a folder row); an entry drag over a folder drops into it at every half", () => {
+    const json = JSON.stringify({
+      schemaVersion: 1,
+      appVersion: "0.51.0",
+      encryption: { enabled: false },
+      settings: { shortcut: "", startWithWindows: false, solidMode: false, glassIntensity: 0, showLast4: true, managerBounds: null },
+      categories: [{ id: "a", name: "A", sortOrder: 0 }, { id: "b", name: "B", sortOrder: 1 }],
+      items: [],
+      groups: [],
+    });
+    const opened = New(`/mem-r17folders-${Math.random()}`, "0.15.0", memPort());
+    if (!opened.ok) throw new Error("store open failed");
+    if (!ImportBackup(opened.store, "replace", json).ok) throw new Error("import failed");
+    const model = buildLibraryModel(new Service(opened.store).GetState());
+    const rows = buildTreeRows(model, new Set(), "manual");
+    const folderRow = rows.find((r) => r.rowKind === "folder" && r.id === "a");
+    if (folderRow === undefined) throw new Error("fixture");
+    const folderDrag = { kind: "folder" as const, id: "b" };
+    /* folder over folder: thirds kept — the middle third (rel .5) is "into" */
+    expect(hoveredTargetKey({ key: folderRow.key, zone: "body" }, rows, folderDrag, "folder:b", 0.5)).toBe(folderRow.key);
+    expect(hoveredTargetKey({ key: folderRow.key, zone: "top" }, rows, folderDrag, "folder:b", 0.2)).toBe(`gap:${folderRow.key}`);
+    expect(hoveredTargetKey({ key: folderRow.key, zone: "bottom" }, rows, folderDrag, "folder:b", 0.9)).toBe(`after:${folderRow.key}`);
+    /* an entry drag over a folder: into it, whatever the half (gaps exist only where they resolve) */
+    const itemDrag = { kind: "item" as const, id: "none" };
+    for (const [zone, rel] of [["top", 0.1], ["body", 0.5], ["bottom", 0.9]] as const) {
+      expect(hoveredTargetKey({ key: folderRow.key, zone }, rows, itemDrag, null, rel)).toBe(folderRow.key);
+    }
+  });
+
+  it("TreeList: the grab point is captured at grant, the chip lifts from it centered and 28dp above, the springs replace the hard sets, the tick fires at arm and on every zone change", () => {
+    const tree = src(TREE);
+    expect(tree).toContain("const CHIP_LIFT = 28;");
+    expect(tree).toContain("const SPRING = { stiffness: 400, damping: 35, mass: 1 } as const;");
+    expect(tree).toContain("const TICK_MS = 10;");
+    // the grab: captured at grant, handed to the engine at arm time
+    expect(tree).toContain("grabRef.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };");
+    expect(tree).toContain("onDragStart(drag, rowKey, grabRef.current ?? undefined);");
+    expect(tree).toContain("chipX.setValue(grab.x - chipWRef.current / 2);\n        chipY.setValue(grab.y - CHIP_LIFT);");
+    // the moves: short springs toward the centered, lifted offsets — never a hard set
+    expect(tree).toContain("Animated.spring(chipX, { toValue: pageX - chipWRef.current / 2, ...SPRING, useNativeDriver: true }).start();");
+    expect(tree).toContain("Animated.spring(chipY, { toValue: pageY - CHIP_LIFT, ...SPRING, useNativeDriver: true }).start();");
+    expect(tree).not.toContain("chipX.setValue(pageX)");
+    expect(tree).not.toContain("chipY.setValue(pageY)");
+    // the chip's own width feeds the centering (measured on the chip; the
+    // late measure re-centers on the last touch point while it runs free)
+    expect(tree).toContain("const w = event.nativeEvent.layout.width;");
+    expect(tree).toContain("if (grew && st !== null && st.landing === null && point !== null) {");
+    // the ticks: exactly two vibrate sites — the arm and the zone change
+    expect(tree.split("Vibration.vibrate(TICK_MS);").length - 1).toBe(2);
+    expect(tree.indexOf("Vibration.vibrate(TICK_MS);")).toBeLessThan(tree.indexOf("const onDragMove = useCallback("));
+    expect(tree.indexOf("Vibration.vibrate(TICK_MS);", tree.indexOf("const onDragMove = useCallback("))).toBeGreaterThan(
+      tree.indexOf("if (hovered === st.hoverKey) {"),
+    );
+    // the stale promise is real now (no comment-only −28 left)
+    expect(tree).toContain("CHIP_LIFT (28dp) above it");
+  });
+
+  it("TreeList: the line follows the finger's half — the FINGER's row + edge drives the lines; the line's knob settles on a spring; the untouched behaviors stay", () => {
+    const tree = src(TREE);
+    expect(tree).toContain("const rel = relativeRowPosition(rects.current, pageY, scrollY.current);");
+    expect(tree).toContain("hoveredTargetKey(hit, rowsRef.current, st.drag, st.rowKey, rel)");
+    expect(tree).toContain("const gapTarget = hovered !== null && /^(m?gap|m?after):/.test(hovered);");
+    expect(tree).toContain("edge: topHalf ? \"top\" : \"bottom\" }");
+    expect(tree).toContain("dragState.line.edge === \"top\" ? dragState.line.key : null");
+    expect(tree).toContain("dragState.line.edge === \"bottom\" ? dragState.line.key : null");
+    expect(tree).not.toContain("insertHover: dragState?.hoverKey ?? null");
+    // the knob settles: an Animated.View with the spring-driven opacity
+    expect(tree).toContain("Animated.spring(shown, { toValue: active ? 1 : 0, ...SPRING, useNativeDriver: true }).start();");
+    expect(tree).not.toContain("opacity: active ? 1 : 0,");
+    // the untouched engine (the spec's own list)
+    expect(tree).toContain("const HOVER_EXPAND_MS = 600;");
+    expect(tree).toContain("AUTOSCROLL_STEP");
+    expect(tree).toContain("function GapShade()");
+    expect(tree).toContain("collapsedToSpacer ? { opacity: 0.25, transform: [{ scale: 0.9 }] } : undefined");
+    expect(tree).toContain("Animated.timing(chipDock, {");
+    expect(tree).toContain("const UNDO_MS");
   });
 });

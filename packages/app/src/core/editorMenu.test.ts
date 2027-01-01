@@ -62,6 +62,66 @@ describe("the 2027-01-01 round — the native editor context menu (the owner's a
   });
 });
 
+describe("UX Round 17 §194 ask 9 — the first hold opens the native menu (the spawn-focus at every multiline seat)", () => {
+  it("every multiline TextInput in the UI keeps the native menu EXPLICITLY on — the scan walks the DIRECTORY and reads each seat", () => {
+    /* UX Round 17: the count pins above stay; this walk reads every
+     * <TextInput …/> element of every UI file — a seat with `multiline`
+     * and without `contextMenuHidden={false}` fails by its own name. (The
+     * login's note joins the seats this round.) */
+    for (const rel of uiSources()) {
+      const text = src(rel);
+      const seats = text.match(/<TextInput\b[\s\S]*?\/>/g) ?? [];
+      for (const seat of seats) {
+        if (/(^|\s)multiline(\s|\/|$)/.test(seat)) {
+          expect(seat, `${rel}: ${seat.slice(0, 60)}…`).toContain("contextMenuHidden={false}");
+        }
+      }
+    }
+    expect((src("../ui/LoginSheet.tsx").match(/contextMenuHidden=\{false\}/g) ?? []).length).toBe(1);
+  });
+
+  it("every multiline editor seat carries the spawn-focus hook (one hook per seat; the field-value rows own theirs)", () => {
+    expect((src("../ui/EditorSheet.tsx").match(/useSpawnFocus\(/g) ?? []).length).toBe(5); /* env, doc, value, note, the field-value component */
+    expect((src("../ui/DocumentEditorSheet.tsx").match(/useSpawnFocus\(/g) ?? []).length).toBe(1);
+    expect((src("../ui/LoginSheet.tsx").match(/useSpawnFocus\(/g) ?? []).length).toBe(1);
+    /* every hook is spread onto its seat */
+    for (const [rel, spread] of [
+      ["../ui/EditorSheet.tsx", "{...spawnEnv}"],
+      ["../ui/EditorSheet.tsx", "{...spawnDoc}"],
+      ["../ui/EditorSheet.tsx", "{...spawnValue}"],
+      ["../ui/EditorSheet.tsx", "{...spawnNote}"],
+      ["../ui/EditorSheet.tsx", "{...spawn}"],
+      ["../ui/DocumentEditorSheet.tsx", "{...spawnDraft}"],
+      ["../ui/LoginSheet.tsx", "{...spawnNote}"],
+    ] as const) {
+      expect(src(rel), `${rel} ${spread}`).toContain(spread);
+    }
+  });
+
+  it("the hook: a hold still down after SPAWN_HOLD_MS (ahead of the platform's 500 ms) focuses an UNFOCUSED field and selects {0, length}; a focused field never spawns; the selection is spawn-scoped", () => {
+    const hook = src("../ui/useSpawnFocus.ts");
+    expect(hook).toContain("export const SPAWN_HOLD_MS = 400;");
+    expect(hook).toContain("if (input === null || input.isFocused()) {");
+    expect(hook).toContain("input.focus();\n      setSelection({ start: 0, end: value.length });");
+    // a quick tap cancels the timer
+    expect(hook).toContain("const onPressOut = useCallback(() => {");
+    // #33697: the native selection change releases the controlled selection
+    expect(hook).toContain("setSelection((current) => (current === undefined ? current : undefined));");
+  });
+
+  it("the rich composer: a HOLD on an unfocused block selects the block's WHOLE text at spawn; a toolbar spawn keeps its caret", () => {
+    const rich = src("../ui/RichDocEditor.tsx");
+    expect(rich).toContain("setSpawnSel({ id: b.id, caret: text.length, full: true });");
+    expect(rich).toContain("setCaret({ block: i, start: 0, end: text.length });");
+    expect(rich).toContain(
+      "selection={spawnTarget && spawnSel !== null ? (spawnSel.full === true ? { start: 0, end: text.length } : { start: spawnSel.caret, end: spawnSel.caret }) : undefined}",
+    );
+    /* the toolbar's own spawn stays a collapsed caret at the landing */
+    expect(rich).toContain("setSpawnSel({ id: spawned[0].id, caret: spawnCaret });");
+    expect(rich).toContain("if (spawnTarget) setSpawnSel(null);");
+  });
+});
+
 describe("the 2027-01-01 round — the search field's clear ✕ (the owner's ask)", () => {
   it("the library's main search: the ✕ lane renders on a live query, clears it, keeps the D28 floor", () => {
     const home = src("../ui/LibraryHome.tsx");

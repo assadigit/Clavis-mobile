@@ -28,6 +28,7 @@ import { TokenSwitch } from "./TokenSwitch";
 import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import type { LibraryCategory } from "../core/libraryModel";
 import { createdFrom, type Created } from "../core/created";
+import { useSpawnFocus } from "./useSpawnFocus";
 import type { DispatchFn } from "./EntryDetail";
 import { useStrings } from "../strings";
 import { useSc } from "../core/uiScale";
@@ -69,6 +70,8 @@ export function LoginSheet({
   const [sites, setSites] = useState<ReadonlyArray<{ url: string }>>([{ url: "" }]);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  /* UX Round 17 (§194 ask 9): the note's first-hold spawn-focus. */
+  const spawnNote = useSpawnFocus(note.trim() === "" ? "" : note);
   /* The mark draft — the trigger IS the live preview (the desktop's §173
    * headline: pick the Gmail icon for a Gmail login). One mark at most. */
   const [icon, setIcon] = useState("");
@@ -306,6 +309,13 @@ export function LoginSheet({
               onChangeText={setNote}
               editable={!saving}
               multiline
+              /* UX Round 17 (§194 ask 9): the login's note joins the
+               * editor seats — the native menu EXPLICITLY on (never
+               * suppressed) and the first-hold spawn-focus (a hold on the
+               * unfocused note focuses it and selects everything, so the
+               * native menu answers the FIRST hold). */
+              contextMenuHidden={false}
+              {...spawnNote}
               placeholder={t.loginEditor.notePlaceholder}
               className={sc(INPUT_CLASS)}
             />

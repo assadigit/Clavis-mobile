@@ -77,6 +77,7 @@ import { useTopAlignedScroll } from "./useTopAlignedScroll";
 import { useStrings } from "../strings";
 import { useSc } from "../core/uiScale";
 import { createdFrom, createdKindOf, type Created } from "../core/created";
+import { useSpawnFocus } from "./useSpawnFocus";
 
 /* ── the targets ────────────────────────────────────────────────────────── */
 
@@ -165,6 +166,41 @@ function parseTags(text: string): string[] {
     .split(",")
     .map((t) => t.trim())
     .filter((t) => t !== "");
+}
+
+/** UX Round 17 (§194 ask 9): a custom-field VALUE seat — its own
+ *  component, so every row owns a spawn-focus hook (a hook cannot ride a
+ *  map's callback). A first hold on the unfocused row focuses it and
+ *  selects its whole text. The A9 typed-digit map rides here (the value
+ *  seat's own rule). */
+function FieldValueInput({
+  ariaLabel,
+  placeholder,
+  value,
+  onChangeDraftValue,
+  className,
+}: {
+  ariaLabel: string;
+  placeholder: string;
+  value: string;
+  onChangeDraftValue: (mapped: string) => void;
+  className: string;
+}) {
+  const spawn = useSpawnFocus(value);
+  return (
+    <TextInput
+      accessibilityLabel={ariaLabel}
+      placeholder={placeholder}
+      value={value}
+      onChangeText={(text) => onChangeDraftValue(mapTypedDigits(text))}
+      autoCorrect={false}
+      autoCapitalize="none"
+      multiline
+      contextMenuHidden={false}
+      {...spawn}
+      className={className}
+    />
+  );
 }
 
 /** The save-failure fallback when the core's error string is unusable. */
@@ -435,6 +471,16 @@ export function EditorSheet({
   const [pickerOpen, setPickerOpen] = useState(false);
   /* §89: the measured top-pin for the editor's own scroll body. */
   const top = useTopAlignedScroll();
+
+  /* UX Round 17 (§194 ask 9): the first-hold spawn-focus — one hook per
+   * multiline seat of this sheet (the env paste, the doc text, the value,
+   * the note; the custom-field values own theirs inside FieldValueInput).
+   * A hold on an unfocused field focuses it and selects everything, so
+   * the native menu answers the FIRST hold. */
+  const spawnEnv = useSpawnFocus(envText);
+  const spawnDoc = useSpawnFocus(docText);
+  const spawnValue = useSpawnFocus(value);
+  const spawnNote = useSpawnFocus(note);
 
   /* The picker's own list — categories plus anything created inline. */
   const [createdCategories, setCreatedCategories] = useState<LibraryCategory[]>([]);
@@ -966,6 +1012,10 @@ export function EditorSheet({
                       autoCapitalize="none"
                       multiline
                       contextMenuHidden={false}
+                      /* UX Round 17 (§194 ask 9): a first hold on this
+                       * unfocused field spawns focus + a full selection —
+                       * the native menu on the FIRST hold. */
+                      {...spawnEnv}
                       className={sc(`${INPUT_CLASS} min-h-24 items-start py-3 text-left`)}
                     />
                     {/* The live §45 preview — parsed keys only (T3): the
@@ -986,6 +1036,8 @@ export function EditorSheet({
                       autoCapitalize="none"
                       multiline
                       contextMenuHidden={false}
+                      /* UX Round 17 (§194 ask 9): the first-hold spawn-focus. */
+                      {...spawnDoc}
                       className={sc(`${INPUT_CLASS} min-h-32 items-start py-3 text-left`)}
                     />
                   </View>
@@ -1053,6 +1105,8 @@ export function EditorSheet({
                     autoCapitalize="none"
                     multiline
                     contextMenuHidden={false}
+                    /* UX Round 17 (§194 ask 9): the first-hold spawn-focus. */
+                    {...spawnValue}
                     className={sc(`${INPUT_CLASS} min-h-24 items-start py-3 text-left`)}
                   />
                 ) : (
@@ -1116,6 +1170,8 @@ export function EditorSheet({
                     onChangeText={setNote}
                     multiline
                     contextMenuHidden={false}
+                    /* UX Round 17 (§194 ask 9): the first-hold spawn-focus. */
+                    {...spawnNote}
                     className={sc(`${INPUT_CLASS} min-h-16 items-start py-3 text-left`)}
                   />
                 ) : null}
@@ -1272,21 +1328,14 @@ export function EditorSheet({
                           />
                         </Pressable>
                       </View>
-                      <TextInput
-                        accessibilityLabel={`${t.editorFields.fieldValuePlaceholder} ${f.name || i + 1}`}
+                      {/* UX Round 17 (§194 ask 9): the field VALUE seat is its
+                       * own component — each row owns a spawn-focus hook
+                       * (a hook cannot ride the map's callback). */}
+                      <FieldValueInput
+                        ariaLabel={`${t.editorFields.fieldValuePlaceholder} ${f.name || i + 1}`}
                         placeholder={t.editorFields.fieldValuePlaceholder}
                         value={f.value}
-                        /* A9: the typed-digit map rides the field values
-                         * (the value seat's own rule). */
-                        onChangeText={(text) =>
-                          setFields((rows) =>
-                            rows.map((row, j) => (j === i ? { ...row, value: mapTypedDigits(text) } : row)),
-                          )
-                        }
-                        autoCorrect={false}
-                        autoCapitalize="none"
-                        multiline
-                        contextMenuHidden={false}
+                        onChangeDraftValue={(text) => setFields((rows) => rows.map((row, j) => (j === i ? { ...row, value: text } : row)))}
                         className={sc(`${INPUT_CLASS} min-h-touch items-start py-3 text-left`)}
                       />
                     </View>

@@ -1227,6 +1227,25 @@ export function hitTestRow(
 }
 
 /**
+ * relativeRowPosition — the finger's row-relative position under the
+ * hovered row: 0 at its top edge, 1 at its bottom; null when no row is
+ * under the finger. UX Round 17 (§194 ask 3): the HALVES rule's input —
+ * hoveredTargetKey reads it to split the gap line at mid-row. Pure.
+ */
+export function relativeRowPosition(
+  rects: ReadonlyArray<RowRect>,
+  pageY: number,
+  scrollY: number,
+): number | null {
+  const hit = hitTestRow(rects, pageY, scrollY);
+  const rect = rects.find((r) => r.key === hit.key);
+  if (rect === undefined || rect.height <= 0) {
+    return null;
+  }
+  return (pageY - scrollY - rect.y) / rect.height;
+}
+
+/**
  * The hovered drop-target key for a drag (v1.21.0; the v0.20.0 tri-zone
  * expansion): maps a hit-test result to the row key the highlight +
  * resolution read — the row itself (body zone), its `gap:`/`mgap:` gap
@@ -1243,26 +1262,42 @@ export function hitTestRow(
  * hovered row = the line above the next); when the hovered row is the
  * LAST of its kind the key carries the row itself
  * ("after:last:<rowKey>") and resolves to the append-at-end.
+ *
+ * UX Round 17 (§194 ask 3) — the HALVES rule: with the finger's
+ * row-relative position handed in (`rel`), a GAP row that is not a drop
+ * target maps the finger's HALF to before / after — above mid-row is the
+ * top gap, below it the bottom gap — so the same-kind rows lose their dead
+ * middle third and the line never sits more than half a row from the
+ * finger. The drop-target rows (a folder, a non-document group) keep the
+ * tri-zone whole: their middle third still reads "into". Without `rel` the
+ * tri-zone answers exactly as before the round (the headless pins).
  */
 export function hoveredTargetKey(
   hit: HitTestResult,
   rows: ReadonlyArray<TreeRow>,
   drag: DragDescriptor,
   draggedRowKey: string | null,
+  rel?: number | null,
 ): string | null {
   if (hit.key === null) return null;
   const row = rows.find((r) => r.key === hit.key);
   if (row === undefined) return null;
-  if (row.key !== draggedRowKey && (hit.zone === "top" || hit.zone === "bottom")) {
-    /* The gap families per drag kind: folder drags gap around FOLDER
-     * rows; entry drags around their own kind's LOOSE rows; item drags
-     * also around MEMBER rows. */
-    const isGapRow =
-      (drag.kind === "folder" && row.rowKind === "folder") ||
-      (drag.kind !== "folder" && row.rowKind === drag.kind && row.memberOf === null) ||
-      (drag.kind === "item" && row.rowKind === "item" && row.memberOf !== null);
-    if (isGapRow) {
-      if (hit.zone === "top") {
+  /* The gap families per drag kind: folder drags gap around FOLDER
+   * rows; entry drags around their own kind's LOOSE rows; item drags
+   * also around MEMBER rows. */
+  const isGapRow =
+    (drag.kind === "folder" && row.rowKind === "folder") ||
+    (drag.kind !== "folder" && row.rowKind === drag.kind && row.memberOf === null) ||
+    (drag.kind === "item" && row.rowKind === "item" && row.memberOf !== null);
+  const dropsInto = row.rowKind === "folder" || (row.rowKind === "group" && !row.row.isDocument);
+  const zone =
+    rel !== undefined && rel !== null && isGapRow && !dropsInto
+      ? rel < 1 / 2
+        ? "top"
+        : "bottom"
+      : hit.zone;
+  if (isGapRow && row.key !== draggedRowKey && (zone === "top" || zone === "bottom")) {
+      if (zone === "top") {
         return row.rowKind === "item" && row.memberOf !== null
           ? `mgap:${row.key}`
           : `gap:${row.key}`;
@@ -1297,7 +1332,6 @@ export function hoveredTargetKey(
         }
       }
       return member ? `mAfter:${row.key}` : `after:${row.key}`;
-    }
   }
   return row.key;
 }

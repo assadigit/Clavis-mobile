@@ -42,6 +42,7 @@ import {
   PanResponder,
   Pressable,
   TextInput,
+  Vibration,
   View,
 } from "react-native";
 import { AppText as Text } from "./AppText";
@@ -64,6 +65,7 @@ import {
   isSectionStartRow,
   landingHint,
   planDrop,
+  relativeRowPosition,
   type DragDescriptor,
   type DropTarget,
   type LandingHint,
@@ -101,6 +103,19 @@ const AUTOSCROLL_BEAT = 60;
  *  tree's own copy of the four surfaces' constant; the surfaces keep their
  *  own per-file constants by the house idiom). */
 const UNDO_MS = 5000;
+
+/* UX Round 17 (§194 ask 3) — the drag's feel numbers:
+ *   CHIP_LIFT  the chip floats this far ABOVE the touch point — the −28dp
+ *              the v0.19.0 comment promised and the code never applied
+ *              ("the finger never covers it" becomes true);
+ *   SPRING     the short springs the chip and the line's knob animate
+ *              with (stiffness ~400, damping ~35 — a slight lag that
+ *              reads as weight, never a hard set);
+ *   TICK_MS    the haptic tick: on drag-arm and on every landing-zone
+ *              change (one tick per change, never per frame). */
+const CHIP_LIFT = 28;
+const SPRING = { stiffness: 400, damping: 35, mass: 1 } as const;
+const TICK_MS = 10;
 
 /** A registered row element (RN's new typing hands refs back as opaque
  *  elements; `measureInWindow` is the runtime contract we rely on — plus
@@ -186,6 +201,14 @@ interface DragState {
    * collapses to a spacer — the chip IS the row. The spacer's exact
    * height rides the state so the landed chip springs into the slot. */
   readonly collapseKey: string | null;
+  /** UX Round 17 (§194 ask 3 — the line follows halves): the gap line's
+   *  seat — the FINGER's row and the edge its half resolves to (the drop
+   *  math keeps the target key; the line rides the finger's own row, so
+   *  it never sits more than half a row away). The key is the row's own
+   *  gap / after key (the row-level InsertLine reads it). Null when the
+   *  hover is an "into" landing or nothing droppable. (Mutable like
+   *  hoverKey: the engine rewrites it on the ref-held state.) */
+  line: { readonly key: string; readonly edge: "top" | "bottom" } | null;
 }
 
 /** The insertion line at a hovered gap (v1.21.0; strengthened v0.19.0;
@@ -197,14 +220,23 @@ interface DragState {
  * ("insert before") or bottom ("insert after" — the reorder's other
  * half). */
 function InsertLine({ active, edge = "top" }: { active: boolean; edge?: "top" | "bottom" }) {
+  /* UX Round 17 (§194 ask 3): the line SETTLES — a short native spring
+   * fades the knob in and slides it in from its edge (the hard opacity
+   * set retired); the geometry inside the row is unchanged. 1 = shown. */
+  const shown = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(shown, { toValue: active ? 1 : 0, ...SPRING, useNativeDriver: true }).start();
+  }, [active, shown]);
+  const settle = Animated.multiply(Animated.subtract(1, shown), edge === "top" ? 6 : -6);
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
       className="absolute inset-x-0 top-0 h-3 items-center justify-center"
       style={{
-        opacity: active ? 1 : 0,
-        /* The whole 12 dp band sits flush against the hovered edge. */
-        transform: [{ translateY: edge === "top" ? 0 : -12 }],
+        opacity: shown,
+        /* The whole 12 dp band sits flush against the hovered edge; the
+         * settle offset rides in from that edge and lands at 0. */
+        transform: [{ translateY: edge === "top" ? 0 : -12 }, { translateY: settle }],
       }}
     >
       <View
@@ -212,7 +244,7 @@ function InsertLine({ active, edge = "top" }: { active: boolean; edge?: "top" | 
         style={{ top: 5, height: 3 }}
       />
       <View className="h-3 w-3 rounded-full border-2 border-brand bg-surface dark:bg-surface-night" />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -248,7 +280,7 @@ function DragGrip({
   drag: DragDescriptor;
   rowKey: string;
   disabled: boolean;
-  onDragStart: (drag: DragDescriptor, rowKey: string) => void;
+  onDragStart: (drag: DragDescriptor, rowKey: string, grab?: { x: number; y: number }) => void;
   onDragMove: (pageX: number, pageY: number) => void;
   onDragEnd: (completed: boolean) => void;
 }) {
@@ -260,18 +292,24 @@ function DragGrip({
    * and the drag is live (moves now hit-test). */
   const armed = useRef(false);
   const started = useRef(false);
+  /* UX Round 17 (§194 ask 3): the grab point, captured at GRANT — the
+   * grip's own position under the finger — and handed to the engine at
+   * arm time, so the chip lifts from WHERE the user grabbed (centered on
+   * it, CHIP_LIFT above it) instead of dropping its corner on it. */
+  const grabRef = useRef<{ x: number; y: number } | null>(null);
   const handlers = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => false,
-        onPanResponderGrant: () => {
+        onPanResponderGrant: (e) => {
           armed.current = true;
           started.current = false;
+          grabRef.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
           timer.current = setTimeout(() => {
             if (armed.current) {
               started.current = true;
-              onDragStart(drag, rowKey);
+              onDragStart(drag, rowKey, grabRef.current ?? undefined);
             }
           }, DRAG_HOLD);
         },
@@ -372,7 +410,7 @@ interface RowRenderInputs {
    *  card's own target — Edit / Import / New subfolder / Rename / Delete). */
   onOpenSubfolder: (folder: FolderTarget) => void;
   onToggle: (id: string) => void;
-  onDragStart: (drag: DragDescriptor, rowKey: string) => void;
+  onDragStart: (drag: DragDescriptor, rowKey: string, grab?: { x: number; y: number }) => void;
   onDragMove: (pageX: number, pageY: number) => void;
   onDragEnd: (completed: boolean) => void;
 }
@@ -615,6 +653,14 @@ export function TreeList(props: TreeListProps) {
    * "following the finger" to "docked at the landing slot" (the pill's
    * confirmation). 1 = docked, 0 = free — one native-driven value. */
   const chipDock = useRef(new Animated.Value(0)).current;
+  /* UX Round 17 (§194 ask 3): the chip's measured width — the grab
+   * centering reads it (−chipW/2); measured by the chip's own onLayout, 0
+   * until the first frame (the first drag of a session centers from the
+   * second move on; the chip only renders while a drag is live). */
+  const chipWRef = useRef(0);
+  /* The last touch point of the live drag (the grab, then every move) —
+   * the chip's late width measure re-centers on it. */
+  const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   /* The drag's live rows, read by the stable move handler (rows re-derive on
    * every expand/collapse — the ref keeps onDragMove's identity still). */
   const rowsRef = useRef<TreeRow[]>([]);
@@ -769,15 +815,26 @@ export function TreeList(props: TreeListProps) {
   }, []);
 
   const onDragStart = useCallback(
-    (drag: DragDescriptor, rowKey: string) => {
+    (drag: DragDescriptor, rowKey: string, grab?: { x: number; y: number }) => {
       dragRowRef.current = rows.find((r) => r.key === rowKey) ?? null;
-      const st: DragState = { drag, rowKey, hoverKey: null, landing: null, collapseKey: rowKey };
+      const st: DragState = { drag, rowKey, hoverKey: null, landing: null, collapseKey: rowKey, line: null };
       dragRef.current = st;
       chipDock.setValue(0);
+      /* UX Round 17 (§194 ask 3): the chip LIFTS FROM THE GRAB — it is
+       * placed at the grab point centered (−chipW/2) and CHIP_LIFT above
+       * it before the first frame, then every move springs it to the same
+       * offsets around the live finger (the stale "translateY(-28)"
+       * promise of v0.19.0 is real now). One haptic tick at drag-arm. */
+      if (grab !== undefined) {
+        chipX.setValue(grab.x - chipWRef.current / 2);
+        chipY.setValue(grab.y - CHIP_LIFT);
+        lastPointRef.current = grab;
+      }
+      Vibration.vibrate(TICK_MS);
       setDragState(st);
       measureRows();
     },
-    [rows, measureRows, chipDock],
+    [rows, measureRows, chipDock, chipX, chipY],
   );
 
   /* Hover-to-expand: rest the finger on a closed folder row for a beat and
@@ -838,10 +895,15 @@ export function TreeList(props: TreeListProps) {
       const st = dragRef.current;
       if (st === null) return;
       lastPageY.current = pageY;
+      lastPointRef.current = { x: pageX, y: pageY };
       /* The chip follows the finger on the NATIVE driver — no React
-       * state, no re-render, no reconciliation: the lag killer. */
-      chipX.setValue(pageX);
-      chipY.setValue(pageY);
+       * state, no re-render, no reconciliation: the lag killer. UX Round
+       * 17 (§194 ask 3): a short SPRING per move replaces the hard set —
+       * the chip tracks with a slight lag that reads as weight — and it
+       * is CENTERED on the finger (−chipW/2) and CHIP_LIFT above it (the
+       * finger never covers it). */
+      Animated.spring(chipX, { toValue: pageX - chipWRef.current / 2, ...SPRING, useNativeDriver: true }).start();
+      Animated.spring(chipY, { toValue: pageY - CHIP_LIFT, ...SPRING, useNativeDriver: true }).start();
       /* §126 W3: content-relative hit-testing — pageY − the LIVE scroll
        * offset against scroll-invariant rects. No re-measure, no
        * stale-rect class, no async drift. */
@@ -862,7 +924,14 @@ export function TreeList(props: TreeListProps) {
           hit = { key: firstGapRow.key, zone: "top" };
         }
       }
-      const hovered = hoveredTargetKey(hit, rowsRef.current, st.drag, st.rowKey);
+      /* UX Round 17 (§194 ask 3): the HALVES rule — the finger's
+       * row-relative position splits the gap line at mid-row (the target
+       * keys and the drop math are unchanged; a gap row's dead middle
+       * third dies). The line rides the FINGER's own row: its top edge
+       * above mid-row, its bottom edge below — never more than half a row
+       * from the touch point. */
+      const rel = relativeRowPosition(rects.current, pageY, scrollY.current);
+      const hovered = hoveredTargetKey(hit, rowsRef.current, st.drag, st.rowKey, rel);
       /* Auto-scroll runs on EVERY move (the finger's edge proximity is
        * continuous, not discrete) — but on refs only, never state. The
        * edge band reads the finger against the VISIBLE band: the
@@ -886,9 +955,23 @@ export function TreeList(props: TreeListProps) {
       if (hovered === st.hoverKey) {
         return;
       }
+      /* UX Round 17 (§194 ask 3): one haptic tick per landing-zone change
+       * (a gap → a folder → a gap) — never per frame: this branch runs
+       * exactly when the hovered target changes. */
+      Vibration.vibrate(TICK_MS);
       const landing = landingHint(hovered, rowsRef.current, st.drag, rects.current);
       st.hoverKey = hovered;
       st.landing = landing;
+      /* The line's seat: the finger's row + the half (only when the
+       * target IS a gap — an "into" landing highlights the row instead). */
+      const fingerRow = hit.key !== null ? rowsRef.current.find((r) => r.key === hit.key) : undefined;
+      const member = fingerRow !== undefined && fingerRow.rowKind === "item" && fingerRow.memberOf !== null;
+      const topHalf = rel === null ? true : rel < 1 / 2;
+      const gapTarget = hovered !== null && /^(m?gap|m?after):/.test(hovered);
+      st.line =
+        gapTarget && fingerRow !== undefined
+          ? { key: `${topHalf ? (member ? "mgap" : "gap") : member ? "mAfter" : "after"}:${fingerRow.key}`, edge: topHalf ? "top" : "bottom" }
+          : null;
       /* Dock the chip to the landing slot (native spring — the
        * confirmation), or let it run free again. */
       Animated.timing(chipDock, {
@@ -908,7 +991,7 @@ export function TreeList(props: TreeListProps) {
         expandId = hoveredRow.id;
       }
       armHoverExpand(expandId);
-      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered, landing: st.landing, collapseKey: st.collapseKey });
+      setDragState({ drag: st.drag, rowKey: st.rowKey, hoverKey: hovered, landing: st.landing, collapseKey: st.collapseKey, line: st.line });
     },
     [armHoverExpand, setAutoScroll, chipX, chipY, chipDock],
   );
@@ -1173,8 +1256,10 @@ export function TreeList(props: TreeListProps) {
           collapsedToSpacer={dragState !== null && dragState.collapseKey === item.key}
           hoverKeys={{
             ...rowHoverKeysOf(item, dragState !== null && dragState.rowKey === item.key),
-            insertHover: dragState?.hoverKey ?? null,
-            afterHover: dragState?.hoverKey ?? null,
+            /* UX Round 17 (§194 ask 3): the lines read the finger's row +
+             * half (DragState.line) — the target key still owns the drop. */
+            insertHover: dragState?.line !== null && dragState?.line !== undefined && dragState.line.edge === "top" ? dragState.line.key : null,
+            afterHover: dragState?.line !== null && dragState?.line !== undefined && dragState.line.edge === "bottom" ? dragState.line.key : null,
           }}
           t={t}
           readOnly={readOnly}
@@ -1200,8 +1285,10 @@ export function TreeList(props: TreeListProps) {
    * chipDock interpolation slides + scales it into a pill docked at
    * the landing slot with the explicit label — "Before “X”" / "After
    * “X”" / "Into “Y”" / "To the top level" — the visual confirmation
-   * of the final landing place. Free position (window coords):
-   * translateY(-28) so the finger never covers it. */
+   * of the final landing place. Free position (window coords): the chip is
+   * CENTERED on the touch point and CHIP_LIFT (28dp) above it — the −28
+   * v0.19.0 promised in a comment; UX Round 17 (§194 ask 3) made it
+   * real, on short springs. */
   const previewName =
     dragState !== null && dragRowRef.current !== null
       ? dragRowRef.current.rowKind === "folder"
@@ -1256,6 +1343,22 @@ export function TreeList(props: TreeListProps) {
         >
           <Animated.View
             className="flex-row items-center gap-1.5 rounded-lg border border-brand bg-surface px-3 py-1.5 dark:border-brand dark:bg-surface-night"
+            /* UX Round 17 (§194 ask 3): the chip's width feeds the grab
+             * centering on the next move / arm. */
+            onLayout={(event) => {
+              const w = event.nativeEvent.layout.width;
+              const grew = w !== chipWRef.current;
+              chipWRef.current = w;
+              /* The chip mounts AFTER the arm, so the first centering
+               * waits for this measure: re-center on the last touch point
+               * (the grab, or the latest move) while the chip runs free —
+               * never while a landing has it docked (the dock owns it). */
+              const st = dragRef.current;
+              const point = lastPointRef.current;
+              if (grew && st !== null && st.landing === null && point !== null) {
+                Animated.spring(chipX, { toValue: point.x - w / 2, ...SPRING, useNativeDriver: true }).start();
+              }
+            }}
             style={{
               transform: [
                 { translateX: Animated.multiply(chipDock, dockX) },

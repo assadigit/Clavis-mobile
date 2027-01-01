@@ -205,7 +205,12 @@ describe("§139 A9 — the wiring scans (every seat)", () => {
     expect(ui).toContain("onChangeText={(next) => setValue(mapTypedDigits(next))}");
     expect(ui).toContain("onChangeText={(next) => setEnvText(mapTypedDigits(next))}");
     expect(ui).toContain("onChangeText={(next) => setDocText(mapTypedDigits(next))}");
-    expect(ui).toContain("value: mapTypedDigits(text)");
+    /* UX Round 17 (§194 ask 9) re-aim BY NAME: the custom-field VALUE
+     * seat became its own component (FieldValueInput — a spawn-focus hook
+     * per row); the write map rides that seat's own onChangeText now. The
+     * intent — every typed value is mapped before the store sees it — holds. */
+    expect(ui).toContain("onChangeText={(text) => onChangeDraftValue(mapTypedDigits(text))}");
+    expect(ui).toContain("onChangeDraftValue={(text) => setFields((rows) => rows.map((row, j) => (j === i ? { ...row, value: text } : row)))}");
   });
   it("DocumentEditorSheet: the draft seat carries the write map", () => {
     expect(src("../ui/DocumentEditorSheet.tsx")).toContain(

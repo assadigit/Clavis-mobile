@@ -65,6 +65,7 @@ import { runCopyText } from "../core/copyTextRun";
 import { isMarkdownDoc, markdownOverLimit } from "../core/markdownDetect";
 import { useStrings } from "../strings";
 import { useSc } from "../core/uiScale";
+import { useSpawnFocus } from "./useSpawnFocus";
 
 /** The editor's two presentations of one document (the desktop's
  *  doc-mode-toggle.tsx DocMode) — the mode lives in the stored string. */
@@ -113,6 +114,10 @@ export function DocumentEditorSheet({
    * mode follows the fetched bytes: a rich doc opens in rich mode. */
   const [initial, setInitial] = useState<string | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  /* UX Round 17 (§194 ask 9): the plain draft's first-hold spawn-focus —
+   * a hold on the unfocused draft focuses it and selects everything (the
+   * native menu answers the FIRST hold). */
+  const spawnDraft = useSpawnFocus(draft ?? "");
   const [mode, setMode] = useState<DocMode>("plain");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -475,8 +480,10 @@ export function DocumentEditorSheet({
                          * suppress it (the default is false; spelling it
                          * out documents the contract and gives the
                          * source pin its anchor). The device walk is the
-                         * closing check for this seat. */
+                         * closing check for this seat. UX Round 17 (§194
+                         * ask 9): the first-hold spawn-focus joins it. */
                         contextMenuHidden={false}
+                        {...spawnDraft}
                         className={sc("min-h-80 items-start py-2 text-left text-body text-ink dark:text-ink-night")}
                       />
                     </View>
