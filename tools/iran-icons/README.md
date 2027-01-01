@@ -62,7 +62,12 @@ with any of them.
   → 91.4%×97.9%; keshavarzi 94.9%×62.7% → 98.0%×64.5%; dolateman
   95.9%×62.5% → 98.8%×64.5%; mobinnet 800×514 → a 512×512 square at
   98.4%×63.5%). Provenance unchanged — the same sources, trimmed; a raster
-  under 96% post-trim coverage on its longer axis refuses the run.
+  under 96% post-trim coverage on its longer axis refuses the run. **The
+  white paper becomes transparent** (the owner's order at the desktop half's
+  close, 2027-01-02 — both apps): every pixel the trim calls paper is written
+  transparent INSIDE the mark's box too, so mci / Sepah / Keshavarzi (marks
+  designed on white) carry no white patch into the dark theme; the full-bleed
+  tejarat is untouched. The seven files stay byte-identical to the desktop's.
 - **NOT FOUND this round**: سامانه ثنا (sana) — every reachable source
   is geo-blocked (sana.adliran.ir), rate-limited (Wikimedia, this
   sandbox's shared IP) or a third-party app's own art; shipping a wrong

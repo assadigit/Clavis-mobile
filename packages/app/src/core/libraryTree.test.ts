@@ -1197,6 +1197,18 @@ describe("UX Round 17 §194 ask 5 — pin = always-on-top (the manual tree)", ()
     expect(root).toEqual(["Root loose"]);
   });
 
+  it("…and in EVERY sort mode (the owner's rule, 2027-01-02): the sort orders the un-pinned rows beneath the sticky ones", () => {
+    for (const mode of ["manual", "name-asc", "name-desc", "recent-used", "recent-added"] as const) {
+      const rows = buildTreeRows(pinModel(), new Set(), mode);
+      const items = levelNames(rows, "item", "f1");
+      expect(items[0], mode).toBe("Pinned one");
+      expect(items.slice(1).sort(), mode).toEqual(["Manual one", "Manual three", "Manual two"]);
+      expect(levelNames(rows, "group", "f1")[0], mode).toBe("Group pinned");
+      const tops = rows.filter((r) => r.rowKind === "folder" && r.depth === 0).map((r) => (r.rowKind === "folder" ? r.name : "?"));
+      expect(tops[0], mode).toBe("Pinned top");
+    }
+  });
+
   it("pinned folders ride the top of their level; their children keep their own order inside", () => {
     const rows = buildTreeRows(pinModel(), new Set(), "manual");
     const tops = rows.filter((r) => r.rowKind === "folder" && r.depth === 0).map((r) => (r.rowKind === "folder" ? r.name : "?"));
@@ -1251,10 +1263,11 @@ describe("UX Round 17 §194 ask 5 — pin = always-on-top (the manual tree)", ()
     expect([...stickyPinnedIds(rows.slice(0, 3), rank)].sort()).toEqual(["a", "b", "c"]);
     const sorted = [...rows].sort(stickyFirst(new Set(["c", "z"]), rank, base));
     expect(sorted.map((r) => r.id)).toEqual(["c", "a", "b", "d", "e", "f", "g"]);
-    /* the finding sorts never float pins (Custom-view promise only) */
+    /* THE OWNER'S RULE (2027-01-02 — both apps): the finding sorts float
+       the pins too; the un-pinned rows follow in the sort's own order */
     const model = pinModel();
     const byName = buildTreeRows(model, new Set(), "name-asc");
-    expect(levelNames(byName, "item", "f1")[0]).toBe("Manual one");
+    expect(levelNames(byName, "item", "f1")).toEqual(["Pinned one", "Manual one", "Manual three", "Manual two"]);
   });
 
   it("the drag math still reads the STORE order (manualRowCmp is the drop index's frame of reference)", () => {

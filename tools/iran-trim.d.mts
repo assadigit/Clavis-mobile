@@ -33,6 +33,13 @@ export const TRIM: Readonly<{
 
 export declare function decodePng(buffer: Buffer): RasterImage;
 export declare function isWhitespace(r: number, g: number, b: number, a: number): boolean;
+/** The white-paper pass (the owner's order, 2027-01-02 — both apps): every
+ *  opaque whitespace-coloured pixel of a TRIMMED raster becomes transparent
+ *  in place; returns how many pixels it cleared. */
+export declare function clearPaper(data: Buffer): number;
+/** How many opaque whitespace-coloured pixels the raster carries (0 for every
+ *  trimmed raster after the pass; tejarat — the full-bleed passthrough — keeps its own). */
+export declare function opaquePaperCount(data: Buffer): number;
 export declare function contentBox(
   img: RasterImage,
 ): { x0: number; y0: number; x1: number; y1: number; w: number; h: number } | null;

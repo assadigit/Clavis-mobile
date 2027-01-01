@@ -412,11 +412,15 @@ export function buildTreeRows(
       : null;
   const folderCmp = folderComparator(sortMode, stamps);
   const entryCmp = entryComparator(sortMode);
-  /* §194 ask 5 (manual mode only): the sticky placement — pinned rows ride
-   * the top of their level, the top PIN_CAP by rank (stickyPinnedIds), and
-   * the drag math below still reads the store's order (manualRowCmp). The
-   * finding sorts keep their own orders — the pin is a Custom-view promise. */
-  const sticky = sortMode === "manual";
+  /* §194 ask 5: the sticky placement — pinned rows ride the top of their
+   * level, the top PIN_CAP by rank (stickyPinnedIds), and the drag math
+   * below still reads the store's order (manualRowCmp). THE OWNER'S RULE
+   * (2027-01-02, the desktop half's close): "no matter the order, the
+   * pinned items must stay on the top (they are at most five) — in both
+   * mobile and PC; the sort is for the items which are NOT pinned" — so the
+   * placement rides EVERY sort mode, exactly like the desktop's twin (its
+   * DECISIONS §238); the finding sorts order the un-pinned rows beneath. */
+  const sticky = true;
   const folderRank = (a: { id: string; name: string; sortOrder: number; pinned: boolean }, b: typeof a): number =>
     a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name);
   const stickyFolderCmp = (children: LibraryModel["categoryNodes"]): ((a: LibraryModel["categoryNodes"][number], b: LibraryModel["categoryNodes"][number]) => number) => {

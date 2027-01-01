@@ -173,6 +173,7 @@ import {
   contentBox,
   coverageOf,
   decodePng,
+  opaquePaperCount,
   encodeRgba,
   isFullBleed,
   isWhitespace,
@@ -251,6 +252,15 @@ describe("UX Round 17 §194 ask 7 — the white-space trim (the generator pass)"
     expect(isFullBleed(coverageOf(decodePng(sourceRaster("bank-tejarat"))))).toBe(true);
     expect(shippedAsset("bank-tejarat").equals(sourceRaster("bank-tejarat"))).toBe(true);
     expect(trimRaster(sourceRaster("bank-tejarat")).mode).toBe("passthrough");
+  });
+
+  it("the white paper becomes transparent (the owner's order, 2027-01-02 — both apps): every TRIMMED raster carries zero opaque paper; tejarat keeps its own white by design", () => {
+    for (const slug of RASTERS.filter((r) => r !== "bank-tejarat")) {
+      expect(opaquePaperCount(decodePng(shippedAsset(slug)).data), slug).toBe(0);
+    }
+    /* the full-bleed icon's white is the DESIGN's (its Persian text on blue) */
+    expect(opaquePaperCount(decodePng(shippedAsset("bank-tejarat")).data)).toBeGreaterThan(0);
+    expect(shippedAsset("bank-tejarat").equals(sourceRaster("bank-tejarat"))).toBe(true);
   });
 
   it("the orphan class stays gone (DECISIONS §196): the rasters on disk are exactly the pack's raster marks — no stray source beside a vector, no shipped asset without an owner", () => {
