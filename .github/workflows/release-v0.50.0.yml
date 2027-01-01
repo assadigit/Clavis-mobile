@@ -1,0 +1,150 @@
+# release-v0.50.0.yml — the 2027-01-01 round's lane (DECISIONS §192: the
+# tidy-up + the owner's four UX asks + the IRAN ICONS division; the round
+# built on main f0441f4 → 6f9b3e6 → 0dffd8c; the owner's release order —
+# "Release." at the 2027-01-01 session, after the round's plain-language
+# summary). What flies on top of v0.49.0 (the styled Markdown view):
+# (1) the search fields' CLEAR ✕ — a 48dp end-edge lane on a live query in
+# BOTH seats (the library's main search + the icon picker's box), one tap
+# empties the field, the paddings LOGICAL (ps-10 + the pe-10 swap) so
+# فارسی mirrors the whole geometry; (2) the native editor context menu —
+# every multiline editor input carries contextMenuHidden={false}
+# EXPLICITLY (the document editor's draft, the rich composer's focused
+# block, the item editor's five fields) and nothing in ui/ may ever
+# suppress it (the editorMenu pin walks the whole directory); the rich
+# composer's unfocused blocks answer a HOLD through the spawn-focus, so
+# Android's own Paste/Select-all toolbar is always one hold away from a
+# focused field; (3) the detail header's BIGGER identity tile — the
+# EntryTile family's xl tier (the 56dp well in the 64dp frame, the glyph
+# ladder 22/24/28) — paid for by the RETIRED heading copy button (the
+# owner's space allowance; the row-copy + field-copy seats untouched);
+# (4) the Farsi share voice «اشتراک‌گذاری» at all five seats (ZWNJ, the
+# correct orthography); (5) THE IRAN ICONS DIVISION — the picker's
+# twelfth chip «نمادهای ایرانی» riding LAST, 70 marks (41 banks incl.
+# the digital banks + مرکزی + the 2025 merged-into-Sepah five, 11
+# payment services, 18 organizations; «تبسی» read as تپسی per the
+# owner's A/B answer), the iran: namespace riding FIRST in the render
+# chain (iran → brand → lucide → emoji → the type glyph), BOTH-SCRIPT
+# search with the Persian normalization (Arabic ي/ك unify with ی/ک, ZWNJ
+# collapses), the Suggested row's iran arm, the Recent row's gate; the
+# generated pack (tools/generate-iran-pack.mjs — refuses on any problem)
+# with its four VLM-found root fixes (the evenodd holes, the ink-flip
+# band lum<0.3, the paper-flip for near-white marks, the CSS class
+# paints) + the RASTER FALLBACK (Sepah/Tejarat/Keshavarzi/MCI/Tapsi/
+# CafeBazaar/MobinNet/Dolateman ship their own designed 512px app icons
+# as bundled assets); سامانه ثنا the one honest NOT FOUND (geo-blocked/
+# unofficial everywhere — the return condition recorded); the full
+# provenance + license tables in tools/iran-icons/README.md. The suite
+# 1203 → 1219 (+16 pins, never a deletion; 6 re-aimed by name); the real
+# Android bundle built BEFORE the close (the §190 lesson — 5.2MB Hermes
+# bytecode, zero phantom classes); the VLM identity pass in both themes
+# (13 real defects root-fixed); the capture-iran driver's 20 shots ×
+# both themes × both locales all green.
+#
+# THE §192 KEYSTORE DEFERRAL RIDES THIS LANE (the owner's recorded
+# decision at the 2027-01-01 audit: this PUBLIC repo tracked the release
+# keystore + its plaintext passwords — anyone could sign a malicious APK
+# Android would accept as an official Clavis update): keys/ STOPS being
+# tracked at this commit; the workflow restores the SAME key material
+# from the repo's GitHub Actions secrets (CLAVIS_KEYSTORE_BASE64 + the
+# three password secrets, set 2027-01-01) before build-all.sh runs; the
+# withAndroidSigning plugin reads the same repo-root paths as ever (the
+# delivery path changed, the KEY did not — the 71c9add3 signer lineage
+# continues, existing installs update normally; the history purge +
+# rotation remain the owner's deferred decisions).
+#
+# The conductor, unchanged: checkout → the keys/ restore (new, §192) →
+# bun → JDK 21 → build-all.sh (seven gates + prebuild + APK, guards
+# SAY 0.50.0/63) → create-release.py (the annotated tag + Release + APK
+# asset) → report-status.py. The §186 lessons baked in from birth: ALL
+# the deploy arguments re-aimed to this lane (one --tag-message, the
+# v0.50.0 record), the --facts argument and the report step kept whole.
+# The arming push: this file's landing IS the trigger; the v0.49.0
+# copy's push trigger retires the same push (workflow_dispatch-only) —
+# the §125/§129/§137 house convention.
+
+name: release-v0.50.0
+
+
+on:
+  workflow_dispatch:
+  push:
+    # §133: the plain scalar spelling — the §130/§131 archaeology in one
+    # line: the old copies carry the bracket-eaten list form (fail-open, the
+    # flights fired anyway); the §131 fix precedent is this plain spelling.
+    branches: main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/release-v0.50.0.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clavis-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: checkout (fetch-depth 0 — the D52 guard reads the history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: "§192: restore the release signing material from the Actions secrets (the keystore deferral)"
+        env:
+          CLAVIS_KEYSTORE_BASE64: ${{ secrets.CLAVIS_KEYSTORE_BASE64 }}
+          CLAVIS_KEYSTORE_STORE_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_STORE_PASSWORD }}
+          CLAVIS_KEYSTORE_KEY_ALIAS: ${{ secrets.CLAVIS_KEYSTORE_KEY_ALIAS }}
+          CLAVIS_KEYSTORE_KEY_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p keys
+          printf '%s' "$CLAVIS_KEYSTORE_BASE64" | base64 -d > keys/release.jks
+          cat > keys/keystore.properties <<PROPS
+          storeFile=keys/release.jks
+          storePassword=$CLAVIS_KEYSTORE_STORE_PASSWORD
+          keyAlias=$CLAVIS_KEYSTORE_KEY_ALIAS
+          keyPassword=$CLAVIS_KEYSTORE_KEY_PASSWORD
+          PROPS
+          test -s keys/release.jks || { echo "FATAL: the restored keystore is empty"; exit 1; }
+          grep -q "^storePassword=" keys/keystore.properties || { echo "FATAL: the restored properties are incomplete"; exit 1; }
+          echo "keys/ restored from the repo secrets (same key material — the 71c9add3 lineage continues)"
+
+      - name: ritual — build-all.sh (the §78 build half)
+        id: ritual
+        run: bash scripts/build-all.sh
+
+      - name: deploy — create-release.py (the release half)
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 scripts/create-release.py \
+            --tag v0.50.0 \
+            --title "Clavis Mobile v0.50.0 — the Iran Icons division + the owner's four UX asks (the icon picker's new «نمادهای ایرانی» tab: 70 Iranian bank + organization marks, searchable in Persian and Latin; the search fields' clear ✕; the native editor long-press menu; the bigger item-page icon; the Farsi share voice «اشتراک‌گذاری»)" \
+            --notes-file docs/releases/v0.50.0-release-notes.md \
+            --tag-message "v0.50.0 — the 2027-01-01 round (DECISIONS §192): the tidy-up + the owner's four UX asks + THE IRAN ICONS DIVISION, the owner's release order ('Release.' at the 2027-01-01 session). The four asks: (1) the search fields' CLEAR ✕ — both seats (the library's main search + the icon picker's box), a 48dp end-edge lane on a live query, one tap empties the field, the paddings LOGICAL so فارسی mirrors; (2) the native editor context menu — every multiline editor input carries contextMenuHidden={false} explicitly (7 seats) and nothing in ui/ may suppress it (the editorMenu pin walks the directory); the rich composer's unfocused blocks answer a HOLD through the spawn-focus — Android's own Paste/Select-all toolbar, one hold away; (3) the detail header's BIGGER identity tile — the EntryTile xl tier (56dp well / 64dp frame, glyph ladder 22/24/28) paid for by the retired heading copy button (the owner's space allowance; the row/field copy seats untouched); (4) «اشتراک‌گذاری» at all five Farsi share seats (ZWNJ). THE IRAN ICONS: the picker's twelfth chip «نمادهای ایرانی» — 70 marks: 41 banks (every Iranian bank incl. بلوبانک/بانکینو/فیوچربانک/مرکزی + the 2025 merged-into-Sepah five), 11 payment services (شپرک/آسان‌پرداخت/سداد/زرین‌پال/پی‌پینگ/دیجی‌پی/اسنپ‌پی…), 18 organizations («تبسی» = تپسی per the owner's answer); the iran: namespace rides FIRST in the render chain (iran → brand → lucide → emoji → the type glyph — disjoint by prefix, old vaults never break); BOTH-SCRIPT search with the Persian normalization (Arabic ي/ك unify with ی/ک, ZWNJ collapses — «ديجي كالا» finds Digikala); the Suggested row's iran arm (the generic words بانک/ایران/شرکت never join); the Recent row's gate. The pack GENERATED by tools/generate-iran-pack.mjs (the icon-pack precedent — refuses on any problem) with the round's four VLM-found root fixes: the evenodd holes (Maskan's chevron + Parsian's cut-outs rendered solid under the default winding), the ink-flip band lum<0.3 (near-black marks draw the INK token on dark), the NEW paper-flip (near-white marks — Cafe Bazaar's glyph — draw INK on light), the CSS class paints resolved from <style> blocks (Irancell's yellow oval); the RASTER FALLBACK ships the designed 512px app icons (Sepah/Tejarat/Keshavarzi/MCI/Tapsi/CafeBazaar/MobinNet/Dolateman — the phototrace sources were unreadable at 24px). سامانه ثنا the one honest NOT FOUND (geo-blocked/unofficial everywhere — the return condition rides the generator's manifest); pay-ir/saman-kish dropped as unreadable wordmarks; the provenance + license tables in tools/iran-icons/README.md (MIT packs + official-site files + app icons; the TCI fair-use PNG considered and NOT used). The verification: all seven gates on the stamped tree; the real Android bundle built BEFORE the close (the §190 lesson — 5.2MB Hermes bytecode, zero phantom classes); the VLM identity pass in both themes across four iterations (13 real defects root-fixed); the capture-iran driver: 20 shots × both themes × both locales, every behavioral measure green (the grid 49 equal 51dp svg-carrying cells, the chip SELECTED, «ملت»/mellat search, the ✕ reset, the REAL editor pick closing the sheet and drawing the mark). THE §192 KEYSTORE DEFERRAL rides THIS lane (the owner's recorded decision): keys/ stops being tracked at this commit; this workflow restores the SAME key material from the repo's GitHub Actions secrets before the build (the withAndroidSigning plugin unchanged — same paths, same 71c9add3 signer lineage, existing installs update normally; the history purge + rotation remain the owner's deferred decisions). The suite 1203 → 1219 (+16 pins, never a deletion; 6 re-aimed by name). The seven gates + the D52 five-place stamp 0.50.0/63 verified on the exact stamped tree." \
+            --facts packages/app/android/app/build/outputs/apk/apk-facts.json \
+            2>&1 | tee /tmp/clavis-deploy.log
+
+      - name: report — report-status.py (the failed run's self-report)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME_RITUAL: ${{ steps.ritual.outcome }}
+          OUTCOME_DEPLOY: ${{ steps.deploy.outcome }}
+        run: python3 scripts/report-status.py

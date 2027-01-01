@@ -14,12 +14,19 @@
  *   keyAlias=…
  *   keyPassword=…
  *
- * The keystore/properties pair is generated once by the operator (committed
- * to this private repo per §73 — an ephemeral-only keystore would mean a
- * lost signing key ⇒ forced uninstall ⇒ VAULT LOSS). If the properties file
- * is absent this plugin fails LOUDLY with generation instructions: a release
- * build that silently fell back to the debug key would not install over the
- * previous release.
+ * The keystore/properties pair is generated once by the operator (§73 — an
+ * ephemeral-only keystore would mean a lost signing key ⇒ forced uninstall ⇒
+ * VAULT LOSS). §192 (the keystore deferral, the owner's recorded decision at
+ * the 2027-01-01 audit): keys/ is NO LONGER a tracked path — the repo is
+ * PUBLIC and the tracked pair was anyone's signing key; the release workflow
+ * restores the SAME key material from the repo's GitHub Actions secrets
+ * (CLAVIS_KEYSTORE_BASE64 + the three password secrets) into repo-root
+ * keys/ before the build, so THIS PLUGIN READS THE SAME PATHS AS EVER and
+ * the 71c9add3 signer lineage continues (existing installs update
+ * normally). A LOCAL build that needs to sign reads the operator's own
+ * keys/ the same way. If the properties file is absent this plugin fails
+ * LOUDLY with generation instructions: a release build that silently fell
+ * back to the debug key would not install over the previous release.
  */
 
 import { type ConfigPlugin, withDangerousMod } from "@expo/config-plugins";

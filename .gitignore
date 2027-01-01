@@ -22,3 +22,10 @@ modules/clipboard-html/android/build/
 # (§73), never as a git blob; the withheld v0.12.0 candidate lives here.
 artifacts/
 build/
+
+# §192 (the keystore deferral, the owner's recorded decision): the release
+# signing material STOPS being tracked — the workflow restores keys/ from
+# the repo's GitHub Actions secrets at build time (same key material, the
+# 71c9add3 lineage continues). The purge of the OLD history + the key
+# rotation remain the owner's deferred decisions.
+keys/

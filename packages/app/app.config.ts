@@ -13,7 +13,7 @@
  *   the owner's POCO M2012K11AG is the floor device) and iOS 17.0
  *   (nominal — no iOS device in the fleet, §63);
  * - the local withAndroidSigning plugin injects the §73 release signing
- *   config from the repo-root `keys/keystore.properties`.
+ *   config from the repo-root `keys/keystore.properties` (§192: restored from the repo's GitHub Actions secrets by the release workflow — keys/ is untracked).
  *
  * §80 (owner instruction on the v0.2.0 device report): Phase 1 has NO
  * biometric surface — expo-local-authentication is UNINSTALLED, the
@@ -62,7 +62,7 @@ const config: ExpoConfig = {
   name: "Clavis",
   slug: "clavis-mobile",
   scheme: "clavis", // clavis:// deep link (import flow, §3.2)
-  version: "0.49.0", // guarded, §10.5 (D52)
+  version: "0.50.0", // guarded, §10.5 (D52)
   orientation: "portrait",
   userInterfaceStyle: "automatic", // dark mode follows OS (D27) + §88's manual override
   // New Architecture is the only architecture in Expo SDK 58 — D66 holds by
@@ -72,12 +72,12 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   ios: {
     bundleIdentifier: "app.clavis.mobile",
-    buildNumber: "62", // guarded, §10.5 (D52)
+    buildNumber: "63", // guarded, §10.5 (D52)
     // §80: NSFaceIDUsageDescription removed — no biometric surface in Phase 1.
   },
   android: {
     package: "app.clavis.mobile",
-    versionCode: 62, // guarded, §10.5 (D52)
+    versionCode: 63, // guarded, §10.5 (D52)
     // §80: no `permissions` — Phase 1 requests nothing of its own.
     allowBackup: false, // no adb backup of the sandbox — secrets app rule
     ...(isProductionBuild
@@ -144,7 +144,7 @@ const config: ExpoConfig = {
         },
       },
     ],
-    "./plugins/withAndroidSigning", // §73: release keystore from repo-root keys/
+    "./plugins/withAndroidSigning", // §73/§192: release keystore at repo-root keys/ (workflow-restored from secrets — untracked)
   ],
 };
 
